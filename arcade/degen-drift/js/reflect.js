@@ -15,9 +15,9 @@
 // default, the live map gives way to the course map for the rest of the session if its own work averages over 1.5 ms
 // for a second, or if frames run slow (over 19.5 ms on average for two seconds of a race) with it on; a chosen Live
 // stays on, as a chosen quality tier does. The reason is kept (fallback) and shown on the FPS readout.
-import * as THREE from '../vendor/three/three.module.min.js?v=0.1.29';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.1.30';
 
-export const COURSE_SIZE = 256, LIVE_SIZE = 128, BUDGET_MS = 1.5;
+export const COURSE_SIZE = 256, LIVE_SIZE = 128, ROOM_SIZE = 256, BUDGET_MS = 1.5;
 
 export class Reflections {
   constructor(renderer) {
@@ -25,6 +25,7 @@ export class Reflections {
     const ext = renderer.extensions;
     const type = ext.has('EXT_color_buffer_half_float') || ext.has('EXT_color_buffer_float') ? THREE.HalfFloatType : THREE.UnsignedByteType;
     const target = (n) => new THREE.WebGLCubeRenderTarget(n, { type, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
+    this.target = target;
     this.course = target(COURSE_SIZE); this.live = target(LIVE_SIZE);
     this.camC = new THREE.CubeCamera(0.2, 3600, this.course);
     this.camL = new THREE.CubeCamera(0.2, 3600, this.live);
@@ -96,6 +97,19 @@ export class Reflections {
     this.end(o);
     this.bakedFor = o.world; this.primed = false; this.bakeMs = performance.now() - t0;
   }
+  // 11-28 (5): the garage room's map (js/garageroom.js): made once, the first time the room is shown, from at (world
+  // position); hide: what stays out of it (the cars, the turntables). The room's own materials, no twins (it is drawn once)
+  bakeRoom(scene, at, hide) {
+    if (!this.room) { this.room = this.target(ROOM_SIZE); this.camR = new THREE.CubeCamera(0.1, 80, this.room); }
+    const t0 = performance.now();
+    this.coords(this.camR);
+    this.camR.position.copy(at); this.camR.updateMatrixWorld(true);
+    const vis = hide.filter(Boolean).map((x) => [x, x.visible]);
+    for (const [x] of vis) x.visible = false;
+    this.camR.update(this.r, scene);
+    for (const [x, v] of vis) x.visible = v;
+    this.roomMs = performance.now() - t0;
+  }
   // the live map: n faces from at (all six the first time, or when the car has jumped). Returns its CPU ms.
   update(scene, at, o, n) {
     const t0 = performance.now(), r = this.r, rt = this.live, cams = this.camL.children;
@@ -126,5 +140,5 @@ export class Reflections {
     if (this.slowT > 2) return `slow frames (${frameEma.toFixed(1)} ms)`;
     return null;
   }
-  dispose() { this.course.dispose(); this.live.dispose(); }
+  dispose() { this.course.dispose(); this.live.dispose(); if (this.room) this.room.dispose(); }
 }

@@ -5,7 +5,7 @@
 // waveshaper and a filter that opens with the throttle), a turbo whistle, a filtered-noise tire squeal, wind, knocks
 // and short interface blips. There is no music in the placeholder (no code-made music: the soundtrack is Eleven's).
 // Audio starts on the first tap or key (iPhone Safari unlocks it only inside a user gesture).
-import { SOUND, VERSION } from './config.js?v=0.1.29';
+import { SOUND, VERSION } from './config.js?v=0.1.30';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // 11-19 (2): ?debug=sound prints the audio's life (made, state changes, resumes, hidden and shown, rebuilds) to the
@@ -188,7 +188,7 @@ export class Sound {
   setSpeed(v) { this.state.speed = v; if (this.mod) return this.mod.setSpeed && this.mod.setSpeed(v); }
   impact(kind, strength) { if (this.mod) return this.mod.impact && this.mod.impact(kind, strength); this.synthImpact(kind, strength); }
   nos(on) { if (this.mod) return this.mod.nos && this.mod.nos(on); this.synthNos(on); }
-  ui(name) { if (this.mod) return this.mod.ui && this.mod.ui(name); this.blip(name); }
+  ui(name, opt) { if (this.mod) return this.mod.ui && this.mod.ui(name, opt); this.blip(name); }
   music(track) { this.track = track; if (this.mod) return this.mod.music && this.mod.music(track); } // kept: a rebuild plays it again
   // day 2: the gearbox, the surface under the wheels, the camera view, and pausing
   shift(up, cut, gear) { if (this.mod) return this.mod.shift && this.mod.shift(up, cut, gear); if (up && this.eng) this.tone(90, 0.06, 0.05, 'square'); }

@@ -12,53 +12,53 @@
 //   band (per category, or per level where it differs): cheap 1-3 decent runs, mid 4-8, big 15-30 (the plan's bands).
 export const CATEGORIES = [
   { id: 'tires', name: 'Tires', art: 'tire', band: 'cheap', levels: [
-    { name: 'Sport tires', price: 1800, blurb: 'Real rubber at last. Bite at both ends.', fx: { muFront: 0.04, muRear: 0.03, drift: 0.05 } },
-    { name: 'Semi-slicks', price: 3400, blurb: 'Half race rubber. When it lets go, it goes clean.', fx: { muFront: 0.04, muRear: 0.02, drift: 0.015 } },
-    { name: 'Drift-spec', price: 5200, blurb: 'Glue up front. The rear screams on cue.', fx: { muFront: 0.03, muRear: -0.02, slideRear: 0.04, drift: 0.01 }, sound: { squeal: 'high' } },
-    { name: 'Competition', price: 9000, blurb: 'Fresh skins, top shelf. Don\'t ask where the money came from.', fx: { muFront: 0.04, muRear: 0.03, drift: 0.03 } },
+    { name: 'Sport tires', price: 1800, blurb: "Proper grippy street tires. You'll carry more speed when the car's sideways.", fx: { muFront: 0.04, muRear: 0.03, drift: 0.05 } },
+    { name: 'Semi-slicks', price: 3400, blurb: 'Half race tire. More grip again, and the back slides smooth instead of snapping.', fx: { muFront: 0.04, muRear: 0.02, drift: 0.015 } },
+    { name: 'Drift-spec', price: 5200, blurb: 'Grippy fronts, harder rears. The back breaks loose when you ask and the front still steers.', fx: { muFront: 0.03, muRear: -0.02, slideRear: 0.04, drift: 0.01 }, sound: { squeal: 'high' } },
+    { name: 'Competition', price: 9000, blurb: 'The best rubber in the shop. The most grip in a slide, front and back.', fx: { muFront: 0.04, muRear: 0.03, drift: 0.03 } },
   ] },
   { id: 'brakes', name: 'Brakes', art: 'brake', band: 'cheap', levels: [
-    { name: 'Sport pads', price: 1200, blurb: 'Brake later than the other guy.', fx: { brake: 0.12 } },
-    { name: 'Big brake kit', price: 2800, blurb: 'Stops like a wall. Minus the wall.', fx: { brake: 0.12 } },
-    { name: 'Hydraulic handbrake', price: 4200, blurb: 'Yank it. Tail comes round. Every time.', fx: { handbrakeGrip: -0.08 } },
+    { name: 'Sport pads', price: 1200, blurb: 'Better pads, so you can brake later into a corner.', fx: { brake: 0.12 } },
+    { name: 'Big brake kit', price: 2800, blurb: 'Bigger discs and calipers. Shorter stops, so you can go in deeper.', fx: { brake: 0.12 } },
+    { name: 'Hydraulic handbrake', price: 4200, blurb: 'A proper drift handbrake. Pull it and the rear locks right away to swing the tail out.', fx: { handbrakeGrip: -0.08 } },
   ] },
   { id: 'suspension', name: 'Suspension', art: 'coilover', band: 'mid', levels: [
-    { name: 'Coilovers', price: 4800, blurb: 'Slammed and stiff. Turns in right now.', fx: { cgHeight: -0.05, transferScale: -0.12, muFront: 0.02, drift: 0.03 } },
-    { name: 'Adjustable coilovers', price: 8200, blurb: 'Lower still. Dial it as loose as you dare.', fx: { cgHeight: -0.03, muFront: 0.01, drift: 0.01 } },
+    { name: 'Coilovers', price: 4800, blurb: 'Lower and stiffer. Turns in sharper and holds more speed through a slide.', fx: { cgHeight: -0.05, transferScale: -0.12, muFront: 0.02, drift: 0.03 } },
+    { name: 'Adjustable coilovers', price: 8200, blurb: 'Lower again, and it opens the setup sheet so you can tune how loose the car feels.', fx: { cgHeight: -0.03, muFront: 0.01, drift: 0.01 } },
   ] },
   { id: 'diff', name: 'Differential', art: 'diff', band: 'mid', levels: [
-    { name: '1.5-way LSD', price: 4200, blurb: 'Kicks out easy. Stays out.', fx: { driftHold: 0.08, peakSlipRatio: -0.015, drift: 0.04 } },
-    { name: '2-way LSD', price: 7600, blurb: 'Locked on the gas and off it. Angle all night.', fx: { driftHold: 0.08, holdThrottleDeg: 3, drift: 0.015 } },
+    { name: '1.5-way LSD', price: 4200, blurb: 'Locks the rear wheels together under power. Easier to start a drift and keep it going.', fx: { driftHold: 0.08, peakSlipRatio: -0.015, drift: 0.04 } },
+    { name: '2-way LSD', price: 7600, blurb: 'Locks on and off the gas, so the car holds its angle even when you lift.', fx: { driftHold: 0.08, holdThrottleDeg: 3, drift: 0.015 } },
   ] },
   { id: 'angle', name: 'Angle kit', art: 'knuckle', band: 'mid', levels: [
-    { name: 'Angle kit', price: 4400, blurb: 'More lock, bigger angle. Save the ones you used to lose.', fx: { lockDeg: 6, counterMaxDeg: 6, driftFront: 0.05 } },
-    { name: 'Pro angle kit', price: 8800, blurb: 'More lock. Catches it before your nerve goes.', fx: { lockDeg: 5, counterMaxDeg: 5, driftFront: 0.025 } },
-    { name: 'Super lock', price: 15000, blurb: 'Full comp lock. The fronts nearly face backwards.', fx: { lockDeg: 5, counterMaxDeg: 5, driftFront: 0.04 } },
+    { name: 'Angle kit', price: 4400, blurb: 'More steering lock. Run bigger angles and catch slides that used to spin you out.', fx: { lockDeg: 6, counterMaxDeg: 6, driftFront: 0.05 } },
+    { name: 'Pro angle kit', price: 8800, blurb: 'Even more lock, and the fronts bite harder at big angles for tighter lines.', fx: { lockDeg: 5, counterMaxDeg: 5, driftFront: 0.025 } },
+    { name: 'Super lock', price: 15000, blurb: 'Full competition lock. As much angle as the car can take.', fx: { lockDeg: 5, counterMaxDeg: 5, driftFront: 0.04 } },
   ] },
   { id: 'weight', name: 'Weight', art: 'seat', band: 'mid', levels: [
-    { name: 'Bucket seats', price: 1600, blurb: '35 kg gone. You stay put sideways.', fx: { mass: -35, drift: 0.02 } },
-    { name: 'Stripped interior', price: 4400, blurb: 'Carpet in the skip. 50 kg gone.', fx: { mass: -50, drift: 0.01 } },
-    { name: 'Carbon panels', price: 11000, blurb: '60 kg lighter. Looks mean doing it.', fx: { mass: -60, drift: 0.04 } },
+    { name: 'Bucket seats', price: 1600, blurb: 'Swaps the stock seats for buckets. 35 kg off, so it gets back up to speed quicker.', fx: { mass: -35, drift: 0.02 } },
+    { name: 'Stripped interior', price: 4400, blurb: 'Carpets, back seats and sound deadening come out. Another 50 kg off.', fx: { mass: -50, drift: 0.01 } },
+    { name: 'Carbon panels', price: 11000, blurb: 'Carbon hood, doors and trunk. 60 kg off, the biggest drop you can buy.', fx: { mass: -60, drift: 0.04 } },
   ] },
   { id: 'exhaust', name: 'Exhaust', art: 'exhaust', band: 'cheap', levels: [
-    { name: 'Cat-back exhaust', price: 1500, blurb: 'More horses. Way more mouth.', fx: { power: 0.03 }, sound: { exhaust: 1 } },
-    { name: 'Straight pipe', price: 4200, blurb: 'Crackles on the lift. Neighbours hate you.', fx: { power: 0.04 }, sound: { exhaust: 2 } },
+    { name: 'Cat-back exhaust', price: 1500, blurb: 'A freer-flowing exhaust. A bit more power and a lot more noise.', fx: { power: 0.03 }, sound: { exhaust: 1 } },
+    { name: 'Straight pipe', price: 4200, blurb: 'No mufflers at all. More power again, and it pops and crackles when you lift.', fx: { power: 0.04 }, sound: { exhaust: 2 } },
   ] },
   { id: 'transmission', name: 'Transmission', art: 'shifter', band: 'mid', levels: [
-    { name: 'Short shifter', price: 1400, blurb: 'Snap shifts. No dead air.', fx: { shiftCut: -0.12 } },
-    { name: 'Close-ratio box', price: 6800, blurb: 'Tight gears. Clutch-kick it and it lights up.', fx: { shiftCut: -0.04, power: 0.03 } },
+    { name: 'Short shifter', price: 1400, blurb: 'A shorter throw on the stick. Quicker shifts, less time off the power.', fx: { shiftCut: -0.12 } },
+    { name: 'Close-ratio box', price: 6800, blurb: 'Gears packed closer together, so you pull harder coming out of a drift.', fx: { shiftCut: -0.04, power: 0.03 } },
   ] },
   { id: 'engine', name: 'Engine', art: 'engine', band: 'big', levels: [
-    { name: 'Stage 1', price: 9000, band: 'mid', blurb: '+12% power. Now it means it.', fx: { power: 0.12 } },
-    { name: 'Stage 2', price: 19000, blurb: '+14% more. Hot cams, worse attitude.', fx: { power: 0.14, top: 6 }, sound: { harsh: 1 } },
-    { name: 'Stage 3', price: 30000, blurb: '+16% more. Idles like it wants a fight.', fx: { power: 0.16, top: 6 }, sound: { harsh: 2 } },
+    { name: 'Stage 1', price: 9000, band: 'mid', blurb: 'A tune and some bolt-ons. 12% more power to get your speed back after a drift.', fx: { power: 0.12 } },
+    { name: 'Stage 2', price: 19000, blurb: 'Hotter cams and a bigger tune. Another 14%, and a little more top speed.', fx: { power: 0.14, top: 6 }, sound: { harsh: 1 } },
+    { name: 'Stage 3', price: 30000, blurb: 'A fully built engine. Another 16%, and it sounds angry just sitting there.', fx: { power: 0.16, top: 6 }, sound: { harsh: 2 } },
   ] },
   { id: 'induction', name: 'Forced induction', art: 'turbo', band: 'big', levels: [
-    { name: 'Big turbo', price: 32000, blurb: '+25% once it spools. You hear it coming.', fx: { boost: 0.25, top: 10 }, sound: { turbo: 1 } },
+    { name: 'Big turbo', price: 32000, blurb: "A bigger turbo. 25% more power once it spools up, and you'll hear it whistle.", fx: { boost: 0.25, top: 10 }, sound: { turbo: 1 } },
   ] },
   { id: 'nos', name: 'Nitrous', art: 'nos', band: 'big', levels: [
-    { name: 'Nitrous: small bottle', price: 24000, blurb: 'Drift to fill it. Hit it. Hold on to your angle.', fx: { nosSeconds: 2.5 } },
-    { name: 'Nitrous: twin bottles', price: 36000, blurb: 'Second bottle. More juice, worse decisions.', fx: { nosSeconds: 2.0 } },
+    { name: 'Nitrous: small bottle', price: 24000, blurb: 'Drifting fills the bottle. Hit it coming out of a corner for a burst of speed.', fx: { nosSeconds: 2.5 } },
+    { name: 'Nitrous: twin bottles', price: 36000, blurb: 'A second bottle, so each burst lasts longer.', fx: { nosSeconds: 2.0 } },
   ] },
 ];
 
@@ -97,11 +97,11 @@ export const COSMETICS = [
 // The setup sheet (unlocked by adjustable coilovers): five sliders, each -1..1, kept per car. What each one does is in
 // garage.js deriveTune.
 export const SETUP = [
-  { id: 'balance', name: 'Grip balance', lo: 'Planted', hi: 'Loose', blurb: 'Loose kicks out early. Planted waits for you.' },
-  { id: 'assist', name: 'Slide help', lo: 'Raw', hi: 'Held', blurb: 'Held babysits your angle. Raw is all you.' },
-  { id: 'lock', name: 'Steering lock', lo: 'Less', hi: 'More', blurb: 'Crank it. Save the lost causes.' },
-  { id: 'bias', name: 'Brake bias', lo: 'Rear', hi: 'Front', blurb: 'Go rearward. A stab of brake swings the tail.' },
-  { id: 'gearing', name: 'Gearing', lo: 'Long', hi: 'Short', blurb: 'Short shoves harder. Long keeps pulling.' },
+  { id: 'balance', name: 'Grip balance', lo: 'Planted', hi: 'Loose', blurb: 'Loose lets the rear go sooner. Planted grips until you make it slide.' },
+  { id: 'assist', name: 'Slide help', lo: 'Raw', hi: 'Held', blurb: 'Held helps keep your angle steady. Raw leaves it all to you.' },
+  { id: 'lock', name: 'Steering lock', lo: 'Less', hi: 'More', blurb: 'More lock lets you run bigger angles.' },
+  { id: 'bias', name: 'Brake bias', lo: 'Rear', hi: 'Front', blurb: 'Toward the rear, a tap of the brake swings the tail out.' },
+  { id: 'gearing', name: 'Gearing', lo: 'Long', hi: 'Short', blurb: 'Short gears pull harder. Long gears reach a higher top speed.' },
 ];
 export const category = (id) => CATEGORIES.find((c) => c.id === id);
 export const cosmetic = (id) => COSMETICS.find((c) => c.id === id);

@@ -3,9 +3,9 @@
 // translucent cyan car driving your best line beside you, at the same moment of the lap. Settings can turn it off.
 // Two draws (a see-through body and its edges), no physics, nothing to collide with. Fed by the HUD every frame of a
 // run and told the result by the results screen, so main.js knows nothing of it.
-import * as THREE from '../vendor/three/three.module.min.js?v=0.1.29';
-import { BODIES, outlineOf } from './carbodies.js?v=0.1.29';
-import { slotKey } from './slots.js?v=0.1.29';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.1.30';
+import { BODIES, outlineOf } from './carbodies.js?v=0.1.30';
+import { slotKey } from './slots.js?v=0.1.30';
 
 const KEY = (id) => slotKey('ghost.' + id); // 11-28 (ruling 43): each save slot keeps its own ghosts (js/slots.js); null with no slot
 const DT = 0.1, TAU = Math.PI * 2;
