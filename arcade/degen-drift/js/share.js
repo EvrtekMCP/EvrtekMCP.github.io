@@ -5,11 +5,12 @@
 // script, nothing about the player but the level, the stars and the car, and the link is always GAME_URL.
 // The card: Kalakar's share art (art/share, group G, the wordmark in it) with the player's rank badge, LEVEL N, the tier,
 // the stars, the car's badge and the credit line drawn where her SLOTS put them.
-import { GAME_URL, VERSION } from './config.js?v=0.1.26';
-import * as G from './garage.js?v=0.1.26';
-import { carById } from './data/cars.js?v=0.1.26';
-import { rankSvg, tierOf, toneOf, PLATE } from './ranks.js?v=0.1.26';
-import { letters } from './art.js?v=0.1.26';
+import { GAME_URL, VERSION } from './config.js?v=0.1.27';
+import * as G from './garage.js?v=0.1.27';
+import { carById } from './data/cars.js?v=0.1.27';
+import { rankSvg, PLATE } from './ranks.js?v=0.1.27';
+import { letters } from './art.js?v=0.1.27';
+import * as CB from './classbadges.js?v=0.1.27';
 
 // where things go on each card [x, y, w, h] (Kalakar's share.mjs SLOTS)
 const SLOTS = {
@@ -21,7 +22,7 @@ export const STARS_ALL = 45;
 // the line that goes with it (the one place in the game a line of copy belongs)
 export function line(p) {
   const L = G.levelOf(p), S = G.starsOf(p);
-  return `I'm a level ${L} ${tierOf(L).name} in DEGEN DRIFT with ${S} of ${STARS_ALL} stars. Grip is for quitters. Your move:`;
+  return `I'm level ${L} in DEGEN DRIFT with ${S} of ${STARS_ALL} stars. Grip is for quitters. Your move:`;
 }
 const img = (src) => new Promise((ok, no) => { const i = new Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = () => no(new Error('image')); i.src = src; });
 const svgImg = (text) => { const u = URL.createObjectURL(new Blob([text], { type: 'image/svg+xml' })); return img(u).finally(() => setTimeout(() => URL.revokeObjectURL(u), 1000)); };
@@ -47,18 +48,20 @@ export async function card(p, tall) {
   const S = tall ? SLOTS.tall : SLOTS.wide, L = G.levelOf(p), stars = G.starsOf(p), car = carById(p.car);
   const cv = document.createElement('canvas'); cv.width = S.W; cv.height = S.H;
   const ctx = cv.getContext('2d'); if (!ctx || typeof Path2D === 'undefined') return null;
-  const [bg, badge, carArt] = await Promise.all([img(stamp(S.art)), svgImg(rankSvg(L)), img(stamp(`art/cars/car-${car.id}.svg`)).catch(() => null)]);
+  const [bg, badge, carArt, clsArt] = await Promise.all([img(stamp(S.art)), svgImg(rankSvg(L)), img(stamp(`art/cars/car-${car.id}.svg`)).catch(() => null), svgImg(CB.source('badge', car.type)).catch(() => null)]); // 11-28: and its class
   ctx.drawImage(bg, 0, 0, S.W, S.H);
   // the badge sized by its hexagon into the slot's height, the frame free around it
   const [bx, by, bw, bh] = S.badge, k = Math.min(bh * 0.62 / PLATE.h, bw * 0.62 / PLATE.w), cx = bx + bw / 2, cy = by + bh / 2;
   ctx.drawImage(badge, cx - (PLATE.x + PLATE.w / 2) * k, cy - (PLATE.y + PLATE.h / 2) * k, 200 * k, 180 * k);
   const [lx, ly, lw, lh] = S.level;
-  lettered(ctx, `LEVEL ${L}`, [lx, ly, lw, lh * 0.78], 'chrome', tall);
-  lettered(ctx, tierOf(L).name, [lx, ly + lh * 0.78, lw, lh * 0.42], toneOf(tierOf(L).n), tall);
+  // 11-28 (Evrtek): the rank name under LEVEL N is gone, "not a relevant piece of information" and it made the card busy
+  lettered(ctx, `LEVEL ${L}`, [lx, ly + lh * 0.1, lw, lh * 0.9], 'chrome', tall);
   const [sx, sy, sw, sh] = S.stars, r = sh * 0.36, sx0 = tall ? sx + sw / 2 - sh * 1.6 : sx;
   star(ctx, sx0 + r, sy + sh / 2 + sh * 0.12, r);
   lettered(ctx, `${stars}/${STARS_ALL}`, [sx0 + r * 2.4, sy + sh * 0.2, sw - r * 2.4, sh * 0.8], 'gold2');
-  if (carArt) { const [cx0, cy0, cw, ch] = S.car, q = Math.min(cw / 240, ch / 132); ctx.drawImage(carArt, cx0 + (cw - 240 * q) / 2, cy0 + (ch - 132 * q) / 2, 240 * q, 132 * q); }
+  if (carArt) { const [cx0, cy0, cw, ch] = S.car, q = Math.min(cw / 240, ch / 132); ctx.drawImage(carArt, cx0 + (cw - 240 * q) / 2, cy0 + (ch - 132 * q) / 2, 240 * q, 132 * q);
+    // 11-28: the class badge in the car art's top right corner (above the bonnet, clear of any wing), a fifth of its height
+    if (clsArt) { const h = Math.round(132 * q * 0.2), w = CB.widthFor('badge', car.type, h); ctx.drawImage(clsArt, cx0 + (cw + 240 * q) / 2 - w - 10 * q, cy0 + (ch - 132 * q) / 2 + 8 * q, w, h); } }
   lettered(ctx, 'REIMERTEK STUDIOS  ' + GAME_URL.replace(/^https:\/\//, '').replace(/\/$/, ''), S.credit, 'cyan', tall);
   const blob = await new Promise((ok) => { try { cv.toBlob(ok, 'image/png'); } catch (e) { ok(null); } });
   return blob ? new File([blob], `degen-drift-level-${L}.png`, { type: 'image/png' }) : null;

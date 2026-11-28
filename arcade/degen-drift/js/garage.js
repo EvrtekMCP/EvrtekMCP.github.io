@@ -2,10 +2,11 @@
 // what it is worth on a course (the ability rating against the course's difficulty), what a run pays, what repairs
 // cost, and the saved progress. Pure JS: the economy simulator (tools/economy.mjs) uses it too.
 // No pay-to-win: credits come from play only, and nothing is ever sold.
-import { TUNING } from './config.js?v=0.1.26';
-import { CARS, carById } from './data/cars.js?v=0.1.26';
-import { CATEGORIES, COSMETICS, SETUP, category, cosmetic } from './data/upgrades.js?v=0.1.26';
-import { COURSES } from './courses/index.js?v=0.1.26';
+import { TUNING } from './config.js?v=0.1.27';
+import { CARS, STARTERS, carById } from './data/cars.js?v=0.1.27';
+import * as ST from './stats.js?v=0.1.27';
+import { CATEGORIES, COSMETICS, SETUP, category, cosmetic } from './data/upgrades.js?v=0.1.27';
+import { COURSES } from './courses/index.js?v=0.1.27';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const PARTS = ['engine', 'fl', 'fr', 'rl', 'rr', 'body'];
@@ -20,8 +21,10 @@ function newCarState(car) {
   const setup = {}; for (const k of SETUP) setup[k.id] = 0;
   return { levels, owned, pick, setup, damage: { engine: 0, fl: 0, fr: 0, rl: 0, rr: 0, body: 0 } };
 }
+// 11-28: a new profile has not picked its ride yet (picked false): it holds the KESTREL until PICK YOUR RIDE swaps in the
+// starter it chose (pickStarter), before its first race
 export function newProgress() {
-  return { v: SAVE_VERSION, credits: TUNING.economy.startCredits, xp: 0, car: CARS[0].id, garage: [CARS[0].id], cars: { [CARS[0].id]: newCarState(CARS[0]) }, best: {}, firsts: {}, runs: 0, earned: 0 };
+  return { v: SAVE_VERSION, credits: TUNING.economy.startCredits, xp: 0, car: CARS[0].id, garage: [CARS[0].id], cars: { [CARS[0].id]: newCarState(CARS[0]) }, best: {}, firsts: {}, runs: 0, earned: 0, picked: false };
 }
 export const carState = (p, id = p.car) => (p.cars[id] ||= newCarState(carById(id)));
 
@@ -118,6 +121,26 @@ export function nextUnlock(p, L = levelOf(p)) {
   return best;
 }
 
+// ---- 11-28, PICK YOUR RIDE (MCP projects/driftline-garage.md section 2): a new profile picks one of the three starters,
+// free, before its first race; the other two stay in the showroom at level 1 for their starter price. A save that has
+// played (every save from before 11-28: the v4 -> v5 migration) has picked already.
+export const needsPick = (p) => !p.picked;
+export function pickStarter(p, id) {
+  const c = STARTERS.find((x) => x.id === id); if (!c || p.picked) return false;
+  p.garage = [id]; p.cars = { [id]: newCarState(c) }; p.car = id; p.picked = true; return true;
+}
+
+// ---- 11-28, the four bars (js/stats.js): TOP SPEED, ACCELERATION, HANDLING, BRAKING for a car as built (its parts and
+// its setup, never its dents), 0-100 on the game's one scale. A car not owned is shown stock. preview: { cat } fits that
+// part's next level (or { cat, tier }); the bars then read what the car would be with it.
+export function tuneFor(p, carId = p.car, preview = null) {
+  const q = { car: carId, cars: { [carId]: JSON.parse(JSON.stringify(ownsCar(p, carId) && p.cars[carId] ? p.cars[carId] : newCarState(carById(carId)))) } };
+  const st = q.cars[carId]; st.damage = { engine: 0, fl: 0, fr: 0, rl: 0, rr: 0, body: 0 };
+  if (preview) { const max = maxLevel(carId, preview.cat), n = preview.tier || Math.min(max, (st.levels[preview.cat] || 0) + 1); if (n >= 1 && n <= max) st.levels[preview.cat] = Math.max(st.levels[preview.cat] || 0, n); }
+  return deriveTune(q);
+}
+export const bars = (p, carId = p.car, preview = null) => ST.bars(tuneFor(p, carId, preview));
+
 // ---- cars: bought with credits, kept for good; switching is free
 export function ownsCar(p, id) { return p.garage.includes(id); }
 export function buyCar(p, id) {
@@ -164,6 +187,11 @@ export function looks(p) {
   const st = carState(p), car = carById(p.car), val = (id) => { const o = cosmetic(id).options.find((x) => x.id === st.pick[id]); return o ? o.value : null; };
   return { paint: val('paint') || car.paint, rim: val('rims'), smoke: val('smoke'), glow: val('glow'), decal: val('decal'),
     brakes: st.levels.brakes, ride: st.levels.suspension, carbon: st.levels.weight >= 3, exhaust: st.levels.exhaust };
+}
+// 11-28: any car's looks for the garage stage: its own if owned, stock if not (its paint, its own rims, nothing fitted)
+export function looksOf(p, carId) {
+  if (ownsCar(p, carId)) return looks(Object.assign({}, p, { car: carId }));
+  return { paint: carById(carId).paint, rim: 'spoke', smoke: null, glow: null, decal: null, brakes: 0, ride: 0, carbon: false, exhaust: 0 };
 }
 export function soundHints(p) {
   const st = carState(p), car = carById(p.car), out = { preset: car.sound };
@@ -283,7 +311,7 @@ export function repair(p, patch = false) {
 // migration from its version up to now, keeps any field it does not know (a newer build's data survives an older one),
 // and keeps a copy of the save as it was found under BACKUP before the first write of a migrated one. A save that
 // cannot be read is kept in BACKUP too, never thrown away. Each future change of shape adds one step to MIGRATE.
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 // v3 -> v4 (11-27 (4), the levels): the XP an old save's play would have earned. Every course finished: its first clear,
 // its stars and its first DEGENERATE as first-time XP; every other run as a replay of a course it finished (the average of
 // their base XP at their best stars, in range); every duel course won once (the duel record) its first-win XP. Its cars
@@ -311,6 +339,9 @@ const MIGRATE = {
   2: (s) => Object.assign(s, { v: 3 }),
   // v3 -> v4: XP for what it has done (oldXp above); the 11-27 (2) list of recent courses (the bored crowd) goes
   3: (s) => { s.xp = oldXp(s, duelsWonSaved()); delete s.recent; s.v = 4; return s; },
+  // v4 -> v5 (11-28, PICK YOUR RIDE): a save that has played keeps everything and skips the pick; one that never raced,
+  // bought or earned a thing (the game opened once and left) is a new profile and picks
+  4: (s) => { s.picked = !!((s.runs || 0) > 0 || (s.xp || 0) > 0 || (s.garage || []).length > 1 || Object.keys(s.best || {}).length || (s.credits ?? TUNING.economy.startCredits) !== TUNING.economy.startCredits); s.v = 5; return s; },
 };
 function readSaved() {
   const ls = (() => { try { return localStorage; } catch (e) { return null; } })(); if (!ls) return null;

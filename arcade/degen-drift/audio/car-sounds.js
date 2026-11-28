@@ -366,21 +366,66 @@ export function applyMods(entry, mods) {
   return entry;
 }
 
+// ---- 11-28, the garage build: the six new cars' voices. Each is one of the six engines above with its own changes (the
+// same mul / add / set language as the parts, applied to the engine before any part is): `new` for the combustion
+// engine (New and New+), `classic` for the first synth, `plus` merged into New+'s layers. The car's own redline still
+// comes from the game (setRPM), so a lower-revving variant hits its limiter where its tachometer says.
+export const VARIANTS = {
+  // TENGU: a bigger 2.5 turbo four in a sedan: longer pipes, a deeper, rounder note, a bigger turbo that comes in later
+  turbo4s: { base: 'turbo4', label: 'Turbo four 2.5, sedan, big turbo',
+    new: { set: { displacement: 2.5 }, mul: { 'header.lengthM': 1.12, 'pipe.lengthM': 1.15, 'muffler.area': 1.15, 'turbo.spoolRpm': 1.12, 'turbo.fullRpm': 1.1, 'turbo.whineLo': 0.9, 'turbo.whineHi': 0.9, 'block.hz': 0.92, 'pops.amount': 0.8 } },
+    classic: { mul: { 'header.lengthM': 1.12, 'pipe.lengthM': 1.15, 'muffler.hz': 0.9, 'turbo.spoolRpm': 1.12, 'turbo.whineHi': 0.9 } },
+    plus: { induction: { roarLo: 400, roarHi: 1600 } } },
+  // BRAWLER: an old carburettor V8: a long-stroke lazy lump, a heavier flywheel, a lumpier cam at idle, older lossier mufflers
+  v8old: { base: 'v8', label: 'Old carburettor V8, lumpy cam',
+    new: { set: { displacement: 6.2 }, mul: { flywheel: 1.25, 'header.lengthM': 1.1, 'muffler.atten': 0.97, 'block.hz': 0.9 }, add: { 'pulse.lump': 0.15, 'pulse.ccvIdle': 0.04, 'pops.amount': 0.1 } },
+    classic: { mul: { 'header.lengthM': 1.1, 'muffler.hz': 0.85 }, add: { lump: 0.15 } },
+    plus: { overrun: { burble: 0.8 }, induction: { honk: 0.95 } } },
+  // MAULER: a supercharged V8: the blower's whine from stock (a supercharger is there at once), a harder edge
+  v8sc: { base: 'v8', label: 'Supercharged V8',
+    new: { set: { 'turbo.on': true, 'turbo.spool': 0.04, 'turbo.spoolRpm': 900, 'turbo.fullRpm': 6800, 'turbo.bov': 'none', 'turbo.whineLo': 1400, 'turbo.whineHi': 7200, 'turbo.whine': 0.18, 'turbo.hiss': 0.05, 'turbo.bovGain': 0, 'turbo.flutterGain': 0 }, mul: { 'collector.drive': 1.15, 'mix.exhaust': 0.95 } },
+    classic: { set: { 'turbo.on': true, 'turbo.spool': 0.04, 'turbo.spoolRpm': 900, 'turbo.fullRpm': 7000, 'turbo.bovGain': 0, 'turbo.whine': 0.3, 'turbo.whineLo': 1400, 'turbo.whineHi': 7200, 'turbo.hiss': 0.05, 'turbo.bov': 'none' } } },
+  // WARLORD: a big-block: more displacement, longer headers (deeper), the heaviest flywheel, big bangs on the overrun
+  v8big: { base: 'v8', label: 'Big-block V8',
+    new: { set: { displacement: 7.4 }, mul: { flywheel: 1.35, 'header.lengthM': 1.18, 'pipe.lengthM': 1.08, 'block.hz': 0.85, 'collector.drive': 1.2 }, add: { 'pulse.lump': 0.1, 'pops.bang': 0.1 } },
+    classic: { mul: { 'header.lengthM': 1.18, 'pipe.lengthM': 1.08, drive: 1.2 } },
+    plus: { trim: -0.6, bass: { gain: 1.2 } } },
+  // STAHL: an older straight six: a shorter, less muffled system than the GT's (a raspier saloon), a touch more crackle
+  six2: { base: 'six', label: 'Straight six, old saloon',
+    new: { mul: { 'muffler.atten': 1.12, 'muffler.area': 0.85, 'header.lengthM': 0.92, 'pipe.lengthM': 0.9 }, add: { 'pulse.noise': 0.08, 'pops.amount': 0.08 } },
+    classic: { mul: { 'muffler.hz': 1.15, 'pipe.lengthM': 0.9 }, add: { raspDb: 1.5 } } },
+  // KAISER: a twin-turbo six: the GT's six through two small turbos, the pulses rounded by the turbines, a whistle and a
+  // blow-off on the lift
+  sixtt: { base: 'six', label: 'Twin-turbo straight six',
+    new: { set: { 'turbo.on': true, 'turbo.spool': 0.5, 'turbo.spoolRpm': 2500, 'turbo.fullRpm': 4400, 'turbo.whineLo': 2200, 'turbo.whineHi': 7600, 'turbo.whine': 0.13, 'turbo.hiss': 0.25, 'turbo.bov': 'bov', 'turbo.bovGain': 0.5, 'turbo.flutterGain': 0.3, 'turbo.twin': true, 'turbine.lpHz': 3600 }, mul: { 'muffler.atten': 1.05 } },
+    classic: { set: { 'turbo.on': true, 'turbo.spool': 0.5, 'turbo.spoolRpm': 2500, 'turbo.fullRpm': 4400, 'turbo.whine': 0.28, 'turbo.hiss': 0.3, 'turbo.bov': 'bov', 'turbo.bovGain': 0.5, 'turbo.whineLo': 2200, 'turbo.whineHi': 7600 } },
+    plus: { turbo: { whistle: 1, surge: 0.6 } } },
+};
+// a variant's changes onto the engine before any part: `set` makes what is missing (a turbo on an engine that had none)
+function variant(engine, V, kind) {
+  const m = V && V[kind]; if (!m) return engine;
+  for (const [k, v] of Object.entries(m.set || {})) { const ks = k.split('.'), last = ks.pop(); let o = engine; for (const p of ks) o = o[p] = o[p] || {}; o[last] = v; }
+  applyMods(engine, { mul: m.mul, add: m.add });
+  return engine;
+}
+
 // model 'new' (11-18): the combustion engine's preset and the three-layer squeal; anything else: the classic synth
 // model 'plus' (11-26 (3)): New's preset and parts, with New+'s layers (PLUS above, then over.plus: { engine, tyres } in
 // the worklet's terms, as plusFrom() makes them) and the stick-slip tyres
 export function resolveCarSound(engineId, upgrades = [], over = {}, model) {
   engineId = PRESET_ALIAS[engineId] || engineId;
-  if (model === 'new') return resolveNew(engineId, upgrades, over);
+  const V = VARIANTS[engineId]; if (V) engineId = V.base; // 11-28: a new car's voice is one of the six, changed
+  if (model === 'new') return resolveNew(engineId, upgrades, over, V);
   if (model === 'plus') {
-    const r = resolveNew(engineId, upgrades, over), op = over.plus || {};
-    r.engine.plus = merge(PLUS[r.engine.id] || {}, op.engine || {}); if (over.lite) r.engine.plus.lite = true;
+    const r = resolveNew(engineId, upgrades, over, V), op = over.plus || {};
+    r.engine.plus = merge(merge(PLUS[r.engine.id] || {}, (V && V.plus) || {}), op.engine || {}); if (over.lite) r.engine.plus.lite = true;
     if (r.engine.plus.trim) r.engine.gain *= Math.pow(10, r.engine.plus.trim / 20); // a car's level in New+ (dB), measured against New
     r.tyres.model = 'plus'; r.tyres.plus = merge({}, op.tyres || {}); if (over.lite) r.tyres.plus.lite = true;
     return r;
   }
   const engine = clone(ENGINES[engineId] || ENGINES.six);
   engine.id = ENGINES[engineId] ? engineId : 'six';
+  variant(engine, V, 'classic');
   const ups = new Set(upgrades || []);
   for (const [id, u] of Object.entries(UPGRADE_SOUND)) if (ups.has(id)) applyMods(engine, u.engine);
   engine.muffler.bypass = Math.min(0.85, engine.muffler.bypass);
@@ -395,9 +440,10 @@ export function resolveCarSound(engineId, upgrades = [], over = {}, model) {
   return { engine, tyres };
 }
 
-function resolveNew(engineId, upgrades, over) {
+function resolveNew(engineId, upgrades, over, V = null) {
   const engine = clone(COMBUSTION[engineId] || COMBUSTION.six);
   engine.id = COMBUSTION[engineId] ? engineId : 'six';
+  variant(engine, V, 'new');
   engine.interior = Object.assign({ exhaust: 1, intake: 0.9, block: 1.4, turbo: 0.8 }, engine.interior);
   const ups = new Set(upgrades || []), done = new Set();
   for (const [id, m] of Object.entries(UP2)) if (ups.has(id) && !done.has(m)) {

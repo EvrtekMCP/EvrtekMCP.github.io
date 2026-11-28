@@ -4,25 +4,28 @@
 // never a system font; panels wear the key art's magenta-to-cyan edge; parts are illustrated; cars are drawn from their
 // own bodies; the results screen has its star and DEGENERATE moments; motion stops for reduced-motion. The garage's
 // actions call garage.js exactly as before (its logic is the cars builder's).
-import { VERSION, TEST_BUILD } from './config.js?v=0.1.26';
-import { CARS, carById } from './data/cars.js?v=0.1.26';
-import { CATEGORIES, COSMETICS, SETUP } from './data/upgrades.js?v=0.1.26';
-import { BODIES } from './carbodies.js?v=0.1.26';
-import { REGIONS, COURSES } from './courses/index.js?v=0.1.26';
-import { courseList, pick, mapSvg } from './courses/select.js?v=0.1.26';
-import * as G from './garage.js?v=0.1.26';
-import { ACTIONS, keyName } from './input.js?v=0.1.26';
-import * as ART from './art.js?v=0.1.26';
-import { Tips } from './tips.js?v=0.1.26';
-import { Ghost } from './ghost.js?v=0.1.26';
-import { Duel, record as duelRecord } from './duel/duelui.js?v=0.1.26';
-import { DUELS, duelPay } from './duel/duel.js?v=0.1.26';
-import { taps } from './loader.js?v=0.1.26';
-import { fsOK, isFs, toggleFs, iphoneHint } from './fit.js?v=0.1.26';
+import { VERSION, TEST_BUILD } from './config.js?v=0.1.27';
+import { CARS, CLASSES, STARTERS, carById } from './data/cars.js?v=0.1.27';
+import { CATEGORIES, COSMETICS, SETUP } from './data/upgrades.js?v=0.1.27';
+import { BODIES } from './carbodies.js?v=0.1.27';
+import { REGIONS, COURSES } from './courses/index.js?v=0.1.27';
+import { courseList, pick, mapSvg } from './courses/select.js?v=0.1.27';
+import * as G from './garage.js?v=0.1.27';
+import { ACTIONS, keyName } from './input.js?v=0.1.27';
+import * as ART from './art.js?v=0.1.27';
+import { Tips } from './tips.js?v=0.1.27';
+import { Ghost } from './ghost.js?v=0.1.27';
+import { Duel, record as duelRecord } from './duel/duelui.js?v=0.1.27';
+import { DUELS, duelPay } from './duel/duel.js?v=0.1.27';
+import { taps } from './loader.js?v=0.1.27';
+import { fsOK, isFs, toggleFs, iphoneHint } from './fit.js?v=0.1.27';
 // 11-27 (4), the levels: the emblems, the rank badges, the moments and the share button
-import * as EM from './emblems.js?v=0.1.26';
-import { levelRow, rangeBadge, starLock, levelLock, xpBlock, reveal, Moments, levelUpHtml, stampsHtml, slamStamps, stampImg, carBadge, rivalTag, stamped, rank, tierOf, lvHex } from './levelui.js?v=0.1.26';
-import { Share } from './share.js?v=0.1.26';
+import * as EM from './emblems.js?v=0.1.27';
+import { levelRow, rangeBadge, starLock, levelLock, xpBlock, reveal, Moments, levelUpHtml, stampsHtml, slamStamps, stampImg, carBadge, rivalTag, stamped, rank, tierOf, lvHex } from './levelui.js?v=0.1.27';
+import { Share } from './share.js?v=0.1.27';
+// 11-28, the garage build: the class badges (Kalakar's), the four bars
+import * as CB from './classbadges.js?v=0.1.27';
+import { barsHtml } from './statbars.js?v=0.1.27';
 
 // 11-16 (fit): full screen, where the browser allows it (js/fit.js); the icon shows what a tap will do
 const FS_ICON = ['<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>'];
@@ -53,7 +56,7 @@ export class UI {
     this.el.addEventListener('input', (e) => {
       const d = e.target.dataset || {};
       if (d.vol) { this.g.setVolume(d.vol, Number(e.target.value)); return; } // day 4: the volume sliders (cars builder)
-      const k = d.setup; if (!k) return; G.carState(this.g.progress).setup[k] = Number(e.target.value); this.g.afterGarageChange();
+      const k = d.setup; if (!k) return; G.carState(this.g.progress).setup[k] = Number(e.target.value); this.g.afterGarageChange(); this.refreshBars();
     });
     // the tips (11-18 (2): on a race's loading screen only, js/tips.js; Settings starts them over) and the best run's
     // ghost, which rides on the HUD's frames (main.js knows nothing of it)
@@ -78,7 +81,9 @@ export class UI {
     const q = this.queued; this.queued = null;
     if (q) { this.g.sound.ui('click'); this.act(q[0], q[1]); }
   }
-  clear() {
+  clear(stay = false) {
+    if (this.name === 'garage') { const L = this.el.querySelector('.glist'); if (L) (this.listTops ||= {})[this.garageTab] = L.scrollTop; if (!stay) { this.view = null; this.preview = null; if (this.g.stageCar) this.g.stageCar(this.g.progress.car); } } // 11-28
+    if (this.name === 'pick' && this.g.leavePick) this.g.leavePick(); // 11-28
     if (this.duel && !this.duel.active) this.duel.hideRival();
     if (this.name === 'courses') this.keepListPlace(); // 11-18 (2): the list comes back where it was left
     if (this.moments) this.moments.clear(); clearTimeout(this.toastT);
@@ -100,10 +105,13 @@ export class UI {
   act(a, d) {
     const g = this.g;
     switch (a) {
-      case 'drive': this.courses(); break;
+      case 'drive': if (G.needsPick(g.progress)) { this.openPick('courses'); break; } this.courses(); break; // 11-28: a new profile picks its ride first
       case 'region': this.region = d.region; this.courses(); break;
       case 'pick': pick(this, d.id); break;
-      case 'garage': g.enterGarage(); this.garage(); break;
+      case 'garage': if (G.needsPick(g.progress)) { this.openPick('garage'); break; } g.enterGarage(); this.garage(); break;
+      case 'pickride': if (G.pickStarter(g.progress, d.car)) { g.sound.ui('buy'); g.leavePick(); g.afterGarageChange(); if (this.pickNext === 'garage') { g.toTitle(); g.enterGarage(); this.garage(); } else { g.toTitle(); this.courses(); } } break;
+      case 'view': this.view = d.car; this.sellAsk = this.sellAsk === d.car ? this.sellAsk : null; this.garage(); break; // 11-28: any car on the stage
+      case 'part': this.preview = this.preview === d.cat ? null : d.cat; this.garage(); break; // 11-28: a part's change on the bars
       case 'settings': this.settings(d.from || 'title'); break;
       case 'title': g.toTitle(); break;
       case 'start': if (!G.courseLock(g.progress, g.cardCourse)) this.launch('start', 'run'); break; // 11-27 (4): a locked course does not start
@@ -115,13 +123,13 @@ export class UI {
       case 'share': this.share.go(g.progress); break; // 11-27 (4): the phone's share sheet, or the clipboard
       case 'duel-next': this.duel.next(); break;
       case 'back': if (d.to === 'pause') this.pause(); else if (d.to === 'course') this.course(); else if (d.to === 'courses') this.courses(); else g.toTitle(); break;
-      case 'tab': this.garageTab = d.tab; this.sellAsk = null; this.garage(); break;
-      case 'buy': if (G.buyLevel(g.progress, d.cat)) { g.sound.ui('buy'); g.afterGarageChange(); } this.garage(); break;
+      case 'tab': this.garageTab = d.tab; this.sellAsk = null; this.preview = null; this.garage(); break;
+      case 'buy': if (G.buyLevel(g.progress, d.cat)) { g.sound.ui('buy'); g.afterGarageChange(); this.preview = null; } this.garage(); break;
       case 'cos': if (G.buyCosmetic(g.progress, d.cos, d.opt)) { g.sound.ui('buy'); g.afterGarageChange(); } this.garage(); break;
       case 'repair': if (G.repair(g.progress, d.patch === '1')) { g.sound.ui('buy'); g.afterGarageChange(); } this.garage(); break;
-      case 'buycar': this.swapCar('buycar', d.car, () => { if (G.buyCar(g.progress, d.car)) { g.sound.ui('buy'); g.afterGarageChange(); } this.garage(); }); break;
+      case 'buycar': this.swapCar('buycar', d.car, () => { if (G.buyCar(g.progress, d.car)) { g.sound.ui('buy'); g.afterGarageChange(); this.view = d.car; } this.garage(); }); break;
       case 'sellcar': if (this.sellAsk !== d.car) { this.sellAsk = d.car; this.garage(); break; } this.sellAsk = null; if (G.sellCar(g.progress, d.car)) { g.sound.ui('buy'); g.afterGarageChange(); } this.garage(); break;
-      case 'drivecar': this.swapCar('drivecar', d.car, () => { if (G.switchCar(g.progress, d.car)) { g.afterGarageChange(); } this.garage(); }); break;
+      case 'drivecar': this.swapCar('drivecar', d.car, () => { if (G.switchCar(g.progress, d.car)) { g.afterGarageChange(); this.view = d.car; } this.garage(); }); break;
       case 'setup-reset': { const st = G.carState(g.progress); for (const k of Object.keys(st.setup)) st.setup[k] = 0; g.afterGarageChange(); this.garage(); break; }
       case 'set': g.setSetting(d.key, d.val === 'true' ? true : d.val === 'false' ? false : d.val); this.settings(this.from); break;
       // day 4 (cars builder): move a key; Esc keeps the old one
@@ -205,7 +213,7 @@ export class UI {
           <span class="fact"><b class="num">${track.zones.length}</b>ZONES</span>
           <span class="fact"><b class="num">${c.difficulty}</b>DIFFICULTY</span></div>
         <p class="blurb">${esc(c.blurb)}</p>
-        <div class="meter"><div class="row"><span>YOUR ${esc(carById(p.car).name)} &middot; RATING ${rate}</span><span class="num">COURSE ${c.difficulty}</span></div>
+        <div class="meter"><div class="row"><span>YOUR ${esc(carById(p.car).name)} ${CB.badge(carById(p.car).type, 14)} &middot; RATING ${rate}</span><span class="num">COURSE ${c.difficulty}</span></div>
           <div class="bar"><i style="width:${c.difficulty}%;background:linear-gradient(90deg,#ffb347,#ff4f6a)"></i><b style="left:calc(${rate}% - 1px)"></b></div>
           <span class="verdict ${v.cls}">${v.word}</span> ${lock ? starLock(lock) : rangeBadge(p, c)}</div>
       </div>
@@ -228,7 +236,7 @@ export class UI {
     const D = DUELS[c.id]; if (!D || !c.duel) return '';
     const car = carById(D.rival), rec = duelRecord()[c.id] || { won: 0, lost: 0 }, win = duelPay(G.payout, this.g.progress, c, { won: true }, !rec.won).total;
     return `<div class="duelcard"><div class="kicker">DOWNHILL DUEL</div>
-      <div class="drow">${ART.carSide(BODIES[D.rival] || BODIES.kestrel, D.paint, 'carside', 'duel-' + D.rival)}${rivalTag(D.who, 54)}<div>${ART.title(D.who, 'dwho')}<div class="meta">${esc(car.name)} &middot; ${esc(car.engine.toUpperCase())}${rec.won + rec.lost ? ` &middot; YOU ${rec.won}-${rec.lost}` : ''}</div><p class="note">${esc(D.line)}</p></div></div>
+      <div class="drow">${ART.carSide(BODIES[D.rival] || BODIES.kestrel, D.paint, 'carside', 'duel-' + D.rival)}${rivalTag(D.who, 54)}<div>${ART.title(D.who, 'dwho')}<div class="meta">${esc(car.name)} ${CB.badge(car.type, 13)} &middot; ${esc(car.engine.toUpperCase())}${rec.won + rec.lost ? ` &middot; YOU ${rec.won}-${rec.lost}` : ''}</div><p class="note">${esc(D.line)}</p></div></div>
       <p class="note">You lead a leg, then they do. Too close to call, and there's a decider. Out-drift ${esc(D.who)} in the zones and beat them to the line; get ${D.outright} s clear and it's yours outright. Touch them and you pay. A win is worth about <b class="num">${win.toLocaleString('en-US')}</b>.</p></div>`;
   }
   legRows(L, who) {
@@ -243,25 +251,25 @@ export class UI {
     const D = duel.cfg(), who = esc(D.who), sd = duel.legNo === 2, tot = duel.legs.reduce((a, l) => a + l.score, 0), lead = sd && tot < 0;
     const n = (v) => Math.abs(v).toLocaleString('en-US');
     const note = !sd
-      ? `${L.score >= 0 ? `You're up ${n(L.score)} going into leg two.` : `${who} is up ${n(L.score)} going into leg two.`} Now ${who} leads and you hunt. Sit on their bumper and out-drift them.`
-      : tot > 0 ? `Two legs and you're only ${n(tot)} up. Too close. Sudden death settles it, and ${who} is behind, so ${who} leads and you chase.`
-      : tot < 0 ? `Two legs and ${who} is only ${n(tot)} up. Too close. Sudden death settles it, and you're behind, so you lead.`
-      : `Two legs, dead level. Sudden death settles it. ${who} leads, you chase.`;
-    this.el.innerHTML = `<div class="sheet panel duelleg fp"><div class="kicker">${esc(this.g.course.name)} &middot; DOWNHILL DUEL &middot; LEG ${duel.legNo}</div>${ART.title(sd ? 'SUDDEN DEATH' : 'LEG 1')}
+      ? `${L.score >= 0 ? `Up ${n(L.score)}.` : `${who} up ${n(L.score)}.`} Now you chase. Door to door.`
+      : tot > 0 ? `Only ${n(tot)} in it. Too close to call. ${who} leads, you chase.`
+      : tot < 0 ? `Only ${n(tot)} in it. Too close to call. You lead.`
+      : `Dead level. Too close to call. ${who} leads, you chase.`;
+    this.el.innerHTML = `<div class="sheet panel duelleg fp"><div class="kicker">${esc(this.g.course.name)} &middot; DOWNHILL DUEL &middot; LEG ${duel.legNo}</div>${ART.title(sd ? 'ONE MORE TIME' : 'LEG 1')}
       <div class="pbody"><div class="stats">${this.legRows(L, D.who)}</div>
       <p class="note">${note}</p></div>
-      <div class="pfoot"><button class="btn primary" data-act="duel-next">${!sd ? 'Leg 2: chase' : lead ? 'Sudden death: lead' : 'Sudden death: chase'}</button><button class="btn" data-act="quit" data-back>Give up</button></div></div>`;
+      <div class="pfoot"><button class="btn primary" data-act="duel-next">${!sd ? 'Leg 2: chase' : lead ? 'One more time: lead' : 'One more time: chase'}</button><button class="btn" data-act="quit" data-back>Give up</button></div></div>`;
   }
   duelResult(r) {
     this.clear(); this.name = 'duel-result'; this.el.classList.add('dim');
     const v = r.verdict, won = v.won, D = r.cfg;
-    const sdL = r.legs[2], how = v.outright ? (won ? `You got ${D.outright} s clear. Won outright, no contest.` : `${esc(D.who)} got clean away.`) : sdL ? `Dead even after two legs, so it went to sudden death, and that went ${sdL.score >= 0 ? 'your way' : `${esc(D.who)}'s way`} by ${Math.abs(sdL.score).toLocaleString('en-US')}.` : `Two legs, ${v.total >= 0 ? '+' : '−'}${Math.abs(v.total).toLocaleString('en-US')} overall.`;
+    const sdL = r.legs[2], how = v.outright ? (won ? `You got ${D.outright} s clear. Won outright, no contest.` : `${esc(D.who)} got clean away.`) : sdL ? `Too close to call, so ONE MORE TIME. It went ${sdL.score >= 0 ? 'your way' : `${esc(D.who)}'s way`} by ${Math.abs(sdL.score).toLocaleString('en-US')}.` : `Two legs, ${v.total >= 0 ? '+' : '−'}${Math.abs(v.total).toLocaleString('en-US')} overall.`;
     this.el.innerHTML = `<div class="degflash"></div><div class="results panel duelres fp ${won ? 'won' : 'lost'}"><div class="pbody"><div>
         <div class="kicker">${rivalTag(D.who, 38)}${esc(this.g.course.name)} &middot; DOWNHILL DUEL &middot; V ${esc(D.who)}</div>
         ${ART.title(won ? 'DUEL WON' : 'DUEL LOST', 'rtitle', won ? 'gold' : 'chrome')}
         <p class="blurb">${how} Your record here: ${r.record.won}-${r.record.lost}.</p>
         ${stampsHtml([won && 'duel-won', won && this.g.course.music === 'boss' && 'boss-down'].filter(Boolean))}
-        ${r.legs.map((L, i) => `<div class="kicker" style="margin-top:0.6rem">${i === 2 ? 'SUDDEN DEATH' : 'LEG ' + (i + 1)} &middot; ${L.playerLeads ? 'YOU LED' : 'YOU CHASED'}${L.outright ? ' &middot; OUTRIGHT' : ''}</div><div class="stats">${this.legRows(L, D.who)}</div>`).join('')}
+        ${r.legs.map((L, i) => `<div class="kicker" style="margin-top:0.6rem">${i === 2 ? 'ONE MORE TIME' : 'LEG ' + (i + 1)} &middot; ${L.playerLeads ? 'YOU LED' : 'YOU CHASED'}${L.outright ? ' &middot; OUTRIGHT' : ''}</div><div class="stats">${this.legRows(L, D.who)}</div>`).join('')}
       </div><div>
         ${r.xp ? xpBlock(r.xp) : ''}
         <div class="kicker">PAYOUT</div>
@@ -278,9 +286,14 @@ export class UI {
 
   // ------------------------------------------------------------------ the garage
   garage() {
-    this.clear(); this.name = 'garage';
-    const g = this.g, p = g.progress, car = carById(p.car), st = G.carState(p), rate = G.rating(p), cond = G.condition(p);
-    const tab = this.garageTab;
+    const again = this.name === 'garage'; this.clear(again); this.name = 'garage';
+    const g = this.g, p = g.progress, tab = this.garageTab;
+    // 11-28: the car on the stage. The Cars tab shows whichever car was tapped (owned or not, locked or not); the other
+    // tabs always show the car being driven. A part tapped on the Performance tab is previewed on the bars.
+    if (tab !== 'cars' || !this.view || !CARS.some((c) => c.id === this.view)) this.view = p.car;
+    if (tab !== 'perf') this.preview = null;
+    const vid = this.view, car = carById(vid), own = G.ownsCar(p, vid), st = G.carState(p), cond = G.condition(p);
+    g.stageCar(vid);
     let list = '';
     if (tab === 'perf') {
       const rc = G.repairCost(p), pc = G.patchCost(p);
@@ -293,9 +306,11 @@ export class UI {
         const named = (L) => (L && c.id === 'induction' ? Object.assign({}, L, { name: car.induction.name, blurb: car.induction.kind === 'super' ? '+25% the instant you floor it. No lag, just that whine.' : L.blurb }) : L);
         const lvl = named(nxt ? c.levels[nxt - 1] : null), have = named(c.levels[Math.min(lv, max) - 1]);
         const pips = Array.from({ length: max }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('');
-        list += `<div class="part ${c.band === 'big' ? 'big' : ''}">${ART.partArt(c.id === 'induction' && car.induction.kind === 'super' ? 'super' : c.art)}
+        // the whole row previews its next level on the bars (locked by level or money too); buying stays on the button
+        const lock = nxt && G.partLocked(p, c.id, nxt);
+        list += `<div class="part ${c.band === 'big' ? 'big' : ''} ${nxt ? 'tappable' : ''} ${this.preview === c.id ? 'on' : ''}" ${nxt ? `data-act="part" data-cat="${c.id}"` : ''}>${ART.partArt(c.id === 'induction' && car.induction.kind === 'super' ? 'super' : c.art)}
           <div><h3>${esc(lvl ? lvl.name : have.name)}</h3><p>${esc(lvl ? lvl.blurb : 'Fitted. This car can\'t take any more.')}</p><div class="pips">${pips}</div></div>
-          <div class="price">${lvl ? (G.partLocked(p, c.id, nxt) ? `<span class="num">${fmt(price)}</span><br><button class="btn small" data-act="buy" data-cat="${c.id}" disabled>${levelLock(G.partLevel(c.id, nxt))}</button>` : `<span class="num">${fmt(price)}</span><br><button class="btn small ${p.credits >= price ? 'primary' : ''}" data-act="buy" data-cat="${c.id}" ${p.credits < price ? 'disabled' : ''}>${p.credits >= price ? 'Fit' : 'Need ' + fmt(price - p.credits)}</button>`) : '<span class="maxed">MAXED</span>'}</div></div>`;
+          <div class="price">${lvl ? (lock ? `<span class="num">${fmt(price)}</span><br><span class="btn small lockchip">${levelLock(G.partLevel(c.id, nxt))}</span>` : `<span class="num">${fmt(price)}</span><br><button class="btn small ${p.credits >= price ? 'primary' : ''}" data-act="buy" data-cat="${c.id}" ${p.credits < price ? 'disabled' : ''}>${p.credits >= price ? 'Fit' : 'Need ' + fmt(price - p.credits)}</button>`) : '<span class="maxed">MAXED</span>'}</div></div>`;
         // the setup sheet sits under the suspension, live once adjustable coilovers are fitted
         if (c.id === 'suspension') list += st.levels.suspension >= 2
           ? `<div class="part setup">${ART.partArt('setup')}<div><h3>Setup</h3>${SETUP.map((k) => `<label class="sl"><span>${esc(k.name)}</span><input type="range" min="-1" max="1" step="0.1" value="${st.setup[k.id] || 0}" data-setup="${k.id}"><small>${esc(k.lo)} &middot; ${esc(k.hi)}</small></label>`).join('')}<p>Changes land straight away. Go find out on a run.</p></div><div class="price"><button class="btn small" data-act="setup-reset">Reset</button></div></div>`
@@ -305,28 +320,37 @@ export class UI {
       for (const c of COSMETICS) {
         const opts = c.options.slice(0, carById(p.car).levels[c.id] || c.options.length);
         list += `<div class="part">${ART.partArt(c.art)}<div><h3>${esc(c.name)}</h3><div class="swatches">${opts.map((o) => {
-          const own = st.owned[c.id].includes(o.id), on = st.pick[c.id] === o.id, price = G.cosmeticPrice(p.car, c.id, o.id);
+          const owned = st.owned[c.id].includes(o.id), on = st.pick[c.id] === o.id, price = G.cosmeticPrice(p.car, c.id, o.id);
           const bg = c.id === 'paint' ? (o.value || car.paint) : c.id === 'smoke' ? o.value : c.id === 'glow' ? (o.value || '#222') : '#1a1030';
           const label = c.id === 'rims' ? o.name.split(' ')[0] : '';
-          return `<button class="sw ${on ? 'on' : ''}" style="background:${bg}" title="${esc(o.name)}" aria-label="${esc(o.name)}" data-act="cos" data-cos="${c.id}" data-opt="${o.id}" ${!own && p.credits < price ? 'disabled' : ''}>${label}${own ? '' : `<span class="tag">${fmt(price)}</span>`}</button>`;
+          return `<button class="sw ${on ? 'on' : ''}" style="background:${bg}" title="${esc(o.name)}" aria-label="${esc(o.name)}" data-act="cos" data-cos="${c.id}" data-opt="${o.id}" ${!owned && p.credits < price ? 'disabled' : ''}>${label}${owned ? '' : `<span class="tag">${fmt(price)}</span>`}</button>`;
         }).join('')}</div></div><div></div></div>`;
       }
     } else {
+      // every car, by class; a tap puts it on the stage (owned or not, locked or not); the price column buys, drives, sells
+      // or wears its lock chip (LV n and the price) where the button would be
       const paintNow = G.looks(p).paint;
-      for (const c of CARS) {
-        const own = p.garage.includes(c.id), cur = p.car === c.id, r0 = c.rating[0], r1 = c.rating[1], gated = G.carLocked(p, c.id);
-        const act = cur ? '<span class="maxed">DRIVING</span>' : own ? `<button class="btn small cyan" data-act="drivecar" data-car="${c.id}">Drive</button>${G.canSell(p, c.id) ? `<br><button class="btn small ${this.sellAsk === c.id ? 'primary' : ''}" data-act="sellcar" data-car="${c.id}">${this.sellAsk === c.id ? 'Really? ' : 'Sell '}${fmt(G.saleValue(p, c.id))}</button>` : ''}` : gated ? `<span class="num">${fmt(c.price)}</span><br><button class="btn small" data-act="buycar" data-car="${c.id}" disabled>${levelLock(G.carLevel(c.id))}</button>` : `<span class="num">${fmt(c.price)}</span><br><button class="btn small ${p.credits >= c.price ? 'primary' : ''}" data-act="buycar" data-car="${c.id}" ${p.credits < c.price ? 'disabled' : ''}>${p.credits >= c.price ? 'Buy' : 'Need ' + fmt(c.price - p.credits)}</button>`;
-        list += `<div class="carcard ${cur ? 'cur' : ''} ${own ? '' : 'locked'}">${gated ? carBadge(c.id, true) : ART.carSide(BODIES[c.id] || BODIES.kestrel, cur ? paintNow : c.paint, 'carside', c.id)}
-          <div>${ART.title(c.name)}<div class="meta">${esc(c.cls.toUpperCase())} &middot; ${esc(c.engine.toUpperCase())} &middot; RATING ${own ? G.rating(p, c.id) + ' / ' : ''}${r0}&ndash;${r1}</div>
-            <div class="rbar"><i style="left:${r0}%;width:${r1 - r0}%"></i></div><p class="note">${esc(c.blurb)} <i>${esc(c.feel)}</i></p></div>
-          <div class="price">${act}</div></div>`;
+      for (const k of CLASSES) {
+        list += `<div class="clshead">${CB.badge(k.id, 22)}</div>`;
+        for (const c of CARS.filter((x) => x.type === k.id)) {
+          const mine = p.garage.includes(c.id), cur = p.car === c.id, r0 = c.rating[0], r1 = c.rating[1], gated = G.carLocked(p, c.id);
+          const act = cur ? '<span class="maxed">DRIVING</span>' : mine ? `<button class="btn small cyan" data-act="drivecar" data-car="${c.id}">Drive</button>${G.canSell(p, c.id) ? `<br><button class="btn small ${this.sellAsk === c.id ? 'primary' : ''}" data-act="sellcar" data-car="${c.id}">${this.sellAsk === c.id ? 'Really? ' : 'Sell '}${fmt(G.saleValue(p, c.id))}</button>` : ''}` : gated ? `<span class="num">${fmt(c.price)}</span><br><span class="btn small lockchip">${levelLock(G.carLevel(c.id))}</span>` : `<span class="num">${fmt(c.price)}</span><br><button class="btn small ${p.credits >= c.price ? 'primary' : ''}" data-act="buycar" data-car="${c.id}" ${p.credits < c.price ? 'disabled' : ''}>${p.credits >= c.price ? 'Buy' : 'Need ' + fmt(c.price - p.credits)}</button>`;
+          list += `<div class="carcard tappable ${cur ? 'cur' : ''} ${mine ? '' : 'locked'} ${vid === c.id ? 'view' : ''}" data-act="view" data-car="${c.id}">${gated ? carBadge(c.id, true) : ART.carSide(BODIES[c.id] || BODIES.kestrel, cur ? paintNow : c.paint, 'carside', c.id)}
+            <div>${ART.title(c.name)}<div class="meta">${CB.badge(c.type, 16, gated ? 'dim' : '')}<span>${esc(c.engine.toUpperCase())} &middot; RATING ${mine ? G.rating(p, c.id) + ' / ' : ''}${r0}&ndash;${r1}</span></div>
+              <div class="rbar"><i style="left:${r0}%;width:${r1 - r0}%"></i></div><p class="note">${esc(c.blurb)} <i>${esc(c.feel)}</i></p></div>
+            <div class="price">${act}</div></div>`;
+        }
       }
     }
+    // the stage: the car's name and class, its chips, its four bars (a part tapped: what it would change)
+    const now = G.bars(p, vid), next = this.preview && vid === p.car ? G.bars(p, vid, { cat: this.preview }) : null;
+    this.barsNow = now;
+    const chips = `<span class="chip">${esc(car.engine.toUpperCase())}</span>${own ? `<span class="chip">CONDITION ${cond}%</span><span class="chip">RATING ${G.rating(p, vid)}</span>` : `<span class="chip">RATING ${car.rating[0]}&ndash;${car.rating[1]}</span>`}`;
     const from = this.g.garageFrom === 'course' || this.g.garageFrom === 'courses' ? this.g.garageFrom : 'title'; // 11-18 (2): back where it was opened
     this.el.innerHTML = `<div class="garage">
       <div class="gstage">
-        <div>${ART.title(car.name, 'carname')}<div class="chips"><span class="chip">${esc(car.cls.toUpperCase())}</span><span class="chip">${esc(car.engine.toUpperCase())}</span><span class="chip">CONDITION ${cond}%</span></div>
-          <div class="ratingbox">${ART.ratingRing(rate)}<div class="note"><b>Ability rating</b><br>stock ${car.rating[0]}, fully built ${car.rating[1]}</div></div></div>
+        <div><div class="gname">${ART.title(car.name, 'carname')}${CB.badge(car.type, 26)}</div><div class="chips">${chips}</div>
+          ${barsHtml(now, next, 'gbars')}</div>
         <button class="btn back" data-act="back" data-to="${from}" data-back>Back</button>
       </div>
       <div class="gpanel panel">
@@ -334,6 +358,30 @@ export class UI {
         <div class="tabs"><button class="tab ${tab === 'perf' ? 'on' : ''}" data-act="tab" data-tab="perf">Performance</button><button class="tab ${tab === 'looks' ? 'on' : ''}" data-act="tab" data-tab="looks">Looks</button><button class="tab ${tab === 'cars' ? 'on' : ''}" data-act="tab" data-tab="cars">Cars</button></div>
         <div class="glist">${list}</div>
       </div></div>`;
+    if (again && this.listTops && this.listTops[tab] != null) { const L = this.el.querySelector('.glist'); if (L) L.scrollTop = this.listTops[tab]; }
+  }
+  // the setup sliders move the bars as they move (no redraw: the thumb keeps its grip)
+  refreshBars() {
+    const el = this.el.querySelector('.gbars'); if (!el || this.name !== 'garage') return;
+    const now = G.bars(this.g.progress, this.view || this.g.progress.car);
+    el.outerHTML = barsHtml(now, null, 'gbars'); this.barsNow = now;
+  }
+
+  // ------------------------------------------------------------------ 11-28, PICK YOUR RIDE (a new profile, before its first race)
+  // the first time, the three bodies are built under the loading screen (as a car brought out of the garage is)
+  openPick(next) {
+    const go = async () => { this.pickRide(next); this.g.enterPick(); };
+    if (this.g.pickMeshes) { go(); return; }
+    return this.busyWith('pick:', () => this.g.busy('Rolling out the starters', go));
+  }
+  // Kalakar's header; the three starters side by side, each turning on the stage above its column (main.js pickCam lines
+  // them up), its name, its class badge, its four bars (stock). One tap on a column picks it, free. No sentences.
+  pickRide(next = 'courses') {
+    this.clear(); this.name = 'pick'; this.pickNext = next;
+    this.el.innerHTML = `<div class="pick"><div class="phead"><img class="pyr" src="${stamped('art/pick/pick-your-ride.svg')}" alt="PICK YOUR RIDE" draggable="false"></div>
+      <div class="pcols">${STARTERS.map((c) => `<button class="pcol" data-act="pickride" data-car="${c.id}" aria-label="${esc(c.name)}"><span class="pstage"></span>
+        <span class="pname">${ART.title(c.name, 'pnt')}</span><span class="pcls">${CB.badge(c.type, 24)}</span>${barsHtml(G.bars(this.g.progress, c.id), null, 'pbars')}</button>`).join('')}</div>
+      <button class="btn back pback" data-act="title" data-back>Back</button></div>`;
   }
 
   // ------------------------------------------------------------------ settings
@@ -381,7 +429,7 @@ export class UI {
     this.el.innerHTML = `<div class="degflash"></div><div class="results panel fp"><div class="pbody">
       <div>
         <div class="kicker">${esc(c.name)}</div>
-        ${ART.title(r.top ? 'DEGENERATE RUN' : r.stars >= 3 ? 'THREE STARS' : 'RUN COMPLETE', 'rtitle', r.top || r.stars >= 3 ? 'gold' : 'chrome')}
+        ${ART.title(r.top ? 'DEGENERATE RUN' : r.stars >= 3 ? 'THREE STARS' : 'SENT IT', 'rtitle', r.top || r.stars >= 3 ? 'gold' : 'chrome')}
         <div class="score-big num" id="r-score">0</div>
         <div class="bigstars">${[0, 1, 2].map((i) => `<span class="st" data-i="${i}">${ART.star(false, 46)}<img src="${stamped('art/stamps/stamp-star.svg')}" alt=""></span>`).join('')}</div>
         ${stampsHtml([r.newBest && 'new-best', r.first && 'first-clear', r.top && 'degenerate', r.boss && 'boss-down'].filter(Boolean))}

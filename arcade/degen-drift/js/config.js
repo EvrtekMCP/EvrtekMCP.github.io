@@ -1,12 +1,12 @@
 // DRIFTLINE: every tuning number in one place. The hidden debug panel (F9, or ?debug) edits these live and can copy
 // the result back out as JSON; nothing else in the game hard-codes a feel number.
 // Units: metres, seconds, kilograms, newtons, radians unless the name says otherwise (Deg, Kmh).
-export const VERSION = '0.1.26';
+export const VERSION = '0.1.27';
 // 11-21 (Evrtek: "an on screen notice of what test version we're looking at"): the test build's number, shown with the
 // version on the title and in the pause menu (js/ui.js testLabel()). From test v18 the version's last number IS the test
 // number (v19 = 0.1.19). `node tools/release.mjs --bump X.Y.Z` sets both: 0.x.N gives N, 1.0.0 and on give null (no
 // label, only the title's quiet version line). The release check fails if the two disagree.
-export const TEST_BUILD = 26;
+export const TEST_BUILD = 27;
 // 11-27 (4), the share button (js/share.js): the game's one address, the only link a shared level ever carries
 export const GAME_URL = 'https://reimertek.com/arcade/degen-drift/';
 
@@ -248,12 +248,13 @@ export const TUNING = {
     // Each region at its count; CLOUDBREAK CROWN, the boss, at its own (more than the summit's)
     regionStars: { harbour: 0, canyon: 6, mountain: 13, neon: 22, summit: 30 },
     courseStars: { 'cloudbreak-crown': 40 },
-    // cars by level (still bought with credits)...
-    cars: { kestrel: 0, vanta: 10, halberd: 25, orbit: 40, spectre: 55, zenith: 72 },
+    // cars by level (still bought with credits)... 11-28 (the garage build): twelve, four a class (TUNER, MUSCLE, EURO); the
+    // three starters at level 1 (one picked free, PICK YOUR RIDE; the other two at their starter price)
+    cars: { kestrel: 0, brawler: 0, stahl: 0, tengu: 10, vanta: 14, halberd: 22, orbit: 28, kaiser: 38, mauler: 40, spectre: 50, zenith: 62, warlord: 64 },
     // ...and every tier of every part, the same on every car (tier 1 = the first level of the part in data/upgrades.js)
     parts: {
       brakes: { 1: 1, 2: 9, 3: 26 }, exhaust: { 1: 1, 2: 10 }, transmission: { 1: 2, 2: 13 }, weight: { 1: 2, 2: 11, 3: 55 },
-      tires: { 1: 3, 2: 8, 3: 20, 4: 42 }, suspension: { 1: 4, 2: 14 }, diff: { 1: 5, 2: 16 }, angle: { 1: 6, 2: 18, 3: 50 },
+      tires: { 1: 3, 2: 8, 3: 20, 4: 35 }, suspension: { 1: 4, 2: 14 }, diff: { 1: 5, 2: 16 }, angle: { 1: 6, 2: 18, 3: 50 },
       engine: { 1: 6, 2: 22, 3: 60 }, nos: { 1: 6, 2: 68 }, induction: { 1: 45 },
     },
   },

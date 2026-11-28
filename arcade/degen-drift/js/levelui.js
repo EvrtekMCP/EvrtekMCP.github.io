@@ -4,12 +4,14 @@
 //   level, an arrow for bonus or little), the lock (the padlock, the number it needs, a bar of how close), the XP count on
 //   a results screen with a chip for each thing that moved it, and the moments: the level-up (the burst, the badge, what
 //   opened), a region's splash, the boss's title card. The art is Kalakar's (js/emblems.js, js/ranks.js, art/...).
-import { VERSION } from './config.js?v=0.1.26';
-import * as G from './garage.js?v=0.1.26';
-import * as EM from './emblems.js?v=0.1.26';
-import * as ART from './art.js?v=0.1.26';
-import { rank, tierOf, toneOf } from './ranks.js?v=0.1.26';
-import { REGIONS } from './courses/index.js?v=0.1.26';
+import { VERSION } from './config.js?v=0.1.27';
+import * as G from './garage.js?v=0.1.27';
+import * as EM from './emblems.js?v=0.1.27';
+import * as ART from './art.js?v=0.1.27';
+import { rank, tierOf, toneOf } from './ranks.js?v=0.1.27';
+import { REGIONS } from './courses/index.js?v=0.1.27';
+import { carById } from './data/cars.js?v=0.1.27';
+import * as CB from './classbadges.js?v=0.1.27';
 
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 export const stamped = (p) => `${p}?v=${VERSION}`;
@@ -116,10 +118,10 @@ export const lvHex = () => (document.documentElement.classList.contains('short')
 export function levelUpHtml(p, X) {
   const L1 = X.L1, newTier = tierOf(L1).n !== tierOf(X.L0).n;
   const items = X.opened.filter((o) => o.kind === 'car' || o.kind === 'part').slice(0, 4).map((o) => o.kind === 'car'
-    ? `<span class="lvitem car">${carBadge(o.id)}<span class="lvtag">${EM.newCar(20)}${ART.title(o.name, 'lvin', 'pink')}</span></span>`
+    ? `<span class="lvitem car">${carBadge(o.id)}<span class="lvtag">${EM.newCar(20)}${ART.title(o.name, 'lvin', 'pink')}${CB.chip(carById(o.id).type, 20)}</span></span>`
     : `<span class="lvitem part">${ART.partArt(o.art)}<span class="lvtag">${EM.newPart(20)}${ART.title(o.name, 'lvin', 'gold2')}</span></span>`).join('');
   const nx = items ? null : G.nextUnlock(p, L1);
-  const next = nx ? `<span class="lvitem next">${nx.kind === 'car' ? carBadge(nx.id, true) : ART.partArt(nx.art)}<span class="lvtag">${levelLock(nx.level)}${ART.title(nx.name, 'lvin', 'lilac')}</span></span>` : '';
+  const next = nx ? `<span class="lvitem next">${nx.kind === 'car' ? carBadge(nx.id, true) : ART.partArt(nx.art)}<span class="lvtag">${levelLock(nx.level)}${ART.title(nx.name, 'lvin', 'lilac')}${nx.kind === 'car' ? CB.chip(carById(nx.id).type, 20, 'dim') : ''}</span></span>` : '';
   return `<div class="lvcore"><div class="lvburst">${EM.burst(220)}</div><div class="lvbadge">${rank(L1, lvHex())}</div></div>
     <div class="lvtitle">${ART.title('LEVEL ' + L1, 'lvt', 'gold2')}</div>${newTier ? `<div class="lvtier">${ART.title(tierOf(L1).name, 'lvtn', toneOf(tierOf(L1).n))}</div>` : ''}
     <div class="lvopen">${items || next}</div>

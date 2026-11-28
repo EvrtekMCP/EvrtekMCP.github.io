@@ -2,7 +2,7 @@
 // hot-pink neon on deep violet). The wordmark is built from its own stroke letterforms (never a system font), and the
 // same letters spell the DEGENERATE badge. Part illustrations are neon line drawings. One hidden <svg> holds the shared
 // gradients and the glow filter, so every icon stays a few hundred bytes.
-import { outlineOf } from './carbodies.js?v=0.1.26'; // 11-16 (cars builder, Portero 002): the profiles follow the rebuilt bodies
+import { outlineOf } from './carbodies.js?v=0.1.27'; // 11-16 (cars builder, Portero 002): the profiles follow the rebuilt bodies
 
 // stroke letterforms on a 5 x 10 grid (I is 0 wide, T is 6)
 const GLYPH = {
@@ -98,14 +98,18 @@ export const DEFS = `<svg width="0" height="0" style="position:absolute" aria-hi
 </defs></svg>`;
 
 // the title: DEGEN DRIFT in chrome over a pink glow, slanted, with a drift line swept under it
+// 11-28 (Evrtek: the letters "sort of mush together into like a solid mass"): at the old 1.75 the keyline (2.6 wide) was
+// wider than the gap, so neighbours overlapped; 3.0 leaves clear space round every letter. The miter limit trims the N's
+// and R's sharp corners, which spiked into their neighbours
+export const WM_GAP = 3.0;
 export function wordmark() {
-  const L = letters('DEGEN DRIFT'), w = L.w, pad = 4, W = w + pad * 2 + 6, H = 22;
+  const L = letters('DEGEN DRIFT', WM_GAP), w = L.w, pad = 4, W = w + pad * 2 + 6, H = 22;
   return `<svg class="wordmark" viewBox="0 0 ${W} ${H}" role="img" aria-label="DEGEN DRIFT">
     <g transform="translate(${pad + 3} 3) skewX(-14)">
-      <path d="${L.d}" fill="none" stroke="#ff3fa4" stroke-width="3.4" stroke-linejoin="miter" stroke-linecap="square" filter="url(#fBloom)" opacity="0.85"/>
-      <path d="${L.d}" fill="none" stroke="#1a0b33" stroke-width="2.6" stroke-linejoin="miter" stroke-linecap="square"/>
-      <path d="${L.d}" fill="none" stroke="url(#gChrome)" stroke-width="1.9" stroke-linejoin="miter" stroke-linecap="square"/>
-      <path d="${L.d}" fill="none" stroke="#ffffff" stroke-width="0.25" stroke-linejoin="miter" opacity="0.7" transform="translate(-0.25 -0.25)"/>
+      <path d="${L.d}" fill="none" stroke="#ff3fa4" stroke-width="3.4" stroke-linejoin="miter" stroke-miterlimit="2" stroke-linecap="square" filter="url(#fBloom)" opacity="0.85"/>
+      <path d="${L.d}" fill="none" stroke="#1a0b33" stroke-width="2.6" stroke-linejoin="miter" stroke-miterlimit="2" stroke-linecap="square"/>
+      <path d="${L.d}" fill="none" stroke="url(#gChrome)" stroke-width="1.9" stroke-linejoin="miter" stroke-miterlimit="2" stroke-linecap="square"/>
+      <path d="${L.d}" fill="none" stroke="#ffffff" stroke-width="0.25" stroke-linejoin="miter" stroke-miterlimit="2" opacity="0.7" transform="translate(-0.25 -0.25)"/>
     </g>
     <path d="M${W * 0.08} ${H - 3.2} C ${W * 0.35} ${H - 1.2}, ${W * 0.62} ${H - 1.4}, ${W * 0.97} ${H - 5.6}" fill="none" stroke="url(#gNeon)" stroke-width="0.9" stroke-linecap="round" filter="url(#fGlow)"/>
   </svg>`;

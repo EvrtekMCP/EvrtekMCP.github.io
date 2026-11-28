@@ -5,7 +5,7 @@
 // waveshaper and a filter that opens with the throttle), a turbo whistle, a filtered-noise tire squeal, wind, knocks
 // and short interface blips. There is no music in the placeholder (no code-made music: the soundtrack is Eleven's).
 // Audio starts on the first tap or key (iPhone Safari unlocks it only inside a user gesture).
-import { SOUND, VERSION } from './config.js?v=0.1.26';
+import { SOUND, VERSION } from './config.js?v=0.1.27';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // 11-19 (2): ?debug=sound prints the audio's life (made, state changes, resumes, hidden and shown, rebuilds) to the
@@ -236,7 +236,7 @@ export class Sound {
     e.o1.frequency.setTargetAtTime(f, t, 0.02); e.o2.frequency.setTargetAtTime(f * 0.5, t, 0.02); e.o3.frequency.setTargetAtTime(f * 1.5 + 0.7, t, 0.02);
     e.lp.frequency.setTargetAtTime(380 + s.thr * 2400 + s.rpm * 0.18, t, k);
     e.eg.gain.setTargetAtTime(0.1 + s.thr * 0.17 + clamp(s.rpm / this.redline, 0, 1) * 0.05, t, k);
-    const turbo = this.hints.turbo || this.hints.preset === 'turbo4' || this.hints.preset === 'v6tt';
+    const turbo = this.hints.turbo || /^(turbo4|turbo4s|v6tt|sixtt)$/.test(this.hints.preset || ''); // 11-28: and the TENGU's and KAISER's
     e.wh.frequency.setTargetAtTime(1800 + s.rpm * 0.35, t, 0.05); e.wg.gain.setTargetAtTime(turbo ? s.boost * s.thr * 0.012 : 0, t, 0.08);
     const sl = clamp(s.slip, 0, 1) * clamp(s.speed / 8, 0, 1);
     e.sg.gain.setTargetAtTime(sl * 0.11, t, 0.05); e.bp.frequency.setTargetAtTime(900 + sl * 500 + Math.sin(t * 13) * 60, t, 0.03); e.so.frequency.setTargetAtTime(700 + sl * 160 + Math.sin(t * 9) * 25, t, 0.03);

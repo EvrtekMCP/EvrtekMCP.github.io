@@ -166,6 +166,34 @@
    "group": "fanfare",
    "take": 1,
    "flavour": "neon"
+  },
+  "voice-3": {
+   "dur": 1.206,
+   "ch": 2,
+   "group": "ui",
+   "take": 1,
+   "voice": "adam"
+  },
+  "voice-2": {
+   "dur": 1.152,
+   "ch": 2,
+   "group": "ui",
+   "take": 1,
+   "voice": "adam"
+  },
+  "voice-1": {
+   "dur": 1.085,
+   "ch": 2,
+   "group": "ui",
+   "take": 1,
+   "voice": "adam"
+  },
+  "voice-go": {
+   "dur": 1.305,
+   "ch": 2,
+   "group": "ui",
+   "take": 1,
+   "voice": "adam"
   }
  }
 }

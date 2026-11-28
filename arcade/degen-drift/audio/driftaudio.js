@@ -14,7 +14,7 @@
 // the gearbox clunk, interface sounds and fanfares are ElevenLabs recordings (audio/sfx). The music is whole
 // ElevenLabs takes, streamed in bar-line chunks after the game starts (audio/music), never at load.
 // Formats: Ogg Opus where the browser plays it, AAC in .mp4 otherwise (Safari). Every URL carries ?v=<version>: the
-// game's stamp when it imports this module stamped (driftaudio.js?v=0.1.26), or opts.version.
+// game's stamp when it imports this module stamped (driftaudio.js?v=0.1.27), or opts.version.
 //
 // THE GAME'S ADAPTER (js/sound.js) uses the module-level functions at the bottom instead: init({ context }) once, then
 // setEngine(preset, hints), setRPM(rpm, redline), setThrottle(t), setSlip(share 0..1), setSpeed(m/s), impact(kind,
@@ -87,7 +87,7 @@ const loadRec = () => recLoad || (recLoad = import(new URL('./recorded.js' + STA
 const UI = {
   click: ['ui-click-1', 'ui-click-2'], back: ['ui-click-2'], purchase: ['ui-purchase'], upgrade: ['ui-upgrade'],
   zone: ['ui-zone'], sweet: ['ui-sweet'], link: ['ui-link'], bank: ['ui-bank'], lost: ['ui-lost'],
-  star: ['fanfare-star'], degenerate: ['fanfare-degenerate'], count: ['ui-count'], go: ['ui-go'],
+  star: ['fanfare-star'], degenerate: ['fanfare-degenerate'], count: ['voice-3', 'voice-2', 'voice-1'], go: ['voice-go'], // 11-28: Adam's voice count (tools/sound/countdown-1128.mjs)
   levelup: ['fanfare-levelup'], // 11-27: the level-up sting (tools/sound/levelup-1127.mjs: four Eleven takes, the neon swell shipped)
 };
 const UI_ALIAS = { wipe: 'lost', buy: 'purchase', select: 'click', hover: 'click' };
@@ -95,12 +95,12 @@ const UI_ALIAS = { wipe: 'lost', buy: 'purchase', select: 'click', hover: 'click
 // pool deals every track once before any repeats. A manifest without pools falls back to the 0.1.0 loops.
 const MUSIC_ALIAS = { title: 'menu' };
 const OLD_POOLS = { menu: ['garage'], race: ['race1', 'race2'], boss: ['race1', 'race2'] };
-const UI_GAIN = { click: 0.45, back: 0.4, purchase: 0.7, upgrade: 0.75, zone: 0.55, sweet: 0.6, link: 0.6, bank: 0.7, lost: 0.7, star: 0.85, degenerate: 0.9, levelup: 0.9, count: 0.6, go: 0.6 };
+const UI_GAIN = { click: 0.45, back: 0.4, purchase: 0.7, upgrade: 0.75, zone: 0.55, sweet: 0.6, link: 0.6, bank: 0.7, lost: 0.7, star: 0.85, degenerate: 0.9, levelup: 0.9, count: 0.8, go: 0.85 };
 // 11-21 (the launch hum, measured: tools/sound/launch-1121.mjs): the GO take is one held tone, 370 Hz with every
 // harmonic, flat for 0.65 s, and it began exactly as the car could move: at 0.7 it was the loudest thing at the start,
 // 8-14 dB over the car (12-23 dB through a phone's speaker), in the engine's own register. It now plays as long as a
 // count beep (held UI_LEN.go s, then a UI_FADE s fade) at the count's level; the take itself is untouched (0: all of it)
-const UI_LEN = { go: 0.24 }, UI_FADE = 0.06;
+const UI_LEN = {}, UI_FADE = 0.06; // 11-28: the voice GO plays whole (the old tone was held 0.24 s)
 const IMPACT = { scrape: ['hit-scrape-1', 'hit-scrape-2', 'hit-scrape-3'], swipe: ['hit-swipe-1', 'hit-swipe-2', 'hit-swipe-3'], crunch: ['hit-crunch-1', 'hit-crunch-2', 'hit-crunch-3'] };
 const IMPACT_ALIAS = { light: 'scrape', graze: 'scrape', side: 'swipe', hard: 'crunch', headon: 'crunch', 'head-on': 'crunch' }; // graze: 11-19, a touch forgiven (game builder)
 const LINK_STEPS = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24]; // a major pentatonic climb, one step per link
@@ -571,7 +571,7 @@ export function createDriftAudio(opts = {}) {
       const n = Math.max(0, Math.min(LINK_STEPS.length - 1, chain)); rate = Math.pow(2, LINK_STEPS[n] / 12);
     }
     if (name === 'bank' || name === 'lost') chain = 0;
-    const id = name === 'click' ? pick('click', list) : list[0];
+    const id = name === 'click' ? pick('click', list) : name === 'count' && opt >= 1 && opt <= 3 ? list[3 - Math.round(opt)] : list[0];
     const g = UI_GAIN[name] || 0.6, h = play(id, { bus: nodes.ui, gain: g, rate });
     if (h && UI_LEN[name]) { const t = ctx.currentTime + UI_LEN[name]; h.gain.gain.setValueAtTime(g, t); h.gain.gain.linearRampToValueAtTime(0, t + UI_FADE); h.src.stop(t + UI_FADE + 0.01); }
     if (name === 'star' || name === 'degenerate' || name === 'levelup') { // the fanfare sits on top of the music for its length

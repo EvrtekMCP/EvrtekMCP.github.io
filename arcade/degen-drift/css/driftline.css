@@ -28,7 +28,7 @@ div.boot-art { background:
   repeating-linear-gradient(180deg, transparent 0 18px, rgba(255,63,164,0.18) 18px 19px) 0 64% / 100% 36% no-repeat,
   repeating-linear-gradient(90deg, transparent 0 46px, rgba(54,242,255,0.14) 46px 47px) 0 100% / 100% 36% no-repeat; }
 .boot-top { position: absolute; left: 0; right: 0; top: 0; height: 33%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding-top: var(--st); }
-.boot-wm { width: min(640px, 72vw); max-height: 70%; filter: drop-shadow(0 0 16px rgba(255,63,164,0.5)); }
+.boot-wm { width: min(740px, 83vw); /* 11-28: the wordmark is 16% wider (WM_GAP), the letters keep their height */ max-height: 70%; filter: drop-shadow(0 0 16px rgba(255,63,164,0.5)); }
 .boot-tag { font-size: 11px; letter-spacing: 0.5em; color: #f3e6ff; text-shadow: 0 0 8px rgba(0,0,0,0.6); }
 .boot-low { position: absolute; left: 0; right: 0; bottom: 0; height: 16%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; padding-bottom: calc(14px + var(--sb));
   background: linear-gradient(0deg, rgba(8,4,18,0.88) 0%, rgba(8,4,18,0.6) 45%, rgba(8,4,18,0) 100%); }
@@ -64,7 +64,7 @@ div.boot-art { background:
 .boot-tip { display: none; }
 .boot.tipping .boot-tip { display: flex; position: absolute; left: 0; right: 0; top: 19%; bottom: max(21%, 74px); align-items: center; justify-content: center; padding: 0 calc(16px + var(--sr)) 0 calc(16px + var(--sl)); }
 .boot.tipping .boot-top { height: 19%; gap: 0; }
-.boot.tipping .boot-wm { width: min(400px, 46vw); max-height: 64%; }
+.boot.tipping .boot-wm { width: min(464px, 53vw); max-height: 64%; }
 .boot.tipping .boot-tag { display: none; }
 .boot.tipping .boot-paint { filter: brightness(0.5) saturate(1.1); }
 .boot.tipping .boot-low { height: max(21%, 74px); }
@@ -645,3 +645,56 @@ html { font-size: clamp(13px, calc(0.55vw + 0.9 * var(--vh1, 1vh)), 19px); } /* 
 .short .lvtitle .lt { height: 1.7rem; } .short .lvitem .carbadge { width: 5.5rem; } .short .lvitem .art { width: 2.6rem; height: 2.6rem; }
 .short .rtab .crest { width: 1.45rem; height: 1.45rem; } .short .carcard .carbadge { width: 7rem; }
 .short .xpbox { padding: 0.3rem 0.45rem; margin-bottom: 0.4rem; }
+
+/* ---------------------------------------------------------------- 11-28, the garage build: classes, the four bars, PICK YOUR RIDE */
+/* the class badge (Kalakar's, js/classbadges.js): beside a car's name everywhere it shows; a locked car's greys */
+.cls-art { display: inline-block; vertical-align: middle; flex: none; }
+.cls-art.dim { color: #8f86ad; opacity: 0.8; }
+.gname { display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; }
+.gname .clsbadge { height: 1.6rem; width: auto; }
+.carcard .meta { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+.carcard .meta .clsbadge { height: 1rem; width: auto; }
+.clshead { padding: 0.35rem 0.1rem 0; } .clshead .clsbadge { height: 1.35rem; width: auto; }
+.lvtag .clschip { width: 1.2rem; height: 1.2rem; }
+/* the four bars: one length, the fill the car's share of the game's one scale; a part's gain past it in the second
+   colour, a loss pulling it back in the hot one, and the change in points beside it */
+.sbars { display: grid; gap: 0.28rem; margin-top: 0.55rem; width: min(100%, 19rem); }
+.sbar { display: grid; grid-template-columns: 6.4rem 1fr 1.9rem; align-items: center; gap: 0.45rem; }
+.sbar .sn { font-size: 0.6rem; font-weight: 900; letter-spacing: 0.14em; color: #e9e0ff; text-shadow: 0 1px 2px #000; white-space: nowrap; }
+.sbar .st { position: relative; height: 0.5rem; border-radius: 0.25rem; background: rgba(8,4,18,0.62); border: 1px solid rgba(255,255,255,0.12); overflow: hidden; transform: skewX(-18deg); }
+.sbar .st i { position: absolute; top: 0; bottom: 0; }
+.sbar .sf { left: 0; background: linear-gradient(90deg, var(--cyan), var(--pink)); box-shadow: 0 0 6px rgba(54,242,255,0.5); }
+.sbar .sg { background: #b6ff3a; box-shadow: 0 0 8px rgba(182,255,58,0.8); animation: sgpulse 1.2s ease-in-out infinite; }
+.sbar .sl { background: #ff4f6a; box-shadow: 0 0 8px rgba(255,79,106,0.8); animation: sgpulse 1.2s ease-in-out infinite; }
+@keyframes sgpulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+.sbar .sd { font-size: 0.72rem; font-weight: 900; font-style: italic; font-variant-numeric: tabular-nums; text-align: right; text-shadow: 0 1px 2px #000; }
+.sbar .sd.up { color: #b6ff3a; } .sbar .sd.down { color: #ff4f6a; }
+.cb-safe .sbar .sg { background: #3d8bff; box-shadow: 0 0 8px rgba(61,139,255,0.8); } .cb-safe .sbar .sd.up { color: #6fa8ff; }
+.cb-safe .sbar .sl { background: #ffb000; box-shadow: 0 0 8px rgba(255,176,0,0.8); } .cb-safe .sbar .sd.down { color: #ffb000; }
+/* a part or a car the finger can put on the stage (the whole card), and the one being looked at */
+.part.tappable, .carcard.tappable { cursor: pointer; }
+.part.on { border-color: #b6ff3a; box-shadow: 0 0 1rem -0.3rem rgba(182,255,58,0.8); }
+.carcard.view:not(.cur) { border-color: rgba(255,63,164,0.75); box-shadow: 0 0 1rem -0.35rem rgba(255,63,164,0.8); }
+.carcard.pressed, .part.tappable.pressed { transform: scale(0.985); }
+/* a lock where the buy button would be: not a button (the card under it takes the tap) */
+.btn.lockchip { pointer-events: none; min-height: 0; padding: 0.35rem 0.7rem; }
+/* PICK YOUR RIDE: Kalakar's header; three columns, each turning its car on the stage above it (main.js pickCam) */
+.pick { position: absolute; inset: 0; display: grid; grid-template-rows: auto 1fr; padding: calc(0.4rem + var(--st)) calc(0.7rem + var(--sr)) calc(0.6rem + var(--sb)) calc(0.7rem + var(--sl)); }
+.pick .phead { display: flex; justify-content: center; pointer-events: none; }
+.pick .pyr { height: clamp(2.6rem, 13vh, 6.5rem); width: auto; max-width: 92%; filter: drop-shadow(0 0 1rem rgba(255,63,164,0.45)); animation: rise 0.4s var(--ease) both; }
+.pick .pcols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7rem; min-height: 0; }
+.pick .pcol { display: grid; grid-template-rows: 1fr auto auto auto; justify-items: center; align-items: end; gap: 0.25rem; padding: 0.4rem 0.6rem 0.6rem; border-radius: 1rem; border: 1.5px solid transparent;
+  background: linear-gradient(180deg, rgba(20,8,44,0) 0%, rgba(20,8,44,0) 45%, rgba(20,8,44,0.82) 62%, rgba(12,5,28,0.94) 100%) padding-box, linear-gradient(180deg, rgba(160,120,255,0.08), rgba(160,120,255,0.5)) border-box;
+  min-height: 0; animation: rise 0.4s var(--ease) both; }
+.pick .pcol:nth-child(2) { animation-delay: 0.06s; } .pick .pcol:nth-child(3) { animation-delay: 0.12s; }
+.pick .pcol.pressed { background: linear-gradient(180deg, rgba(255,63,164,0.05), rgba(255,63,164,0.08) 45%, rgba(40,10,60,0.9) 62%, rgba(20,6,40,0.96)) padding-box, var(--edge) border-box; }
+.pick .pstage { align-self: stretch; justify-self: stretch; min-height: 3rem; pointer-events: none; }
+.pick .pname .lt { height: 1.5rem; }
+.pick .pcls .clsbadge { height: 1.5rem; width: auto; }
+.pick .sbars { width: 100%; margin-top: 0.2rem; }
+.pick .sbar { grid-template-columns: 5.9rem 1fr; } .pick .sbar .sd { display: none; }
+.pick .pback { position: absolute; left: calc(4rem + var(--sl)); top: calc(0.4rem + var(--st)); } /* clear of the top corner, where the Claude app floats its buttons */
+.short .sbars { gap: 0.18rem; margin-top: 0.35rem; } .short .sbar { grid-template-columns: 5.6rem 1fr 1.6rem; } .short .sbar .sn { font-size: 0.54rem; } .short .sbar .st { height: 0.42rem; }
+.short .gname .clsbadge { height: 1.3rem; }
+.short .pick .pyr { height: 2.5rem; } .short .pick .pname .lt { height: 1.1rem; } .short .pick .pcls .clsbadge { height: 1.15rem; }
+.short .pick .pcol { padding: 0.25rem 0.45rem 0.4rem; gap: 0.15rem; } .short .pick .sbar { grid-template-columns: 5.2rem 1fr; }

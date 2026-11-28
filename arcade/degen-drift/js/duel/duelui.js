@@ -6,18 +6,18 @@
 // Nothing here changes how either car drives.
 // Day 5: the rival is heard (voice.js: its own engine and tyres, placed by distance, pan and Doppler), leaves skid
 // marks like yours (the same ring, wheels 4-7), and grips as the surface under it says, as your car does.
-import * as THREE from '../../vendor/three/three.module.min.js?v=0.1.26';
-import { TUNING } from '../config.js?v=0.1.26';
-import { Car } from '../car.js?v=0.1.26';
-import { CarMesh } from '../carmesh.js?v=0.1.26';
-import { Surface } from '../carsurface.js?v=0.1.26';
-import { carById } from '../data/cars.js?v=0.1.26';
-import * as G from '../garage.js?v=0.1.26';
-import { DUELS, Leg, verdict, suddenDeath, playerLeads, duelPay, carTune, carProgress } from './duel.js?v=0.1.26';
-import { Rival } from './rival.js?v=0.1.26';
-import { RivalVoice } from './voice.js?v=0.1.26';
-import { view } from '../fit.js?v=0.1.26';
-import { stamped } from '../levelui.js?v=0.1.26';
+import * as THREE from '../../vendor/three/three.module.min.js?v=0.1.27';
+import { TUNING } from '../config.js?v=0.1.27';
+import { Car } from '../car.js?v=0.1.27';
+import { CarMesh } from '../carmesh.js?v=0.1.27';
+import { Surface } from '../carsurface.js?v=0.1.27';
+import { carById } from '../data/cars.js?v=0.1.27';
+import * as G from '../garage.js?v=0.1.27';
+import { DUELS, Leg, verdict, suddenDeath, playerLeads, duelPay, carTune, carProgress } from './duel.js?v=0.1.27';
+import { Rival } from './rival.js?v=0.1.27';
+import { RivalVoice } from './voice.js?v=0.1.27';
+import { view } from '../fit.js?v=0.1.27';
+import { stamped } from '../levelui.js?v=0.1.27';
 
 const H = 1 / 120;
 const KEY = 'driftline.duels.v1';
@@ -66,10 +66,10 @@ export class Duel {
     this.hearRival();
     g.hud.root.classList.add('duel');
     this.e['h-duel'].hidden = false;
-    this.e['d-leg'].textContent = this.legNo === 3 ? `SUDDEN DEATH · ${lead ? 'YOU LEAD' : 'YOU CHASE'}` : `LEG ${this.legNo} OF 2 · ${lead ? 'YOU LEAD' : 'YOU CHASE'}`;
+    this.e['d-leg'].textContent = this.legNo === 3 ? `ONE MORE TIME · ${lead ? 'YOU LEAD' : 'YOU CHASE'}` : `LEG ${this.legNo} OF 2 · ${lead ? 'YOU LEAD' : 'YOU CHASE'}`;
     this.e['d-tagname'].textContent = cfg.who;
     const crew = stamped('art/rivals/tag-' + cfg.who.toLowerCase() + '.svg'); if (this.e['d-crew'].getAttribute('src') !== crew) this.e['d-crew'].src = crew; // 11-27 (4): the rival's crew tag (Kalakar)
-    g.hud.msg(this.legNo === 3 ? 'SUDDEN DEATH' : lead ? `LEG ${this.legNo}: LEAD` : `LEG ${this.legNo}: CHASE`);
+    g.hud.msg(this.legNo === 3 ? 'ONE MORE TIME' : lead ? `LEG ${this.legNo}: LEAD` : `LEG ${this.legNo}: CHASE`);
   }
   // the rival: its car (one of the six, with its own share of parts) and its mesh in its colours, made once per course
   // and rival. Building a car's body takes a moment on a phone, so the first duel on a course does it under the

@@ -13,9 +13,9 @@
 // starts the basics over. The phone's three show only on a phone.
 // Each tip is one short line, as a person would say it, and a small looping picture of the move in the interface's
 // colours (the colour-safe palette recolours the zones, as on the road, css .ldemo .zb/.zs); still for reduced motion.
-import * as ART from './art.js?v=0.1.26';
-import { keyName } from './input.js?v=0.1.26';
-import { VERSION } from './config.js?v=0.1.26';
+import * as ART from './art.js?v=0.1.27';
+import { keyName } from './input.js?v=0.1.27';
+import { VERSION } from './config.js?v=0.1.27';
 
 // 11-27 (5): Kalakar's tip pictures (art/tips/<id>.svg, 320x200, the slot's 8:5): fetched when a tip shows (not at
 // boot: they would cost the first visit 290 KB) and inlined in place of the drawn picture as soon as they arrive, so the
@@ -233,21 +233,21 @@ const DEMO = {
 
 // the tips: one short line each, as a person would say it (c.pink: the sweet spot's colour word for the palette)
 export const TIPS = [
-  { id: 'start', title: 'START A DRIFT', text: () => 'Turn in. Yank it.' },
-  { id: 'zone', title: 'DRIFT IN THE ZONE', text: () => 'Sideways in the glow = points.' },
-  { id: 'sweet', title: 'HIT THE SWEET SPOT', text: (c) => `${c.pink === 'pink' ? 'Pink' : 'Amber'} pays double.` },
-  { id: 'hold', title: 'HOLD IT', text: (c) => `+1 every second on ${c.pink}.` },
-  { id: 'switch', title: 'SWITCHBACKS', text: () => 'Flick it back. +1.' },
-  { id: 'link', title: 'LINK THE CORNERS', text: () => 'Don\'t straighten up.' },
-  { id: 'outside', title: 'RIDE THE OUTSIDE', text: () => 'Kiss the wall. Never hit it.' },
-  { id: 'cap', title: '×10 IS THE TOP', text: () => 'Bank it or bin it.' },
-  { id: 'damage', title: 'DENTS AND REPAIRS', text: () => 'Dents slow you. Garage fixes.' },
-  { id: 'ghost', title: 'RACE YOUR GHOST', text: () => 'Beat your own best.' },
-  { id: 'stars', title: 'CHASE THE STARS', text: () => 'Three stars. Then DEGENERATE.' },
-  { id: 'garage', title: 'THE GARAGE', text: () => 'Get paid. Blow it on parts.' },
-  { id: 'pstick', phone: true, title: 'THE STICK', text: () => 'Left thumb. Anywhere.' },
-  { id: 'ppedals', phone: true, title: 'THE PEDALS', text: () => 'Slide. Never lift.' },
-  { id: 'pways', phone: true, title: 'TILT OR SLIDE', text: () => 'Hate buttons? Settings.' },
+  { id: 'start', title: 'INITIATE', text: () => 'Crank it and yank it.' },
+  { id: 'zone', title: 'HIT YOUR ZONES', text: () => 'Sideways in the glow. Get paid.' },
+  { id: 'sweet', title: 'CLIP IT', text: (c) => `${c.pink === 'pink' ? 'Pink' : 'Amber'} pays double. Live there.` },
+  { id: 'hold', title: 'HOLD ANGLE', text: (c) => `Park it on ${c.pink}. +1 a second.` },
+  { id: 'switch', title: 'TRANSITIONS', text: () => 'Flick it the other way. +1.' },
+  { id: 'link', title: 'CHAIN IT', text: () => 'Never straighten up. Straight is for cowards.' },
+  { id: 'outside', title: 'PROXIMITY', text: () => 'Kiss the wall. Don\'t marry it.' },
+  { id: 'cap', title: '×10 IS THE CEILING', text: () => 'Bank it or burn it.' },
+  { id: 'damage', title: 'DENTS COST YOU', text: () => 'Dents eat speed. Garage it.' },
+  { id: 'ghost', title: 'CHASE YOUR GHOST', text: () => 'Door to door. Then bury it.' },
+  { id: 'stars', title: 'CHASE THE STARS', text: () => 'Three stars. Then go DEGENERATE.' },
+  { id: 'garage', title: 'THE GARAGE', text: () => 'Get paid. Blow it all.' },
+  { id: 'pstick', phone: true, title: 'THE STICK', text: () => 'Left thumb. Anywhere. Go.' },
+  { id: 'ppedals', phone: true, title: 'THE PEDALS', text: () => 'Feed it. Never lift.' },
+  { id: 'pways', phone: true, title: 'TILT OR SLIDE', text: () => 'Hate buttons? Tilt it. Settings.' },
 ];
 const byId = (id) => TIPS.find((t) => t.id === id);
 

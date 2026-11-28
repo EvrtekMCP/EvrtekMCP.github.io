@@ -2,35 +2,36 @@
 // countdown, run, pause, results), steps the car at a fixed 120 Hz, feeds the scoring, the effects, the sound and the
 // HUD, and renders. The car list is an array of drivers so a rival car (downhill duels) can join later: each driver is
 // a car, its mesh and where its inputs come from; 0.1.0 has the player alone.
-import * as THREE from '../vendor/three/three.module.min.js?v=0.1.26';
-import { TUNING, VERSION } from './config.js?v=0.1.26';
-import { installFog, PAL, sunDir } from './look.js?v=0.1.26';
-import { Reflections, LIVE_SIZE, COURSE_SIZE } from './reflect.js?v=0.1.26';
-import { SHARED as PAINT, setWorldLight } from './carpaint.js?v=0.1.26';
-import { Track } from './track.js?v=0.1.26';
-import { courseById } from './courses/index.js?v=0.1.26';
-import { DUELS } from './duel/duel.js?v=0.1.26';
-import { Car } from './car.js?v=0.1.26';
-import { DriftScore } from './scoring.js?v=0.1.26';
-import * as G from './garage.js?v=0.1.26';
-import { buildWorld } from './world.js?v=0.1.26';
-import { CarMesh, WET_VP } from './carmesh.js?v=0.1.26';
-import { Surface } from './carsurface.js?v=0.1.26';
-import { Smoke, Skids, Sparks, SpeedLines } from './fx.js?v=0.1.26';
-import { ChaseCam } from './camera.js?v=0.1.26';
-import { Post } from './post.js?v=0.1.26';
-import { Quality } from './quality.js?v=0.1.26';
-import { Input } from './input.js?v=0.1.26';
-import { Sound } from './sound.js?v=0.1.26';
-import { UI } from './ui.js?v=0.1.26';
-import { Hud } from './hud.js?v=0.1.26';
-import { Debug, loadTuning } from './debug.js?v=0.1.26';
-import { appIcon } from './art.js?v=0.1.26';
-import { Loader, painted } from './loader.js?v=0.1.26';
-import { TipScreen } from './tips.js?v=0.1.26';
-import { stamped } from './levelui.js?v=0.1.26';
-import { view, onFit } from './fit.js?v=0.1.26';
-import { DIAG, installNanView } from './glsafe.js?v=0.1.26';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.1.27';
+import { TUNING, VERSION } from './config.js?v=0.1.27';
+import { installFog, PAL, sunDir } from './look.js?v=0.1.27';
+import { Reflections, LIVE_SIZE, COURSE_SIZE } from './reflect.js?v=0.1.27';
+import { SHARED as PAINT, setWorldLight } from './carpaint.js?v=0.1.27';
+import { Track } from './track.js?v=0.1.27';
+import { courseById } from './courses/index.js?v=0.1.27';
+import { DUELS } from './duel/duel.js?v=0.1.27';
+import { Car } from './car.js?v=0.1.27';
+import { DriftScore } from './scoring.js?v=0.1.27';
+import * as G from './garage.js?v=0.1.27';
+import { STARTERS } from './data/cars.js?v=0.1.27';
+import { buildWorld } from './world.js?v=0.1.27';
+import { CarMesh, WET_VP } from './carmesh.js?v=0.1.27';
+import { Surface } from './carsurface.js?v=0.1.27';
+import { Smoke, Skids, Sparks, SpeedLines } from './fx.js?v=0.1.27';
+import { ChaseCam } from './camera.js?v=0.1.27';
+import { Post } from './post.js?v=0.1.27';
+import { Quality } from './quality.js?v=0.1.27';
+import { Input } from './input.js?v=0.1.27';
+import { Sound } from './sound.js?v=0.1.27';
+import { UI } from './ui.js?v=0.1.27';
+import { Hud } from './hud.js?v=0.1.27';
+import { Debug, loadTuning } from './debug.js?v=0.1.27';
+import { appIcon } from './art.js?v=0.1.27';
+import { Loader, painted } from './loader.js?v=0.1.27';
+import { TipScreen } from './tips.js?v=0.1.27';
+import { stamped } from './levelui.js?v=0.1.27';
+import { view, onFit } from './fit.js?v=0.1.27';
+import { DIAG, installNanView } from './glsafe.js?v=0.1.27';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const params = new URLSearchParams(location.search);
@@ -211,7 +212,7 @@ class Game {
       if (build) await this.swapCourse(course, (f) => T.step(0.04 + f * 0.76));
       this.chosen = null;
       if (kind === 'duel' && this.ui.duel.needsPrep()) { this.ui.duel.prepare(); await T.step(0.82); }
-      this.parkAtStart(); this.cam.snap(this.car);
+      this.stageCar(this.progress.car); this.parkAtStart(); this.cam.snap(this.car);
       await T.step(0.84);
       await this.renderer.compileAsync(this.scene, this.camera);
       const warm = this.warmReflect(); // 11-26: the reflection's shaders link while the tip is read (the map follows)
@@ -271,6 +272,7 @@ class Game {
     this.carMesh.setReflect(mode, live ? R.live.texture : R.course.texture, live ? LIVE_SIZE : COURSE_SIZE, high, wet);
     const rival = this.ui && this.ui.duel && this.ui.duel.mesh;
     if (rival) rival.setReflect(mode, R.course.texture, COURSE_SIZE, high, wet);
+    for (const m of this.pickMeshes || []) m.setReflect(mode, R.course.texture, COURSE_SIZE, high, wet); // 11-28
   }
   // what a reflection leaves out: the player's car, the smoke, sparks, skid marks, speed lines and the ghost, and a
   // rival's glows (sized for the screen); from the course's map the rival too (it waits on the grid at the bake)
@@ -278,6 +280,7 @@ class Game {
     const hide = [this.carMesh.group, this.smoke.mesh, this.sparks.mesh, this.skids.mesh, this.lines.mesh, this.ui.ghost && this.ui.ghost.mesh, ...(this.world.noReflect || [])]; // 11-26: and the world's small new things
     const rival = this.ui.duel && this.ui.duel.mesh;
     if (rival) { if (bake) hide.push(rival.group); else hide.push(...rival.fxParts()); }
+    for (const m of this.pickMeshes || []) hide.push(m.group); // 11-28
     return { world: this.world, hide, fov: TUNING.camera.fov, viewH: view.h };
   }
   // the world's shaders for the reflection's faces, compiled in the background (reflect.js warm); the map is made once
@@ -323,7 +326,10 @@ class Game {
     // pointerup, it held the first tip screen back by up to half a second); the saved mute and volumes go to the sound
     // once (they were written again on every touch)
     const unlock = () => { this.sound.unlock(); if (!this.soundSet) { this.soundSet = true; this.sound.setMuted(!this.settings.sound); this.sound.setVolumes(this.settings.vol); } };
-    for (const ev of ['touchend', 'click', 'keydown']) addEventListener(ev, unlock, { passive: true });
+    // 11-28 (Evrtek: menu taps gave no sound; a tap on empty screen did): a menu button acts on pointerup and redraws the
+    // screen, so its touchend lands on a detached button and never reaches the window, and its late click is stopped as
+    // already done (js/loader.js taps). pointerup reaches the window after the button acted, still inside the gesture.
+    for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, unlock, { passive: true });
     // no pinch zoom, no double-tap zoom, no page scroll on iOS
     document.addEventListener('gesturestart', (e) => e.preventDefault());
     document.addEventListener('touchmove', (e) => { if (!e.target.closest('.pbody, .glist, .debug')) e.preventDefault(); }, { passive: false });
@@ -374,7 +380,49 @@ class Game {
     this.smoke.setTint(lk.smoke);
     this.carMesh.setDamage(G.carState(this.progress).damage);
   }
-  retune() { if (this.car) this.car.setTune(G.deriveTune(this.progress)); this.sound.setPlus(TUNING.sound); } // 11-26 (3): the five-tap panel's sound layers too
+  retune() { if (this.car) this.car.setTune(G.deriveTune(this.progress)); this.sound.setPlus(TUNING.sound); }
+  // 11-28: any car on the garage stage, owned or not (a car not owned in its stock looks, no dents); the player's own car
+  // comes back on the way out (ui.js, and every launch)
+  stageCar(id) {
+    const lk = G.looksOf(this.progress, id), own = G.ownsCar(this.progress, id);
+    if (this.carMesh.bodyId !== id) this.carMesh.build(id, lk); else this.carMesh.setLook(lk);
+    this.carMesh.setDamage(own ? G.carState(this.progress, id).damage : {});
+    this.carMesh.group.visible = true;
+  }
+  // 11-28, PICK YOUR RIDE: the three starters side by side on the stage, each turning on its spot over its own column of
+  // the screen (pickCam lines them up with ui.js's columns). Their bodies are built once, under the loading screen.
+  enterPick() {
+    this.state = 'pick'; this.hud.show(false); this.showTouch(false); this.parkAtStart(); this.pickT = 0;
+    if (!this.pickMeshes) this.pickMeshes = STARTERS.map((c) => { const m = new CarMesh(G.looksOf(this.progress, c.id), c.id); m.pool.visible = false; this.scene.add(m.group); return m; });
+    for (const m of this.pickMeshes) m.group.visible = true;
+    this.carMesh.group.visible = false;
+    this.applyReflect();
+  }
+  leavePick() { if (this.pickMeshes) for (const m of this.pickMeshes) m.group.visible = false; this.carMesh.group.visible = true; if (this.camera.view && this.camera.view.enabled) this.camera.clearViewOffset(); }
+  pickCam(dt) {
+    this.pickT += dt;
+    const c = this.car, cam = this.camera, W = view.w, H = view.h, fov = 34, tv = Math.tan(fov * Math.PI / 360), th = tv * W / H;
+    const cols = [...document.querySelectorAll('.pick .pstage')].map((e) => e.getBoundingClientRect());
+    if (cols.length !== 3) return;
+    // far enough back that a car turning (5.2 m across) fits its column, and 2.4 m of height fits the stage's height
+    const colW = cols[0].width, stH = cols[0].height, D = Math.max(5.2 * W / (2 * colW * th), 2.4 * H / (2 * stH * tv), 9);
+    const fx = Math.sin(c.psi), fz = Math.cos(c.psi), lx = Math.cos(c.psi), lz = -Math.sin(c.psi), pitch = 0.12;
+    cam.position.set(c.x + fx * D, c.y + 0.6 + D * Math.tan(pitch), c.z + fz * D);
+    cam.lookAt(c.x, c.y + 0.6, c.z);
+    if (cam.fov !== fov) cam.fov = fov;
+    // the cars stand a little under the stage's middle (the projection moved up or down to it)
+    const yt = cols[0].top + cols[0].height * 0.58 - view.y, dy = Math.round(H / 2 - yt);
+    if (!cam.view || cam.view.offsetY !== dy || cam.view.offsetX !== 0 || cam.view.fullWidth !== W || cam.view.fullHeight !== H) cam.setViewOffset(W, H, 0, dy, W, H);
+    cam.updateProjectionMatrix();
+    const turn = 0.62 + this.pickT * 0.5;
+    this.pickMeshes.forEach((m, i) => {
+      const r = cols[i], nx = ((r.left + r.right) / 2 - view.x - W / 2) / (W / 2), off = nx * D * th; // seen nose-on, the screen's right is the car's left (+x)
+      const car = this.pickCars ? this.pickCars[i] : null, o = car || { ay: 0, ax: 0, delta: 0, wheelRot: 0, brake: 0, handbrake: 0, throttle: 0, rpm: 0, T: { car: { redline: 7000 } }, nosOn: false };
+      Object.assign(o, { x: c.x + lx * off, y: c.y, z: c.z + lz * off, psi: c.psi + turn, track: c.track, trackI: c.trackI });
+      (this.pickCars ||= [])[i] = o;
+      m.update(o, this.light, dt);
+    });
+  } // 11-26 (3): the five-tap panel's sound layers too
 
   // ---------------------------------------------------------------- states
   parkAtStart() {
@@ -382,6 +430,7 @@ class Game {
     this.carMesh.setDamage(G.carState(this.progress).damage);
   }
   toTitle() {
+    this.leavePick(); this.stageCar(this.progress.car);
     this.state = 'title'; this.hud.show(false); this.showTouch(false); this.parkAtStart(); this.titleS = 30; this.ui.title(); this.sound.music('menu');
     this.sound.setPaused(false); // 11-19 (2): Quit to menu from a paused race left the car's sound off (frame() follows it too)
     this.backdrop(true);
@@ -393,7 +442,7 @@ class Game {
   enterGarage() { const n = this.ui.name; this.garageFrom = n === 'courses' ? 'courses' : n === 'course' || n === 'results' || n === 'duel-result' ? 'course' : 'title'; this.state = 'garage'; this.hud.show(false); this.showTouch(false); this.parkAtStart(); this.orbit = 0.6; }
   showTouch(on) { const t = document.getElementById('touch'); if (this.input.touch) t.hidden = !on; }
   startRun() {
-    this.ui.clear();
+    this.ui.clear(); this.leavePick(); this.stageCar(this.progress.car);
     this.parkAtStart();
     this.retune();
     this.state = 'countdown'; this.count = 3.2; this.lastCount = 4; this.quality.hold(2);
@@ -473,8 +522,9 @@ class Game {
     // cameras
     if (this.state === 'title' || (this.state === 'paused' && false)) this.titleCam(dt);
     else if (this.state === 'garage') this.garageCam(dt);
+    else if (this.state === 'pick') this.pickCam(dt); // 11-28
     else if (this.state !== 'paused' && this.state !== 'look') this.cam.update(this.car, dt, this.time);
-    if (this.state !== 'garage' && this.camera.view && this.camera.view.enabled) this.camera.clearViewOffset();
+    if (this.state !== 'garage' && this.state !== 'pick' && this.camera.view && this.camera.view.enabled) this.camera.clearViewOffset();
 
     this.world.lightAt(this.car.trackI, this.light);
     this.carMesh.update(this.car, this.light, dt);
@@ -526,7 +576,7 @@ class Game {
   countdown(dt, inp) {
     this.count -= dt;
     const n = Math.ceil(this.count);
-    if (n !== this.lastCount && n > 0 && n <= 3) { this.hud.msg(String(n)); this.sound.ui('count'); }
+    if (n !== this.lastCount && n > 0 && n <= 3) { this.hud.msg(String(n)); this.sound.ui('count', n); }
     this.lastCount = n;
     // held on the line: the engine can rev. 11-19 (2): the car's own hold (js/car.js), in first with the clutch down, the
     // gas taking the revs to the car's launch rpm, so GO carries straight on into the launch clutch with no flare
@@ -681,7 +731,7 @@ class Game {
 
   // ---------------------------------------------------------------- test hooks (?test): never loaded for players
   async testHooks() {
-    const { Autopilot } = await import('./autopilot.js?v=0.1.26');
+    const { Autopilot } = await import('./autopilot.js?v=0.1.27');
     this.capture = params.has('capture');
     const g = this;
     window.__dl = {
@@ -709,6 +759,8 @@ class Game {
       cpu() { return (g.cpu || []).slice(); },
       progress() { return JSON.parse(JSON.stringify(g.progress)); },
       setCredits(n) { g.progress.credits = n; G.saveProgress(g.progress); },
+      // 11-28: a profile that has picked its ride (the tests that start from a new one and are not about the pick)
+      pickRide(id = 'kestrel') { const ok = G.pickStarter(g.progress, id); if (ok) g.afterGarageChange(); return ok; },
       // 11-27 (4): a level (its XP), and stars on courses, for the tests
       setLevel(L) { g.progress.xp = G.xpAtLevel(L); G.saveProgress(g.progress); },
       setStars(map) { for (const [id, n] of Object.entries(map)) { g.progress.best[id] = { score: 1, stars: n, top: false }; g.progress.firsts[id] = { clear: true, stars: n, top: false }; } G.saveProgress(g.progress); },
