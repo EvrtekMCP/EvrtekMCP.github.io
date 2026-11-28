@@ -4,7 +4,7 @@
 // three assists: the counter-steer (front wheels follow the slide), the drift hold (keeps the angle where the player
 // asks for it) and the spin guard. Every number comes from the tune (config.js TUNING with the garage's parts and the
 // car's damage applied: garage.js deriveTune). Pure JS: the browser and the Node simulator share it.
-import { TUNING } from './config.js?v=0.1.28';
+import { TUNING } from './config.js?v=0.1.29';
 
 const DEG = Math.PI / 180, G = 9.81;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -128,6 +128,7 @@ export class Car {
       this.boost += (want - this.boost) * Math.min(1, dt / Math.max(0.05, TT.turbo.spool) * (want > this.boost ? 1 : 3));
       powerMul *= 0.8 + 0.2 * this.boost;     // off boost a turbo car is a little flat
     } else this.boost = throttle;
+    const baseMul = powerMul; // 11-28 (ruling 44): the power as the car would make it stock-for-stock (the drift drive's yardstick)
     this.nosOn = !!(C.nos && inp.nos && this.nosCharge > 0 && throttle > 0.1 && !this.reverse);
     if (this.nosOn) { powerMul += TT.nos.power; this.nosCharge = Math.max(0, this.nosCharge - dt / TT.nos.seconds); }
     // the power band: a revvy engine (band > 0) gives little low down and all of it near the top
@@ -221,13 +222,22 @@ export class Car {
     this.loadF = Fzf / (Fzf + Fzr);
 
     const vmin = 2.0;
+    // 11-28 (ruling 44, Evrtek: "the upgrades themselves should make a noticeable difference in terms of regaining speed
+    // in those corners"): the drift grip. Once the car is sideways (the drift hold's own wake-up, holdMinDeg to +7), both
+    // axles' grip is tires.drift times what it was (the front's tires.drift + tires.driftFront): more speed carried round a
+    // bend held sideways, more push left over to regain it. The parts raise it (data/upgrades.js fx drift, driftFront);
+    // every car is 1 stock, so a stock car and anything driven on grip are exactly as before
+    // (only in a drift asked for, this.intent, and only in the zones and their margins: between them, CB, a player's car is
+    // as it always was, so ordinary driving is no looser; tools/casual.mjs)
+    const dOn = (T.drift || T.driftFront) ? sstep(A.holdMinDeg * DEG, (A.holdMinDeg + 7) * DEG, Math.abs(this.beta)) * (u > 4 ? 1 : 0) * clamp(this.intent || 0, 0, 1) * (1 - CB) : 0;
+    const dgR = 1 + ((T.drift ?? 1) - 1) * dOn, dgF = 1 + ((T.drift ?? 1) - 1 + (T.driftFront || 0)) * dOn;
     // ---- front tire (in the wheel's own frame, then back to the car's)
     const cd = Math.cos(delta), sd = Math.sin(delta);
     const fvx = u, fvy = w + a * r;
     const flon = fvx * cd + fvy * sd, flat = -fvx * sd + fvy * cd;
     const alphaF = Math.atan2(flat, Math.max(Math.abs(flon), vmin));
     const surf = this.surfGrip ?? 1; // the surface under the wheels (js/carsurface.js): aprons and shoulders grip less
-    const capF = T.muFront * Fzf * surf;
+    const capF = T.muFront * Fzf * surf * dgF;
     let fLat = -capF * tire(alphaF, T.peakFrontDeg * DEG, T.slideFront, T.falloffDeg * DEG);
     const fLon = -Math.sign(flon) * Math.min(brake * C.brakeForce * C.brakeFront, capF) * clamp(Math.abs(flon) * 2, 0, 1);
     const fRoom = Math.sqrt(Math.max(0, capF * capF - fLon * fLon));
@@ -237,7 +247,7 @@ export class Car {
     // ---- rear tires (one axle)
     const rvx = u, rvy = w - b * r;
     const alphaR = Math.atan2(rvy, Math.max(Math.abs(rvx), vmin));
-    const capR = T.muRear * Fzr * surf;
+    const capR = T.muRear * Fzr * surf * dgR;
     let Frx, Fry, spin = 0;
     if (hand > 0.05) {
       // locked: the rubber slides, and friction opposes the way the contact patch is sliding; the engine is clutched
@@ -291,6 +301,11 @@ export class Car {
       const tc = aidTc > 0 ? Math.max(grip, aidTc * sstep(0, A.aidBiteDeg * DEG, Math.abs(alphaR))) : grip;
       if (tc > 0) { const wsMax = rvx + vden * kP * A.tcSlip; if (this.ws > wsMax) this.ws -= (this.ws - wsMax) * tc; }
       Frx = force(this.ws); Fry = fy;
+      // 11-28 (ruling 44) the drift drive: once the car is sideways, the power the parts added (and the nitrous) pulls it
+      // on out of a slow moment: assist.driftDrive of that power's force at this speed, on top of what the sliding rear
+      // tyres give, at most driftDriveCap of their grip. A stock car (no added power) is exactly as before
+      const extraW = C.powerStockKW ? (C.powerKW * powerMul - C.powerStockKW * baseMul) * 1000 : 0;
+      if (dOn > 0 && extraW > 0 && throttle > 0) Frx += Math.min((A.driftDriveCap ?? 0.35) * capR, (A.driftDrive || 0) * throttle * dOn * extraW / Math.max(rvx, 4)) * lim;
       spin = clamp((this.ws - rvx) / Math.max(rvx, 4) / kP - 1, 0, 3) / 3;
     }
     this.spin = spin;

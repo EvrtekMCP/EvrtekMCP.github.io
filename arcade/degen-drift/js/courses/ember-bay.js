@@ -9,8 +9,8 @@ export const EMBER_BAY = {
   region: 'harbour',
   difficulty: 15,           // out of 100; the car's ability rating is weighed against it
   dressing: 'harbour-pass', // the scenery preset (world.js)
-  stars: [20000, 63000, 110000], // 11-28 (ruling 42): tools/starlines.mjs (the clean lap in a stock starter and in the level build); his play retunes them
-  degenerate: 173000,
+  stars: [20000, 63000, 118000], // 11-28 (ruling 42): tools/starlines.mjs (the clean lap in a stock starter and in the level build); his play retunes them
+  degenerate: 186000,
   startOffset: 305,
   points: [
     [230, 0, 0.6, 6.5, 0],

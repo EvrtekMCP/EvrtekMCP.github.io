@@ -4,13 +4,18 @@
 //   fx keys (garage.js deriveTune): power (share), top (km/h), mass (kg), muFront, muRear, slideRear, brake (share),
 //   handbrakeGrip, lockDeg, counterMaxDeg, cgHeight (m), transferScale, driftHold, holdThrottleDeg, peakSlipRatio,
 //   shiftCut (s), nosSeconds (s), boost (share, arrives with the turbo's spool). sound: hints for the sound module.
+//   11-28 (ruling 44, Evrtek: "you need to buy some parts to help you with your speed in the drift corners"): drift (the
+//   grip both axles keep once the car is sideways, car.js; it adds, 1 stock) and driftFront (the front's alone). Each
+//   category does its own job: tires, diff and suspension the speed a slide holds round a bend; weight a little of that
+//   and the regain (less to push); the angle kit the front's bite at big angles (the line through tight bends); engine,
+//   exhaust, gearbox, induction and nitrous the regain (power, already in the physics). tools/driftpad.mjs measures each.
 //   band (per category, or per level where it differs): cheap 1-3 decent runs, mid 4-8, big 15-30 (the plan's bands).
 export const CATEGORIES = [
   { id: 'tires', name: 'Tires', art: 'tire', band: 'cheap', levels: [
-    { name: 'Sport tires', price: 1800, blurb: 'Real rubber at last. Bite at both ends.', fx: { muFront: 0.04, muRear: 0.03 } },
-    { name: 'Semi-slicks', price: 3400, blurb: 'Half race rubber. When it lets go, it goes clean.', fx: { muFront: 0.04, muRear: 0.02 } },
-    { name: 'Drift-spec', price: 5200, blurb: 'Glue up front. The rear screams on cue.', fx: { muFront: 0.03, muRear: -0.02, slideRear: 0.04 }, sound: { squeal: 'high' } },
-    { name: 'Competition', price: 9000, blurb: 'Fresh skins, top shelf. Don\'t ask where the money came from.', fx: { muFront: 0.04, muRear: 0.03 } },
+    { name: 'Sport tires', price: 1800, blurb: 'Real rubber at last. Bite at both ends.', fx: { muFront: 0.04, muRear: 0.03, drift: 0.05 } },
+    { name: 'Semi-slicks', price: 3400, blurb: 'Half race rubber. When it lets go, it goes clean.', fx: { muFront: 0.04, muRear: 0.02, drift: 0.015 } },
+    { name: 'Drift-spec', price: 5200, blurb: 'Glue up front. The rear screams on cue.', fx: { muFront: 0.03, muRear: -0.02, slideRear: 0.04, drift: 0.01 }, sound: { squeal: 'high' } },
+    { name: 'Competition', price: 9000, blurb: 'Fresh skins, top shelf. Don\'t ask where the money came from.', fx: { muFront: 0.04, muRear: 0.03, drift: 0.03 } },
   ] },
   { id: 'brakes', name: 'Brakes', art: 'brake', band: 'cheap', levels: [
     { name: 'Sport pads', price: 1200, blurb: 'Brake later than the other guy.', fx: { brake: 0.12 } },
@@ -18,22 +23,22 @@ export const CATEGORIES = [
     { name: 'Hydraulic handbrake', price: 4200, blurb: 'Yank it. Tail comes round. Every time.', fx: { handbrakeGrip: -0.08 } },
   ] },
   { id: 'suspension', name: 'Suspension', art: 'coilover', band: 'mid', levels: [
-    { name: 'Coilovers', price: 4800, blurb: 'Slammed and stiff. Turns in right now.', fx: { cgHeight: -0.05, transferScale: -0.12, muFront: 0.02 } },
-    { name: 'Adjustable coilovers', price: 8200, blurb: 'Lower still. Dial it as loose as you dare.', fx: { cgHeight: -0.03, muFront: 0.01 } },
+    { name: 'Coilovers', price: 4800, blurb: 'Slammed and stiff. Turns in right now.', fx: { cgHeight: -0.05, transferScale: -0.12, muFront: 0.02, drift: 0.03 } },
+    { name: 'Adjustable coilovers', price: 8200, blurb: 'Lower still. Dial it as loose as you dare.', fx: { cgHeight: -0.03, muFront: 0.01, drift: 0.01 } },
   ] },
   { id: 'diff', name: 'Differential', art: 'diff', band: 'mid', levels: [
-    { name: '1.5-way LSD', price: 4200, blurb: 'Kicks out easy. Stays out.', fx: { driftHold: 0.08, peakSlipRatio: -0.015 } },
-    { name: '2-way LSD', price: 7600, blurb: 'Locked on the gas and off it. Angle all night.', fx: { driftHold: 0.08, holdThrottleDeg: 3 } },
+    { name: '1.5-way LSD', price: 4200, blurb: 'Kicks out easy. Stays out.', fx: { driftHold: 0.08, peakSlipRatio: -0.015, drift: 0.04 } },
+    { name: '2-way LSD', price: 7600, blurb: 'Locked on the gas and off it. Angle all night.', fx: { driftHold: 0.08, holdThrottleDeg: 3, drift: 0.015 } },
   ] },
   { id: 'angle', name: 'Angle kit', art: 'knuckle', band: 'mid', levels: [
-    { name: 'Angle kit', price: 4400, blurb: 'More lock, bigger angle. Save the ones you used to lose.', fx: { lockDeg: 6, counterMaxDeg: 6 } },
-    { name: 'Pro angle kit', price: 8800, blurb: 'More lock. Catches it before your nerve goes.', fx: { lockDeg: 5, counterMaxDeg: 5 } },
-    { name: 'Super lock', price: 15000, blurb: 'Full comp lock. The fronts nearly face backwards.', fx: { lockDeg: 5, counterMaxDeg: 5 } },
+    { name: 'Angle kit', price: 4400, blurb: 'More lock, bigger angle. Save the ones you used to lose.', fx: { lockDeg: 6, counterMaxDeg: 6, driftFront: 0.05 } },
+    { name: 'Pro angle kit', price: 8800, blurb: 'More lock. Catches it before your nerve goes.', fx: { lockDeg: 5, counterMaxDeg: 5, driftFront: 0.025 } },
+    { name: 'Super lock', price: 15000, blurb: 'Full comp lock. The fronts nearly face backwards.', fx: { lockDeg: 5, counterMaxDeg: 5, driftFront: 0.04 } },
   ] },
   { id: 'weight', name: 'Weight', art: 'seat', band: 'mid', levels: [
-    { name: 'Bucket seats', price: 1600, blurb: '35 kg gone. You stay put sideways.', fx: { mass: -35 } },
-    { name: 'Stripped interior', price: 4400, blurb: 'Carpet in the skip. 50 kg gone.', fx: { mass: -50 } },
-    { name: 'Carbon panels', price: 11000, blurb: '60 kg lighter. Looks mean doing it.', fx: { mass: -60 } },
+    { name: 'Bucket seats', price: 1600, blurb: '35 kg gone. You stay put sideways.', fx: { mass: -35, drift: 0.02 } },
+    { name: 'Stripped interior', price: 4400, blurb: 'Carpet in the skip. 50 kg gone.', fx: { mass: -50, drift: 0.01 } },
+    { name: 'Carbon panels', price: 11000, blurb: '60 kg lighter. Looks mean doing it.', fx: { mass: -60, drift: 0.04 } },
   ] },
   { id: 'exhaust', name: 'Exhaust', art: 'exhaust', band: 'cheap', levels: [
     { name: 'Cat-back exhaust', price: 1500, blurb: 'More horses. Way more mouth.', fx: { power: 0.03 }, sound: { exhaust: 1 } },

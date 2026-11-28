@@ -2,12 +2,12 @@
 // what it is worth on a course (the ability rating against the course's difficulty), what a run pays, what repairs
 // cost, and the saved progress. Pure JS: the economy simulator (tools/economy.mjs) uses it too.
 // No pay-to-win: credits come from play only, and nothing is ever sold.
-import { TUNING } from './config.js?v=0.1.28';
-import { CARS, STARTERS, carById } from './data/cars.js?v=0.1.28';
-import * as ST from './stats.js?v=0.1.28';
-import { CATEGORIES, COSMETICS, SETUP, category, cosmetic } from './data/upgrades.js?v=0.1.28';
-import { COURSES } from './courses/index.js?v=0.1.28';
-import { SLOT_COUNT, META, activeSlot, slotKey, slotKeys, LEGACY } from './slots.js?v=0.1.28';
+import { TUNING } from './config.js?v=0.1.29';
+import { CARS, STARTERS, carById } from './data/cars.js?v=0.1.29';
+import * as ST from './stats.js?v=0.1.29';
+import { CATEGORIES, COSMETICS, SETUP, category, cosmetic } from './data/upgrades.js?v=0.1.29';
+import { COURSES } from './courses/index.js?v=0.1.29';
+import { SLOT_COUNT, META, activeSlot, slotKey, slotKeys, LEGACY } from './slots.js?v=0.1.29';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const PARTS = ['engine', 'fl', 'fr', 'rl', 'rr', 'body'];
@@ -207,9 +207,10 @@ export function soundHints(p) {
 export function deriveTune(p) {
   const T = JSON.parse(JSON.stringify(TUNING)), D = TUNING.damage, car = carById(p.car), st = carState(p);
   for (const [grp, vals] of Object.entries(car.tune || {})) Object.assign(T[grp], vals);
-  const fx = { power: 0, top: 0, mass: 0, muFront: 0, muRear: 0, slideRear: 0, brake: 0, handbrakeGrip: 0, lockDeg: 0, counterMaxDeg: 0, cgHeight: 0, transferScale: 0, driftHold: 0, holdThrottleDeg: 0, peakSlipRatio: 0, shiftCut: 0, nosSeconds: 0, boost: 0 };
+  const fx = { power: 0, top: 0, mass: 0, muFront: 0, muRear: 0, slideRear: 0, brake: 0, handbrakeGrip: 0, lockDeg: 0, counterMaxDeg: 0, cgHeight: 0, transferScale: 0, driftHold: 0, holdThrottleDeg: 0, peakSlipRatio: 0, shiftCut: 0, nosSeconds: 0, boost: 0, drift: 0, driftFront: 0 };
   for (const c of CATEGORIES) for (let k = 0; k < Math.min(st.levels[c.id], maxLevel(p.car, c.id)); k++) for (const [key, v] of Object.entries(c.levels[k].fx)) fx[key] += v;
   const d = st.damage;
+  T.car.powerStockKW = T.car.powerKW; // 11-28 (ruling 44): the car's own power, stock (car.js's drift drive measures the parts' from it)
   T.car.powerKW *= (1 + fx.power + fx.boost) * (1 - D.engPower * clamp(d.engine, 0, 1));
   T.car.maxDrive *= 1 + (fx.power + fx.boost) * 0.5;
   T.car.topSpeedKmh = (T.car.topSpeedKmh + fx.top) * (1 - D.engTop * clamp(d.engine, 0, 1));
@@ -220,6 +221,7 @@ export function deriveTune(p) {
   T.tires.muFront = (T.tires.muFront + fx.muFront) * (1 - D.frontGrip * clamp((d.fl + d.fr) / 2, 0, 1));
   T.tires.muRear = (T.tires.muRear + fx.muRear) * (1 - D.rearGrip * clamp((d.rl + d.rr) / 2, 0, 1));
   T.tires.slideRear += fx.slideRear; T.tires.peakSlipRatio += fx.peakSlipRatio;
+  T.tires.drift = (T.tires.drift ?? 1) + fx.drift; T.tires.driftFront = (T.tires.driftFront || 0) + fx.driftFront; // 11-28 (ruling 44)
   T.steer.lockDeg += fx.lockDeg; T.steer.counterMaxDeg += fx.counterMaxDeg;
   T.steer.pullDeg = (clamp(d.fl, 0, 1) - clamp(d.fr, 0, 1)) * D.steerPullDeg; // + pulls left (toward the worse corner)
   T.assist.driftHold += fx.driftHold; T.assist.holdThrottleDeg += fx.holdThrottleDeg;

@@ -2,37 +2,37 @@
 // countdown, run, pause, results), steps the car at a fixed 120 Hz, feeds the scoring, the effects, the sound and the
 // HUD, and renders. The car list is an array of drivers so a rival car (downhill duels) can join later: each driver is
 // a car, its mesh and where its inputs come from; 0.1.0 has the player alone.
-import * as THREE from '../vendor/three/three.module.min.js?v=0.1.28';
-import { TUNING, VERSION } from './config.js?v=0.1.28';
-import { installFog, PAL, sunDir } from './look.js?v=0.1.28';
-import { Reflections, LIVE_SIZE, COURSE_SIZE } from './reflect.js?v=0.1.28';
-import { SHARED as PAINT, setWorldLight } from './carpaint.js?v=0.1.28';
-import { Track } from './track.js?v=0.1.28';
-import { courseById } from './courses/index.js?v=0.1.28';
-import { DUELS } from './duel/duel.js?v=0.1.28';
-import { Car } from './car.js?v=0.1.28';
-import { DriftScore } from './scoring.js?v=0.1.28';
-import * as G from './garage.js?v=0.1.28';
-import { activeSlot, setActive } from './slots.js?v=0.1.28';
-import { STARTERS } from './data/cars.js?v=0.1.28';
-import { buildWorld } from './world.js?v=0.1.28';
-import { CarMesh, WET_VP } from './carmesh.js?v=0.1.28';
-import { Surface } from './carsurface.js?v=0.1.28';
-import { Smoke, Skids, Sparks, SpeedLines } from './fx.js?v=0.1.28';
-import { ChaseCam } from './camera.js?v=0.1.28';
-import { Post } from './post.js?v=0.1.28';
-import { Quality } from './quality.js?v=0.1.28';
-import { Input } from './input.js?v=0.1.28';
-import { Sound } from './sound.js?v=0.1.28';
-import { UI } from './ui.js?v=0.1.28';
-import { Hud } from './hud.js?v=0.1.28';
-import { Debug, loadTuning } from './debug.js?v=0.1.28';
-import { appIcon } from './art.js?v=0.1.28';
-import { Loader, painted } from './loader.js?v=0.1.28';
-import { TipScreen } from './tips.js?v=0.1.28';
-import { stamped } from './levelui.js?v=0.1.28';
-import { view, onFit } from './fit.js?v=0.1.28';
-import { DIAG, installNanView } from './glsafe.js?v=0.1.28';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.1.29';
+import { TUNING, VERSION } from './config.js?v=0.1.29';
+import { installFog, PAL, sunDir } from './look.js?v=0.1.29';
+import { Reflections, LIVE_SIZE, COURSE_SIZE } from './reflect.js?v=0.1.29';
+import { SHARED as PAINT, setWorldLight } from './carpaint.js?v=0.1.29';
+import { Track } from './track.js?v=0.1.29';
+import { courseById } from './courses/index.js?v=0.1.29';
+import { DUELS } from './duel/duel.js?v=0.1.29';
+import { Car } from './car.js?v=0.1.29';
+import { DriftScore } from './scoring.js?v=0.1.29';
+import * as G from './garage.js?v=0.1.29';
+import { activeSlot, setActive } from './slots.js?v=0.1.29';
+import { STARTERS } from './data/cars.js?v=0.1.29';
+import { buildWorld } from './world.js?v=0.1.29';
+import { CarMesh, WET_VP } from './carmesh.js?v=0.1.29';
+import { Surface } from './carsurface.js?v=0.1.29';
+import { Smoke, Skids, Sparks, SpeedLines } from './fx.js?v=0.1.29';
+import { ChaseCam } from './camera.js?v=0.1.29';
+import { Post } from './post.js?v=0.1.29';
+import { Quality } from './quality.js?v=0.1.29';
+import { Input } from './input.js?v=0.1.29';
+import { Sound } from './sound.js?v=0.1.29';
+import { UI } from './ui.js?v=0.1.29';
+import { Hud } from './hud.js?v=0.1.29';
+import { Debug, loadTuning } from './debug.js?v=0.1.29';
+import { appIcon } from './art.js?v=0.1.29';
+import { Loader, painted } from './loader.js?v=0.1.29';
+import { TipScreen } from './tips.js?v=0.1.29';
+import { stamped } from './levelui.js?v=0.1.29';
+import { view, onFit } from './fit.js?v=0.1.29';
+import { DIAG, installNanView } from './glsafe.js?v=0.1.29';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const params = new URLSearchParams(location.search);
@@ -754,7 +754,7 @@ class Game {
 
   // ---------------------------------------------------------------- test hooks (?test): never loaded for players
   async testHooks() {
-    const { Autopilot } = await import('./autopilot.js?v=0.1.28');
+    const { Autopilot } = await import('./autopilot.js?v=0.1.29');
     this.capture = params.has('capture');
     const g = this;
     // 11-28: the tests written before the slots drive one career from the start; with none loaded, their first call loads

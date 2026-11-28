@@ -1,12 +1,12 @@
 // DRIFTLINE: every tuning number in one place. The hidden debug panel (F9, or ?debug) edits these live and can copy
 // the result back out as JSON; nothing else in the game hard-codes a feel number.
 // Units: metres, seconds, kilograms, newtons, radians unless the name says otherwise (Deg, Kmh).
-export const VERSION = '0.1.28';
+export const VERSION = '0.1.29';
 // 11-21 (Evrtek: "an on screen notice of what test version we're looking at"): the test build's number, shown with the
 // version on the title and in the pause menu (js/ui.js testLabel()). From test v18 the version's last number IS the test
 // number (v19 = 0.1.19). `node tools/release.mjs --bump X.Y.Z` sets both: 0.x.N gives N, 1.0.0 and on give null (no
 // label, only the title's quiet version line). The release check fails if the two disagree.
-export const TEST_BUILD = 28;
+export const TEST_BUILD = 29;
 // 11-27 (4), the share button (js/share.js): the game's one address, the only link a shared level ever carries
 export const GAME_URL = 'https://reimertek.com/arcade/degen-drift/';
 
@@ -52,6 +52,9 @@ export const TUNING = {
     slideFront: 0.90, slideRear: 0.80,   // grip left once well past the peak (the slide)
     falloffDeg: 18,                      // how fast grip falls from peak to slide
     peakSlipRatio: 0.12,                 // rear wheelspin (share of road speed) at peak drive grip
+    // 11-28 (ruling 44): the drift grip, both axles' grip once the car is sideways (car.js); 1 stock, raised by the parts
+    drift: 1,                            // x grip held sideways (tires, diff, suspension, weight: data/upgrades.js fx drift)
+    driftFront: 0,                       // + the front's alone (the angle kit's lock lets the fronts work in the slide)
   },
   steer: {
     maxDeg: 34,              // what the stick gives when parked
@@ -80,6 +83,9 @@ export const TUNING = {
     holdSteerDeg: 14,        // added steering into the bend, taken away counter-steering
     holdK: 28,               // how hard it pulls toward the target (1/s^2)
     holdD: 5.5,              // how much it damps the swing (1/s)
+    // 11-28 (ruling 44): the drift drive (car.js): sideways, the power the parts added (and the nitrous) pulls the car on
+    driftDrive: 0.35,        // share of that power's force at the speed, on top of the sliding rear tyres' own...
+    driftDriveCap: 0.35,     // ...at most this share of their grip
     spinGuard: 0.6,          // 0 = off; the last line: pulls the nose back past guardDeg
     guardDeg: 62,
     yawDamping: 1400,        // N m per rad/s, steadies the tail
@@ -245,7 +251,7 @@ export const TUNING = {
       'frostline-pass': { lo: 56, hi: 72 }, 'skyline-ridge': { lo: 62, hi: 86 }, 'cloudbreak-crown': { lo: 72, hi: 100 },
     },
     // the XP from each level to the next, at these levels (between them on a smooth geometric curve; level 100 is the top)
-    curve: { 1: 880, 5: 880, 10: 880, 20: 880, 30: 890, 40: 1180, 50: 2070, 60: 2930, 70: 3390, 80: 3530, 90: 3750, 99: 3750 },
+    curve: { 1: 930, 5: 930, 10: 930, 20: 930, 30: 960, 40: 1270, 50: 2180, 60: 2970, 70: 3520, 80: 3630, 90: 3800, 99: 3840 }, // 11-28 (ruling 44): refit (tools/economy.mjs --fit)
     // courses open by stars only, the stars won across all fifteen (three a course): stars are skill, so skill is the fast
     // lane (Evrtek 11-27: "if you are just amazing at the game ... get to the end boss within the first hour ... fine").
     // Each region at its count; CLOUDBREAK CROWN, the boss, at its own (more than the summit's)

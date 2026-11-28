@@ -10,10 +10,10 @@
 //     behind on points; that leg alone decides.
 //   - The rival is a car like yours (same physics, its own tune and parts) driven by rival.js: real lines, drifts in
 //     the zones, and the odd mistake you can pounce on. It never gets help from the physics.
-import { TUNING } from '../config.js?v=0.1.28';
-import { Steps, speedFactor, angleFactor } from '../scoring.js?v=0.1.28';
-import * as G from '../garage.js?v=0.1.28';
-import { CATEGORIES } from '../data/upgrades.js?v=0.1.28';
+import { TUNING } from '../config.js?v=0.1.29';
+import { Steps, speedFactor, angleFactor } from '../scoring.js?v=0.1.29';
+import * as G from '../garage.js?v=0.1.29';
+import { CATEGORIES } from '../data/upgrades.js?v=0.1.29';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const DEG = 180 / Math.PI;
@@ -24,13 +24,16 @@ const DEG = 180 / Math.PI;
 // quicker than anyone); won by a weak / decent / good / strong stand-in, out of 48: DUST DEVIL 9/18/36/47, CEDAR
 // 2/8/19/26, CLOUDBREAK 7/11/15/20. 11-18: the drift lines moved to the outside and both drivers got eyes for the wall
 // (rival.js), which made SIDEWINDER and HALO harder (out of 40: DUST DEVIL 8/22/25/39 -> 5/12/23/38, CLOUDBREAK
-// 6/15/12/14 -> 3/7/10/8); a few more mistakes each (0.16 -> 0.22, 0.10 -> 0.15) give 10/14/25/35 and 7/12/15/18
+// 6/15/12/14 -> 3/7/10/8); a few more mistakes each (0.16 -> 0.22, 0.10 -> 0.15) give 10/14/25/35 and 7/12/15/18.
+// 11-28 (ruling 44): a rival now drives its parts (rival.js: its corner pace rises with its car's drift grip, as yours
+// does when you buy them), and its parts outnumber the stand-in player's; pace takes the rest back (0.95 / 0.99 / 0.90),
+// out of 40: DUST DEVIL 5/12/19/26, CEDAR 2/5/12/13, CLOUDBREAK 3/6/10/20 (v28: 6/12/17/29, 0/5/12/14, 3/10/14/18)
 export const DUELS = {
-  'dust-devil': { rival: 'vanta', who: 'SIDEWINDER', paint: '#c03c7c', parts: 0.3, pace: 1.0, angle: 33, mistakes: 0.22, outright: 5.0,
+  'dust-devil': { rival: 'vanta', who: 'SIDEWINDER', paint: '#c03c7c', parts: 0.3, pace: 0.95, angle: 33, mistakes: 0.22, outright: 5.0,
     line: 'Smooth, but he scares easy. Lean on him into the cutbacks.' },
-  'cedar-switchbacks': { rival: 'halberd', who: 'TIMBER', paint: '#2f8a6a', parts: 0.4, pace: 1.0, angle: 35, mistakes: 0.12, outright: 4.5,
+  'cedar-switchbacks': { rival: 'halberd', who: 'TIMBER', paint: '#2f8a6a', parts: 0.4, pace: 0.99, angle: 35, mistakes: 0.12, outright: 4.5,
     line: 'Big V8, bigger smoke. Brakes late, then crawls out of the hairpins.' },
-  'cloudbreak-crown': { rival: 'zenith', who: 'HALO', paint: '#e6e2f2', parts: 0.9, pace: 1.0, angle: 36, mistakes: 0.15, outright: 4.2,
+  'cloudbreak-crown': { rival: 'zenith', who: 'HALO', paint: '#e6e2f2', parts: 0.9, pace: 0.9, angle: 36, mistakes: 0.15, outright: 4.2,
     line: 'Fastest on the mountain, and she knows it. She slips once a night. Be there.' },
 };
 export const RULES = {

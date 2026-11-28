@@ -4,12 +4,12 @@
 // needs and how close you are (pictures and numbers, no sentences), and a locked card still opens to look at. Picking opens its
 // course card at once (11-18 (2): its world is built when a race on it launches, under the tip screen, main.js
 // launch). Drawn as plain DOM inside js/ui.js's screen.
-import { REGIONS, COURSES } from './index.js?v=0.1.28';
-import { miniMap } from './route.js?v=0.1.28';
-import * as G from '../garage.js?v=0.1.28';
-import * as ART from '../art.js?v=0.1.28';
-import { crest, rangeBadge, starLock, levelRow } from '../levelui.js?v=0.1.28';
-import * as EM from '../emblems.js?v=0.1.28';
+import { REGIONS, COURSES } from './index.js?v=0.1.29';
+import { miniMap } from './route.js?v=0.1.29';
+import * as G from '../garage.js?v=0.1.29';
+import * as ART from '../art.js?v=0.1.29';
+import { crest, rangeBadge, starLock, levelRow } from '../levelui.js?v=0.1.29';
+import * as EM from '../emblems.js?v=0.1.29';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => Math.round(n).toLocaleString('en-US');

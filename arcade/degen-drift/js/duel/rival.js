@@ -26,12 +26,15 @@ export class Rival {
   cornerSpeed(zn) {
     const Rr = 1 / Math.max(zn.peak, 1e-3);
     // the pace after the floor (day 5): in the tightest hairpins the floor held every driver to the same 11 m/s
-    return clamp(Math.sqrt(0.92 * 9.81 * Rr) * (Rr < 40 ? 0.88 : 1.02), 11, 44) * this.pace;
+    return clamp(Math.sqrt(0.92 * 9.81 * Rr) * (Rr < 40 ? 0.88 : 1.02), 11, 44) * this.pace * (this.carPace || 1);
   }
   // car: the rival's car; dt: step; other: the player's car (to drive round, never at)
   drive(car, dt, other) {
     const tr = this.track, s = car.s, v = car.speed;
     const inp = { steer: 0, throttle: 0, brake: 0, handbrake: 0, analog: true, ai: true }; // 11-25 ai: no thumbs, so no response curve (car.js)
+    // 11-28 (ruling 44): it knows its car. The drift grip its parts add carries more speed round a bend (as the root of the
+    // grip: tools/driftpad.mjs), so its corner pace rises with it; a stock car, 1
+    const Tt = car.T.tires; this.carPace = Math.sqrt((Tt.drift ?? 1) + 0.5 * (Tt.driftFront || 0));
     // stopped against something: back onto the road, as a player would
     this.stuck = v < 2 && car.contact ? this.stuck + dt : v < 1 ? this.stuck + dt * 0.5 : 0;
     if (this.stuck > 2.5) { car.reset(s + 2, 0); this.stuck = 0; this.log.push('reset'); return inp; }
