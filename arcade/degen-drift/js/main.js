@@ -2,36 +2,37 @@
 // countdown, run, pause, results), steps the car at a fixed 120 Hz, feeds the scoring, the effects, the sound and the
 // HUD, and renders. The car list is an array of drivers so a rival car (downhill duels) can join later: each driver is
 // a car, its mesh and where its inputs come from; 0.1.0 has the player alone.
-import * as THREE from '../vendor/three/three.module.min.js?v=0.1.27';
-import { TUNING, VERSION } from './config.js?v=0.1.27';
-import { installFog, PAL, sunDir } from './look.js?v=0.1.27';
-import { Reflections, LIVE_SIZE, COURSE_SIZE } from './reflect.js?v=0.1.27';
-import { SHARED as PAINT, setWorldLight } from './carpaint.js?v=0.1.27';
-import { Track } from './track.js?v=0.1.27';
-import { courseById } from './courses/index.js?v=0.1.27';
-import { DUELS } from './duel/duel.js?v=0.1.27';
-import { Car } from './car.js?v=0.1.27';
-import { DriftScore } from './scoring.js?v=0.1.27';
-import * as G from './garage.js?v=0.1.27';
-import { STARTERS } from './data/cars.js?v=0.1.27';
-import { buildWorld } from './world.js?v=0.1.27';
-import { CarMesh, WET_VP } from './carmesh.js?v=0.1.27';
-import { Surface } from './carsurface.js?v=0.1.27';
-import { Smoke, Skids, Sparks, SpeedLines } from './fx.js?v=0.1.27';
-import { ChaseCam } from './camera.js?v=0.1.27';
-import { Post } from './post.js?v=0.1.27';
-import { Quality } from './quality.js?v=0.1.27';
-import { Input } from './input.js?v=0.1.27';
-import { Sound } from './sound.js?v=0.1.27';
-import { UI } from './ui.js?v=0.1.27';
-import { Hud } from './hud.js?v=0.1.27';
-import { Debug, loadTuning } from './debug.js?v=0.1.27';
-import { appIcon } from './art.js?v=0.1.27';
-import { Loader, painted } from './loader.js?v=0.1.27';
-import { TipScreen } from './tips.js?v=0.1.27';
-import { stamped } from './levelui.js?v=0.1.27';
-import { view, onFit } from './fit.js?v=0.1.27';
-import { DIAG, installNanView } from './glsafe.js?v=0.1.27';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.1.28';
+import { TUNING, VERSION } from './config.js?v=0.1.28';
+import { installFog, PAL, sunDir } from './look.js?v=0.1.28';
+import { Reflections, LIVE_SIZE, COURSE_SIZE } from './reflect.js?v=0.1.28';
+import { SHARED as PAINT, setWorldLight } from './carpaint.js?v=0.1.28';
+import { Track } from './track.js?v=0.1.28';
+import { courseById } from './courses/index.js?v=0.1.28';
+import { DUELS } from './duel/duel.js?v=0.1.28';
+import { Car } from './car.js?v=0.1.28';
+import { DriftScore } from './scoring.js?v=0.1.28';
+import * as G from './garage.js?v=0.1.28';
+import { activeSlot, setActive } from './slots.js?v=0.1.28';
+import { STARTERS } from './data/cars.js?v=0.1.28';
+import { buildWorld } from './world.js?v=0.1.28';
+import { CarMesh, WET_VP } from './carmesh.js?v=0.1.28';
+import { Surface } from './carsurface.js?v=0.1.28';
+import { Smoke, Skids, Sparks, SpeedLines } from './fx.js?v=0.1.28';
+import { ChaseCam } from './camera.js?v=0.1.28';
+import { Post } from './post.js?v=0.1.28';
+import { Quality } from './quality.js?v=0.1.28';
+import { Input } from './input.js?v=0.1.28';
+import { Sound } from './sound.js?v=0.1.28';
+import { UI } from './ui.js?v=0.1.28';
+import { Hud } from './hud.js?v=0.1.28';
+import { Debug, loadTuning } from './debug.js?v=0.1.28';
+import { appIcon } from './art.js?v=0.1.28';
+import { Loader, painted } from './loader.js?v=0.1.28';
+import { TipScreen } from './tips.js?v=0.1.28';
+import { stamped } from './levelui.js?v=0.1.28';
+import { view, onFit } from './fit.js?v=0.1.28';
+import { DIAG, installNanView } from './glsafe.js?v=0.1.28';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const params = new URLSearchParams(location.search);
@@ -54,7 +55,10 @@ class Game {
     this.settings = loadSettings();
     if (params.has('fps')) this.settings.fps = true;
     this.course = courseById(this.settings.course);
-    this.progress = G.loadProgress();
+    // 11-28 (ruling 43): three save slots. The one save from before moves to slot 1 (once); the game opens on the start
+    // menu with no slot loaded, holding a blank career that is never kept, until NEW GAME or CONTINUE loads one
+    G.migrateLegacy(); setActive(null);
+    this.progress = G.newProgress();
     this.input = new Input(this.settings);
     this.quality = new Quality(this.settings.quality, this.input.touch);
     this.sound = new Sound();
@@ -370,10 +374,28 @@ class Game {
     if (this.world && this.world.setZoneColors) this.world.setZoneColors(new THREE.Color(safe ? '#3d8bff' : '#36f2ff'), new THREE.Color(safe ? '#ffb000' : '#ff3fa4'));
     document.documentElement.classList.toggle('cb-safe', safe); this.paletteWorld = this.world;
   }
-  resetProgress() { this.progress = G.resetProgress(); this.afterGarageChange(); }
+  resetProgress() { this.progress = G.resetProgress(); this.refreshCar(); }
   // the garage changed something: rebuild the car's tune and looks, save
-  afterGarageChange() {
-    G.saveProgress(this.progress);
+  afterGarageChange() { G.saveProgress(this.progress); this.refreshCar(); }
+  // 11-28 (ruling 43): a save slot. NEW GAME on an empty one (fresh: a blank career, kept from its pick on) or CONTINUE
+  // on a filled one: its career, tips, ghosts and duel record become the game's; a course it has not opened leaves the
+  // card (the list opens where this career can drive). No slot: the start menu's blank career, never kept.
+  useSlot(n, fresh = false) {
+    if (fresh) G.deleteSlot(n); // an empty slot can still hold an unpicked career or an old one's leftovers
+    setActive(n);
+    this.progress = n ? G.loadProgress(n) : G.newProgress();
+    if (this.ui) { this.ui.tips.load(); this.ui.ghost.reset(); this.ui.region = null; this.ui.listPlace = null; }
+    if (G.courseLock(this.progress, this.cardCourse)) this.choose('ember-bay');
+    if (n) this.refreshCar(); // (the start menu shows the painting, not the car: no body built for the blank career)
+  }
+  // the start menu: NEW GAME, CONTINUE, OPTIONS. Coming back to it puts the career away (it is kept as it goes)
+  toStart() {
+    this.leavePick(); if (activeSlot()) this.useSlot(null);
+    this.state = 'title'; this.hud.show(false); this.showTouch(false); this.parkAtStart(); this.titleS = 30; this.ui.start(); this.sound.music('menu');
+    this.sound.setPaused(false);
+    this.backdrop(true);
+  }
+  refreshCar() {
     this.retune();
     const lk = G.looks(this.progress);
     if (this.carMesh.bodyId !== this.progress.car) this.carMesh.build(this.progress.car, lk); else this.carMesh.setLook(lk);
@@ -430,6 +452,7 @@ class Game {
     this.carMesh.setDamage(G.carState(this.progress).damage);
   }
   toTitle() {
+    if (!activeSlot()) { this.toStart(); return; } // 11-28: no career loaded: the start menu
     this.leavePick(); this.stageCar(this.progress.car);
     this.state = 'title'; this.hud.show(false); this.showTouch(false); this.parkAtStart(); this.titleS = 30; this.ui.title(); this.sound.music('menu');
     this.sound.setPaused(false); // 11-19 (2): Quit to menu from a paused race left the car's sound off (frame() follows it too)
@@ -731,9 +754,12 @@ class Game {
 
   // ---------------------------------------------------------------- test hooks (?test): never loaded for players
   async testHooks() {
-    const { Autopilot } = await import('./autopilot.js?v=0.1.27');
+    const { Autopilot } = await import('./autopilot.js?v=0.1.28');
     this.capture = params.has('capture');
     const g = this;
+    // 11-28: the tests written before the slots drive one career from the start; with none loaded, their first call loads
+    // slot 1 (as CONTINUE would), or starts it (as NEW GAME would) when it is empty, and shows its menu
+    const ensure = () => { if (!activeSlot()) { g.useSlot(1, !G.slotInfo(1).filled); if (g.ui.name === 'start') g.toTitle(); } };
     window.__dl = {
       game: g, version: VERSION,
       autopilot(on, opt) { g.autopilot = on ? new Autopilot(g.track, opt || {}) : null; },
@@ -758,12 +784,17 @@ class Game {
       gpu() { return g.gpuQ ? g.gpuQ.done.slice() : []; },
       cpu() { return (g.cpu || []).slice(); },
       progress() { return JSON.parse(JSON.stringify(g.progress)); },
-      setCredits(n) { g.progress.credits = n; G.saveProgress(g.progress); },
+      setCredits(n) { ensure(); g.progress.credits = n; G.saveProgress(g.progress); },
       // 11-28: a profile that has picked its ride (the tests that start from a new one and are not about the pick)
-      pickRide(id = 'kestrel') { const ok = G.pickStarter(g.progress, id); if (ok) g.afterGarageChange(); return ok; },
+      pickRide(id = 'kestrel') { ensure(); const ok = G.pickStarter(g.progress, id); if (ok) g.afterGarageChange(); if (g.ui.name === 'start') g.toTitle(); return ok; },
       // 11-27 (4): a level (its XP), and stars on courses, for the tests
-      setLevel(L) { g.progress.xp = G.xpAtLevel(L); G.saveProgress(g.progress); },
-      setStars(map) { for (const [id, n] of Object.entries(map)) { g.progress.best[id] = { score: 1, stars: n, top: false }; g.progress.firsts[id] = { clear: true, stars: n, top: false }; } G.saveProgress(g.progress); },
+      setLevel(L) { ensure(); g.progress.xp = G.xpAtLevel(L); G.saveProgress(g.progress); },
+      setStars(map) { ensure(); for (const [id, n] of Object.entries(map)) { g.progress.best[id] = { score: 1, stars: n, top: false }; g.progress.firsts[id] = { clear: true, stars: n, top: false }; } G.saveProgress(g.progress); },
+      // 11-28 (ruling 43): the save slots. slot(n): load slot n as CONTINUE does (fresh: as NEW GAME does on an empty one)
+      // and show its menu; slot(null): back to the start menu; slots(): the three cards' numbers; active(): the slot loaded
+      slot(n, fresh = false) { if (n) { g.useSlot(n, fresh); g.toTitle(); } else g.toStart(); return activeSlot(); },
+      slots() { return G.slots(); },
+      active() { return activeSlot(); },
       fast(on) { g.fastForward = on; },
       // courses: switch, the craft-rule audit, and a lap driven through the game's own simulate() without rendering
       loadCourse(id) { return g.loadCourse(id); },

@@ -13,9 +13,10 @@
 // starts the basics over. The phone's three show only on a phone.
 // Each tip is one short line, as a person would say it, and a small looping picture of the move in the interface's
 // colours (the colour-safe palette recolours the zones, as on the road, css .ldemo .zb/.zs); still for reduced motion.
-import * as ART from './art.js?v=0.1.27';
-import { keyName } from './input.js?v=0.1.27';
-import { VERSION } from './config.js?v=0.1.27';
+import * as ART from './art.js?v=0.1.28';
+import { keyName } from './input.js?v=0.1.28';
+import { VERSION } from './config.js?v=0.1.28';
+import { slotKey } from './slots.js?v=0.1.28';
 
 // 11-27 (5): Kalakar's tip pictures (art/tips/<id>.svg, 320x200, the slot's 8:5): fetched when a tip shows (not at
 // boot: they would cost the first visit 290 KB) and inlined in place of the drawn picture as soon as they arrive, so the
@@ -29,11 +30,11 @@ function tipArt(id) {
 
 export const MIN_MS = 2500;  // the shortest the tip screen stays up: his "2 to 3 second"
 const GUARD_MS = 350;        // a tap this soon after it appears is the launch's own tap arriving late, not a skip
-const KEY = 'driftline.tips.v2', OLD = 'driftline.tips.v1', RECENT = 4;
+const OLD = 'driftline.tips.v1', RECENT = 4; // 11-28 (ruling 43): kept per save slot (js/slots.js); with no slot, nothing is kept
 export const BASICS = ['start', 'zone', 'sweet', 'hold', 'switch'];
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
-const read = () => { try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v && typeof v.seq === 'number' && Array.isArray(v.recent)) return v; } catch (e) { /* none kept */ } return { seq: 0, recent: [] }; };
-const write = (s) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* not kept */ } };
+const read = () => { try { const k = slotKey('tips'); const v = k && JSON.parse(localStorage.getItem(k) || 'null'); if (v && typeof v.seq === 'number' && Array.isArray(v.recent)) return v; } catch (e) { /* none kept */ } return { seq: 0, recent: [] }; };
+const write = (s) => { try { const k = slotKey('tips'); if (k) localStorage.setItem(k, JSON.stringify(s)); } catch (e) { /* not kept */ } };
 
 // ---------------------------------------------------------------- the pictures (160 x 100)
 const LOOP = 'repeatCount="indefinite"';
@@ -115,7 +116,7 @@ const DEMO = {
     const x2 = still() ? '' : '<animate attributeName="opacity" values="0.55;1;0.55" dur="0.7s" repeatCount="indefinite"/>';
     return road(R) + band(Z) + sweet(Z) + car(R, D, { at: [88, 56, -40] }) + `<g>${x2}${txt(10, 28, '×2', 20, '#ff3fa4', 'class="zsf"')}</g>`;
   },
-  // on the pink line, still sliding: the ring fills once a second and the multiplier steps
+  // on the pink line, still sliding: the ring fills as the line is held (11-28: by distance) and the multiplier steps
   hold() {
     const Z = 'M-4 74 C 40 74 70 64 92 48 S 124 20 150 14', R = `M-12 74 L-4 74 ${Z.slice(Z.indexOf('C'))} L172 10`, D = 4;
     const fill = still() ? '' : `<animate attributeName="stroke-dashoffset" values="${RC};0" dur="1s" ${LOOP}/>`;
@@ -236,7 +237,7 @@ export const TIPS = [
   { id: 'start', title: 'INITIATE', text: () => 'Crank it and yank it.' },
   { id: 'zone', title: 'HIT YOUR ZONES', text: () => 'Sideways in the glow. Get paid.' },
   { id: 'sweet', title: 'CLIP IT', text: (c) => `${c.pink === 'pink' ? 'Pink' : 'Amber'} pays double. Live there.` },
-  { id: 'hold', title: 'HOLD ANGLE', text: (c) => `Park it on ${c.pink}. +1 a second.` },
+  { id: 'hold', title: 'HOLD ANGLE', text: (c) => `Park it on ${c.pink}. Stack the +1s.` }, // 11-28: holds count metres now, not seconds
   { id: 'switch', title: 'TRANSITIONS', text: () => 'Flick it the other way. +1.' },
   { id: 'link', title: 'CHAIN IT', text: () => 'Never straighten up. Straight is for cowards.' },
   { id: 'outside', title: 'PROXIMITY', text: () => 'Kiss the wall. Don\'t marry it.' },
@@ -257,6 +258,7 @@ export class Tips {
     this.g = game; this.s = read(); this.rand = Math.random;
     try { localStorage.removeItem(OLD); } catch (e) { /* nothing kept */ } // 11-17's three cards are gone
   }
+  load() { this.s = read(); } // 11-28: the active slot's (main.js, as a slot is loaded)
   pool() { const touch = this.g.input.touch; return TIPS.filter((t) => !t.phone || touch); }
   // the basics in order, then any but the last RECENT shown
   next() {

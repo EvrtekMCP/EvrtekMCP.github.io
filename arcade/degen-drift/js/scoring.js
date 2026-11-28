@@ -1,7 +1,8 @@
 // DRIFTLINE: drift scoring, built to Evrtek's ruling (2026-11-15, via Dirigent):
 //   - every corner has a zone on the road (a band along the drift line) with a tighter sweet spot inside it;
-//   - points come only while drifting inside a zone, per second, scaled by speed (the more the better) and, less, by
-//     angle; the sweet spot pays more;
+//   - points come only while drifting inside a zone, scaled by speed (the more the better) and, less, by angle; the
+//     sweet spot pays more. 11-28 (ruling 42, "speed pays"): by the METRE drifted, times a speed factor linear in speed
+//     (v / 80 km/h: 40 km/h pays half of 80 over the same zone); under the minimum speed nothing pays;
 //   - leaving a zone still drifting opens a short link window; reaching a NEW zone still drifting links the chain and
 //     raises the multiplier (to a cap);
 //   - the drift ending, or the window running out, banks the chain: its points times the multiplier;
@@ -11,38 +12,45 @@
 //     is no time on the sweet spot, so riding the wall is never a drift. 11-25: a WALL KISS (the flank meeting the
 //     wall flat and light) keeps the chain too, and adds a little to it (wall.kissPoints).
 // 11-18 (Evrtek's multiplier, after test v12): two more ways up for the same multiplier, while a chain is live:
-//   - HOLD the sweet spot: every full second held in it (still sliding) is a step;
-//   - a SWITCHBACK: a slide one way, then a flip to a slide the other way, each held at least half a second, is a
-//     bigger step. A flick held less than that counts for nothing and breaks nothing. It works anywhere the chain is
-//     live: inside one bend, through an S, between zones in the link window.
+//   - HOLD the sweet spot: every holdM metres held in it (still sliding) is a step (11-28: was every second, which a
+//     slow car earned in fewer metres);
+//   - a SWITCHBACK: a slide one way, then a flip to a slide the other way, each held at least switchHoldM metres (11-28:
+//     was half a second), is a step. A flick held less than that counts for nothing and breaks nothing. It works
+//     anywhere the chain is live: inside one bend, through an S, between zones in the link window.
 //   The link stays as it was (a step, and the window that carries the chain from zone to zone). The cap is higher.
 // Pure JS; every number lives in TUNING.scoring.
-import { TUNING } from './config.js?v=0.1.27';
+import { TUNING } from './config.js?v=0.1.28';
 
 const DEG = 180 / Math.PI;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 // 11-18: the hold and switchback count, shared with the duel's drift meter (js/duel/duel.js). tick() once a step:
 // sliding = past the slide angle; sweet = in the sweet spot while drifting. Afterwards hold / swap say whether a hold
-// step or a switchback came due this tick; holdT is the time toward the next hold step (the HUD's ring).
+// step or a switchback came due this tick; holdM is the metres toward the next hold step (the HUD's ring). 11-28: both
+// count the metres the car travels (car.speed x dt), never the seconds, so the same zone gives the same steps at any speed.
 export class Steps {
   constructor() { this.reset(); }
-  reset() { this.holdT = 0; this.outT = 0; this.dir = 0; this.dirT = 0; this.held = 0; this.hold = false; this.swap = false; }
+  reset() { this.holdM = 0; this.outT = 0; this.dir = 0; this.dirM = 0; this.held = 0; this.hold = false; this.swap = false; }
   tick(dt, car, sliding, sweet) {
-    const Sc = TUNING.scoring;
+    const Sc = TUNING.scoring, ds = (car.speed || 0) * dt;
     this.hold = false; this.swap = false;
     // the sweet spot, held without a break (a moment past its edge is no break; the time out of it does not count)
-    if (sweet) { this.outT = 0; this.holdT += dt; if (this.holdT >= Sc.holdSec) { this.holdT -= Sc.holdSec; this.hold = true; } }
-    else if (this.holdT > 0 && (this.outT += dt) > Sc.holdGrace) { this.holdT = 0; this.outT = 0; }
-    // the way the slide is held: a new way held switchHold seconds is a switchback from the last way held that long
+    if (sweet) { this.outT = 0; this.holdM += ds; if (this.holdM >= Sc.holdM) { this.holdM -= Sc.holdM; this.hold = true; } }
+    else if (this.holdM > 0 && (this.outT += dt) > Sc.holdGrace) { this.holdM = 0; this.outT = 0; }
+    // the way the slide is held: a new way held switchHoldM metres is a switchback from the last way held that long
     if (sliding) {
       const d = car.beta > 0 ? 1 : -1;
-      if (d !== this.dir) { this.dir = d; this.dirT = 0; }
-      this.dirT += dt;
-      if (this.dirT >= Sc.switchHold && this.held !== d) { this.swap = this.held !== 0; this.held = d; }
+      if (d !== this.dir) { this.dir = d; this.dirM = 0; }
+      this.dirM += ds;
+      if (this.dirM >= Sc.switchHoldM && this.held !== d) { this.swap = this.held !== 0; this.held = d; }
     }
   }
 }
+
+// 11-28 (ruling 42): the factors a zone pays by, shared with the duel's drift meter. Speed: linear, v / speedRefKmh (to the
+// cap); angle, the lesser factor: 1 - angleWeight at the slide angle to 1 + angleWeight at angleIdealDeg and past it
+export const speedFactor = (kmh) => clamp(kmh / TUNING.scoring.speedRefKmh, 0, TUNING.scoring.speedFactorMax);
+export function angleFactor(angle) { const Sc = TUNING.scoring; return 1 - Sc.angleWeight + 2 * Sc.angleWeight * clamp((angle - Sc.minAngleDeg) / (Sc.angleIdealDeg - Sc.minAngleDeg), 0, 1); }
 
 export class DriftScore {
   constructor(track) { this.track = track; this.events = []; this.steps = new Steps(); this.reset(); }
@@ -55,7 +63,7 @@ export class DriftScore {
     this.lastZoneId = -1;    // the zone the chain last scored in
     this.linkOpen = false; this.linkT = 0;
     this.inZone = false; this.sweet = false; this.zoneNear = null; this.offLine = 0;
-    this.rate = 0; this.angle = 0;
+    this.rate = 0; this.angle = 0; this.speedF = 0; // rate: points a second right now; speedF: the speed factor paying (0 under the minimum)
     this.steps.reset(); this.holdFrac = 0;
     this.events.length = 0;
     this.kissSeen = null; this.kissT = 9; // 11-25: the car's kiss count last seen; s since a kiss was paid
@@ -100,8 +108,9 @@ export class DriftScore {
     }
     this.zoneNear = zn; this.inZone = inZone; this.sweet = sweet; this.offLine = off;
 
-    this.rate = 0;
+    this.rate = 0; this.speedF = 0;
     const touching = TUNING.wall.grazes > 0 && car.contact > 0; // 11-19: on the wall this step (a graze, or a hit)
+    const fast = kmh >= Sc.minSpeedKmh; // 11-28: under the minimum speed nothing pays (not even in the drop grace)
     if (inZone && this.drifting) {
       if (this.zoneId !== zn.id) {
         // into a zone: a new zone inside an open window links the chain
@@ -110,9 +119,10 @@ export class DriftScore {
         } else if (this.acc === 0) this.events.push({ type: 'start' });
         this.zoneId = zn.id; this.lastZoneId = zn.id; this.linkOpen = false; this.linkT = 0;
       }
-      const sf = clamp(Math.pow(kmh / Sc.speedRefKmh, Sc.speedExp), 0, Sc.speedFactorMax);
-      const af = 1 - Sc.angleWeight + 2 * Sc.angleWeight * clamp((angle - Sc.minAngleDeg) / (Sc.angleIdealDeg - Sc.minAngleDeg), 0, 1);
-      this.rate = Sc.zonePointsPerSec * sf * af * (sweet ? Sc.sweetMult : 1) * (touching ? TUNING.wall.grazePay : 1);
+      // 11-28: per metre (car.speed x dt), times the speed factor (linear): points a second go as the speed squared
+      const sf = fast ? speedFactor(kmh) : 0;
+      this.speedF = sf;
+      this.rate = Sc.zonePointsPerM * sf * angleFactor(angle) * (sweet ? Sc.sweetMult : 1) * (touching ? TUNING.wall.grazePay : 1) * car.speed;
       this.acc += this.rate * dt;
       this.stats.zoneTime += dt; if (sweet) this.stats.sweetTime += dt;
     } else if (this.zoneId >= 0) {
@@ -122,12 +132,12 @@ export class DriftScore {
     }
     // 11-18: holds and switchbacks, counted while there is a chain for them to multiply
     const st = this.steps;
-    st.tick(dt, car, sliding, inZone && this.drifting && sweet && !touching);
+    st.tick(dt, car, sliding, inZone && this.drifting && sweet && !touching && fast);
     if (this.acc > 0) {
       if (st.hold) { this.stats.holds++; this.raise('hold', Sc.holdStep); }
       if (st.swap) { this.stats.switches++; this.raise('switch', Sc.switchStep); }
     }
-    this.holdFrac = this.acc > 0 ? clamp(st.holdT / Sc.holdSec, 0, 1) : 0;
+    this.holdFrac = this.acc > 0 ? clamp(st.holdM / Sc.holdM, 0, 1) : 0;
     if (this.linkOpen) {
       this.linkT -= dt;
       if (this.linkT <= 0) { this.linkT = 0; this.linkOpen = false; this.bank('window'); }

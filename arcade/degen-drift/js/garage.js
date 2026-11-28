@@ -2,11 +2,12 @@
 // what it is worth on a course (the ability rating against the course's difficulty), what a run pays, what repairs
 // cost, and the saved progress. Pure JS: the economy simulator (tools/economy.mjs) uses it too.
 // No pay-to-win: credits come from play only, and nothing is ever sold.
-import { TUNING } from './config.js?v=0.1.27';
-import { CARS, STARTERS, carById } from './data/cars.js?v=0.1.27';
-import * as ST from './stats.js?v=0.1.27';
-import { CATEGORIES, COSMETICS, SETUP, category, cosmetic } from './data/upgrades.js?v=0.1.27';
-import { COURSES } from './courses/index.js?v=0.1.27';
+import { TUNING } from './config.js?v=0.1.28';
+import { CARS, STARTERS, carById } from './data/cars.js?v=0.1.28';
+import * as ST from './stats.js?v=0.1.28';
+import { CATEGORIES, COSMETICS, SETUP, category, cosmetic } from './data/upgrades.js?v=0.1.28';
+import { COURSES } from './courses/index.js?v=0.1.28';
+import { SLOT_COUNT, META, activeSlot, slotKey, slotKeys, LEGACY } from './slots.js?v=0.1.28';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const PARTS = ['engine', 'fl', 'fr', 'rl', 'rr', 'body'];
@@ -311,7 +312,7 @@ export function repair(p, patch = false) {
 // migration from its version up to now, keeps any field it does not know (a newer build's data survives an older one),
 // and keeps a copy of the save as it was found under BACKUP before the first write of a migrated one. A save that
 // cannot be read is kept in BACKUP too, never thrown away. Each future change of shape adds one step to MIGRATE.
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 // v3 -> v4 (11-27 (4), the levels): the XP an old save's play would have earned. Every course finished: its first clear,
 // its stars and its first DEGENERATE as first-time XP; every other run as a replay of a course it finished (the average of
 // their base XP at their best stars, in range); every duel course won once (the duel record) its first-win XP. Its cars
@@ -328,10 +329,10 @@ export function oldXp(s, duelsWon = []) {
   for (const id of duelsWon) { const c = COURSES.find((x) => x.id === id); if (c) xp += P.firstDuelWin * courseXp(c); }
   return Math.round(xp);
 }
-const duelsWonSaved = () => { try { const r = JSON.parse(localStorage.getItem('driftline.duels.v1') || '{}'); return Object.keys(r).filter((k) => r[k] && r[k].won > 0); } catch (e) { return []; } };
-const KEY = 'driftline.progress';            // from v3 on, one key; the version lives inside
-const OLD_KEYS = ['driftline.progress.v2', 'driftline.progress.v1'];
-const BACKUP = 'driftline.progress.backup';
+const duelsWonSaved = () => { try { const r = JSON.parse(localStorage.getItem(LEGACY.duels) || '{}'); return Object.keys(r).filter((k) => r[k] && r[k].won > 0); } catch (e) { return []; } };
+const KEY = LEGACY.progress;                 // v3 to v5: the one career's key (since v6 each slot has its own: js/slots.js)
+const OLD_KEYS = LEGACY.old;
+const BACKUP = 'driftline.progress.backup';  // the last save found old, broken, erased or deleted, kept aside
 const MIGRATE = {
   // v1 (0.1.0's first shape, never shipped live): one car's levels and damage at the top level
   1: (s) => { const n = newProgress(); const st = n.cars.kestrel; Object.assign(st.levels, s.levels || {}); if (s.damage) Object.assign(st.damage, s.damage); return Object.assign(n, { credits: s.credits ?? n.credits, best: s.best || {}, firsts: s.firsts || {}, runs: s.runs || 0, earned: s.earned || 0, v: 2 }); },
@@ -342,10 +343,14 @@ const MIGRATE = {
   // v4 -> v5 (11-28, PICK YOUR RIDE): a save that has played keeps everything and skips the pick; one that never raced,
   // bought or earned a thing (the game opened once and left) is a new profile and picks
   4: (s) => { s.picked = !!((s.runs || 0) > 0 || (s.xp || 0) > 0 || (s.garage || []).length > 1 || Object.keys(s.best || {}).length || (s.credits ?? TUNING.economy.startCredits) !== TUNING.economy.startCredits); s.v = 5; return s; },
+  // v5 -> v6 (11-28, ruling 43: three save slots): the career moves into slot 1 (migrateLegacy below) and carries the
+  // time it was last played (a slot card shows it); one from before has none, so it reads as played the day it moved
+  5: (s) => { if (!s.last) s.last = Date.now(); s.v = 6; return s; },
 };
-function readSaved() {
-  const ls = (() => { try { return localStorage; } catch (e) { return null; } })(); if (!ls) return null;
-  for (const k of [KEY, ...OLD_KEYS]) { const raw = ls.getItem(k); if (raw == null) continue; try { return { key: k, raw, s: JSON.parse(raw) }; } catch (e) { try { ls.setItem(BACKUP, raw); } catch (e2) { /* full */ } return null; } }
+const LS = () => { try { return localStorage; } catch (e) { return null; } };
+function readSaved(keys = [KEY, ...OLD_KEYS]) {
+  const ls = LS(); if (!ls) return null;
+  for (const k of keys) { const raw = ls.getItem(k); if (raw == null) continue; try { return { key: k, raw, s: JSON.parse(raw) }; } catch (e) { try { ls.setItem(BACKUP, raw); } catch (e2) { /* full */ } return null; } }
   return null;
 }
 // bring any saved shape up to now, filling every car's state from a fresh one (fields added later get their defaults)
@@ -366,14 +371,57 @@ export function migrate(s) {
   if (!isFinite(out.xp) || out.xp < 0) out.xp = 0;
   return out;
 }
-export function loadProgress() {
-  const found = readSaved(); if (!found) return newProgress();
+// ---- 11-28 (ruling 43): the slots. A slot's career, as saved (migrated forward and written back if it was older), or
+// null when the slot holds none (a save that cannot be read is kept aside under BACKUP and the slot reads empty)
+export function loadSlot(n) {
+  const k = slotKey('progress', n), found = k && readSaved([k]); if (!found) return null;
   const out = migrate(JSON.parse(JSON.stringify(found.s)));
-  if (!out) { try { localStorage.setItem(BACKUP, found.raw); } catch (e) { /* full */ } return newProgress(); }
-  if (found.key !== KEY || (found.s && found.s.v) !== SAVE_VERSION) {
-    try { localStorage.setItem(BACKUP, found.raw); localStorage.setItem(KEY, JSON.stringify(out)); for (const k of OLD_KEYS) localStorage.removeItem(k); } catch (e) { /* not saved; play on */ }
-  }
+  if (!out) { try { localStorage.setItem(BACKUP, found.raw); } catch (e) { /* full */ } return null; }
+  if ((found.s && found.s.v) !== SAVE_VERSION) { try { localStorage.setItem(BACKUP, found.raw); localStorage.setItem(k, JSON.stringify(out)); } catch (e) { /* not saved; play on */ } }
   return out;
 }
-export function saveProgress(p) { try { p.v = SAVE_VERSION; localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) { /* not saved; play on */ } }
-export function resetProgress() { try { const raw = localStorage.getItem(KEY); if (raw) localStorage.setItem(BACKUP, raw); localStorage.removeItem(KEY); for (const k of OLD_KEYS) localStorage.removeItem(k); } catch (e) { /* nothing */ } return newProgress(); }
+// the active slot's career (a new one when it holds none)
+export const loadProgress = (n = activeSlot()) => loadSlot(n) || newProgress();
+// kept in the active slot, stamped with the time (the card's "last played"); with no slot active nothing is kept
+export function saveProgress(p) { const k = slotKey('progress'); if (!k) return; try { p.v = SAVE_VERSION; p.last = Date.now(); localStorage.setItem(k, JSON.stringify(p)); } catch (e) { /* not saved; play on */ } }
+// a slot is filled once its career has picked its ride (a slot left at PICK YOUR RIDE, or erased, reads EMPTY)
+export function slotInfo(n) {
+  const p = loadSlot(n);
+  if (!p || !p.picked) return { n, filled: false };
+  return { n, filled: true, level: levelOf(p), xp: p.xp, car: p.car, type: carById(p.car).type, stars: starsOf(p), last: p.last || 0 };
+}
+export const slots = () => Array.from({ length: SLOT_COUNT }, (_, i) => slotInfo(i + 1));
+export const firstEmpty = () => { const e = slots().find((x) => !x.filled); return e ? e.n : null; };
+// delete a slot: its career, duel record, tips and ghosts (the career kept aside under BACKUP, as an erase always was)
+export function deleteSlot(n) {
+  const ls = LS(); if (!ls || !slotKey('progress', n)) return false;
+  try { const raw = ls.getItem(slotKey('progress', n)); if (raw) ls.setItem(BACKUP, raw); for (const k of slotKeys(ls, n)) ls.removeItem(k); } catch (e) { return false; }
+  return true;
+}
+// Settings > Erase my progress: the active slot, deleted the same way
+export function resetProgress() { const n = activeSlot(); if (n) deleteSlot(n); return newProgress(); }
+// once, on the first start of a build with slots: the one career from before (save v5 or older, under the old keys)
+// moves to slot 1 with its duel record, tips and ghosts, losing nothing; the old save is kept as BACKUP. A save that
+// never picked its ride (the game opened and left) is no career: it is kept aside, and the slots start empty.
+export function migrateLegacy() {
+  const ls = LS(); if (!ls) return { moved: false };
+  try { if (ls.getItem(META)) return { moved: false }; } catch (e) { return { moved: false }; }
+  const found = readSaved(); let moved = false;
+  if (found) {
+    const out = migrate(JSON.parse(JSON.stringify(found.s)));
+    try { ls.setItem(BACKUP, found.raw); } catch (e) { /* full */ }
+    if (out && out.picked && !ls.getItem(slotKey('progress', 1))) {
+      try {
+        ls.setItem(slotKey('progress', 1), JSON.stringify(out));
+        const copy = (from, to) => { const v = ls.getItem(from); if (v != null) ls.setItem(to, v); };
+        copy(LEGACY.duels, slotKey('duels', 1)); copy(LEGACY.tips, slotKey('tips', 1));
+        const ghosts = []; for (let i = 0; i < ls.length; i++) { const k = ls.key(i); if (k && k.startsWith(LEGACY.ghost)) ghosts.push(k); }
+        for (const k of ghosts) copy(k, slotKey('ghost.' + k.slice(LEGACY.ghost.length), 1));
+        for (const k of [KEY, ...OLD_KEYS, LEGACY.duels, LEGACY.tips, ...ghosts]) ls.removeItem(k);
+        moved = true;
+      } catch (e) { return { moved: false }; } // not written (storage full): left as it was, tried again next start
+    } else { for (const k of [KEY, ...OLD_KEYS]) ls.removeItem(k); }
+  }
+  try { ls.setItem(META, JSON.stringify({ v: 1 })); } catch (e) { /* tried again next start */ }
+  return { moved };
+}

@@ -139,6 +139,21 @@ html { font-size: clamp(13px, calc(0.55vw + 0.9 * var(--vh1, 1vh)), 19px); } /* 
 @keyframes sweet { to { box-shadow: 0 0 1.6rem rgba(255,63,164,0.95); } }
 .state.linkwin { color: var(--amber); border-color: rgba(255,179,71,0.7); background: rgba(60,30,4,0.55); }
 .state.drift { color: #d9cfff; border-color: var(--line); background: rgba(8,4,18,0.45); }
+/* 11-28 (ruling 42): speed pays, live. The chip hangs off the badge (out of the row's flow, so the points stay centred);
+   it grows and warms with the speed factor; the speed digits take its colour */
+.chain-row { position: relative; }
+.spd { --pc: var(--cyan); --ps: 1; position: absolute; left: 100%; top: 50%; margin-left: 0.5rem; display: inline-flex; align-items: center; gap: 0.2rem; padding: 0.18rem 0.5rem 0.18rem 0.36rem; border-radius: 1rem; border: 1px solid var(--pc); background: rgba(8,4,20,0.66); color: var(--pc); font-size: 0.98rem; font-weight: 900; font-style: italic; line-height: 1; white-space: nowrap; text-shadow: 0 0 0.6rem var(--pc); box-shadow: 0 0 0.55rem -0.15rem var(--pc); transform: translateY(-50%) scale(var(--ps)); transform-origin: left center; transition: color 0.15s, border-color 0.15s, transform 0.12s; }
+.spd[hidden] { display: none; }
+.spd svg { width: 1.2rem; height: 0.75rem; overflow: visible; }
+.spd[data-pay="0"] { --pc: var(--bad); opacity: 0.9; } .spd[data-pay="1"] { --pc: var(--amber); } .spd[data-pay="2"] { --pc: var(--cyan); }
+.spd[data-pay="3"] { --pc: var(--pink); } .spd[data-pay="4"] { --pc: var(--gold); }
+.speed .num { transition: color 0.15s; }
+.speed[data-pay="0"] .num { color: var(--bad); } .speed[data-pay="1"] .num { color: var(--amber); } .speed[data-pay="2"] .num { color: var(--cyan); }
+.speed[data-pay="3"] .num { color: var(--pink); } .speed[data-pay="4"] .num { color: var(--gold); }
+.cb-safe .spd[data-pay="0"] { --pc: #8f86a8; } .cb-safe .spd[data-pay="1"] { --pc: #3d8bff; } .cb-safe .spd[data-pay="2"] { --pc: #a9cbff; }
+.cb-safe .spd[data-pay="3"] { --pc: #ffb000; } .cb-safe .spd[data-pay="4"] { --pc: #ffe08a; }
+.cb-safe .speed[data-pay="0"] .num { color: #8f86a8; } .cb-safe .speed[data-pay="1"] .num { color: #3d8bff; } .cb-safe .speed[data-pay="2"] .num { color: #a9cbff; }
+.cb-safe .speed[data-pay="3"] .num { color: #ffb000; } .cb-safe .speed[data-pay="4"] .num { color: #ffe08a; }
 .pops { position: absolute; top: 36%; left: 50%; transform: translateX(-50%); width: 80%; text-align: center; }
 .pop { font-size: 1.4rem; font-weight: 900; font-style: italic; letter-spacing: 0.04em; animation: pop 1.3s forwards; text-shadow: 0 0 0.9rem currentColor, 0 2px 2px #000; }
 .pop.link { color: var(--amber); } .pop.bank { color: var(--good); } .pop.wipe { color: var(--bad); font-size: 1.6rem; } .pop.info { color: var(--cyan); font-size: 1rem; }
@@ -263,6 +278,34 @@ html { font-size: clamp(13px, calc(0.55vw + 0.9 * var(--vh1, 1vh)), 19px); } /* 
 .foot { font-size: 0.78rem; color: var(--dim); text-align: center; max-width: 44rem; line-height: 1.5; }
 .foot b { color: #fff; }
 .ver { font-size: 0.62rem; color: rgba(255,255,255,0.45); letter-spacing: 0.3em; }
+/* 11-28 (ruling 43): the title's way back to the start menu, small beside the menu */
+.menu .btn.tback { min-width: 0; padding-left: 1.1rem; padding-right: 1.1rem; }
+/* 11-28 (ruling 43): the three save slots, side by side; a card is one button (load or start), its delete a chip on its
+   lower edge (the bin, then SURE?), clear of what the card shows */
+.slotsheet { width: min(54rem, 96vw); }
+.slotrow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; }
+.slot { position: relative; min-width: 0; display: flex; }
+.slotgo { position: relative; flex: 1; width: 100%; min-height: 12rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.45rem; padding: 0.7rem 0.6rem 0.65rem; border-radius: 1rem; border: 1.5px solid rgba(160,120,255,0.35); background: rgba(10,4,24,0.62); color: #fff; font: inherit; cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s, transform 0.1s; }
+.slot.go .slotgo { border-color: rgba(54,242,255,0.65); box-shadow: 0 0 1.1rem -0.35rem rgba(54,242,255,0.75), inset 0 0 1.4rem -0.8rem rgba(54,242,255,0.6); }
+.slot.go .slotgo:active { transform: scale(0.97); }
+.slot.grey .slotgo { opacity: 0.42; filter: grayscale(0.75); cursor: default; }
+.slotsheet .slot .lt { margin: 0; }
+.slotgo .sln { position: absolute; top: 0.45rem; left: 0.65rem; }
+.slotgo .lt.slnum { height: 1.5rem; }
+.sltop { display: flex; justify-content: center; margin: 1.45rem 0 0.9rem; } /* room for the tier's frame, which overflows the hexagon (the crown above, the wings beside, the chevrons below) */
+.slcar { display: block; width: 100%; }
+.slcar .carbadge { display: block; width: 100%; max-width: 10rem; height: auto; margin: 0 auto; }
+.slmeta { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0.3rem 0.6rem; font-size: 0.82rem; font-weight: 800; }
+.slstars, .sllast { display: inline-flex; align-items: center; gap: 0.2rem; }
+.slstars small { color: var(--dim); font-size: 0.7rem; }
+.sllast { color: var(--dim); } .sllast b { color: #e9e0ff; }
+.slmeta .ico { width: 1rem; height: 1rem; }
+.slot.empty .slotgo .lt.slet { height: 1.75rem; }
+.slotrow.dels .slot { padding-bottom: 1.25rem; }
+.slot.hasdel .slotgo { padding-bottom: 1.6rem; }
+.slotdel { position: absolute; bottom: 0; left: 0; right: 0; width: fit-content; margin: 0 auto; z-index: 2; min-width: 3.4rem; padding-left: 0.9rem; padding-right: 0.9rem; }
+.slotdel .ico { width: 1.15rem; height: 1.15rem; }
+.slot.ask .slotgo { border-color: rgba(255,79,106,0.8); box-shadow: 0 0 1.1rem -0.3rem rgba(255,79,106,0.8); }
 /* 11-21: the test build's label (ui.js testLabel()), legible on a phone held sideways (13 px at the least, bold, amber on
    a dark chip); in the title's version line and at the foot of the pause panel, never over the driving HUD */
 .testbuild { display: inline-block; font-size: max(13px, 0.9rem); font-weight: 800; letter-spacing: 0.08em; line-height: 1.25; color: var(--amber);
@@ -455,6 +498,10 @@ html { font-size: clamp(13px, calc(0.55vw + 0.9 * var(--vh1, 1vh)), 19px); } /* 
 .short .ccard .cbest { grid-area: best; min-height: 0; }
 .short .ccard .verdict { grid-area: verd; margin-top: 0; justify-self: end; }
 .short .menu .btn { min-width: 8rem; }
+.short .menu .btn.tback { min-width: 0; }
+.short .slotgo { min-height: 0; gap: 0.3rem; padding: 0.55rem 0.5rem 0.5rem; }
+.short .sltop { margin: 1.25rem 0 0.75rem; }
+.short .slcar .carbadge { max-width: 7.2rem; }
 .short .carcard { grid-template-columns: 7rem 1fr auto; } .short .carside { width: 7rem; }
 .short .carcard .note { display: none; }
 .short .sheet { padding: 0.75rem 1rem; }

@@ -10,10 +10,10 @@
 //     behind on points; that leg alone decides.
 //   - The rival is a car like yours (same physics, its own tune and parts) driven by rival.js: real lines, drifts in
 //     the zones, and the odd mistake you can pounce on. It never gets help from the physics.
-import { TUNING } from '../config.js?v=0.1.27';
-import { Steps } from '../scoring.js?v=0.1.27';
-import * as G from '../garage.js?v=0.1.27';
-import { CATEGORIES } from '../data/upgrades.js?v=0.1.27';
+import { TUNING } from '../config.js?v=0.1.28';
+import { Steps, speedFactor, angleFactor } from '../scoring.js?v=0.1.28';
+import * as G from '../garage.js?v=0.1.28';
+import { CATEGORIES } from '../data/upgrades.js?v=0.1.28';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const DEG = 180 / Math.PI;
@@ -51,11 +51,12 @@ export const RULES = {
   steps: false,
 };
 
-// your drift in the zones, by the scoring's own rate (no chains: this is drift quality). 11-18 (Evrtek's multiplier),
-// with RULES.steps on (off until he rules): the same hold and switchback steps a run's chain takes (js/scoring.js
-// Steps) raise each drift's own multiplier, which pays on the points scored after it; no links (a duel was never about
-// linking zones). The drift ending, or a wall touch, puts it back to x1. Both cars are measured the same way, live, so
-// the bars only ever grow. `base` is the points without it, for the tools.
+// your drift in the zones, by the scoring's own rate (no chains: this is drift quality); 11-28 (ruling 42): by the metre,
+// linear in speed, nothing under the minimum speed, for the rival as for you. 11-18 (Evrtek's multiplier), with RULES.steps
+// on (off until he rules): the same hold and switchback steps a run's chain takes (js/scoring.js Steps) raise each
+// drift's own multiplier, which pays on the points scored after it; no links (a duel was never about linking zones).
+// The drift ending, or a wall touch, puts it back to x1. Both cars are measured the same way, live, so the bars only
+// ever grow. `base` is the points without it, for the tools.
 export class DriftMeter {
   constructor(track) { this.track = track; this.steps = new Steps(); this.reset(); }
   reset() { this.pts = 0; this.base = 0; this.zoneTime = 0; this.sweetTime = 0; this.holds = 0; this.switches = 0; this.maxMult = 1; this.drift = false; this.dropT = 0; this.touch = false; this.end(); }
@@ -72,9 +73,7 @@ export class DriftMeter {
       const t = tr.zoneT(zn, car.s), off = car.lat - tr.zoneLine(zn, t, tr.halfAt(car.trackI, 0));
       if (Math.abs(off) <= zn.zoneHalf) {
         sweet = Math.abs(off) <= zn.sweetHalf;
-        const sf = clamp(Math.pow(kmh / Sc.speedRefKmh, Sc.speedExp), 0, Sc.speedFactorMax);
-        const af = 1 - Sc.angleWeight + 2 * Sc.angleWeight * clamp((ang - Sc.minAngleDeg) / (Sc.angleIdealDeg - Sc.minAngleDeg), 0, 1);
-        const base = Sc.zonePointsPerSec * sf * af * (sweet ? Sc.sweetMult : 1);
+        const base = Sc.zonePointsPerM * speedFactor(kmh) * angleFactor(ang) * (sweet ? Sc.sweetMult : 1) * car.speed;
         r = base * this.mult;
         this.pts += r * dt; this.base += base * dt; this.zoneTime += dt; if (sweet) this.sweetTime += dt; this.live = true;
       }

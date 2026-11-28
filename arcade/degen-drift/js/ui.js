@@ -4,28 +4,30 @@
 // never a system font; panels wear the key art's magenta-to-cyan edge; parts are illustrated; cars are drawn from their
 // own bodies; the results screen has its star and DEGENERATE moments; motion stops for reduced-motion. The garage's
 // actions call garage.js exactly as before (its logic is the cars builder's).
-import { VERSION, TEST_BUILD } from './config.js?v=0.1.27';
-import { CARS, CLASSES, STARTERS, carById } from './data/cars.js?v=0.1.27';
-import { CATEGORIES, COSMETICS, SETUP } from './data/upgrades.js?v=0.1.27';
-import { BODIES } from './carbodies.js?v=0.1.27';
-import { REGIONS, COURSES } from './courses/index.js?v=0.1.27';
-import { courseList, pick, mapSvg } from './courses/select.js?v=0.1.27';
-import * as G from './garage.js?v=0.1.27';
-import { ACTIONS, keyName } from './input.js?v=0.1.27';
-import * as ART from './art.js?v=0.1.27';
-import { Tips } from './tips.js?v=0.1.27';
-import { Ghost } from './ghost.js?v=0.1.27';
-import { Duel, record as duelRecord } from './duel/duelui.js?v=0.1.27';
-import { DUELS, duelPay } from './duel/duel.js?v=0.1.27';
-import { taps } from './loader.js?v=0.1.27';
-import { fsOK, isFs, toggleFs, iphoneHint } from './fit.js?v=0.1.27';
+import { VERSION, TEST_BUILD } from './config.js?v=0.1.28';
+import { CARS, CLASSES, STARTERS, carById } from './data/cars.js?v=0.1.28';
+import { CATEGORIES, COSMETICS, SETUP } from './data/upgrades.js?v=0.1.28';
+import { BODIES } from './carbodies.js?v=0.1.28';
+import { REGIONS, COURSES } from './courses/index.js?v=0.1.28';
+import { courseList, pick, mapSvg } from './courses/select.js?v=0.1.28';
+import * as G from './garage.js?v=0.1.28';
+import { ACTIONS, keyName } from './input.js?v=0.1.28';
+import * as ART from './art.js?v=0.1.28';
+import { Tips } from './tips.js?v=0.1.28';
+import { Ghost } from './ghost.js?v=0.1.28';
+import { Duel, record as duelRecord } from './duel/duelui.js?v=0.1.28';
+import { DUELS, duelPay } from './duel/duel.js?v=0.1.28';
+import { taps } from './loader.js?v=0.1.28';
+import { fsOK, isFs, toggleFs, iphoneHint } from './fit.js?v=0.1.28';
 // 11-27 (4), the levels: the emblems, the rank badges, the moments and the share button
-import * as EM from './emblems.js?v=0.1.27';
-import { levelRow, rangeBadge, starLock, levelLock, xpBlock, reveal, Moments, levelUpHtml, stampsHtml, slamStamps, stampImg, carBadge, rivalTag, stamped, rank, tierOf, lvHex } from './levelui.js?v=0.1.27';
-import { Share } from './share.js?v=0.1.27';
+import * as EM from './emblems.js?v=0.1.28';
+import { levelRow, rangeBadge, starLock, levelLock, xpBlock, reveal, Moments, levelUpHtml, stampsHtml, slamStamps, stampImg, carBadge, rivalTag, stamped, rank, tierOf, lvHex } from './levelui.js?v=0.1.28';
+import { Share } from './share.js?v=0.1.28';
 // 11-28, the garage build: the class badges (Kalakar's), the four bars
-import * as CB from './classbadges.js?v=0.1.27';
-import { barsHtml } from './statbars.js?v=0.1.27';
+import * as CB from './classbadges.js?v=0.1.28';
+import { barsHtml } from './statbars.js?v=0.1.28';
+// 11-28 (ruling 43): three save slots
+import { activeSlot, SLOT_COUNT } from './slots.js?v=0.1.28';
 
 // 11-16 (fit): full screen, where the browser allows it (js/fit.js); the icon shows what a tap will do
 const FS_ICON = ['<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>'];
@@ -41,6 +43,19 @@ const fmt =(n) => Math.round(n).toLocaleString('en-US');
 // v18 has no label at all (its title says "TEST BUILD 0.1.0" in small grey). Shown on the title and in the pause menu,
 // never over the driving HUD; at go-live (TEST_BUILD null) it is gone and the title keeps its quiet version line.
 export const testLabel = () => (TEST_BUILD == null ? '' : `TEST v${TEST_BUILD} &middot; ${VERSION}`);
+// 11-28 (ruling 43): the slot card's bin (delete) and clock (last played)
+const BIN = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const CLOCK = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+// how long since a slot was played, in a few characters: 5 MIN, 3 H, 2 D, then the date
+export function ago(t, now = Date.now()) {
+  if (!t) return '';
+  const m = Math.max(1, Math.round((now - t) / 60000));
+  if (m < 60) return m + ' MIN';
+  if (m < 60 * 24) return Math.round(m / 60) + ' H';
+  if (m < 60 * 24 * 30) return Math.round(m / 1440) + ' D';
+  const d = new Date(t); return MONTHS[d.getMonth()] + ' ' + d.getDate();
+}
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 
@@ -94,7 +109,7 @@ export class UI {
   // as its way back (data-back); Esc and a pad's B press it (main.js frame). A screen that comes up as a race ends
   // ignores them for its first 0.9 s, so a key or a B (the nitrous) still held from the run cannot skip it.
   back() {
-    if (!this.name || this.name === 'title' || this.busy || this.g.input.capturing) return; // (not while a key is being set)
+    if (!this.name || this.name === 'start' || this.busy || this.g.input.capturing) return; // (not while a key is being set; 11-28: the start menu is the root)
     if (/^(results|duel-)/.test(this.name) && performance.now() - this.shownAt < 900) return;
     if (this.moments.up()) { this.moments.next(); return; } // 11-27 (4): Esc or B sends a level-up (or a splash) off first
     const b = this.el.querySelector('[data-back]');
@@ -109,6 +124,20 @@ export class UI {
       case 'region': this.region = d.region; this.courses(); break;
       case 'pick': pick(this, d.id); break;
       case 'garage': if (G.needsPick(g.progress)) { this.openPick('garage'); break; } g.enterGarage(); this.garage(); break;
+      // 11-28 (ruling 43): the start menu and the save slots
+      case 'newgame': this.delAsk = null; this.slots('new'); break;
+      case 'continue': this.delAsk = null; this.slots('continue'); break;
+      case 'options': this.settings('start'); break;
+      case 'tostart': this.delAsk = null; g.toStart(); break;
+      case 'slot': this.openSlot(Number(d.id)); break;
+      case 'slotdel': {
+        const n = Number(d.id);
+        if (this.delAsk !== n) { this.delAsk = n; this.slots(this.slotMode); break; } // the first tap asks (the sell pattern)
+        this.delAsk = null; if (G.deleteSlot(n)) g.sound.ui('buy');
+        if (this.slotMode === 'continue' && !G.slots().some((x) => x.filled)) g.toStart(); else this.slots(this.slotMode);
+        break;
+      }
+      case 'pickback': if (!G.slotInfo(activeSlot()).filled) { g.toStart(); this.slots('new'); } else g.toTitle(); break; // a new game not picked yet goes back to the slots
       case 'pickride': if (G.pickStarter(g.progress, d.car)) { g.sound.ui('buy'); g.leavePick(); g.afterGarageChange(); if (this.pickNext === 'garage') { g.toTitle(); g.enterGarage(); this.garage(); } else { g.toTitle(); this.courses(); } } break;
       case 'view': this.view = d.car; this.sellAsk = this.sellAsk === d.car ? this.sellAsk : null; this.garage(); break; // 11-28: any car on the stage
       case 'part': this.preview = this.preview === d.cat ? null : d.cat; this.garage(); break; // 11-28: a part's change on the bars
@@ -154,6 +183,58 @@ export class UI {
   // the course list's region and how far down it was scrolled, kept as it goes and put back as it returns
   keepListPlace() { const b = this.el.querySelector('.clist .pbody'); if (b) this.listPlace = { region: this.region || this.g.cardCourse.region, top: b.scrollTop }; }
 
+  // ------------------------------------------------------------------ 11-28 (ruling 43): the start menu
+  // Evrtek: "the game should start with a menu that has New Game, Continue, and options". Over Portero's painting, as the
+  // title: NEW GAME, CONTINUE (only with a slot filled), OPTIONS (Settings), the version line (its five taps open the
+  // testing panel). No sentences.
+  start() {
+    this.clear(); this.name = 'start'; this.g.backdrop(true);
+    const any = G.slots().some((x) => x.filled);
+    this.el.innerHTML = `<div class="title-wrap on-art startmenu">
+      <div class="menu">
+        <button class="btn ${any ? '' : 'primary'}" data-act="newgame">New game</button>
+        ${any ? '<button class="btn primary" data-act="continue">Continue</button>' : ''}
+        <button class="btn" data-act="options">Options</button>
+        ${fsButton()}
+      </div>
+      <div class="ver" data-act="ver">REIMERTEK STUDIOS &middot; ${testLabel() ? `<span class="testbuild">${testLabel()}</span>` : 'v' + VERSION}</div>
+    </div>`;
+  }
+  // the three slots. NEW GAME: an empty one starts a career at PICK YOUR RIDE, a filled one is greyed; with all three
+  // filled, each wears a delete. CONTINUE: a filled one loads into the title, an empty one is greyed; every filled one wears
+  // a delete. A delete is a bin, then SURE?, then gone (the garage's sell pattern). A card: the slot's number, its rank
+  // badge (its level in the hexagon, its tier's frame round it), its car (art and class badge), its stars and how long since it was played; EMPTY when empty.
+  slots(mode = this.slotMode || 'continue') {
+    this.clear(); this.name = 'slots'; this.slotMode = mode; this.g.backdrop(true, true);
+    const all = G.slots(), full = all.every((x) => x.filled);
+    const card = (x) => {
+      const usable = mode === 'new' ? !x.filled : x.filled, del = x.filled && (mode === 'continue' || full), ask = this.delAsk === x.n;
+      const inner = x.filled
+        ? `<span class="sltop"><span class="slrank">${rank(x.level, 34)}</span></span>
+          <span class="slcar">${carBadge(x.car)}</span>
+          <span class="slmeta">${CB.badge(x.type, 16)}<span class="slstars">${EM.star(15)}<b class="num">${x.stars}</b><small class="num">/${COURSES.length * 3}</small></span><span class="sllast">${CLOCK}<b class="num">${ago(x.last)}</b></span></span>`
+        : `<span class="slempty">${ART.title('EMPTY', 'slet', mode === 'new' ? 'chrome' : 'grey')}</span>`;
+      return `<div class="slot ${x.filled ? 'full' : 'empty'} ${usable ? 'go' : 'grey'} ${del ? 'hasdel' : ''} ${ask ? 'ask' : ''}">
+        <button class="slotgo" data-act="slot" data-id="${x.n}" ${usable ? '' : 'disabled'} aria-label="${x.filled ? 'Level ' + x.level : 'Empty'}"><span class="sln">${ART.title(String(x.n), 'slnum', usable ? 'gold2' : 'grey')}</span>${inner}</button>
+        ${del ? `<button class="btn small slotdel ${ask ? 'primary' : ''}" data-act="slotdel" data-id="${x.n}" aria-label="${ask ? 'Sure?' : 'Delete'}">${ask ? 'Sure?' : BIN}</button>` : ''}
+      </div>`;
+    };
+    this.el.innerHTML = `<div class="sheet panel slotsheet fp">${ART.title(mode === 'new' ? 'NEW GAME' : 'CONTINUE')}
+      <div class="slotrow ${all.some((x) => x.filled && (mode === 'continue' || full)) ? 'dels' : ''}">${all.map(card).join('')}</div>
+      <div class="pfoot"><button class="btn back" data-act="tostart" data-back>Back</button></div></div>`;
+  }
+  // a slot tapped: NEW GAME starts its career at PICK YOUR RIDE (the course list after); CONTINUE loads it into the title.
+  // A car whose body is not built yet comes out under the loading screen, as one from the garage does
+  openSlot(n) {
+    const g = this.g, x = G.slotInfo(n);
+    if (this.slotMode === 'new') { if (x.filled) return; this.delAsk = null; g.useSlot(n, true); this.openPick('courses'); return; }
+    if (!x.filled) return;
+    this.delAsk = null;
+    const go = () => { g.useSlot(n); g.toTitle(); };
+    if (g.carMesh.bodyId === x.car) { go(); return; }
+    return this.busyWith('slot:' + n, () => g.busy('Bringing out the ' + carById(x.car).name, async () => go()));
+  }
+
   // ------------------------------------------------------------------ title
   title() {
     this.clear(); this.name = 'title'; this.g.backdrop(true);
@@ -169,6 +250,7 @@ export class UI {
         <button class="btn primary" data-act="drive">Drive</button>
         <button class="btn" data-act="garage">Garage</button>
         <button class="btn" data-act="settings" data-from="title">Settings</button>
+        <button class="btn back tback" data-act="tostart" data-back>Back</button>
         ${fsButton()}
       </div>
       <div class="foot">${best ? `Best on ${esc(this.g.course.name)}: <b class="num">${fmt(best.score)}</b> ${this.starRow(best.stars, best.top)}<br>` : ''}
@@ -381,7 +463,7 @@ export class UI {
     this.el.innerHTML = `<div class="pick"><div class="phead"><img class="pyr" src="${stamped('art/pick/pick-your-ride.svg')}" alt="PICK YOUR RIDE" draggable="false"></div>
       <div class="pcols">${STARTERS.map((c) => `<button class="pcol" data-act="pickride" data-car="${c.id}" aria-label="${esc(c.name)}"><span class="pstage"></span>
         <span class="pname">${ART.title(c.name, 'pnt')}</span><span class="pcls">${CB.badge(c.type, 24)}</span>${barsHtml(G.bars(this.g.progress, c.id), null, 'pbars')}</button>`).join('')}</div>
-      <button class="btn back pback" data-act="title" data-back>Back</button></div>`;
+      <button class="btn back pback" data-act="pickback" data-back>Back</button></div>`;
   }
 
   // ------------------------------------------------------------------ settings
@@ -403,10 +485,10 @@ export class UI {
       <div class="opt"><label>Tire smoke</label><div>${seg('smoke', [['full', 'Full'], ['less', 'Less'], ['min', 'Light']])}<div class="note">Less smoke is easier on an old phone. It is also less fun.</div></div></div>
       <div class="opt"><label>Zone colours</label><div>${seg('palette', [['neon', 'Cyan and pink'], ['safe', 'Blue and amber']])}<div class="note">Blue and amber stay apart for the common kinds of colour blindness.</div></div></div>
       <div class="opt"><label>Ghost</label><div>${seg('ghost', [[true, 'On'], [false, 'Off']])}<div class="note">Your best run on each course rides along, see-through. Something to beat.</div></div></div>
-      <div class="opt"><label>Tips</label><div><button class="btn small" data-act="tips-again" ${this.tips.fresh ? 'disabled' : ''}>${this.tips.fresh ? 'The basics come first next race' : 'Show the tips again'}</button><div class="note">A tip shows while each race loads. Hit this to start over from the basics.</div></div></div>
+      ${activeSlot() ? `<div class="opt"><label>Tips</label><div><button class="btn small" data-act="tips-again" ${this.tips.fresh ? 'disabled' : ''}>${this.tips.fresh ? 'The basics come first next race' : 'Show the tips again'}</button><div class="note">A tip shows while each race loads. Hit this to start over from the basics.</div></div></div>` : ''}
       <div class="opt"><label>FPS readout</label>${seg('fps', [[true, 'On'], [false, 'Off']])}</div>
       ${!touch ? `<div class="opt"><label>Keys</label><div class="keys"><div class="keymap">${ACTIONS.map(([a, n]) => `<span>${n}</span><button class="btn small" data-act="rebind" data-a="${a}">${keyName(g.input.keysFor(a)[0])}</button>`).join('')}</div><div class="note">The arrows, E (nitrous), P (pause) and Shift (reset) always work too. <button class="btn small" data-act="keys-reset">Reset keys</button></div>A gamepad works too: left stick, triggers, A handbrake, B nitrous, Y reset.</div></div>` : ''}
-      <div class="opt"><label>Progress</label><div><button class="btn small" data-act="reset-progress">Erase my progress</button></div></div></div>
+      ${activeSlot() ? '<div class="opt"><label>Progress</label><div><button class="btn small" data-act="reset-progress">Erase my progress</button></div></div>' : ''}</div>
       <div class="pfoot"><button class="btn primary" data-act="back" data-to="${from}" data-back>Done</button></div></div>`;
   }
 

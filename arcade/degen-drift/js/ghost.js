@@ -3,14 +3,15 @@
 // translucent cyan car driving your best line beside you, at the same moment of the lap. Settings can turn it off.
 // Two draws (a see-through body and its edges), no physics, nothing to collide with. Fed by the HUD every frame of a
 // run and told the result by the results screen, so main.js knows nothing of it.
-import * as THREE from '../vendor/three/three.module.min.js?v=0.1.27';
-import { BODIES, outlineOf } from './carbodies.js?v=0.1.27';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.1.28';
+import { BODIES, outlineOf } from './carbodies.js?v=0.1.28';
+import { slotKey } from './slots.js?v=0.1.28';
 
-const KEY = (id) => 'driftline.ghost.v1.' + id;
+const KEY = (id) => slotKey('ghost.' + id); // 11-28 (ruling 43): each save slot keeps its own ghosts (js/slots.js); null with no slot
 const DT = 0.1, TAU = Math.PI * 2;
 function encode(arr) { const b = new Uint8Array(new Int16Array(arr).buffer); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); }
 function decode(str) { const s = atob(str), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return new Int16Array(b.buffer); }
-function load(id) { try { const j = JSON.parse(localStorage.getItem(KEY(id)) || 'null'); return j && j.v === 1 ? { score: j.score, d: decode(j.d), ox: j.ox, oz: j.oz, oy: j.oy, car: j.car || 'kestrel' } : null; } catch (e) { return null; } }
+function load(id) { try { const k = KEY(id), j = k && JSON.parse(localStorage.getItem(k) || 'null'); return j && j.v === 1 ? { score: j.score, d: decode(j.d), ox: j.ox, oz: j.oz, oy: j.oy, car: j.car || 'kestrel' } : null; } catch (e) { return null; } }
 
 export class Ghost {
   constructor(game) {
@@ -24,6 +25,7 @@ export class Ghost {
     this.shape('kestrel');
     game.scene.add(this.mesh);
   }
+  reset() { this.course = null; this.rec = null; this.best = null; this.mesh.visible = false; } // 11-28: another save slot loaded
   shape(id) {
     if (this.bodyId === id) return;
     for (const o of [...this.mesh.children]) { this.mesh.remove(o); o.geometry.dispose(); }
@@ -71,7 +73,7 @@ export class Ghost {
   // the results screen: a new best keeps this run's recording as the course's ghost
   end(result) {
     if (!result || !result.newBest || !this.rec || this.rec.length < 4 * 20 || this.course !== this.g.course.id) return false;
-    try { localStorage.setItem(KEY(this.course), JSON.stringify({ v: 1, car: this.g.progress.car, score: result.score, ox: this.ox, oz: this.oz, oy: this.oy, d: encode(this.rec) })); } catch (e) { return false; }
+    try { if (!KEY(this.course)) return false; localStorage.setItem(KEY(this.course), JSON.stringify({ v: 1, car: this.g.progress.car, score: result.score, ox: this.ox, oz: this.oz, oy: this.oy, d: encode(this.rec) })); } catch (e) { return false; }
     return true;
   }
   visible(on) { if (!on) this.mesh.visible = false; }

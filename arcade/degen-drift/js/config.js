@@ -1,12 +1,12 @@
 // DRIFTLINE: every tuning number in one place. The hidden debug panel (F9, or ?debug) edits these live and can copy
 // the result back out as JSON; nothing else in the game hard-codes a feel number.
 // Units: metres, seconds, kilograms, newtons, radians unless the name says otherwise (Deg, Kmh).
-export const VERSION = '0.1.27';
+export const VERSION = '0.1.28';
 // 11-21 (Evrtek: "an on screen notice of what test version we're looking at"): the test build's number, shown with the
 // version on the title and in the pause menu (js/ui.js testLabel()). From test v18 the version's last number IS the test
 // number (v19 = 0.1.19). `node tools/release.mjs --bump X.Y.Z` sets both: 0.x.N gives N, 1.0.0 and on give null (no
 // label, only the title's quiet version line). The release check fails if the two disagree.
-export const TEST_BUILD = 27;
+export const TEST_BUILD = 28;
 // 11-27 (4), the share button (js/share.js): the game's one address, the only link a shared level ever carries
 export const GAME_URL = 'https://reimertek.com/arcade/degen-drift/';
 
@@ -152,23 +152,26 @@ export const TUNING = {
     // by speed (and angle, less); leaving a zone opens a link window; reaching the next zone still drifting links and
     // raises the multiplier; the drift ending or the window running out banks it; a wall wipes what is unbanked.
     minAngleDeg: 12,         // slide angle that counts as drifting
-    minSpeedKmh: 28,
+    minSpeedKmh: 40,         // 11-28 (ruling 42, "speed pays"): was 28. Under it nothing pays, and held past dropGrace the drift ends
     dropGrace: 0.55,         // s a drift may fall under the angle (a flick through an S) and still be one drift
-    zonePointsPerSec: 260,   // base points per second inside a zone
+    // 11-28 (ruling 42, Evrtek: "Speed should factor into the points too"): a zone pays by the METRE drifted in it, not
+    // by the second (a slow car spent longer in a zone and the two nearly cancelled: 40 km/h earned 78% of 80), times a
+    // speed factor LINEAR in speed: v / speedRefKmh, so 40 km/h pays 50% of 80 over the same zone, 60 75%, 100 125%
+    zonePointsPerM: 10.5,    // base points per metre drifted inside a zone at speedRefKmh (233 a second there; tools/starlines.mjs: the lines keep their values)
     sweetMult: 2.0,          // the sweet spot pays this many times the zone
-    speedRefKmh: 80,         // speed where the speed factor is 1
-    speedExp: 1.35,          // the more speed the better: factor = (v / ref) ^ exp
-    speedFactorMax: 3.0,
+    speedRefKmh: 80,         // speed where the speed factor is 1 (factor = v / ref, linear)
+    speedFactorMax: 3.0,     // the cap (240 km/h)
     angleWeight: 0.35,       // angle is the lesser factor: 1 - weight .. 1 + weight across the range below
     angleIdealDeg: 42,
     linkWindow: 2.6,         // s to reach the next zone still drifting
     multStep: 1,             // each link adds this to the multiplier
     // 11-18 (Evrtek's multiplier): while a chain is live, holding the sweet spot and switchbacks raise it too
-    holdSec: 1.0,            // s in the sweet spot without a break (still sliding) for each hold step...
+    // 11-28 (ruling 42): holds and switchbacks count by DISTANCE, so crawling no longer climbs the multiplier faster
+    holdM: 20,               // m in the sweet spot without a break (still sliding) for each hold step (was 1 s: 22 m at 80 km/h)...
     holdStep: 1,             // ...which adds this
     holdGrace: 0.15,         // s past the sweet spot's edge that is no break (the time out does not count)
-    switchHold: 0.5,         // s a slide must be held one way to count as a drift that way (both sides of a switchback)
-    switchStep: 1,           // Evrtek 11-18: +1, not +2. A switchback (one way, then the other, each held switchHold) adds this
+    switchHoldM: 11,         // m a slide must be held one way to count as a drift that way, both sides of a switchback (was 0.5 s: 11 m at 80 km/h)
+    switchStep: 1,           // Evrtek 11-18: +1, not +2. A switchback (one way, then the other, each held switchHoldM) adds this
     multCap: 10,             // 11-18: was 6
     wallWipe: 1.0,           // share of the unbanked points a wall takes (1 = all of it, and the multiplier)
     // the star lines live with each course (courses/*.js: stars and degenerate); the top tier's name is his word
@@ -247,7 +250,7 @@ export const TUNING = {
     // lane (Evrtek 11-27: "if you are just amazing at the game ... get to the end boss within the first hour ... fine").
     // Each region at its count; CLOUDBREAK CROWN, the boss, at its own (more than the summit's)
     regionStars: { harbour: 0, canyon: 6, mountain: 13, neon: 22, summit: 30 },
-    courseStars: { 'cloudbreak-crown': 40 },
+    courseStars: { 'cloudbreak-crown': 41 }, // 11-28 (ruling 42): was 40; the new lines brought the average player's boss to 5 h 57, under the 7 h - 15% floor (6 h 17 now; the prodigy's 1 h 07-1 h 11 unchanged)
     // cars by level (still bought with credits)... 11-28 (the garage build): twelve, four a class (TUNER, MUSCLE, EURO); the
     // three starters at level 1 (one picked free, PICK YOUR RIDE; the other two at their starter price)
     cars: { kestrel: 0, brawler: 0, stahl: 0, tengu: 10, vanta: 14, halberd: 22, orbit: 28, kaiser: 38, mauler: 40, spectre: 50, zenith: 62, warlord: 64 },
@@ -362,10 +365,10 @@ export const RANGES = {
   'wall.restitution': [0, 0.8, 0.01], 'wall.scrub': [0.5, 1, 0.01],
   'wall.grazes': [0, 1, 1], 'wall.grazeSpeed': [0.5, 5, 0.1], 'wall.noseDeg': [0, 30, 1], 'wall.grazePay': [0, 1, 0.05],
   'wall.kisses': [0, 1, 1], 'wall.kissSpeed': [0.5, 6, 0.1], 'wall.kissDeg': [0, 30, 1], 'wall.kissPoints': [0, 1000, 10], 'wall.kissGap': [0, 5, 0.1],
-  'scoring.sweetMult': [1, 4, 0.1], 'scoring.speedExp': [0, 3, 0.05], 'scoring.angleWeight': [0, 1, 0.01],
+  'scoring.sweetMult': [1, 4, 0.1], 'scoring.zonePointsPerM': [1, 40, 0.1], 'scoring.angleWeight': [0, 1, 0.01],
   'scoring.linkWindow': [0.5, 6, 0.1], 'scoring.multStep': [0, 2, 0.25], 'scoring.multCap': [1, 20, 1],
-  'scoring.holdSec': [0.25, 3, 0.05], 'scoring.holdStep': [0, 3, 0.25], 'scoring.holdGrace': [0, 0.6, 0.05],
-  'scoring.switchHold': [0.2, 1.5, 0.05], 'scoring.switchStep': [0, 4, 0.25],
+  'scoring.holdM': [5, 60, 1], 'scoring.holdStep': [0, 3, 0.25], 'scoring.holdGrace': [0, 0.6, 0.05],
+  'scoring.switchHoldM': [3, 30, 0.5], 'scoring.switchStep': [0, 4, 0.25],
   'scoring.wallWipe': [0, 1, 0.05],
   'camera.velocityBlend': [0, 1, 0.01], 'camera.fov': [40, 90, 1], 'camera.fovKick': [0, 30, 1],
   'reflect.coat': [0, 2, 0.05], 'reflect.rough': [0, 1, 0.01],

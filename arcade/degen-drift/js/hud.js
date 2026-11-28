@@ -1,15 +1,20 @@
 // DEGEN DRIFT: the driving HUD, read at a glance (day 3 art pass). Top centre: the banked total, small. Under it the live
 // chain, the thing to watch: the points so far, big, beside the multiplier in a badge whose colour climbs x1 to x10 and
 // whose ring is the link window draining (amber), the zone you are in (cyan, full) or, in the sweet spot, the hold
-// filling toward its next step (pink, once round a second; 11-18); the badge kicks at every step, harder for a
-// switchback (two steps at once). Under that one word for where you are (IN THE ZONE, SWEET SPOT, LINK IT, SLIDING).
+// filling toward its next step (pink, once round a hold step: 11-18, by distance since 11-28); the badge kicks at
+// every step, harder for a switchback (two steps at once). Under that one word for where you are (IN THE ZONE, SWEET
+// SPOT, LINK IT, SLIDING).
+// 11-28 (ruling 42, speed pays): while a zone is paying, a chip hangs off the badge: a little speedo whose needle swings
+// with the speed and the speed factor the zone pays at (x0.5 at 40 km/h, x1 at 80, x1.25 at 100, to x3), growing and
+// warming from amber through cyan and pink to gold; red x0 under the minimum speed (nothing pays). The speed digits at
+// the bottom take the same colour, so the number you drive by is the number you are paid by. No words.
 // Bottom centre: speed, gear, revs and the slide angle. Top left: lap progress and the car's condition. Top right:
 // pause and the nitrous gauge.
 // The markup is made here (index.html keeps an empty #hud); the methods and their arguments are unchanged, so main.js
 // feeds it exactly as before. Extras hang off it without main.js: the best run's ghost and a duel (ui.js attaches
 // them) get every frame of a run through update(). (11-18 (2): the first-run tip card that hung here is gone; the tips
 // are on a race's loading screen, js/tips.js.)
-import * as ART from './art.js?v=0.1.27';
+import * as ART from './art.js?v=0.1.28';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
@@ -31,6 +36,7 @@ const MARKUP = `
         <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" class="mtrack"/><circle cx="32" cy="32" r="27" class="mfill" id="h-ring" transform="rotate(-90 32 32)"/></svg>
         <span class="mult num" id="h-mult">×1</span>
       </div>
+      <span class="spd" id="h-spd" hidden><svg viewBox="0 0 24 15" aria-hidden="true"><path d="M3 13 A9 9 0 0 1 21 13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity="0.55"/><path id="h-spdn" d="M12 13 L12 5.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="13" r="1.9" fill="currentColor"/></svg><b class="num" id="h-spdx">×1</b></span>
     </div>
     <div class="state" id="h-state"></div>
   </div>
@@ -42,7 +48,7 @@ const MARKUP = `
       <path id="h-angle-arc" d="M20 100" fill="none" stroke="url(#gAngle)" stroke-width="8" stroke-linecap="round"/>
       <defs><linearGradient id="gAngle" x1="0" x2="1"><stop offset="0" stop-color="#36f2ff"/><stop offset="1" stop-color="#ff3fa4"/></linearGradient></defs>
     </svg>
-    <div class="speed"><span class="num" id="h-speed">0</span><small>KM/H</small></div>
+    <div class="speed" id="h-speedbox"><span class="num" id="h-speed">0</span><small>KM/H</small></div>
     <div class="gear"><span class="gbox num" id="h-gear">1</span><div class="rpm"><div id="h-rpm"></div></div></div>
   </div>
   <div class="hud-tr">
@@ -56,7 +62,8 @@ export class Hud {
   constructor() {
     this.root = $('hud');
     this.root.innerHTML = MARKUP;
-    this.e = { total: $('h-total'), chain: $('h-chain'), acc: $('h-acc'), mult: $('h-mult'), multb: $('h-multb'), ring: $('h-ring'), state: $('h-state'), pops: $('h-pops'), speed: $('h-speed'), gear: $('h-gear'), rpm: $('h-rpm'), arc: $('h-angle-arc'), lap: $('h-lap'), lapfill: $('h-lapfill'), time: $('h-time'), cond: $('h-cond'), nos: $('h-nos'), nosFill: $('h-nos-fill'), msg: $('h-msg'), flash: $('h-flash'), tips: $('h-tips') };
+    this.e = { total: $('h-total'), chain: $('h-chain'), acc: $('h-acc'), mult: $('h-mult'), multb: $('h-multb'), ring: $('h-ring'), state: $('h-state'), pops: $('h-pops'), speed: $('h-speed'), gear: $('h-gear'), rpm: $('h-rpm'), arc: $('h-angle-arc'), lap: $('h-lap'), lapfill: $('h-lapfill'), time: $('h-time'), cond: $('h-cond'), nos: $('h-nos'), nosFill: $('h-nos-fill'), msg: $('h-msg'), flash: $('h-flash'), tips: $('h-tips'),
+      spd: $('h-spd'), spdx: $('h-spdx'), spdn: $('h-spdn'), speedbox: $('h-speedbox') };
     this.e.ring.style.strokeDasharray = `${RING} ${RING}`;
     this.last = {}; this.condKey = '';
     this.extras = []; // things that want every frame of a run: { frame(car, score, run), visible(on) }
@@ -84,6 +91,18 @@ export class Hud {
     if (this.last.st !== st) {
       this.last.st = st; e.state.className = 'state ' + st; e.multb.dataset.st = st; e.chain.dataset.st = st;
       e.state.textContent = { sweet: 'SWEET SPOT', zone: 'IN THE ZONE', linkwin: 'LINK IT', drift: 'SLIDING', '': '' }[st];
+    }
+    // 11-28: what speed pays, live: the chip while a zone is paying (or would, but for the speed), the speedo's colour
+    const paying = sc.inZone && sc.drifting && sc.speedF !== undefined, sf = paying ? sc.speedF : -1, q = sf < 0 ? -1 : Math.round(sf * 20) / 20;
+    if (this.last.sf !== q) {
+      this.last.sf = q;
+      const band = q < 0 ? '' : q <= 0 ? '0' : q < 0.8 ? '1' : q < 1.1 ? '2' : q < 1.4 ? '3' : '4';
+      e.spd.hidden = q < 0; e.spd.dataset.pay = band; e.speedbox.dataset.pay = band;
+      if (q >= 0) {
+        e.spdx.textContent = '×' + (q <= 0 ? '0' : String(+q.toFixed(2)));
+        e.spd.style.setProperty('--ps', (0.86 + 0.3 * Math.min(1, Math.max(0, (q - 0.5) / 1.5))).toFixed(3));
+        e.spdn.setAttribute('transform', `rotate(${(-80 + 160 * Math.min(1, q / 2)).toFixed(0)} 12 13)`);
+      }
     }
     this.set('speed', e.speed, String(Math.round(car.speed * 3.6)));
     this.set('gear', e.gear, car.gear < 0 ? 'R' : String(car.gear));
