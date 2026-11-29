@@ -16,15 +16,15 @@
 // Draws per car: body (paint, cabin and painted parts in one), glass, trim (black parts, seams, pipes), head lamps,
 // tail lamps, livery (when it has painted bands), pinstripes (when it has them), four wheels of three each (tyre, rim
 // with its disc, caliper), and the shadow, light pool, halos and flames.
-import * as THREE from '../vendor/three/three.module.min.js?v=0.1.34';
-import * as TX from './textures.js?v=0.1.34';
-import { BODIES, shapeOf } from './carbodies.js?v=0.1.34';
-import { finish, carUniforms } from './carpaint.js?v=0.1.34';
-import { Geo, Skin, clamp, facetNormals } from './cargeo.js?v=0.1.34';
-import { bodyGeo, glassGeo, liningGeo } from './carbody.js?v=0.1.34';
-import { Shop, face, vents, arches, gaps, livery, flankBand, topBand, BLACK, DEEP } from './cardetails.js?v=0.1.34';
-import { exhausts, diffuser, splitter, wing, mirrors, scoop, interior } from './carextras.js?v=0.1.34';
-import { tyreGeo, rimGeo, caliperGeo } from './carwheels.js?v=0.1.34';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.1.35';
+import * as TX from './textures.js?v=0.1.35';
+import { BODIES, shapeOf } from './carbodies.js?v=0.1.35';
+import { finish, carUniforms } from './carpaint.js?v=0.1.35';
+import { Geo, Skin, clamp, facetNormals } from './cargeo.js?v=0.1.35';
+import { bodyGeo, glassGeo, liningGeo } from './carbody.js?v=0.1.35';
+import { Shop, face, vents, arches, gaps, livery, flankBand, topBand, BLACK, DEEP } from './cardetails.js?v=0.1.35';
+import { exhausts, diffuser, splitter, wing, mirrors, scoop, interior } from './carextras.js?v=0.1.35';
+import { tyreGeo, rimGeo, caliperGeo } from './carwheels.js?v=0.1.35';
 
 const TINT = 0.7; // the windows: how much of the cabin behind they hide (a clear lamp lens: cardetails.js LENS)
 

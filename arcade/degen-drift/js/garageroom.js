@@ -14,11 +14,11 @@
 // take no fog and keep one program key (a new course's fog never recompiles them).
 // The room sits far below every course (ROOM_AT) and the course's world is hidden while it shows, so nothing of a
 // course can stand in it; the car's finish reflects the room from its own cube map (main.js, reflect.js bakeRoom).
-import * as THREE from '../vendor/three/three.module.min.js?v=0.1.34';
-import { grain } from './textures.js?v=0.1.34';
-import { NameSign } from './garagesign.js?v=0.1.34';
-import { FloorMirror } from './floormirror.js?v=0.1.34';
-import { colour as classColour } from './classbadges.js?v=0.1.34';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.1.35';
+import { grain } from './textures.js?v=0.1.35';
+import { NameSign } from './garagesign.js?v=0.1.35';
+import { FloorMirror } from './floormirror.js?v=0.1.35';
+import { colour as classColour } from './classbadges.js?v=0.1.35';
 
 export const ROOM_AT = new THREE.Vector3(0, -400, 0);
 // half width, the back and front walls, the ceiling (metres, the room's own frame: the middle turntable at 0, 0, 0)

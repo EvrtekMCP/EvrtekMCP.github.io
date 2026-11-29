@@ -2,11 +2,11 @@
 // Two layouts share the look: EMBER BAY PASS ('harbour-pass': 0.1.0's harbour front and the climb through the pines,
 // now with rock and forest close to the road) and the closed docks (DRYDOCK RUN, SALT PIER CIRCUIT: a flat yard on
 // the water, container stacks, gantry cranes on the quay, a ship alongside, floodlight masts, the city across the bay).
-import * as THREE from '../../vendor/three/three.module.min.js?v=0.1.34';
-import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=0.1.34';
-import * as K from './kit.js?v=0.1.34';
-import * as D from './detail.js?v=0.1.34';
-import * as P from './props.js?v=0.1.34';
+import * as THREE from '../../vendor/three/three.module.min.js?v=0.1.35';
+import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=0.1.35';
+import * as K from './kit.js?v=0.1.35';
+import * as D from './detail.js?v=0.1.35';
+import * as P from './props.js?v=0.1.35';
 
 const C = (h) => new THREE.Color(h);
 const pass = (ctx) => ctx.course.dressing === 'harbour-pass';
@@ -198,17 +198,24 @@ function dressDocks(ctx) {
   const { R, PAL, hAt, track } = ctx;
   const pal = containerPalette();
   // container yards: blocks of stacks on a grid, an aisle every block, never near a wall
-  const boxesL = [];
+  const boxesL = [], stacks = [], cap = Math.round(5200 * ctx.dense + 800);
   const B = ctx.bbox;
+  // 11-29 (ruling 48): a course with a pier (SALT PIER's pierX: past it the yard stays open, the water right there) draws the
+  // stacks nearest the road first and keeps none it cannot draw. (Elsewhere, as before: every stack is kept, and the boxes
+  // past the cap are not drawn.)
+  const pier = ctx.course.pierX;
   for (let x = B.minX - 120; x <= B.maxX + 120; x += 7) for (let z = B.minZ - 120; z <= B.maxZ + 120; z += 3.1) {
     if (Math.floor((x - B.minX) / 7) % 5 === 4 || Math.floor((z - B.minZ) / 3.1) % 6 === 5) continue; // aisles
     if (hAt(x, z) < -0.7 || !ctx.clear(x, z, 3.4, 2.5)) continue;
     if (fbm(x * 0.012 + 4, z * 0.012) < 0.38) continue; // whole yards come and go
-    const stack = 1 + Math.floor(R() * R() * 5), base = ctx.ground(x, z, 3.4) - 0.1;
-    for (let k = 0; k < stack; k++) boxesL.push([x, z, 6.1, 2.6, 2.44, 0, pal[Math.floor(R() * pal.length)], base + k * 2.6]);
-    ctx.placed.push({ x, z, r: 3.3, y0: base, what: 'stack' });
+    if (pier !== undefined && x > pier) continue;
+    const stack = 1 + Math.floor(R() * R() * 5), base = ctx.ground(x, z, 3.4) - 0.1, own = [];
+    for (let k = 0; k < stack; k++) own.push([x, z, 6.1, 2.6, 2.44, 0, pal[Math.floor(R() * pal.length)], base + k * 2.6]);
+    stacks.push({ x, z, base, own, e: pier === undefined ? 0 : ctx.edge(x, z) });
   }
-  K.boxes(ctx, boxesL.slice(0, Math.round(5200 * ctx.dense + 800)), { name: 'containers', k: 0.9 });
+  if (pier !== undefined) { stacks.sort((a, b) => a.e - b.e); let n = 0, k = 0; while (k < stacks.length && n + stacks[k].own.length <= cap) n += stacks[k++].own.length; stacks.length = k; }
+  for (const s of stacks) { boxesL.push(...s.own); ctx.placed.push({ x: s.x, z: s.z, r: 3.3, y0: s.base, what: 'stack' }); }
+  K.boxes(ctx, boxesL.slice(0, cap), { name: 'containers', k: 0.9 });
   // warehouses with lit windows and neon on the roof edge
   const sheds = K.scatter(ctx, 18, (x, z) => { if (hAt(x, z) < -0.7) return false; const w = 30 + R() * 30, d = 18 + R() * 12; if (!ctx.clear(x, z, Math.hypot(w, d) / 2, 4)) return false; return [x, z, w, 10 + R() * 14, d, Math.round(R() * 2) * Math.PI / 2, C('#2a2236'), 0.25]; });
   K.buildings(ctx, sheds, { name: 'sheds' });
@@ -291,6 +298,12 @@ export function dressFull(ctx) {
   const { PAL } = ctx, R = ctx.R2, lite = ctx.lite, free = D.occupancy(ctx), level = ctx.course.seaLevel ?? -1.6;
   const pal = containerPalette(), kit = { fork: [], pal0: [], pal1: [], pal2: [], drum: [], spool: [], cone: [], bar: [], bol: [], tyre: [] };
   const flat = pass(ctx) ? (x, z) => ctx.harbourRect(x, z) && ctx.hAt(x, z) > 0 : (x, z) => ctx.hAt(x, z) > -0.7 && ctx.hAt(x, z) < -0.2;
+  const T0 = ctx.track, roadZ = (x) => { let best = 1e9, bz = 0; for (let i = 0; i < T0.n; i += 2) { if (!ctx.harbourRect || !ctx.harbourRect(T0.x[i], T0.z[i])) continue; const d = Math.abs(T0.x[i] - x); if (d < best) { best = d; bz = T0.z[i]; } } return best < 6 ? bz : null; };
+  const span = pass(ctx) ? 33 : 16;
+  // the pass's three cranes stand astride the harbour road: their legs' places are kept before the kit is scattered (11-29)
+  const legsOf = (x, z, ry) => [[-9, -span / 2], [9, -span / 2], [-9, span / 2], [9, span / 2]].map(([lx, lz]) => [x + lx * Math.cos(ry) + lz * Math.sin(ry), z - lx * Math.sin(ry) + lz * Math.cos(ry)]);
+  const passSpots = pass(ctx) ? [-85, 65, 175].map((x) => [x, roadZ(x), Math.PI]).filter((q) => q[1] !== null) : [];
+  for (const q of passSpots) for (const [lx, lz] of legsOf(...q)) free.take(lx, lz, 1.4);
   // the working kit, scattered on the flat beside the road (never on it, never on anything else)
   const want = (n) => Math.round(n * (lite ? 0.5 : 1) * (pass(ctx) ? 0.6 : 1));
   const put = (list, n, r, make, reach = [1.5, 26]) => { for (let k = 0; k < want(n); k++) { const sp = D.besideRoad(ctx, (x, z) => flat(x, z) && ctx.clear(x, z, r, 0.6) && free(x, z, r) ? [x, z] : null, { reach }); if (!sp) continue; free.take(sp[0], sp[1], r); list.push(make(sp[0], sp[1])); } };
@@ -333,9 +346,7 @@ export function dressFull(ctx) {
   for (const f of kit.fork) ctx.glow(f[0] - Math.sin(f[2]) * 0.5, ctx.ground(f[0], f[1], 1) + 2.2, f[1] - Math.cos(f[2]) * 0.5, [1, 0.5, 0.1], 0.8, 1.7 + R());
   // ship-to-shore cranes on the quay, booms out over the water, trolleys running out and back
   const sts = [], used = ctx.placed.filter((p) => p.what === 'crane');
-  const T0 = ctx.track, roadZ = (x) => { let best = 1e9, bz = 0; for (let i = 0; i < T0.n; i += 2) { if (!ctx.harbourRect || !ctx.harbourRect(T0.x[i], T0.z[i])) continue; const d = Math.abs(T0.x[i] - x); if (d < best) { best = d; bz = T0.z[i]; } } return best < 6 ? bz : null; };
-  const span = pass(ctx) ? 33 : 16;
-  const quaySpots = pass(ctx) ? [-85, 65, 175].map((x) => [x, roadZ(x), Math.PI]).filter((q) => q[1] !== null) : (() => {
+  const quaySpots = pass(ctx) ? passSpots : (() => {
     const out = [];
     for (let t = 0; t < 900 && out.length < 3; t++) {
       const { x0, z0, ext } = ctx.terrainBox, x = x0 + R() * ext, z = z0 + R() * ext, h = ctx.hAt(x, z); if (h < -0.7 || h > -0.2) continue;
@@ -348,8 +359,8 @@ export function dressFull(ctx) {
     return out;
   })();
   for (const [x, z, ry] of quaySpots) {
-    const legs = [[-9, -span / 2], [9, -span / 2], [-9, span / 2], [9, span / 2]].map(([lx, lz]) => [x + lx * Math.cos(ry) + lz * Math.sin(ry), z - lx * Math.sin(ry) + lz * Math.cos(ry)]);
-    if (!legs.every(([lx, lz]) => ctx.clear(lx, lz, 1.6, 1.2) && free(lx, lz, 1.4) && ctx.hAt(lx, lz) > (pass(ctx) ? -4 : -0.75))) continue;
+    const legs = legsOf(x, z, ry);
+    if (!legs.every(([lx, lz]) => ctx.clear(lx, lz, 1.6, 1.2) && (pass(ctx) || free(lx, lz, 1.4)) && ctx.hAt(lx, lz) > (pass(ctx) ? -4 : -0.75))) continue;
     if (used.some((u) => Math.hypot(u.x - x, u.z - z) < 30)) continue;
     const y = Math.min(...legs.map(([lx, lz]) => ctx.ground(lx, lz, 1.3))) - 0.05;
     sts.push([x, z, ry, 1, null, y]); for (const [lx, lz] of legs) { free.take(lx, lz, 1.4); ctx.placed.push({ x: lx, z: lz, r: 1.2, y0: y, what: 'sts crane leg' }); }

@@ -4,12 +4,12 @@
 // needs and how close you are (pictures and numbers, no sentences), and a locked card still opens to look at. Picking opens its
 // course card at once (11-18 (2): its world is built when a race on it launches, under the tip screen, main.js
 // launch). Drawn as plain DOM inside js/ui.js's screen.
-import { REGIONS, COURSES } from './index.js?v=0.1.34';
-import { miniMap } from './route.js?v=0.1.34';
-import * as G from '../garage.js?v=0.1.34';
-import * as ART from '../art.js?v=0.1.34';
-import { crest, rangeBadge, starLock, levelRow } from '../levelui.js?v=0.1.34';
-import * as EM from '../emblems.js?v=0.1.34';
+import { REGIONS, COURSES } from './index.js?v=0.1.35';
+import { miniMap } from './route.js?v=0.1.35';
+import * as G from '../garage.js?v=0.1.35';
+import * as ART from '../art.js?v=0.1.35';
+import { crest, rangeBadge, starLock, levelRow } from '../levelui.js?v=0.1.35';
+import * as EM from '../emblems.js?v=0.1.35';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
@@ -23,7 +23,7 @@ export function courseKm(c) {
   return (c._km = L / 1000);
 }
 export function mapSvg(c, w = 132, h = 84, cls = 'cmap') {
-  const m = (c._map ||= miniMap(c, w, h)), tint = REGION_TINT[c.region] || '#36f2ff';
+  const m = ((c._map ||= {})[`${w}x${h}`] ||= miniMap(c, w, h)), tint = REGION_TINT[c.region] || '#36f2ff';
   return `<svg class="${cls}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><path d="${m.d}" fill="none" stroke="rgba(0,0,0,0.55)" stroke-width="5" stroke-linejoin="round"/><path d="${m.d}" fill="none" stroke="${tint}" stroke-width="2.2" stroke-linejoin="round"/><circle cx="${m.start[0]}" cy="${m.start[1]}" r="3.4" fill="#fff"/></svg>`;
 }
 const stars = (n, top) => `<span class="stars">${[0, 1, 2].map((i) => ART.star(i < n, 13)).join('')}</span>${top ? ' <b class="deg">DEGENERATE</b>' : ''}`;

@@ -3,7 +3,7 @@
 // (Skin: what is laid on a car, or set into it, reads the drawn triangles themselves, so nothing sinks under the paint and
 // nothing has to search for it), holes cut in the paint (Geo.cut: lamps, grilles, intakes and vents are real recesses), and
 // the outlines those are made from. Pure numbers but for geometry(); no files, nothing downloaded.
-import * as THREE from '../vendor/three/three.module.min.js?v=0.1.34';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.1.35';
 
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const lerp = (a, b, t) => a + (b - a) * t;

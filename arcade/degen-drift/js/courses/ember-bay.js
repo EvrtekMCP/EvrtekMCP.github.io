@@ -1,53 +1,24 @@
-// DRIFTLINE course 1: EMBER BAY PASS (fictional). An evening circuit: a lamp-lit harbour front, a climb through the
-// pines on sweeping corners, a hairpin at the top, an S-bend on the way down and one long sweeper back to the water.
-// Control points: [x, z, height, half width, kind]. kind 0 = harbour (concrete walls, LED lamps, containers),
-// kind 1 = the pass (guard rails, sodium lamps, pines). The sea lies to the south (-z), the mountains to the north.
-export const EMBER_BAY = {
-  id: 'ember-bay',
-  name: 'EMBER BAY PASS',
+// DRIFTLINE course 3: EMBER BAY PASS (fictional; course 2 until 11-29). An evening circuit: a lamp-lit harbour front, a
+// climb through the pines on sweeping corners, a hairpin at the top, an S-bend on the way down and one long sweeper back to
+// the water. k0 = harbour (concrete walls, LED lamps, containers), k1 = the pass (guard rails, sodium lamps, pines). The sea
+// lies to the south (-z), the mountains to the north.
+// 11-29 (ruling 48, no early difficulty spikes): laid again as a route (it was 32 hand-placed points), the same places in
+// the same order. The hairpin opened from 24 m to 36, the S from 42-48 m to 50 with room between its three bends, the last
+// corner from 47 m to 53, up to 5 m of runoff outside the bends (there was none), and real straights between the corners:
+// its eight zones were two x10 chains (1,267 m of zones, most 2-35 m apart; a clean lap 253,000). Now only the S links.
+import { course } from './route.js?v=0.1.35';
+
+export const EMBER_BAY = course({
+  id: 'ember-bay', name: 'EMBER BAY PASS', region: 'harbour', difficulty: 21,
+  road: 2, // the road's shape, counted up when it changes: a ghost of an older road is not shown (js/ghost.js)
   blurb: 'Off the harbour front and up through the pines to one hairpin. Link the S on the way back down.',
-  region: 'harbour',
-  difficulty: 15,           // out of 100; the car's ability rating is weighed against it
-  dressing: 'harbour-pass', // the scenery preset (world.js)
-  stars: [20000, 63000, 118000], // 11-28 (ruling 42): tools/starlines.mjs (the clean lap in a stock starter and in the level build); his play retunes them
-  degenerate: 225000,
-  startOffset: 305,
-  points: [
-    [230, 0, 0.6, 6.5, 0],
-    [100, 0, 0.6, 6.5, 0],
-    [-60, 3, 0.6, 6.5, 0],
-    [-180, -2, 0.7, 6.5, 0],
-    [-262, 12, 1.2, 6.6, 0],
-    [-310, 52, 2.6, 6.6, 1],
-    [-322, 110, 5.0, 6.5, 1],
-    [-318, 170, 8.0, 6.5, 1],
-    [-300, 215, 10.5, 6.5, 1],
-    [-252, 248, 13.5, 6.5, 1],
-    [-190, 258, 16.5, 6.5, 1],
-    [-140, 280, 19.5, 6.5, 1],
-    [-120, 330, 23, 6.5, 1],
-    [-112, 385, 27, 6.6, 1],
-    [-104, 425, 30.5, 7.2, 1],
-    [-90, 455, 32.5, 7.6, 1],
-    [-66, 467, 33.5, 7.8, 1],
-    [-44, 453, 33.5, 7.6, 1],
-    [-38, 421, 32.5, 7.2, 1],
-    [-40, 380, 30, 6.6, 1],
-    [-38, 345, 27, 6.4, 1],
-    [-20, 310, 24, 6.3, 1],
-    [20, 292, 21, 6.3, 1],
-    [55, 270, 18.5, 6.3, 1],
-    [72, 238, 16, 6.3, 1],
-    [95, 215, 14, 6.4, 1],
-    [150, 205, 11.5, 6.5, 1],
-    [210, 200, 9, 6.5, 1],
-    [262, 175, 6.5, 6.5, 1],
-    [298, 120, 4, 6.6, 1],
-    [305, 55, 2, 6.6, 0],
-    [282, 14, 0.9, 6.5, 0],
-  ],
-  zones: { minCurv: 1 / 230, padIn: 12, padOut: 18, minLen: 34, zoneHalf: 3.0, sweetHalf: 1.15 },
+  dressing: 'harbour-pass', // the scenery preset (js/scenery/harbour.js)
+  at: { x: 230, z: 0, heading: -90, y: 0.6 }, // the harbour front runs west along the quay
+  route: 'w6.6 o5 S440* L70:48 k1 L70:48 g4.5 S142 L62:84 S90 R54:96 S94 g2 L38:168 g-5 S86 R60:50 S22 L60:44 S22 R60:66 S92 L74:90 g-3 S110* k0 L60:90',
+  startOffset: 381, // the first corner 104 m off the line (ruling 25: makeable flat out)
+  zones: { padIn: 8, padOut: 12, minLen: 34, zoneHalf: 3.2, sweetHalf: 1.25 },
+  stars: [10000, 31000, 60000], degenerate: 114000, // tools/starlines.mjs (the clean lap in a stock starter and in the level build); his play retunes them
   // the sun sits low over the sea, a little west: the harbour straight drives into it
   sun: [-0.62, 0.105, -0.78],
   seaLevel: -1.6,
-};
+});

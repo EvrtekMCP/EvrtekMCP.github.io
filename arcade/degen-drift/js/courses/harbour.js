@@ -1,7 +1,7 @@
 // DRIFTLINE region 1, Harbour: closed industrial docks at sunset (EMBER BAY PASS lives in its own file).
 // Each route is a turtle walk (see route.js): S straight, L/R bends (radius:degrees), w lane half width, o runoff,
 // g grade %, k kind, C close. Difficulty rises with narrower lanes, less runoff, tighter and quicker corners.
-import { course } from './route.js?v=0.1.34';
+import { course } from './route.js?v=0.1.35';
 
 export const DRYDOCK = course({
   id: 'drydock-run', name: 'DRYDOCK RUN', region: 'harbour', difficulty: 10, scenery: 'harbour', startOffset: 75, // 11-25: start 51 m on, the first corner a first drift can make
@@ -12,9 +12,14 @@ export const DRYDOCK = course({
 });
 
 export const SALT_PIER = course({
-  id: 'salt-pier', name: 'SALT PIER CIRCUIT', region: 'harbour', difficulty: 21, scenery: 'harbour',
+  id: 'salt-pier', name: 'SALT PIER CIRCUIT', region: 'harbour', difficulty: 15, scenery: 'harbour',
   blurb: 'Out along the pier and back round two hairpins. Tighter than it looks, and the water is right there.',
-  route: 'w6.3 o2 S280* L40:90 S100 R30:90 L30:90 S60 L35:90 S90 R26:180 S40 L28:180 S40 R35:50 L35:100 R35:50 S40 L45:90 S200* L40:?',
-  zones: { zoneHalf: 3.0, sweetHalf: 1.15 },
-  stars: [10500, 33000, 63000], degenerate: 120000, // 11-28 (ruling 42): tools/starlines.mjs (the clean lap in a stock starter and in the level build); his play retunes them
+  road: 2, startOffset: 55, // the first corner 80 m off the line (ruling 25: makeable flat out)
+  // 11-29 (ruling 48): course 2, opened for a new player (hairpins 26-28 m to 36, every other bend 28-39 m to 36-46, the
+  // quick right-left-right after them one open flick on the way home, the lane 6.3 to 7 m, the runoff 2 to 5), and real
+  // straights between the corners, so the long chain is the two hairpins
+  route: 'w7.0 o5 S280* L45:88 S84 R45:64 S8 L45:64 S86 L45:88 S86 R38:150 S38 L38:154 S100 L46:90 S100* o6 R60:32 S34 L60:32 o5 S120* L46:?',
+  zones: { zoneHalf: 3.3, sweetHalf: 1.3, padIn: 7, padOut: 11 },
+  pierX: 322, // the pier (the hairpins and the run back): no stacks past this x, the water in view (js/scenery/harbour.js)
+  stars: [8500, 27000, 50000], degenerate: 95000, // 11-28 (ruling 42): tools/starlines.mjs (the clean lap in a stock starter and in the level build); his play retunes them
 });

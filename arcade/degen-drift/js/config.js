@@ -1,12 +1,12 @@
 // DRIFTLINE: every tuning number in one place. The hidden debug panel (F9, or ?debug) edits these live and can copy
 // the result back out as JSON; nothing else in the game hard-codes a feel number.
 // Units: metres, seconds, kilograms, newtons, radians unless the name says otherwise (Deg, Kmh).
-export const VERSION = '0.1.34';
+export const VERSION = '0.1.35';
 // 11-21 (Evrtek: "an on screen notice of what test version we're looking at"): the test build's number, shown with the
 // version on the title and in the pause menu (js/ui.js testLabel()). From test v18 the version's last number IS the test
 // number (v19 = 0.1.19). `node tools/release.mjs --bump X.Y.Z` sets both: 0.x.N gives N, 1.0.0 and on give null (no
 // label, only the title's quiet version line). The release check fails if the two disagree.
-export const TEST_BUILD = 34;
+export const TEST_BUILD = 35;
 // 11-27 (4), the share button (js/share.js): the game's one address, the only link a shared level ever carries
 export const GAME_URL = 'https://reimertek.com/arcade/degen-drift/';
 
@@ -244,7 +244,7 @@ export const TUNING = {
     overFloor: 0.1, overSpan: 4,
     // the ranges, set from the sim's pace so a player at the times above has a course in range open (tools/economy.mjs)
     range: {
-      'drydock-run': { lo: 1, hi: 8 }, 'ember-bay': { lo: 1, hi: 11 }, 'salt-pier': { lo: 4, hi: 14 },
+      'drydock-run': { lo: 1, hi: 8 }, 'salt-pier': { lo: 1, hi: 11 }, 'ember-bay': { lo: 4, hi: 14 },
       'red-mesa': { lo: 8, hi: 20 }, 'dust-devil': { lo: 11, hi: 26 }, 'scorpion-gulch': { lo: 15, hi: 32 },
       'pine-hollow': { lo: 22, hi: 36 }, 'cedar-switchbacks': { lo: 27, hi: 42 }, 'widowmaker-gorge': { lo: 32, hi: 48 },
       'afterglow-boulevard': { lo: 38, hi: 52 }, 'chrome-district': { lo: 44, hi: 58 }, 'midnight-interchange': { lo: 50, hi: 64 },

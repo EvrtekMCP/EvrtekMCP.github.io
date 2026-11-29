@@ -3,15 +3,19 @@
 // translucent cyan car driving your best line beside you, at the same moment of the lap. Settings can turn it off.
 // Two draws (a see-through body and its edges), no physics, nothing to collide with. Fed by the HUD every frame of a
 // run and told the result by the results screen, so main.js knows nothing of it.
-import * as THREE from '../vendor/three/three.module.min.js?v=0.1.34';
-import { BODIES, outlineOf } from './carbodies.js?v=0.1.34';
-import { slotKey } from './slots.js?v=0.1.34';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.1.35';
+import { BODIES, outlineOf } from './carbodies.js?v=0.1.35';
+import { slotKey } from './slots.js?v=0.1.35';
 
 const KEY = (id) => slotKey('ghost.' + id); // 11-28 (ruling 43): each save slot keeps its own ghosts (js/slots.js); null with no slot
 const DT = 0.1, TAU = Math.PI * 2;
 function encode(arr) { const b = new Uint8Array(new Int16Array(arr).buffer); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); }
 function decode(str) { const s = atob(str), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return new Int16Array(b.buffer); }
-function load(id) { try { const k = KEY(id), j = k && JSON.parse(localStorage.getItem(k) || 'null'); return j && j.v === 1 ? { score: j.score, d: decode(j.d), ox: j.ox, oz: j.oz, oy: j.oy, car: j.car || 'kestrel' } : null; } catch (e) { return null; } }
+// 11-29 (ruling 48): a ghost belongs to the road it was driven on. A course whose road has changed says so (course.road, 1
+// when it says nothing); a ghost of another road is not shown (it would drive through the walls) and gives way to the first
+// run of 2 s or more on the road as it is
+const roadOf = (c) => c.road || 1;
+function load(c) { try { const k = KEY(c.id), j = k && JSON.parse(localStorage.getItem(k) || 'null'); return j && j.v === 1 && (j.road || 1) === roadOf(c) ? { score: j.score, d: decode(j.d), ox: j.ox, oz: j.oz, oy: j.oy, car: j.car || 'kestrel' } : null; } catch (e) { return null; } }
 
 export class Ghost {
   constructor(game) {
@@ -42,7 +46,7 @@ export class Ghost {
   on() { return this.g.settings.ghost !== false; }
   begin() {
     this.course = this.g.course.id; this.rec = []; this.lastT = -1;
-    this.best = this.on() ? load(this.course) : null;
+    this.best = this.on() ? load(this.g.course) : null;
     if (this.best) this.shape(this.best.car);
     const t = this.g.track; this.ox = Math.round(t.x[0]); this.oz = Math.round(t.z[0]); this.oy = Math.round(t.y[0]);
   }
@@ -70,10 +74,14 @@ export class Ghost {
     this.mats[0].opacity = 0.22 * fade; this.mats[1].opacity = 0.75 * fade;
     m.visible = fade > 0.02;
   }
-  // the results screen: a new best keeps this run's recording as the course's ghost
+  // a ghost to race on a course (the course card)
+  has(c) { return this.on() && !!load(c); }
+  // the results screen: a new best keeps this run's recording as the course's ghost; on a road that has changed, so does
+  // the best run on the road as it is (the old best's score stays the course's best, and may be out of reach)
   end(result) {
-    if (!result || !result.newBest || !this.rec || this.rec.length < 4 * 20 || this.course !== this.g.course.id) return false;
-    try { if (!KEY(this.course)) return false; localStorage.setItem(KEY(this.course), JSON.stringify({ v: 1, car: this.g.progress.car, score: result.score, ox: this.ox, oz: this.oz, oy: this.oy, d: encode(this.rec) })); } catch (e) { return false; }
+    const c = this.g.course, keep = result && (result.newBest || (roadOf(c) > 1 && ((b) => !b || result.score > b.score)(load(c))));
+    if (!keep || !this.rec || this.rec.length < 4 * 20 || this.course !== this.g.course.id) return false;
+    try { if (!KEY(this.course)) return false; localStorage.setItem(KEY(this.course), JSON.stringify({ v: 1, road: roadOf(c), car: this.g.progress.car, score: result.score, ox: this.ox, oz: this.oz, oy: this.oy, d: encode(this.rec) })); } catch (e) { return false; }
     return true;
   }
   visible(on) { if (!on) this.mesh.visible = false; }

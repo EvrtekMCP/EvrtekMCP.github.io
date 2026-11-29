@@ -6,7 +6,7 @@
 // Runoff (courses 0.2.0): a control point may carry extra drivable width for the OUTSIDE of its bends. The painted
 // lane keeps its width; the walls step out. Internally the centre line the car, the walls and the zones use (x, z,
 // half) is the lane's centre pushed toward the outside by half the runoff, and laneOff / laneHalf say where the
-// painted lane sits on it. With no runoff the two are the same line (EMBER BAY is unchanged to the centimetre).
+// painted lane sits on it. With no runoff the two are the same line.
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const smooth = (t) => t * t * (3 - 2 * t);

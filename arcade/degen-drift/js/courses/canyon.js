@@ -1,20 +1,27 @@
 // DRIFTLINE region 2, Canyon: desert-red cutbacks at dusk. Wider and kinder than the mountains, harder than the docks.
-import { course } from './route.js?v=0.1.34';
+import { course } from './route.js?v=0.1.35';
 
 export const RED_MESA = course({
   id: 'red-mesa', name: 'RED MESA RUN', region: 'canyon', difficulty: 26, scenery: 'canyon',
   blurb: 'Big fast sweepers under the mesas. Hang one long slide and let the speed cash in.',
-  route: 'w5.85 o2 S200 g3 L50:40 R50:40 S40 R60:90 S100 L45:60 R45:60 g-2 S120 R50:90 S80 g4 L40:70 R40:70 S60 g5 R26:170 S50 L30:80 g-3 R70:60 g0 S80 C45',
+  road: 2, startOffset: 64,
+  // 11-29 (ruling 48): the step after EMBER BAY, not a spike: the hairpin 26 m to 31, the bends after it 28 m to 49, the
+  // lane 5.85 to 6.3 m, the runoff 2 to 3.5, real straights between the sweepers (seven zones were one x10 chain); the
+  // links left are the left-rights and the run into the hairpin
+  route: 'w6.3 o3.5 S170 g3 L54:40 R54:40 S100 R62:90 S96 L48:60 R48:60 g-2 S100 R52:90 S98 g4 L48:66 R48:66 S60 g5 R32:170 S100 g-3 L52:80 g0 S100 C46',
   zones: { zoneHalf: 3.1, sweetHalf: 1.2 },
-  stars: [16000, 50000, 96000], degenerate: 184000, // 11-28 (ruling 42): tools/starlines.mjs (the clean lap in a stock starter and in the level build); his play retunes them
+  stars: [11000, 34000, 65000], degenerate: 125000, // 11-28 (ruling 42): tools/starlines.mjs (the clean lap in a stock starter and in the level build); his play retunes them
 });
 
 export const DUST_DEVIL = course({
   id: 'dust-devil', name: 'DUST DEVIL CUTBACKS', region: 'canyon', difficulty: 32, scenery: 'canyon',
   blurb: 'Two cutbacks up the canyon wall, then the long drop back down. Link the switchback and the chain gets stupid.',
-  route: 'w5.7 o1.5 S220* g2 R55:90 S80* g7 R24:180 S90 L24:180 S60 g2 R45:90 S120 g-4 L50:60 R40:110 S70 g-6 L35:50 R35:90 S60 R50:? g0 S100',
+  road: 2, startOffset: 61, // the line 37 m on: the first bend 233 m off it, as before
+  // 11-29 (ruling 48): with RED MESA eased its cutbacks were the next spike: 24 m to 26, the quick bends on the drop 33-37 m
+  // to 37, the lane 5.7 to 6 m, the runoff 1.5 to 3.2
+  route: 'w6.0 o3.2 S220* g2 R55:90 S80* g7 R27:178 S92 L27:178 S62 g2 R46:90 S120 g-4 L50:52 S8 R42:102 S72 g-6 L42:46 S14 R42:86 S60 R50:? g0 S100',
   zones: { zoneHalf: 3.0, sweetHalf: 1.15 },
-  stars: [10000, 32000, 62000], degenerate: 118000, // 11-28 (ruling 42): tools/starlines.mjs (the clean lap in a stock starter and in the level build); his play retunes them
+  stars: [10500, 34000, 65000], degenerate: 124000, // 11-28 (ruling 42): tools/starlines.mjs (the clean lap in a stock starter and in the level build); his play retunes them
   // a second slot on the grid for the downhill duels (later): [s, lateral] for the player and the rival
   duel: { grid: [[-9, -2.0], [-17, 2.0]] },
 });
@@ -22,7 +29,9 @@ export const DUST_DEVIL = course({
 export const SCORPION = course({
   id: 'scorpion-gulch', name: 'SCORPION GULCH', region: 'canyon', difficulty: 39, scenery: 'canyon',
   blurb: 'A corner that never stops tightening, then quick esses and a long climb. Mistakes get expensive.',
-  route: 'w5.8 o1.5 S240 g4 L50:60 R40:90 L40:90 o0 S60 g6 R60:40 R35:50 R22:90 S80 g-4 L30:120 S60 R45:90 L45:50 o1.5 R30:100 g-5 S140 L65:30 R28:160 g0 S100 C40',
+  road: 2,
+  // 11-29 (ruling 48): the corner that tightens 22 m to 26 at its end, with a runoff there too; the rest 27-29 m to 28-31
+  route: 'w6.0 o3 S240 g4 L50:60 R42:84 L42:84 S60 g6 R60:38 R38:44 R27:92 S84 g-4 L32:116 S64 R46:86 S8 L46:50 S8 R32:96 g-5 S140 L65:30 R30:156 g0 S100 C42',
   zones: { zoneHalf: 2.9, sweetHalf: 1.1 },
-  stars: [12000, 38000, 75000], degenerate: 142000, // 11-28 (ruling 42): tools/starlines.mjs (the clean lap in a stock starter and in the level build); his play retunes them
+  stars: [12000, 38000, 76000], degenerate: 144000, // 11-28 (ruling 42): tools/starlines.mjs (the clean lap in a stock starter and in the level build); his play retunes them
 });

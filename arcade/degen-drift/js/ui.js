@@ -4,32 +4,32 @@
 // never a system font; panels wear the key art's magenta-to-cyan edge; parts are illustrated; cars are drawn from their
 // own bodies; the results screen has its star and DEGENERATE moments; motion stops for reduced-motion. The garage's
 // actions call garage.js exactly as before (its logic is the cars builder's).
-import { VERSION, TEST_BUILD } from './config.js?v=0.1.34';
-import { CARS, CLASSES, STARTERS, carById } from './data/cars.js?v=0.1.34';
-import { CATEGORIES, COSMETICS, SETUP } from './data/upgrades.js?v=0.1.34';
-import { BODIES } from './carbodies.js?v=0.1.34';
-import { REGIONS, COURSES } from './courses/index.js?v=0.1.34';
-import { courseList, pick, mapSvg } from './courses/select.js?v=0.1.34';
-import * as G from './garage.js?v=0.1.34';
-import { ACTIONS, keyName } from './input.js?v=0.1.34';
-import * as ART from './art.js?v=0.1.34';
-import { Tips } from './tips.js?v=0.1.34';
-import { Ghost } from './ghost.js?v=0.1.34';
-import { Duel, record as duelRecord } from './duel/duelui.js?v=0.1.34';
-import { DUELS, duelPay } from './duel/duel.js?v=0.1.34';
-import { taps } from './loader.js?v=0.1.34';
-import { fsOK, isFs, toggleFs, iphoneHint } from './fit.js?v=0.1.34';
+import { VERSION, TEST_BUILD } from './config.js?v=0.1.35';
+import { CARS, CLASSES, STARTERS, carById } from './data/cars.js?v=0.1.35';
+import { CATEGORIES, COSMETICS, SETUP } from './data/upgrades.js?v=0.1.35';
+import { BODIES } from './carbodies.js?v=0.1.35';
+import { REGIONS, COURSES } from './courses/index.js?v=0.1.35';
+import { courseList, pick, mapSvg } from './courses/select.js?v=0.1.35';
+import * as G from './garage.js?v=0.1.35';
+import { ACTIONS, keyName } from './input.js?v=0.1.35';
+import * as ART from './art.js?v=0.1.35';
+import { Tips } from './tips.js?v=0.1.35';
+import { Ghost } from './ghost.js?v=0.1.35';
+import { Duel, record as duelRecord } from './duel/duelui.js?v=0.1.35';
+import { DUELS, duelPay } from './duel/duel.js?v=0.1.35';
+import { taps } from './loader.js?v=0.1.35';
+import { fsOK, isFs, toggleFs, iphoneHint } from './fit.js?v=0.1.35';
 // 11-27 (4), the levels: the emblems, the rank badges, the moments and the share button
-import * as EM from './emblems.js?v=0.1.34';
-import { levelRow, rangeBadge, starLock, levelLock, xpBlock, reveal, Moments, levelUpHtml, stampsHtml, slamStamps, stampImg, carBadge, rivalTag, stamped, rank, tierOf, lvHex } from './levelui.js?v=0.1.34';
-import { Share } from './share.js?v=0.1.34';
+import * as EM from './emblems.js?v=0.1.35';
+import { levelRow, rangeBadge, starLock, levelLock, xpBlock, reveal, Moments, levelUpHtml, stampsHtml, slamStamps, stampImg, carBadge, rivalTag, stamped, rank, tierOf, lvHex } from './levelui.js?v=0.1.35';
+import { Share } from './share.js?v=0.1.35';
 // 11-28, the garage build: the class badges (Kalakar's), the four bars
-import * as CB from './classbadges.js?v=0.1.34';
-import { barsHtml } from './statbars.js?v=0.1.34';
+import * as CB from './classbadges.js?v=0.1.35';
+import { barsHtml } from './statbars.js?v=0.1.35';
 // 11-28 (ruling 43): three save slots
-import { activeSlot, SLOT_COUNT } from './slots.js?v=0.1.34';
+import { activeSlot, SLOT_COUNT } from './slots.js?v=0.1.35';
 // 11-28 (6): the player's name (the garage's neon sign)
-import { check as checkName, owner, NAME_MAX } from './playername.js?v=0.1.34';
+import { check as checkName, owner, NAME_MAX } from './playername.js?v=0.1.35';
 
 // 11-16 (fit): full screen, where the browser allows it (js/fit.js); the icon shows what a tap will do
 const FS_ICON = ['<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>'];
@@ -321,7 +321,9 @@ export class UI {
     const g = this.g, c = g.cardCourse, track = g.cardTrack(), p = g.progress, rate = G.rating(p), v = G.verdict(rate, c.difficulty), best = p.best[c.id], region = REGIONS.find((r) => r.id === c.region), lock = G.courseLock(p, c);
     if (g.chosen) g.backdrop(true, true);
     const tierRow = (label, pts, got, icon, cls = '') => `<div class="tier ${got ? 'got' : ''} ${cls}">${icon}<span>${label}</span><span class="pts num">${fmt(pts)}</span></div>`;
-    const bs = best ? best.score : 0;
+    // 11-29 (ruling 48): the targets light by what was earned (the stars and DEGENERATE the list shows), not by the best score
+    // against the lines: a best set on an older road can be over a line this road has not been driven to
+    const bs = best ? best.score : 0, bst = best ? best.stars : 0, btop = !!(best && best.top);
     // 11-16 (fit): the card's two columns scroll as one body; its actions sit in a bar under them that never scrolls
     // (Start duel moved here from inside the duel's box, so it is never under the fold either)
     const duel = !!(DUELS[c.id] && c.duel);
@@ -341,12 +343,12 @@ export class UI {
       <div>
         <div class="kicker">TARGETS${best ? ` &middot; BEST <span class="num">${fmt(bs)}</span>` : ''}</div>
         <div class="tiers">
-          ${tierRow('One star', c.stars[0], bs >= c.stars[0], ART.star(bs >= c.stars[0]))}
-          ${tierRow('Two stars', c.stars[1], bs >= c.stars[1], ART.star(bs >= c.stars[1]))}
-          ${tierRow('Three stars', c.stars[2], bs >= c.stars[2], ART.star(bs >= c.stars[2]))}
-          ${tierRow('DEGENERATE', c.degenerate, bs >= c.degenerate, ART.degenerateBadge('tierbadge').replace('<svg', '<svg width="20" height="20"'), 'deg')}
+          ${tierRow('One star', c.stars[0], bst >= 1, ART.star(bst >= 1))}
+          ${tierRow('Two stars', c.stars[1], bst >= 2, ART.star(bst >= 2))}
+          ${tierRow('Three stars', c.stars[2], bst >= 3, ART.star(bst >= 3))}
+          ${tierRow('DEGENERATE', c.degenerate, btop, ART.degenerateBadge('tierbadge').replace('<svg', '<svg width="20" height="20"'), 'deg')}
         </div>
-        ${this.ghost.on() && best ? '<p class="note tag">GHOST ON</p>' : ''}
+        ${this.ghost.has(c) ? '<p class="note tag">GHOST ON</p>' : ''}
         ${this.duelCard(c)}
       </div></div>
       <div class="pfoot"><button class="btn primary" data-act="start" ${lock ? 'disabled' : ''}>${lock ? starLock(lock) : 'Start run'}</button>${duel && !lock ? '<button class="btn cyan" data-act="duel">Start duel</button>' : ''}<button class="btn" data-act="garage">Garage</button><button class="btn" data-act="back" data-to="courses" data-back>Back</button></div></div>`;
