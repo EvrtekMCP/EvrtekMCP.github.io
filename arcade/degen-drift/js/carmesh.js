@@ -14,10 +14,10 @@
 // Draws per car: body (paint, cabin and painted parts in one), glass, trim (black parts, seams, pipes), head lamps,
 // tail lamps, livery (when it has painted bands), pinstripes (when it has them), four wheels of three each (tyre, rim
 // with its disc, caliper), and the shadow, light pool, halos and flames.
-import * as THREE from '../vendor/three/three.module.min.js?v=0.1.31';
-import * as TX from './textures.js?v=0.1.31';
-import { BODIES, shapeOf } from './carbodies.js?v=0.1.31';
-import { finish, carUniforms } from './carpaint.js?v=0.1.31';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.1.32';
+import * as TX from './textures.js?v=0.1.32';
+import { BODIES, shapeOf } from './carbodies.js?v=0.1.32';
+import { finish, carUniforms } from './carpaint.js?v=0.1.32';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -72,20 +72,39 @@ class Geo {
 }
 
 // ---------------------------------------------------------------- the body: stations along the car
+// 11-28 (7): the stations are the ones a shape needs (the ends, the arches' edges, the windscreen's and the deck's
+// corners, a fix's points: kept as they are), the ones that follow a curve (the nose and tail rounding, the arches'
+// circles: kept unless another is within STATION.near), and between them an even fill, no gap wider than STATION.bonnet
+// from the windscreen forward and STATION.body elsewhere. Before, a 12 cm grid was laid over all of them, and where a
+// grid station fell a few millimetres from another the bonnet had slivers beside 12 cm strips: its normals turned
+// unevenly from one strip to the next, and the clear coat showed the strips as a patchwork.
+export const STATION = { near: 0.02, bonnet: 0.055, body: 0.12 };
 function stations(S) {
-  const B = S.B, W = B.wheels, C = B.cabin, out = new Set(), add = (z) => { if (z >= S.zR - 1e-6 && z <= S.zF + 1e-6) out.add(Math.round(clamp(z, S.zR, S.zF) * 1000) / 1000); };
-  for (let z = S.zR; z <= S.zF + 1e-6; z += 0.12) add(z);
-  add(S.zF); for (let k = 1; k <= 6; k++) { add(S.zF - k * 0.025); add(S.zR + k * 0.025); }
-  for (let k = 4; k <= 10; k++) { add(S.zF - k * 0.05); add(S.zR + k * 0.05); }
-  for (const a of [W.f, W.r]) { for (let k = -5; k <= 5; k++) add(a + k * W.arch / 5); add(a - W.arch - 0.012); add(a + W.arch + 0.012); }
-  for (const z of [C.screen, C.deck]) { add(z - 0.012); add(z + 0.012); }
-  for (const f of B.fix || []) for (const p of f) add(p[0]);
-  return [...out].sort((a, b) => a - b);
+  const B = S.B, W = B.wheels, C = B.cabin, on = (z) => z >= S.zR - 1e-6 && z <= S.zF + 1e-6, q = (z) => Math.round(clamp(z, S.zR, S.zF) * 1000) / 1000;
+  const hard = new Set(), soft = [], H = (z) => { if (on(z)) hard.add(q(z)); }, F = (z) => { if (on(z)) soft.push(q(z)); };
+  H(S.zF); H(S.zR);
+  for (let k = 1; k <= 6; k++) { F(S.zF - k * 0.025); F(S.zR + k * 0.025); }
+  for (let k = 4; k <= 10; k++) { F(S.zF - k * 0.05); F(S.zR + k * 0.05); }
+  for (const a of [W.f, W.r]) { for (let k = -4; k <= 4; k++) F(a + k * W.arch / 5); for (const s of [-1, 1]) { H(a + s * W.arch); H(a + s * (W.arch + 0.012)); } }
+  for (const z of [C.screen, C.deck]) { H(z - 0.012); H(z + 0.012); }
+  for (const f of B.fix || []) for (const p of f) H(p[0]);
+  const keep = [...hard];
+  for (const z of soft.sort((a, b) => a - b)) if (keep.every((k) => Math.abs(k - z) >= STATION.near)) keep.push(z);
+  keep.sort((a, b) => a - b);
+  const out = [keep[0]];
+  for (let i = 1; i < keep.length; i++) {
+    const a = keep[i - 1], b = keep[i], gap = b > C.screen - 0.05 ? STATION.bonnet : STATION.body, n = Math.ceil((b - a) / gap - 1e-6);
+    for (let j = 1; j < n; j++) out.push(q(a + (b - a) * j / n));
+    out.push(b);
+  }
+  return out;
 }
 function bodyGeo(S, g) {
   const B = S.B, zs = stations(S), ring = zs.map((z) => S.ring(z)), arch = zs.map((z) => S.archY(z) > 0);
   const steep = zs.map((z) => Math.abs(S.bot(z + 0.03) - S.bot(z - 0.03)) / 0.06 > 0.35 && S.archY(z) < 0);
-  const groups = B.sec.crease ? [[0, 2], [2, 3, 4, 5, 6], [6, 7, 8, 9]] : [[0, 2], [2, 3, 4, 5, 6, 7, 8, 9]];
+  // (11-28 (7): the section's top is a smooth curve of several points now, shoulder (6) to crown (the last))
+  const nr = ring[0].length, span = (a, b) => Array.from({ length: b - a + 1 }, (_, k) => a + k);
+  const groups = B.sec.crease ? [[0, 2], span(2, 6), span(6, nr - 1)] : [[0, 2], span(2, nr - 1)];
   for (const side of [1, -1]) for (const grp of groups) {
     const rows = zs.map((z, k) => grp.map((i) => [side * ring[k][i][0], ring[k][i][1], z]));
     g.grid(rows, side < 0, (k, m) => (grp[0] === 0 ? (arch[k] ? 0.1 : steep[k] ? 0.85 : 0.22) : 1));

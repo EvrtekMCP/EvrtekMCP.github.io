@@ -226,7 +226,7 @@ export const BODIES = {
   // cabin with a long roof, a short boot with a spoiler on stands, box flares, a cream pinstripe, dark six-spoke rims
   tengu: {
     L: 4.56, W: 1.78,
-    topPts: [[2.28, 0.6], [2.26, 0.68], [2.22, 0.72], [2.12, 0.745], [1.9, 0.77], [1.5, 0.8], [1.1, 0.83], [0.82, 0.86], [0.6, 0.98], [0.3, 1.16], [0.02, 1.33], [-0.12, 1.37], [-0.5, 1.39], [-0.9, 1.38], [-1.08, 1.33], [-1.3, 1.2], [-1.5, 1.06], [-1.62, 1.0], [-1.9, 0.99], [-2.14, 0.98], [-2.22, 0.95], [-2.26, 0.9], [-2.28, 0.86]],
+    topPts: [[2.28, 0.64], [2.26, 0.725], [2.22, 0.77], [2.12, 0.8], [1.9, 0.83], [1.5, 0.86], [1.1, 0.885], [0.82, 0.905], [0.6, 1.0], [0.3, 1.17], [0.02, 1.33], [-0.12, 1.37], [-0.5, 1.39], [-0.9, 1.38], [-1.08, 1.33], [-1.3, 1.2], [-1.5, 1.06], [-1.62, 1.0], [-1.9, 0.99], [-2.14, 0.98], [-2.22, 0.95], [-2.26, 0.9], [-2.28, 0.86]],
     planPts: [[2.28, 0.62], [2.24, 0.75], [2.12, 0.82], [1.86, 0.86], [1.62, 0.89], [1.33, 0.9], [1.0, 0.89], [0.7, 0.86], [0, 0.86], [-0.9, 0.86], [-1.05, 0.89], [-1.33, 0.9], [-1.66, 0.89], [-1.96, 0.86], [-2.18, 0.82], [-2.28, 0.75]],
     mirror: 0.38,
     bot: [[2.28, 0.3], [2.2, 0.17], [1.6, 0.145], [-1.8, 0.15], [-2.06, 0.21], [-2.24, 0.3], [-2.28, 0.4]],
@@ -235,9 +235,9 @@ export const BODIES = {
     sec: { tuck: 0.06, wpos: 0.5, tumble: 0.045, crown: 0.03, round: 0.05, crease: true },
     doors: [0.64, -0.42, -1.3],
     front: [
-      { t: 'line', w: 0.058, pts: [[0.42, 0.636], [0.62, 0.632], [0.8, 0.615]] },
-      { t: 'aline', w: 0.014, pts: [[0.62, 0.598], [0.8, 0.585]] },
-      { t: 'box', x0: -0.37, x1: 0.37, y0: 0.6, y1: 0.66 },
+      { t: 'line', w: 0.066, pts: [[0.42, 0.663], [0.62, 0.659], [0.8, 0.639]] },
+      { t: 'aline', w: 0.016, pts: [[0.62, 0.62], [0.8, 0.605]] },
+      { t: 'box', x0: -0.37, x1: 0.37, y0: 0.622, y1: 0.691 },
       { t: 'box', x0: -0.6, x1: 0.6, y0: 0.24, y1: 0.38 },
       { t: 'disc', x: 0.71, y: 0.32, r: 0.032 },
     ],
@@ -252,19 +252,19 @@ export const BODIES = {
     vents: [{ z0: 0.84, z1: 0.7, y0: 0.5, y1: 0.62, fins: 2 }],
     tvents: [{ z0: 1.72, z1: 1.42, x0: 0.16, x1: 0.4, n: 4 }],
     livery: [
-      { t: 'line', col: '#ffd9a8', w: 0.014, glow: true, pts: [[1.95, 0.715], [1.55, 0.745]] },
+      { t: 'line', col: '#ffd9a8', w: 0.014, glow: true, pts: [[1.95, 0.735], [1.55, 0.762]] },
       { t: 'line', col: '#ffd9a8', w: 0.014, glow: true, pts: [[0.62, 0.77], [-0.4, 0.785], [-1.55, 0.8]] },
       { t: 'flank', col: '#1c1a22', lo: [[1.0, 0.2], [-0.96, 0.2]], hi: [[1.0, 0.275], [-0.96, 0.275]] },
     ],
     rims: { style: 'six', col: '#33363d', cap: '#e0571c', lip: '#a3a8b2' },
-    headTint: [1.0, 0.9, 0.74], lampHalo: [[0.62, 0.632]], tailHalo: [[0.52, 0.805]],
+    headTint: [1.0, 0.9, 0.74], lampHalo: [[0.62, 0.659]], tailHalo: [[0.52, 0.805]],
   },
   // an old-school V8 coupe: a blunt full-width grille with a big round lamp at each end, a long flat bonnet with a small
   // scoop, a hardtop roof on a notchback, coke-bottle hips, a ducktail, chrome bars front and back, twin white stripes
   // nose to tail, chrome dish five-spokes
   brawler: {
     L: 4.7, W: 1.86,
-    topPts: [[2.35, 0.7], [2.33, 0.77], [2.28, 0.8], [2.1, 0.82], [1.6, 0.84], [1.0, 0.86], [0.62, 0.89], [0.48, 0.96], [0.2, 1.12], [-0.12, 1.3], [-0.22, 1.335], [-0.5, 1.345], [-0.8, 1.335], [-0.96, 1.28], [-1.14, 1.16], [-1.32, 1.04], [-1.44, 0.99], [-1.9, 0.98], [-2.2, 0.985], [-2.29, 1.0], [-2.33, 0.96], [-2.35, 0.88]],
+    topPts: [[2.35, 0.79], [2.33, 0.87], [2.28, 0.9], [2.1, 0.925], [1.6, 0.945], [1.0, 0.96], [0.62, 0.975], [0.48, 1.025], [0.2, 1.155], [-0.12, 1.3], [-0.22, 1.335], [-0.5, 1.345], [-0.8, 1.335], [-0.96, 1.28], [-1.14, 1.16], [-1.32, 1.04], [-1.44, 0.99], [-1.9, 0.98], [-2.2, 0.985], [-2.29, 1.0], [-2.33, 0.96], [-2.35, 0.88]],
     planPts: [[2.35, 0.84], [2.3, 0.88], [2.1, 0.9], [1.7, 0.92], [1.32, 0.93], [0.9, 0.91], [0.3, 0.89], [-0.5, 0.89], [-1.0, 0.91], [-1.42, 0.94], [-1.9, 0.93], [-2.2, 0.9], [-2.35, 0.86]],
     mirror: 0.2,
     bot: [[2.35, 0.36], [2.3, 0.2], [2.1, 0.17], [1.6, 0.16], [-1.9, 0.17], [-2.15, 0.24], [-2.3, 0.3], [-2.35, 0.42]],
@@ -273,8 +273,8 @@ export const BODIES = {
     sec: { tuck: 0.05, wpos: 0.58, tumble: 0.03, crown: 0.025, round: 0.04, crease: true },
     doors: [0.46, -0.92],
     front: [
-      { t: 'box', x0: -0.72, x1: 0.72, y0: 0.53, y1: 0.73 },
-      { t: 'disc', x: 0.6, y: 0.63, r: 0.075 },
+      { t: 'box', x0: -0.72, x1: 0.72, y0: 0.547, y1: 0.803 },
+      { t: 'disc', x: 0.6, y: 0.675, r: 0.085 },
       { t: 'box', x0: -0.66, x1: 0.66, y0: 0.27, y1: 0.36 },
     ],
     rear: [
@@ -288,19 +288,19 @@ export const BODIES = {
       { t: 'top', col: '#f2f0ea', x0: 0.07, x1: 0.2, z0: 2.34, z1: 0.6 },
       { t: 'top', col: '#f2f0ea', x0: 0.07, x1: 0.2, z0: -0.18, z1: -0.88 },
       { t: 'top', col: '#f2f0ea', x0: 0.07, x1: 0.2, z0: -1.44, z1: -2.33 },
-      { t: 'front', col: '#f2f0ea', x0: 0.07, x1: 0.2, y0: 0.73, y1: 0.79 },
+      { t: 'front', col: '#f2f0ea', x0: 0.07, x1: 0.2, y0: 0.803, y1: 0.879 },
       { t: 'front', col: '#d7dbe2', x0: -0.76, x1: 0.76, y0: 0.4, y1: 0.47 },
       { t: 'rear', col: '#d7dbe2', x0: -0.76, x1: 0.76, y0: 0.42, y1: 0.49 },
     ],
     rims: { style: 'fived', col: '#cfd3da', cap: '#2a2b30', lip: '#e8eaee', dish: true },
-    headTint: [1.0, 0.86, 0.6], lampHalo: [[0.62, 0.63]], tailHalo: [[0.66, 0.84]],
+    headTint: [1.0, 0.86, 0.6], lampHalo: [[0.62, 0.675]], tailHalo: [[0.66, 0.84]],
   },
   // a supercharged modern muscle coupe: a deep blunt nose, slim angular lamps over a big black grille, a blower scoop on a
   // bulged bonnet, a fastback with slats over the rear glass, wide hips, a spoiler on posts, quad pipes in a diffuser,
   // the black bonnet and the black side spear on amber, gunmetal dish five-spokes
   mauler: {
     L: 4.78, W: 1.96,
-    topPts: [[2.39, 0.66], [2.37, 0.74], [2.32, 0.78], [2.15, 0.82], [1.7, 0.86], [1.2, 0.89], [0.78, 0.92], [0.62, 0.98], [0.3, 1.14], [-0.1, 1.31], [-0.22, 1.335], [-0.6, 1.34], [-0.86, 1.32], [-1.1, 1.24], [-1.4, 1.12], [-1.6, 1.05], [-1.9, 1.035], [-2.26, 1.04], [-2.34, 1.0], [-2.39, 0.92]],
+    topPts: [[2.39, 0.74], [2.37, 0.825], [2.32, 0.87], [2.15, 0.91], [1.7, 0.955], [1.2, 0.98], [0.78, 0.99], [0.62, 1.025], [0.3, 1.155], [-0.1, 1.31], [-0.22, 1.335], [-0.6, 1.34], [-0.86, 1.32], [-1.1, 1.24], [-1.4, 1.12], [-1.6, 1.05], [-1.9, 1.035], [-2.26, 1.04], [-2.34, 1.0], [-2.39, 0.92]],
     planPts: [[2.39, 0.78], [2.34, 0.88], [2.15, 0.93], [1.8, 0.96], [1.36, 0.98], [0.9, 0.95], [0.3, 0.92], [-0.5, 0.92], [-1.0, 0.95], [-1.42, 0.99], [-1.9, 0.97], [-2.22, 0.93], [-2.39, 0.86]],
     mirror: 0.32,
     bot: [[2.39, 0.24], [2.32, 0.13], [1.6, 0.13], [-1.9, 0.14], [-2.1, 0.2], [-2.3, 0.26], [-2.39, 0.34]],
@@ -309,9 +309,9 @@ export const BODIES = {
     sec: { tuck: 0.06, wpos: 0.56, tumble: 0.035, crown: 0.025, round: 0.035, crease: true },
     doors: [0.52, -0.84],
     front: [
-      { t: 'line', w: 0.05, pts: [[0.52, 0.708], [0.7, 0.7], [0.86, 0.722]] },
-      { t: 'aline', w: 0.012, pts: [[0.54, 0.682], [0.84, 0.69]] },
-      { t: 'box', x0: -0.48, x1: 0.48, y0: 0.5, y1: 0.7 },
+      { t: 'line', w: 0.058, pts: [[0.52, 0.774], [0.7, 0.764], [0.86, 0.791]] },
+      { t: 'aline', w: 0.013, pts: [[0.54, 0.742], [0.84, 0.752]] },
+      { t: 'box', x0: -0.48, x1: 0.48, y0: 0.518, y1: 0.764 },
       { t: 'box', x0: -0.72, x1: 0.72, y0: 0.2, y1: 0.4 },
     ],
     rear: [
@@ -327,18 +327,18 @@ export const BODIES = {
     louvres: [{ t: 'top', z0: -0.96, z1: -1.48, x: 0.42, n: 7 }],
     livery: [
       { t: 'top', col: '#111014', x0: -0.36, x1: 0.36, z0: 2.37, z1: 0.66 },
-      { t: 'front', col: '#111014', x0: -0.36, x1: 0.36, y0: 0.7, y1: 0.78 },
+      { t: 'front', col: '#111014', x0: -0.36, x1: 0.36, y0: 0.764, y1: 0.862 },
       { t: 'flank', col: '#111014', lo: [[0.9, 0.36], [-0.95, 0.38]], hi: [[0.9, 0.42], [0.2, 0.47], [-0.95, 0.5]] },
     ],
     rims: { style: 'fived', col: '#585c64', cap: '#e8a20c', lip: '#c4c8d0', dish: true },
-    headTint: [0.95, 0.96, 1.0], lampHalo: [[0.7, 0.7]], tailHalo: [[0.5, 0.9]],
+    headTint: [0.95, 0.96, 1.0], lampHalo: [[0.7, 0.764]], tailHalo: [[0.5, 0.9]],
   },
   // the big-block endgame: long and wide, a blunt nose with quad round lamps set in a full-width black grille, a cowl
   // scoop the size of a suitcase, a chopped roof on a fastback, box flares, vents behind the front wheels, a black
   // wing on posts, a splitter and a six-fin diffuser, gold pinstripes on black, gold dish five-spokes
   warlord: {
     L: 4.86, W: 2.02,
-    topPts: [[2.43, 0.66], [2.41, 0.75], [2.36, 0.79], [2.2, 0.82], [1.7, 0.86], [1.1, 0.9], [0.66, 0.94], [0.52, 1.0], [0.2, 1.16], [-0.18, 1.28], [-0.3, 1.3], [-0.66, 1.3], [-0.9, 1.27], [-1.15, 1.18], [-1.42, 1.08], [-1.6, 1.04], [-2.0, 1.03], [-2.34, 1.035], [-2.4, 1.0], [-2.43, 0.92]],
+    topPts: [[2.43, 0.74], [2.41, 0.835], [2.36, 0.88], [2.2, 0.915], [1.7, 0.965], [1.1, 0.995], [0.66, 1.005], [0.52, 1.045], [0.2, 1.17], [-0.18, 1.28], [-0.3, 1.3], [-0.66, 1.3], [-0.9, 1.27], [-1.15, 1.18], [-1.42, 1.08], [-1.6, 1.04], [-2.0, 1.03], [-2.34, 1.035], [-2.4, 1.0], [-2.43, 0.92]],
     planPts: [[2.43, 0.82], [2.38, 0.9], [2.2, 0.95], [1.8, 1.0], [1.38, 1.01], [0.9, 0.96], [0.3, 0.93], [-0.5, 0.93], [-1.0, 0.96], [-1.44, 1.01], [-1.95, 1.0], [-2.25, 0.96], [-2.43, 0.9]],
     mirror: 0.3,
     bot: [[2.43, 0.22], [2.36, 0.12], [1.6, 0.12], [-1.9, 0.13], [-2.12, 0.18], [-2.34, 0.24], [-2.43, 0.32]],
@@ -347,8 +347,8 @@ export const BODIES = {
     sec: { tuck: 0.06, wpos: 0.56, tumble: 0.03, crown: 0.025, round: 0.035, crease: true },
     doors: [0.48, -0.86],
     front: [
-      { t: 'box', x0: -0.76, x1: 0.76, y0: 0.5, y1: 0.72 },
-      { t: 'disc', x: 0.47, y: 0.61, r: 0.056 }, { t: 'disc', x: 0.64, y: 0.61, r: 0.056 },
+      { t: 'box', x0: -0.76, x1: 0.76, y0: 0.518, y1: 0.789 },
+      { t: 'disc', x: 0.47, y: 0.654, r: 0.062 }, { t: 'disc', x: 0.64, y: 0.654, r: 0.062 },
       { t: 'box', x0: -0.72, x1: 0.72, y0: 0.18, y1: 0.4 },
     ],
     rear: [
@@ -363,20 +363,20 @@ export const BODIES = {
     vents: [{ z0: 0.86, z1: 0.56, y0: 0.38, y1: 0.64, fins: 4 }],
     louvres: [{ t: 'side', z0: -0.92, z1: -1.3, y0: 1.08, y1: 1.24, n: 5 }],
     livery: [
-      { t: 'line', col: '#e8c46a', w: 0.014, glow: true, pts: [[1.9, 0.79], [1.6, 0.81]] },
-      { t: 'line', col: '#e8c46a', w: 0.014, glow: true, pts: [[0.92, 0.84], [-0.4, 0.86], [-1.2, 0.87]] },
+      { t: 'line', col: '#e8c46a', w: 0.014, glow: true, pts: [[1.9, 0.83], [1.6, 0.845]] },
+      { t: 'line', col: '#e8c46a', w: 0.014, glow: true, pts: [[0.92, 0.86], [-0.4, 0.87], [-1.2, 0.875]] },
       { t: 'line', col: '#e8c46a', w: 0.014, glow: true, pts: [[-1.9, 0.9], [-2.3, 0.9]] },
       { t: 'top', col: '#c9a656', x0: 0.32, x1: 0.345, z0: 2.4, z1: 0.6 },
     ],
     rims: { style: 'five', col: '#d4b26a', cap: '#141418', lip: '#eadcaa', dish: true },
-    headTint: [1.0, 0.88, 0.62], lampHalo: [[0.61, 0.61]], tailHalo: [[0.55, 0.855]],
+    headTint: [1.0, 0.88, 0.62], lampHalo: [[0.61, 0.654]], tailHalo: [[0.55, 0.855]],
   },
   // a boxy straight-six sedan, four doors: a square nose with four lamps either side of one wide slatted grille, a flat
   // bonnet, an upright glasshouse, a long flat roof, a square boot with a lip, box flares, a black rubbing strip down the
   // doors, big square tail lamps, gold multi-spoke rims
   stahl: {
     L: 4.62, W: 1.78,
-    topPts: [[2.31, 0.64], [2.3, 0.7], [2.26, 0.73], [2.1, 0.75], [1.6, 0.77], [1.1, 0.79], [0.8, 0.81], [0.62, 0.92], [0.34, 1.12], [0.0, 1.37], [-0.1, 1.405], [-0.6, 1.415], [-1.02, 1.405], [-1.12, 1.36], [-1.3, 1.2], [-1.48, 1.04], [-1.56, 1.0], [-2.1, 0.995], [-2.24, 0.99], [-2.29, 0.95], [-2.31, 0.88]],
+    topPts: [[2.31, 0.7], [2.3, 0.765], [2.26, 0.8], [2.1, 0.822], [1.6, 0.845], [1.1, 0.862], [0.8, 0.876], [0.62, 0.97], [0.34, 1.15], [0.0, 1.37], [-0.1, 1.405], [-0.6, 1.415], [-1.02, 1.405], [-1.12, 1.36], [-1.3, 1.2], [-1.48, 1.04], [-1.56, 1.0], [-2.1, 0.995], [-2.24, 0.99], [-2.29, 0.95], [-2.31, 0.88]],
     planPts: [[2.31, 0.8], [2.28, 0.85], [2.16, 0.87], [1.72, 0.89], [1.38, 0.9], [1.04, 0.89], [0.8, 0.86], [-0.9, 0.86], [-1.1, 0.89], [-1.46, 0.9], [-1.86, 0.89], [-2.2, 0.87], [-2.31, 0.83]],
     mirror: 0.36,
     bot: [[2.31, 0.32], [2.25, 0.18], [1.6, 0.15], [-1.9, 0.16], [-2.12, 0.22], [-2.28, 0.3], [-2.31, 0.42]],
@@ -385,9 +385,9 @@ export const BODIES = {
     sec: { tuck: 0.05, wpos: 0.52, tumble: 0.05, crown: 0.02, round: 0.04, crease: true },
     doors: [0.68, -0.36, -1.32],
     front: [
-      { t: 'line', w: 0.085, pts: [[0.47, 0.618], [0.6, 0.618]] },
-      { t: 'line', w: 0.085, pts: [[0.65, 0.618], [0.79, 0.618]] },
-      { t: 'box', x0: -0.41, x1: 0.41, y0: 0.575, y1: 0.66 },
+      { t: 'line', w: 0.105, pts: [[0.47, 0.655], [0.6, 0.655]] },
+      { t: 'line', w: 0.105, pts: [[0.65, 0.655], [0.79, 0.655]] },
+      { t: 'box', x0: -0.41, x1: 0.41, y0: 0.602, y1: 0.707 },
       { t: 'box', x0: -0.8, x1: 0.8, y0: 0.41, y1: 0.46 },
       { t: 'box', x0: -0.5, x1: 0.5, y0: 0.24, y1: 0.35 },
     ],
@@ -402,14 +402,14 @@ export const BODIES = {
       { t: 'flank', col: '#141218', lo: [[1.86, 0.47], [-1.86, 0.48]], hi: [[1.86, 0.51], [-1.86, 0.52]] },
     ],
     rims: { style: 'multi', col: '#cfae6c', cap: '#7a1430', lip: '#e6e1d4' },
-    headTint: [1.0, 0.92, 0.8], lampHalo: [[0.62, 0.618]], tailHalo: [[0.56, 0.78]],
+    headTint: [1.0, 0.92, 0.8], lampHalo: [[0.62, 0.655]], tailHalo: [[0.56, 0.78]],
   },
   // a twin-turbo six coupe: a low tapered nose with slim angular lamps, a wide trapezoid grille and big corner intakes, a
   // splitter, vents in the bonnet and behind the front wheels, a short roof on a long fastback, wide hips, an integrated
   // lip, slim tail lamps, quad pipes in a diffuser, an ice pinstripe on deep green, silver five-spokes
   kaiser: {
     L: 4.62, W: 1.92,
-    topPts: [[2.31, 0.52], [2.29, 0.6], [2.24, 0.64], [2.05, 0.68], [1.6, 0.72], [1.1, 0.76], [0.92, 0.78], [0.72, 0.88], [0.4, 1.06], [0.0, 1.26], [-0.2, 1.31], [-0.5, 1.315], [-0.72, 1.29], [-1.0, 1.2], [-1.3, 1.09], [-1.52, 1.01], [-1.9, 0.985], [-2.18, 0.99], [-2.26, 0.97], [-2.31, 0.88]],
+    topPts: [[2.31, 0.6], [2.29, 0.685], [2.24, 0.73], [2.05, 0.79], [1.6, 0.885], [1.1, 0.928], [0.92, 0.94], [0.72, 1.0], [0.4, 1.12], [0.0, 1.27], [-0.2, 1.31], [-0.5, 1.315], [-0.72, 1.29], [-1.0, 1.2], [-1.3, 1.09], [-1.52, 1.01], [-1.9, 0.985], [-2.18, 0.99], [-2.26, 0.97], [-2.31, 0.88]],
     planPts: [[2.31, 0.64], [2.26, 0.78], [2.1, 0.86], [1.8, 0.92], [1.33, 0.94], [0.9, 0.92], [0.3, 0.89], [-0.5, 0.9], [-1.0, 0.94], [-1.41, 0.97], [-1.86, 0.95], [-2.18, 0.89], [-2.31, 0.8]],
     mirror: 0.42,
     bot: [[2.31, 0.24], [2.24, 0.12], [1.6, 0.115], [-1.86, 0.12], [-2.04, 0.17], [-2.24, 0.22], [-2.31, 0.32]],
@@ -418,9 +418,9 @@ export const BODIES = {
     sec: { tuck: 0.09, wpos: 0.5, tumble: 0.055, crown: 0.04, round: 0.06, crease: true },
     doors: [0.56, -0.66],
     front: [
-      { t: 'line', w: 0.048, pts: [[0.45, 0.6], [0.65, 0.588], [0.84, 0.622]] },
-      { t: 'aline', w: 0.012, pts: [[0.5, 0.57], [0.68, 0.562], [0.82, 0.59]] },
-      { t: 'box', x0: -0.38, x1: 0.38, y0: 0.38, y1: 0.56 },
+      { t: 'line', w: 0.056, pts: [[0.45, 0.662], [0.65, 0.646], [0.84, 0.692]] },
+      { t: 'aline', w: 0.014, pts: [[0.5, 0.622], [0.68, 0.611], [0.82, 0.649]] },
+      { t: 'box', x0: -0.38, x1: 0.38, y0: 0.38, y1: 0.609 },
       { t: 'box', x0: 0.5, x1: 0.76, y0: 0.18, y1: 0.42 },
       { t: 'box', x0: -0.36, x1: 0.36, y0: 0.18, y1: 0.3 },
     ],
@@ -436,11 +436,11 @@ export const BODIES = {
     vents: [{ z0: 0.86, z1: 0.66, y0: 0.42, y1: 0.58, fins: 3 }],
     tvents: [{ z0: 1.84, z1: 1.5, x0: 0.3, x1: 0.52, n: 4 }],
     livery: [
-      { t: 'line', col: '#cfe0ff', w: 0.013, glow: true, pts: [[2.0, 0.66], [1.6, 0.7]] },
+      { t: 'line', col: '#cfe0ff', w: 0.013, glow: true, pts: [[2.0, 0.71], [1.6, 0.745]] },
       { t: 'line', col: '#cfe0ff', w: 0.013, glow: true, pts: [[0.66, 0.76], [-0.5, 0.79], [-1.4, 0.8]] },
     ],
     rims: { style: 'fived', col: '#bcc1ca', cap: '#1f4a3a', lip: '#d7dbe2' },
-    headTint: [0.93, 0.96, 1.0], lampHalo: [[0.65, 0.59]], tailHalo: [[0.5, 0.845]],
+    headTint: [0.93, 0.96, 1.0], lampHalo: [[0.65, 0.635]], tailHalo: [[0.5, 0.845]],
   },
 };
 // authored bodies: the control points read into 5 cm tables (top: the side's highest line; plan: the half width) through
@@ -461,7 +461,9 @@ function mono(pts) {
 function authored(B) {
   const n = Math.round(B.L / 0.05) + 1, T = mono(B.topPts), P = mono(B.planPts);
   B.top = []; B.plan = [];
-  for (let i = 0; i < n; i++) { const z = B.L / 2 - i * B.L / (n - 1); B.top.push(Math.round(T(z) * 100)); B.plan.push(Math.round(P(z) * 100)); }
+  // (11-28 (7): kept to a tenth of a millimetre, no longer rounded to whole centimetres: rounded, a gently rising bonnet
+  // came out as a staircase of 1 cm steps, which the clear coat showed as ridges)
+  for (let i = 0; i < n; i++) { const z = B.L / 2 - i * B.L / (n - 1); B.top.push(Math.round(T(z) * 1e4) / 100); B.plan.push(Math.round(P(z) * 1e4) / 100); }
   B.fix = B.fix || [];
   return B;
 }
@@ -469,6 +471,26 @@ for (const B of Object.values(BODIES)) if (B.topPts) authored(B);
 
 // ---------------------------------------------------------------- the shape of one body (pure numbers, no three.js)
 const lerp = (a, b, t) => a + (b - a) * t;
+// 11-28 (7): the bonnet's relaxed span (shapeOf, below), metres: it starts cowl ahead of the windscreen's base and ends lip
+// behind the nose's edge (the last table step in the front noseMax that falls faster than steep: the nose turning down),
+// never nearer the nose than nose; each pass's pull fades in over fade from either end; passes 1-2-1 passes
+export const BONNET = { cowl: 0.04, nose: 0.05, steep: 0.5, noseMax: 0.35, lip: 0.05, fade: 0.15, passes: 16 };
+// 11-28 (7): the top of a section, from the shoulder (ws, ys) in to the crown (0, yt): the same round over the shoulder
+// (up by 0.45 of the crown within rnd) and the same crown (0.1 of it lost by 0.55 of the way out) as before, now one
+// smooth curve through them (a monotone cubic, flat at the middle) drawn in seven pieces, not three straight ones: across
+// a 1.8 m bonnet the clear coat showed each straight piece's join as a line, and the long thin triangles between them as
+// a patchwork. Returned shoulder first (the shoulder itself left out: the section has it), centre last.
+const CROWN_T = [[0, 0.5], [1, 1 / 3], [1, 2 / 3], [2, 0.5]]; // the points added: [piece, how far along it]
+function crownLine(ws, rnd, ys, yt) {
+  const c = yt - ys, X = [ws, ws - rnd, ws * 0.55, 0], Y = [ys, ys + c * 0.45, yt - c * 0.1, yt];
+  const d = [0, 1, 2].map((i) => (Y[i + 1] - Y[i]) / Math.min(-1e-6, X[i + 1] - X[i]));
+  const m = [d[0], 0.5 * (d[0] + d[1]), 0.5 * (d[1] + d[2]), 0];
+  for (let i = 0; i < 3; i++) { if (!d[i]) { m[i] = 0; m[i + 1] = 0; continue; } const a = m[i] / d[i], b = m[i + 1] / d[i], s = a * a + b * b; if (s > 9) { const t = 3 / Math.sqrt(s); m[i] = t * a * d[i]; m[i + 1] = t * b * d[i]; } }
+  const at = (i, t) => { const h = X[i + 1] - X[i], t2 = t * t, t3 = t2 * t; return [X[i] + h * t, (2 * t3 - 3 * t2 + 1) * Y[i] + (t3 - 2 * t2 + t) * h * m[i] + (-2 * t3 + 3 * t2) * Y[i + 1] + (t3 - t2) * h * m[i + 1]]; };
+  const out = [];
+  for (let i = 0; i < 3; i++) { for (const [k, t] of CROWN_T) if (k === i) out.push(at(i, t)); out.push([X[i + 1], Y[i + 1]]); }
+  return out;
+}
 // piecewise-linear through [[z, v], ...] (any order), held flat past the ends
 function pl(pts) {
   const p = pts.slice().sort((a, b) => b[0] - a[0]);
@@ -494,8 +516,27 @@ export function shapeOf(B) {
   const topArr = B.top.map((v, i) => { const z = zAt(i, B.top.length); for (const f of fixes) if (z >= f.a && z <= f.b) return f.fn(z) * 100; return v; });
   const m0 = B.mirror + 0.13, m1 = B.mirror - 0.13, np = B.plan.length, i0 = Math.ceil((L / 2 - m0) / L * (np - 1)) - 1, i1 = Math.floor((L / 2 - m1) / L * (np - 1)) + 1;
   const planArr = B.plan.map((v, i) => (i > i0 && i < i1 ? lerp(B.plan[i0], B.plan[i1], (i - i0) / (i1 - i0)) : v));
-  const rawTop = tab(smooth(topArr, 1), L), cutPlan = tab(smooth(planArr, 3), L);
-  const top = (z) => { for (const f of fixes) if (z >= f.a && z <= f.b) return f.fn(z); return rawTop(z); };
+  // 11-28 (7), Evrtek on the garage's turntable: "crumpled front ends", bonnets "with ridges". The tables hold whole
+  // centimetres every 5 cm, so a bonnet that rises a few centimetres over a metre climbs in 1 cm steps: its slope
+  // switched between flat and 3-11 degrees every few stations, back and forth 6 to 11 times nose to screen, and the clear
+  // coat mirrored every step as a crease across the bonnet. Over the bonnet (BONNET, above: from just ahead of the
+  // windscreen to just behind the nose's edge) the line is relaxed: the same 1-2-1 pass run again and again (a wide,
+  // gentle blur that holds both ends where they were), so it bends one way only, as a pressed panel does. It moves the
+  // line by under a centimetre (tools/test/bodies.mjs), and a fix inside that span (the HALBERD's scoop) is taken from the table
+  // there, so its corner with the scan relaxes too.
+  const topSm = smooth(topArr, 1), nT = topArr.length, stepT = L / (nT - 1), iOf = (z) => (L / 2 - z) / stepT;
+  // (the bonnet starts where the nose's turn-down ends: behind the last table step in the front BONNET.noseMax that falls
+  // faster than BONNET.steep, so a wedge nose keeps its edge where it is)
+  let iN = 0; for (let i = 0; i < nT - 2 && zAt(i, nT) > zF - BONNET.noseMax; i++) if ((topSm[i + 1] - topSm[i]) / 100 / stepT > BONNET.steep) iN = i + 1;
+  const bz0 = C.screen + BONNET.cowl, bz1 = Math.min(zF - BONNET.nose, zAt(iN, nT) - BONNET.lip);
+  const onBonnet = (z) => z > bz0 && z < bz1;
+  const ib0 = Math.max(1, Math.ceil(iOf(bz1))), ib1 = Math.min(nT - 2, Math.floor(iOf(bz0)));
+  // (each pass's pull fades in over BONNET.fade from either end, so the relaxed bonnet runs into the nose's turn-down
+  // and the windscreen's base without a crease of its own where it starts)
+  const wOf = (i) => { const z = zAt(i, nT), e = Math.min(z - bz0, bz1 - z) / BONNET.fade, t = Math.max(0, Math.min(1, e)); return t * t * (3 - 2 * t); };
+  for (let p = 0; p < BONNET.passes; p++) { const prev = topSm.slice(); for (let i = ib0; i <= ib1; i++) topSm[i] = prev[i] + wOf(i) * ((prev[i - 1] + 2 * prev[i] + prev[i + 1]) / 4 - prev[i]); }
+  const rawTop = tab(topSm, L), cutPlan = tab(smooth(planArr, 3), L);
+  const top = (z) => { if (!onBonnet(z)) for (const f of fixes) if (z >= f.a && z <= f.b) return f.fn(z); return rawTop(z); };
   // the plan, scaled to the written width
   let pmax = 0; for (let z = zR; z <= zF; z += 0.01) pmax = Math.max(pmax, cutPlan(z));
   const sx = (B.W / 2) / pmax;
@@ -522,7 +563,7 @@ export function shapeOf(B) {
     return [
       [0, yb], [wr * 0.9, yb], [wr, yb + Math.min(0.035, h * 0.12)], [w * (1 - sec.tuck * 0.35), yb + h * sec.wpos * 0.5],
       [w, yb + h * sec.wpos], [w * (1 - sec.tumble * 0.45), ys - h * 0.14], [ws, ys],
-      [ws - rnd, ys + crown * 0.45], [ws * 0.55, yt - crown * 0.1], [0, yt],
+      ...crownLine(ws, rnd, ys, yt),
     ].map(lift);
   });
   // the cabin's half section (z inside the cabin's span): from the belt, in by the tumblehome, to the roof
@@ -542,7 +583,7 @@ export function shapeOf(B) {
   const contains = (z, x, y) => halfAt(z, y) >= Math.abs(x);
   const frontAt = (x, y) => { for (let z = zF; z > zF - 1.2; z -= 0.004) if (contains(z, x, y)) return z; return zF - 1.2; };
   const rearAt = (x, y) => { for (let z = zR; z < zR + 1.2; z += 0.004) if (contains(z, x, y)) return z; return zR + 1.2; };
-  return { B, L, zF, zR, top, plan, belt, shoulder, crownY, bot, archY, track, ring, cabRing, roofTop, inCab, halfAt, topAt, frontAt, rearAt };
+  return { B, L, zF, zR, top, plan, belt, shoulder, crownY, bot, archY, track, ring, cabRing, roofTop, inCab, halfAt, topAt, frontAt, rearAt, bonnet: [bz0, bz1] };
 }
 
 // the side outline for the drawings (the Cars tab's profiles, the ghost): the body's silhouette nose to tail and back
