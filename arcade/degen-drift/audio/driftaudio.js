@@ -14,7 +14,7 @@
 // the gearbox clunk, interface sounds and fanfares are ElevenLabs recordings (audio/sfx). The music is whole
 // ElevenLabs takes, streamed in bar-line chunks after the game starts (audio/music), never at load.
 // Formats: Ogg Opus where the browser plays it, AAC in .mp4 otherwise (Safari). Every URL carries ?v=<version>: the
-// game's stamp when it imports this module stamped (driftaudio.js?v=0.1.36), or opts.version.
+// game's stamp when it imports this module stamped (driftaudio.js?v=0.1.37), or opts.version.
 //
 // THE GAME'S ADAPTER (js/sound.js) uses the module-level functions at the bottom instead: init({ context }) once, then
 // setEngine(preset, hints), setRPM(rpm, redline), setThrottle(t), setSlip(share 0..1), setSpeed(m/s), impact(kind,
@@ -101,6 +101,12 @@ const UI_GAIN = { click: 0.45, back: 0.4, purchase: 0.7, upgrade: 0.75, zone: 0.
 // 8-14 dB over the car (12-23 dB through a phone's speaker), in the engine's own register. It now plays as long as a
 // count beep (held UI_LEN.go s, then a UI_FADE s fade) at the count's level; the take itself is untouched (0: all of it)
 const UI_LEN = {}, UI_FADE = 0.06; // 11-28: the voice GO plays whole (the old tone was held 0.24 s)
+// 11-29 (Evrtek: the click "has some distortion when playing on a phone... a frequency that phone speakers don't like").
+// ui-click-2 is a steady 349 + 701 Hz tone at full level for a third of a second, ui-click-1 a 525 Hz one: a phone's
+// speaker rattles on both. On a phone the clicks go through a steep high-pass, quieter, and the long tone ends early;
+// the takes and every other device's click are untouched. (ui-click-1's AAC also overshot by 3 dB: re-encoded)
+const PHONE_CLICK = { hz: 620, gain: { 'ui-click-1': 0.5, 'ui-click-2': 0.34 }, len: 0.07, fade: 0.07 };
+const phoneSpeaker = () => { try { return matchMedia('(hover: none) and (pointer: coarse)').matches; } catch (e) { return false; } };
 const IMPACT = { scrape: ['hit-scrape-1', 'hit-scrape-2', 'hit-scrape-3'], swipe: ['hit-swipe-1', 'hit-swipe-2', 'hit-swipe-3'], crunch: ['hit-crunch-1', 'hit-crunch-2', 'hit-crunch-3'] };
 const IMPACT_ALIAS = { light: 'scrape', graze: 'scrape', side: 'swipe', hard: 'crunch', headon: 'crunch', 'head-on': 'crunch' }; // graze: 11-19, a touch forgiven (game builder)
 const LINK_STEPS = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24]; // a major pentatonic climb, one step per link
@@ -146,6 +152,10 @@ export function createDriftAudio(opts = {}) {
     nodes = { master: g(muted ? 0 : vol.master), limiter, music: g(vol.music), duck: g(1), sfx: g(vol.sfx), ui: g(vol.ui), car: g(1), engine: g(mix.engine), tyres: g(mix.tyres) };
     nodes.music.connect(nodes.duck).connect(nodes.master);
     nodes.sfx.connect(nodes.master); nodes.ui.connect(nodes.master);
+    if (opts.phone != null ? opts.phone : phoneSpeaker()) { // 11-29: the phone's click (PHONE_CLICK)
+      const hp = () => { const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = PHONE_CLICK.hz; f.Q.value = -3; return f; };
+      nodes.click = hp(); nodes.click.connect(hp()).connect(nodes.ui);
+    }
     // 11-26 (3): the car straight to sfx (dry) as before, or (New+) into its bus with the space's returns
     nodes.dry = g(engineMode === 'newplus' ? 0 : 1); nodes.car.connect(nodes.dry).connect(nodes.sfx); nodes.engine.connect(nodes.car); nodes.tyres.connect(nodes.car);
     nodes.master.connect(limiter).connect(ctx.destination);
@@ -572,7 +582,9 @@ export function createDriftAudio(opts = {}) {
     }
     if (name === 'bank' || name === 'lost') chain = 0;
     const id = name === 'click' ? pick('click', list) : name === 'count' && opt >= 1 && opt <= 3 ? list[3 - Math.round(opt)] : list[0];
-    const g = UI_GAIN[name] || 0.6, h = play(id, { bus: nodes.ui, gain: g, rate });
+    const phone = nodes.click && PHONE_CLICK.gain[id];
+    const g = phone || UI_GAIN[name] || 0.6, h = play(id, { bus: phone ? nodes.click : nodes.ui, gain: g, rate });
+    if (h && phone) { const t = ctx.currentTime + PHONE_CLICK.len; h.gain.gain.setValueAtTime(g, t); h.gain.gain.linearRampToValueAtTime(0, t + PHONE_CLICK.fade); h.src.stop(t + PHONE_CLICK.fade + 0.01); }
     if (h && UI_LEN[name]) { const t = ctx.currentTime + UI_LEN[name]; h.gain.gain.setValueAtTime(g, t); h.gain.gain.linearRampToValueAtTime(0, t + UI_FADE); h.src.stop(t + UI_FADE + 0.01); }
     if (name === 'star' || name === 'degenerate' || name === 'levelup') { // the fanfare sits on top of the music for its length
       const len = (sfxMeta.sounds[id] || { dur: 2 }).dur;

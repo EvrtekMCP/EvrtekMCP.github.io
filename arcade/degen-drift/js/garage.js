@@ -2,13 +2,13 @@
 // what it is worth on a course (the ability rating against the course's difficulty), what a run pays, what repairs
 // cost, and the saved progress. Pure JS: the economy simulator (tools/economy.mjs) uses it too.
 // No pay-to-win: credits come from play only, and nothing is ever sold.
-import { TUNING } from './config.js?v=0.1.36';
-import { CARS, STARTERS, carById } from './data/cars.js?v=0.1.36';
-import * as ST from './stats.js?v=0.1.36';
-import { CATEGORIES, COSMETICS, SETUP, category, cosmetic } from './data/upgrades.js?v=0.1.36';
-import { COURSES } from './courses/index.js?v=0.1.36';
-import { SLOT_COUNT, META, activeSlot, slotKey, slotKeys, LEGACY } from './slots.js?v=0.1.36';
-import { valid as validName, check as checkName } from './playername.js?v=0.1.36';
+import { TUNING } from './config.js?v=0.1.37';
+import { CARS, STARTERS, carById } from './data/cars.js?v=0.1.37';
+import * as ST from './stats.js?v=0.1.37';
+import { CATEGORIES, COSMETICS, SETUP, category, cosmetic } from './data/upgrades.js?v=0.1.37';
+import { COURSES } from './courses/index.js?v=0.1.37';
+import { SLOT_COUNT, META, activeSlot, slotKey, slotKeys, LEGACY } from './slots.js?v=0.1.37';
+import { valid as validName, check as checkName } from './playername.js?v=0.1.37';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const PARTS = ['engine', 'fl', 'fr', 'rl', 'rr', 'body'];
