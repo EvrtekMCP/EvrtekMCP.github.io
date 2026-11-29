@@ -2,13 +2,13 @@
 // what it is worth on a course (the ability rating against the course's difficulty), what a run pays, what repairs
 // cost, and the saved progress. Pure JS: the economy simulator (tools/economy.mjs) uses it too.
 // No pay-to-win: credits come from play only, and nothing is ever sold.
-import { TUNING } from './config.js?v=0.1.35';
-import { CARS, STARTERS, carById } from './data/cars.js?v=0.1.35';
-import * as ST from './stats.js?v=0.1.35';
-import { CATEGORIES, COSMETICS, SETUP, category, cosmetic } from './data/upgrades.js?v=0.1.35';
-import { COURSES } from './courses/index.js?v=0.1.35';
-import { SLOT_COUNT, META, activeSlot, slotKey, slotKeys, LEGACY } from './slots.js?v=0.1.35';
-import { valid as validName, check as checkName } from './playername.js?v=0.1.35';
+import { TUNING } from './config.js?v=0.1.36';
+import { CARS, STARTERS, carById } from './data/cars.js?v=0.1.36';
+import * as ST from './stats.js?v=0.1.36';
+import { CATEGORIES, COSMETICS, SETUP, category, cosmetic } from './data/upgrades.js?v=0.1.36';
+import { COURSES } from './courses/index.js?v=0.1.36';
+import { SLOT_COUNT, META, activeSlot, slotKey, slotKeys, LEGACY } from './slots.js?v=0.1.36';
+import { valid as validName, check as checkName } from './playername.js?v=0.1.36';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const PARTS = ['engine', 'fl', 'fr', 'rl', 'rr', 'body'];
@@ -192,14 +192,15 @@ export function buyCosmetic(p, cosId, optId) {
   p.credits -= price; st.owned[cosId].push(optId); st.pick[cosId] = optId; return true;
 }
 // what the car looks like: its cosmetics, and the upgrades that show (calipers, ride height, carbon bonnet, pipes)
-export function looks(p) {
-  const st = carState(p), car = carById(p.car), val = (id) => { const o = cosmetic(id).options.find((x) => x.id === st.pick[id]); return o ? o.value : null; };
+// tryOn (11-29): looks being tried on, not bought: { paint: 'violet', ... } over the car's own picks
+export function looks(p, tryOn = null) {
+  const st = carState(p), car = carById(p.car), val = (id) => { const o = cosmetic(id).options.find((x) => x.id === ((tryOn && tryOn[id]) || st.pick[id])); return o ? o.value : null; };
   return { paint: val('paint') || car.paint, rim: val('rims'), smoke: val('smoke'), glow: val('glow'), decal: val('decal'),
     brakes: st.levels.brakes, ride: st.levels.suspension, carbon: st.levels.weight >= 3, exhaust: st.levels.exhaust };
 }
 // 11-28: any car's looks for the garage stage: its own if owned, stock if not (its paint, its own rims, nothing fitted)
-export function looksOf(p, carId) {
-  if (ownsCar(p, carId)) return looks(Object.assign({}, p, { car: carId }));
+export function looksOf(p, carId, tryOn = null) {
+  if (ownsCar(p, carId)) return looks(Object.assign({}, p, { car: carId }), tryOn);
   return { paint: carById(carId).paint, rim: 'spoke', smoke: null, glow: null, decal: null, brakes: 0, ride: 0, carbon: false, exhaust: 0 };
 }
 export function soundHints(p) {

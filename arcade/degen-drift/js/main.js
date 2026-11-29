@@ -2,40 +2,40 @@
 // countdown, run, pause, results), steps the car at a fixed 120 Hz, feeds the scoring, the effects, the sound and the
 // HUD, and renders. The car list is an array of drivers so a rival car (downhill duels) can join later: each driver is
 // a car, its mesh and where its inputs come from; 0.1.0 has the player alone.
-import * as THREE from '../vendor/three/three.module.min.js?v=0.1.35';
-import { TUNING, VERSION } from './config.js?v=0.1.35';
-import { installFog, PAL, sunDir } from './look.js?v=0.1.35';
-import { Reflections, LIVE_SIZE, COURSE_SIZE, ROOM_SIZE } from './reflect.js?v=0.1.35';
-import { SHARED as PAINT, setWorldLight } from './carpaint.js?v=0.1.35';
-import { Track } from './track.js?v=0.1.35';
-import { COURSES, courseById } from './courses/index.js?v=0.1.35';
-import { DUELS } from './duel/duel.js?v=0.1.35';
-import { Car } from './car.js?v=0.1.35';
-import { DriftScore } from './scoring.js?v=0.1.35';
-import * as G from './garage.js?v=0.1.35';
-import { activeSlot, setActive } from './slots.js?v=0.1.35';
-import { STARTERS, carById } from './data/cars.js?v=0.1.35';
-import { buildWorld } from './world.js?v=0.1.35';
-import { GarageRoom, ROOM_AT, ROOM, DISC, ROOM_LIGHT, TURNTABLE, NAME_BOARD } from './garageroom.js?v=0.1.35';
-import { signLines } from './playername.js?v=0.1.35';
-import { CarMesh, WET_VP } from './carmesh.js?v=0.1.35';
-import { Surface } from './carsurface.js?v=0.1.35';
-import { Smoke, Skids, Sparks, SpeedLines } from './fx.js?v=0.1.35';
-import { ChaseCam } from './camera.js?v=0.1.35';
-import { Post } from './post.js?v=0.1.35';
-import { Quality } from './quality.js?v=0.1.35';
-import { Input } from './input.js?v=0.1.35';
-import { Sound } from './sound.js?v=0.1.35';
-import { UI } from './ui.js?v=0.1.35';
-import { Hud } from './hud.js?v=0.1.35';
-import { Debug, loadTuning } from './debug.js?v=0.1.35';
-import { appIcon } from './art.js?v=0.1.35';
-import { colour as classColour } from './classbadges.js?v=0.1.35';
-import { Loader, painted } from './loader.js?v=0.1.35';
-import { TipScreen } from './tips.js?v=0.1.35';
-import { stamped } from './levelui.js?v=0.1.35';
-import { view, onFit } from './fit.js?v=0.1.35';
-import { DIAG, installNanView } from './glsafe.js?v=0.1.35';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.1.36';
+import { TUNING, VERSION } from './config.js?v=0.1.36';
+import { installFog, PAL, sunDir } from './look.js?v=0.1.36';
+import { Reflections, LIVE_SIZE, COURSE_SIZE, ROOM_SIZE } from './reflect.js?v=0.1.36';
+import { SHARED as PAINT, setWorldLight } from './carpaint.js?v=0.1.36';
+import { Track } from './track.js?v=0.1.36';
+import { COURSES, courseById } from './courses/index.js?v=0.1.36';
+import { DUELS } from './duel/duel.js?v=0.1.36';
+import { Car } from './car.js?v=0.1.36';
+import { DriftScore } from './scoring.js?v=0.1.36';
+import * as G from './garage.js?v=0.1.36';
+import { activeSlot, setActive } from './slots.js?v=0.1.36';
+import { STARTERS, carById } from './data/cars.js?v=0.1.36';
+import { buildWorld } from './world.js?v=0.1.36';
+import { GarageRoom, ROOM_AT, ROOM, DISC, ROOM_LIGHT, TURNTABLE, NAME_BOARD } from './garageroom.js?v=0.1.36';
+import { signLines } from './playername.js?v=0.1.36';
+import { CarMesh, WET_VP } from './carmesh.js?v=0.1.36';
+import { Surface } from './carsurface.js?v=0.1.36';
+import { Smoke, Skids, Sparks, SpeedLines } from './fx.js?v=0.1.36';
+import { ChaseCam } from './camera.js?v=0.1.36';
+import { Post } from './post.js?v=0.1.36';
+import { Quality } from './quality.js?v=0.1.36';
+import { Input } from './input.js?v=0.1.36';
+import { Sound } from './sound.js?v=0.1.36';
+import { UI } from './ui.js?v=0.1.36';
+import { Hud } from './hud.js?v=0.1.36';
+import { Debug, loadTuning } from './debug.js?v=0.1.36';
+import { appIcon } from './art.js?v=0.1.36';
+import { colour as classColour } from './classbadges.js?v=0.1.36';
+import { Loader, painted } from './loader.js?v=0.1.36';
+import { TipScreen } from './tips.js?v=0.1.36';
+import { stamped } from './levelui.js?v=0.1.36';
+import { view, onFit } from './fit.js?v=0.1.36';
+import { DIAG, installNanView } from './glsafe.js?v=0.1.36';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // 11-28 (5): the garage room's stand-in for a road under a car (level), PICK YOUR RIDE's middle place (the cars face
@@ -457,11 +457,12 @@ class Game {
   retune() { if (this.car) this.car.setTune(G.deriveTune(this.progress)); this.sound.setPlus(TUNING.sound); }
   // 11-28: any car on the garage stage, owned or not (a car not owned in its stock looks, no dents); the player's own car
   // comes back on the way out (ui.js, and every launch)
-  stageCar(id) {
-    const lk = G.looksOf(this.progress, id), own = G.ownsCar(this.progress, id);
+  // 11-29 (ruling 49): tryOn, the looks being tried on before they are bought
+  stageCar(id, tryOn = null) {
+    const lk = G.looksOf(this.progress, id, tryOn), own = G.ownsCar(this.progress, id);
     if (this.carMesh.bodyId !== id) this.carMesh.build(id, lk); else this.carMesh.setLook(lk);
     this.carMesh.setDamage(own ? G.carState(this.progress, id).damage : {});
-    this.carMesh.group.visible = true;
+    this.carMesh.group.visible = true; if (lk.smoke) this.smoke.setTint(lk.smoke);
   }
   // 11-28, PICK YOUR RIDE: the three starters side by side on the stage, each turning on its spot over its own column of
   // the screen (pickCam lines them up with ui.js's columns). Their bodies are built once, under the loading screen.
@@ -618,6 +619,7 @@ class Game {
     // 11-28 (5): in the garage room the car stands on its turntable in the room's light (the physics car waits on the line)
     if (this.inRoom) { this.light[0] = ROOM_LIGHT[0]; this.light[1] = ROOM_LIGHT[1]; this.light[2] = ROOM_LIGHT[2]; this.stage.T = this.car.T; this.roomSigns(); }
     else this.world.lightAt(this.car.trackI, this.light);
+    this.carMesh.glow.scale.set(this.inRoom ? 1.7 : 1, this.inRoom ? 1.3 : 1, 1); // 11-29: the underglow's pool reaches past the car on the bright turntable (races as they were)
     this.carMesh.update(this.inRoom ? this.stage : this.car, this.light, dt);
     this.effects(dt);
     // zone lights: the one you are in pulses, the next one ahead glows
@@ -782,6 +784,15 @@ class Game {
         }
       }
     }
+    // 11-29 (ruling 49): tire smoke being tried on comes off the rear tires of the car on its turntable, thrown clear behind
+    // it in bursts (1.4 s in every 4.5), so the car and its other looks stay in plain view between them
+    const trySm = this.state === 'garage' && this.ui.wear && this.ui.wear.smoke;
+    if (trySm !== this.trySm) { this.trySm = trySm; this.trySmT = 0; }
+    if (trySm && (this.trySmT += dt) % 4.5 < 1.4) {
+      this.smokeTry = Math.min(3, (this.smokeTry || 0) + 18 * dt);
+      const c = this.stage, C = this.car.T.car, sn = Math.sin(c.psi), cs = Math.cos(c.psi), r = this.rnd, bz = C.halfLength * 0.62, bx = C.halfWidth * 0.85;
+      while (this.smokeTry >= 1) { this.smokeTry -= 1; const sd = (this.smokeSide = -(this.smokeSide || 1)); this.smoke.emit(c.x - sn * bz + cs * bx * sd + (r() - 0.5) * 0.2, c.y + 0.15, c.z - cs * bz - sn * bx * sd + (r() - 0.5) * 0.2, -sn * 3.4 + cs * sd * 1.2 + (r() - 0.5), 0.1 + r() * 0.3, -cs * 3.4 - sn * sd * 1.2 + (r() - 0.5), smokeLight, 1.0 + r() * 0.5, this.time); }
+    }
     // a hurt engine smokes from the bonnet
     const dmg = G.carState(this.progress).damage;
     if (active && dmg.engine > TUNING.damage.smokeAt && this.rnd() < dt * 8) { const fx = Math.sin(car.psi), fz = Math.cos(car.psi); this.smoke.emit(car.x + fx * 1.6, car.y + 0.9, car.z + fz * 1.6, car.vx * 0.5, 1.2, car.vz * 0.5, [0.25, 0.22, 0.25], 1.2, this.time); }
@@ -839,7 +850,7 @@ class Game {
 
   // ---------------------------------------------------------------- test hooks (?test): never loaded for players
   async testHooks() {
-    const { Autopilot } = await import('./autopilot.js?v=0.1.35');
+    const { Autopilot } = await import('./autopilot.js?v=0.1.36');
     this.capture = params.has('capture');
     const g = this;
     // 11-28: the tests written before the slots drive one career from the start; with none loaded, their first call loads
