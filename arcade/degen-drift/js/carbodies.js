@@ -154,8 +154,8 @@ export const BODIES = {
     doors: [0.5, -0.6],
     front: [
       { t: 'line', w: 0.07, pts: [[0.46, 0.645], [0.66, 0.625], [0.84, 0.69]] },
-      { t: 'box', x0: 0.36, x1: 0.86, y0: 0.15, y1: 0.47 },
-      { t: 'box', x0: -0.3, x1: 0.3, y0: 0.17, y1: 0.37 },
+      { t: 'box', x0: 0.36, x1: 0.8, y0: 0.19, y1: 0.47 }, // (11-28 (9): drawn in 6 cm outside and 4 below: cut into the nose, it ran off round the bumper's corner and under it)
+      { t: 'box', x0: -0.3, x1: 0.3, y0: 0.18, y1: 0.37 },
     ],
     rear: [
       { t: 'tline', w: 0.06, pts: [[0.2, 0.865], [0.5, 0.86], [0.72, 0.84]] },
@@ -207,7 +207,7 @@ export const BODIES = {
     diffuser: { y0: 0.12, y1: 0.4, x: 0.66, fins: 5 },
     wing: { t: 'swan', z0: -1.58, z1: -2.08, y0: 1.18, y1: 1.27, span: 0.86, th: 0.04, stands: [0.36], plates: true, paint: true },
     vents: [{ z0: -0.66, z1: -1.06, y0: 0.2, y1: 0.45, fins: 3 }],
-    tvents: [{ z0: 2.02, z1: 1.8, x0: 0.42, x1: 0.66, n: 3 }],
+    tvents: [{ z0: 1.86, z1: 1.62, x0: 0.36, x1: 0.6, n: 3 }], // (11-28 (9): 16 cm back and 6 in, clear of the lamps: they are both cut into the nose now)
     louvres: [{ t: 'top', z0: -0.8, z1: -1.5, x: 0.46, n: 10 }],
     livery: [
       { t: 'line', col: '#ff8a1e', w: 0.026, glow: true, pts: [[1.64, 0.615], [1.42, 0.635]] },
@@ -289,8 +289,8 @@ export const BODIES = {
       { t: 'top', col: '#f2f0ea', x0: 0.07, x1: 0.2, z0: -0.18, z1: -0.88 },
       { t: 'top', col: '#f2f0ea', x0: 0.07, x1: 0.2, z0: -1.44, z1: -2.33 },
       { t: 'front', col: '#f2f0ea', x0: 0.07, x1: 0.2, y0: 0.803, y1: 0.879 },
-      { t: 'front', col: '#d7dbe2', x0: -0.76, x1: 0.76, y0: 0.4, y1: 0.47 },
-      { t: 'rear', col: '#d7dbe2', x0: -0.76, x1: 0.76, y0: 0.42, y1: 0.49 },
+      { t: 'front', col: '#d7dbe2', x0: -0.76, x1: 0.76, y0: 0.4, y1: 0.47, bar: 0.026 },
+      { t: 'rear', col: '#d7dbe2', x0: -0.76, x1: 0.76, y0: 0.42, y1: 0.49, bar: 0.026 },
     ],
     rims: { style: 'fived', col: '#cfd3da', cap: '#2a2b30', lip: '#e8eaee', dish: true },
     headTint: [1.0, 0.86, 0.6], lampHalo: [[0.62, 0.675]], tailHalo: [[0.66, 0.84]],
@@ -328,7 +328,7 @@ export const BODIES = {
     livery: [
       { t: 'top', col: '#111014', x0: -0.36, x1: 0.36, z0: 2.37, z1: 0.66 },
       { t: 'front', col: '#111014', x0: -0.36, x1: 0.36, y0: 0.764, y1: 0.862 },
-      { t: 'flank', col: '#111014', lo: [[0.9, 0.36], [-0.95, 0.38]], hi: [[0.9, 0.42], [0.2, 0.47], [-0.95, 0.5]] },
+      { t: 'flank', col: '#111014', lo: [[0.9, 0.36], [-0.95, 0.38]], hi: [[0.9, 0.4], [0.56, 0.41], [-0.3, 0.472], [-0.95, 0.5]] },
     ],
     rims: { style: 'fived', col: '#585c64', cap: '#e8a20c', lip: '#c4c8d0', dish: true },
     headTint: [0.95, 0.96, 1.0], lampHalo: [[0.7, 0.764]], tailHalo: [[0.5, 0.9]],
@@ -509,6 +509,21 @@ function tab(arr, L) {
   return (z) => { const t = (L / 2 - z) / step, i = Math.max(0, Math.min(n - 2, Math.floor(t))), f = Math.max(0, Math.min(1, t - i)); return lerp(arr[i], arr[i + 1], f) / 100; };
 }
 
+// the same through a monotone cubic (no overshoot between the columns)
+function tabC(arr, L) {
+  const n = arr.length, step = L / (n - 1), d = [], m = new Array(n);
+  for (let i = 0; i < n - 1; i++) d.push(arr[i + 1] - arr[i]);
+  m[0] = d[0]; m[n - 1] = d[n - 2];
+  for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]);
+  // (the ends' own slope: as steep as keeps it monotone, so a nose or a tail rounds into its corner, full from the first centimetre)
+  // (and never bending back inside that first piece: the slope at its other end decides)
+  for (const [e, q, o] of [[0, 0, 1], [n - 1, n - 2, n - 2]]) if (d[q]) { const D = Math.abs(d[q]), M = Math.abs(m[o]); m[e] = Math.sign(d[q]) * (M >= D ? D : Math.min(2.6 * D, 3 * D - 2 * M)); }
+  return (z) => { const t = (L / 2 - z) / step, i = Math.max(0, Math.min(n - 2, Math.floor(t))), f = Math.max(0, Math.min(1, t - i)), f2 = f * f, f3 = f2 * f; return ((2 * f3 - 3 * f2 + 1) * arr[i] + (f3 - 2 * f2 + f) * m[i] + (-2 * f3 + 3 * f2) * arr[i + 1] + (f3 - f2) * m[i + 1]) / 100; };
+}
+// 11-28 (9): the very ends rounded over: within depth of the nose's or the tail's tip the section is drawn in by up to by
+// (a quarter round), so a blunt nose or tail has an edge that catches the light, not a knife edge
+export const ENDS = { depth: 0.02, by: 0.013 };
+
 export function shapeOf(B) {
   const L = B.L, zF = L / 2, zR = -L / 2, C = B.cabin, Wh = B.wheels, sec = B.sec;
   // the scans, cleaned (the wing, scoop and splitter replaced by the body's line, the mirror cut out of the plan) and
@@ -519,8 +534,9 @@ export function shapeOf(B) {
   // drawn. Before, the fourth took the full radius at once: on the plan (radius 3) it was pulled 0.5-6 cm in toward the
   // nose's narrow end while the third was not, so the nose's outline went flat 10-15 cm back and then turned out again,
   // 3.7-45 degrees the wrong way, on every car: the clear coat showed that wobble as a crumpled corner. The top's radius
-  // is 1, so it is as it was; so is the tail's end.)
-  const smooth = (arr, r) => arr.map((v, i) => { if (i < 3 || i > arr.length - 4) return v; const rr = Math.min(r, i - 2); let s = 0, w = 0; for (let k = -rr; k <= rr; k++) { const j = i + k, q = rr + 1 - Math.abs(k); s += arr[j] * q; w += q; } return s / w; });
+  // is 1, so it is as it was. 11-28 (9): and from the tail forward the same, its proposal 3: the tails' outlines had the
+  // same step.)
+  const smooth = (arr, r) => arr.map((v, i) => { if (i < 3 || i > arr.length - 4) return v; const rr = Math.min(r, i - 2, arr.length - 3 - i); let s = 0, w = 0; for (let k = -rr; k <= rr; k++) { const j = i + k, q = rr + 1 - Math.abs(k); s += arr[j] * q; w += q; } return s / w; });
   const topArr = B.top.map((v, i) => { const z = zAt(i, B.top.length); for (const f of fixes) if (z >= f.a && z <= f.b) return f.fn(z) * 100; return v; });
   const m0 = B.mirror + 0.13, m1 = B.mirror - 0.13, np = B.plan.length, i0 = Math.ceil((L / 2 - m0) / L * (np - 1)) - 1, i1 = Math.floor((L / 2 - m1) / L * (np - 1)) + 1;
   const planArr = B.plan.map((v, i) => (i > i0 && i < i1 ? lerp(B.plan[i0], B.plan[i1], (i - i0) / (i1 - i0)) : v));
@@ -543,7 +559,10 @@ export function shapeOf(B) {
   // and the windscreen's base without a crease of its own where it starts)
   const wOf = (i) => { const z = zAt(i, nT), e = Math.min(z - bz0, bz1 - z) / BONNET.fade, t = Math.max(0, Math.min(1, e)); return t * t * (3 - 2 * t); };
   for (let p = 0; p < BONNET.passes; p++) { const prev = topSm.slice(); for (let i = ib0; i <= ib1; i++) topSm[i] = prev[i] + wOf(i) * ((prev[i - 1] + 2 * prev[i] + prev[i + 1]) / 4 - prev[i]); }
-  const rawTop = tab(topSm, L), cutPlan = tab(smooth(planArr, 3), L);
+  // (11-28 (9): the plan read through a monotone cubic, not straight from one 5 cm column to the next: the ends' first and
+  // second columns met at a corner, 35-45 degrees on the scanned cars, which the clear coat showed as a hard edge down the
+  // bumper's corners. On the columns themselves it is what it was.)
+  const rawTop = tab(topSm, L), cutPlan = tabC(smooth(planArr, 3), L);
   const top = (z) => { if (!onBonnet(z)) for (const f of fixes) if (z >= f.a && z <= f.b) return f.fn(z); return rawTop(z); };
   // the plan, scaled to the written width
   let pmax = 0; for (let z = zR; z <= zF; z += 0.01) pmax = Math.max(pmax, cutPlan(z));
@@ -557,23 +576,27 @@ export function shapeOf(B) {
   const crownY = (z) => shoulder(z) + crown;
   // wheels and their arches
   const axles = [Wh.f, Wh.r];
-  const archY = (z) => { let y = -1; for (const a of axles) { const d = z - a; if (Math.abs(d) < Wh.arch) y = Math.max(y, Wh.R + Math.sqrt(Wh.arch * Wh.arch - d * d)); } return y; };
+  const archY = (z) => { let y = -1; for (const a of axles) { const d = z - a; if (Math.abs(d) < Wh.arch + 1e-6) y = Math.max(y, Wh.R + Math.sqrt(Math.max(0, Wh.arch * Wh.arch - d * d))); } return y; }; // (11-28 (9): the arch's own edge counts as in it: by rounding it did on some cars, and on others its foot leaned 2 cm into the arch)
   const botRaw = pl(B.bot);
   const bot = (z) => Math.min(Math.max(botRaw(z), archY(z)), shoulder(z) - 0.07);
   const track = (z) => 2 * (plan(z) - Wh.tw / 2 - 0.012);
   // the lower body's half section at z, left side (x >= 0), bottom centre round to the crown (kept per z: the nose
   // and tail searches below ask for the same stations again and again)
   const memo = (fn) => { const m = new Map(); return (z) => { const k = Math.round(z * 1e4); let v = m.get(k); if (!v) { v = fn(k / 1e4); m.set(k, v); } return v; }; };
-  const ring = memo((z) => {
-    const w = plan(z), yb = Math.min(botRaw(z), shoulder(z) - 0.07), ys = shoulder(z), yt = crownY(z), h = Math.max(0.02, ys - yb);
-    const ws = w * (1 - sec.tumble), wr = w * (1 - sec.tuck), rnd = Math.min(sec.round, ws * 0.3), ya = bot(z);
-    const lift = (p) => (p[1] < ya ? [p[0], ya] : p);
+  // (only where the end is a wide face: a scanned nose or tail comes to a small tip in the middle of its face, and has no edge)
+  const endK = [zR, zF].map((e) => { const i = e > 0 ? e - 0.1 : e + 0.1; return Math.max(0, Math.min(1, (plan(e) / plan(i) - 0.6) / 0.25)); });
+  const section = memo((z) => {
+    const de = Math.min(zF - z, z - zR), q = Math.max(0, 1 - de / ENDS.depth), ei = de < ENDS.depth ? ENDS.by * endK[z > 0 ? 1 : 0] * (1 - Math.sqrt(Math.max(0, 1 - q * q))) : 0;
+    const w = Math.max(0.03, plan(z) - ei), yb = Math.min(botRaw(z), shoulder(z) - 0.07) + ei, ys = Math.max(yb + 0.03, shoulder(z) - ei), yt = Math.max(ys + 0.004, crownY(z) - ei), h = Math.max(0.02, ys - yb);
+    const ws = w * (1 - sec.tumble), wr = w * (1 - sec.tuck), rnd = Math.min(sec.round, ws * 0.3);
     return [
-      [0, yb], [wr * 0.9, yb], [wr, yb + Math.min(0.035, h * 0.12)], [w * (1 - sec.tuck * 0.35), yb + h * sec.wpos * 0.5],
+      // (11-28 (9): the tuck under the sills dies away at the ends: round a bumper's lower edge it made steps)
+      [0, yb], [wr * 0.9, yb], [wr, yb + Math.min(0.035, h * 0.12) * (0.2 + 0.8 * Math.max(0, Math.min(1, (de - 0.03) / 0.4)))], [w * (1 - sec.tuck * 0.35), yb + h * sec.wpos * 0.5],
       [w, yb + h * sec.wpos], [w * (1 - sec.tumble * 0.45), ys - h * 0.14], [ws, ys],
       ...crownLine(ws, rnd, ys, yt),
-    ].map(lift);
+    ];
   });
+  const ring = memo((z) => { const ya = bot(z); return section(z).map((p) => (p[1] < ya ? [p[0], ya] : p)); });
   // the cabin's half section (z inside the cabin's span): from the belt, in by the tumblehome, to the roof
   const roofTop = (z) => Math.max(top(z), shoulder(z) + 0.004);
   const cabRing = memo((z) => {
@@ -591,7 +614,7 @@ export function shapeOf(B) {
   const contains = (z, x, y) => halfAt(z, y) >= Math.abs(x);
   const frontAt = (x, y) => { for (let z = zF; z > zF - 1.2; z -= 0.004) if (contains(z, x, y)) return z; return zF - 1.2; };
   const rearAt = (x, y) => { for (let z = zR; z < zR + 1.2; z += 0.004) if (contains(z, x, y)) return z; return zR + 1.2; };
-  return { B, L, zF, zR, top, plan, belt, shoulder, crownY, bot, archY, track, ring, cabRing, roofTop, inCab, halfAt, topAt, frontAt, rearAt, bonnet: [bz0, bz1] };
+  return { B, L, zF, zR, top, plan, belt, shoulder, crownY, bot, archY, track, ring, section, cabRing, roofTop, inCab, halfAt, topAt, frontAt, rearAt, bonnet: [bz0, bz1] };
 }
 
 // the side outline for the drawings (the Cars tab's profiles, the ghost): the body's silhouette nose to tail and back

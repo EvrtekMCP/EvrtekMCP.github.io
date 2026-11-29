@@ -8,7 +8,7 @@
 //          80% at a grazing angle: a show car's coat, past a real one's 4%, short of a full mirror at the silhouette),
 //          the sun's highlight on top. Damage (carmesh.js setDamage) dulls and roughens the clear coat where it hits,
 //          through a per-vertex 'coat' attribute.
-//   glass: mostly reflection, over the dark tint the matcap gave it (the cabin a little lifted behind it).
+//   glass: mostly reflection, over the dark tint the matcap gave it; 11-28 (9): seen through, the cabin behind it.
 // The world in a reflection is lifted (hot()): it is lit for the screen while the car is lit like a showroom, and its
 // small lights (lamps, neon, lit windows, the sun) far more than its wide bright fields, so they ride over the paint.
 //   trim:  chrome where the vertex shade says metal, gloss black elsewhere (a clear mirror only at grazing angles).
@@ -17,8 +17,8 @@
 // High tier only (groundK): the paint's downward reflections meet the road under the car, where the car's own
 // underglow and headlight pool are (a fake planar reflection, worked out in the shader), so a neon underglow shows in
 // the sills. Fog: the look's fog chunks, as every material (look.js bumps the program key on a new look).
-import * as THREE from '../vendor/three/three.module.min.js?v=0.1.33';
-import { SAFE } from './glsafe.js?v=0.1.33';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.1.34';
+import { SAFE } from './glsafe.js?v=0.1.34';
 
 // shared by every car: the sun's highlight and the five-tap panel's sliders (TUNING.reflect)
 export const SHARED = {
@@ -48,7 +48,7 @@ export function carUniforms() {
 }
 
 const VS = `
-varying vec3 vW; varying vec3 vN; varying vec3 vV; varying vec3 vVN; varying vec3 vCol; varying vec2 vCoat; varying vec3 vObj;
+varying vec3 vW; varying vec3 vN; varying vec3 vV; varying vec3 vVN; varying vec3 vCol; varying vec2 vCoat; varying vec3 vObj; varying float vA;
 #ifdef USE_COAT
 attribute vec2 coat;
 #endif
@@ -60,9 +60,12 @@ void main() {
   vec4 mvPosition = viewMatrix * wp;
   vV = -mvPosition.xyz;
   vVN = normalMatrix * normal;
-#ifdef USE_COLOR
-  vCol = color;
+#if defined(USE_COLOR_ALPHA)
+  vCol = color.rgb; vA = color.a;
+#elif defined(USE_COLOR)
+  vCol = color; vA = 1.0;
 #else
+  vA = 1.0;
   vCol = vec3(1.0);
 #endif
 #ifdef USE_COAT
@@ -81,7 +84,7 @@ uniform vec3 base; uniform vec3 tint; uniform float rough0;
 uniform vec3 sunDir; uniform vec3 sunCol; uniform float sunRef; uniform float sunOn;
 uniform float coatK; uniform float roughK;
 uniform float groundK; uniform vec3 carPos; uniform vec2 carDir; uniform vec3 poolCol; uniform vec3 glowCol;
-varying vec3 vW; varying vec3 vN; varying vec3 vV; varying vec3 vVN; varying vec3 vCol; varying vec2 vCoat; varying vec3 vObj;
+varying vec3 vW; varying vec3 vN; varying vec3 vV; varying vec3 vVN; varying vec3 vCol; varying vec2 vCoat; varying vec3 vObj; varying float vA;
 #include <fog_pars_fragment>
 ${SAFE}
 float lum(vec3 c) { return dot(c, vec3(0.3, 0.55, 0.15)); } // the matcap's own weights
@@ -136,7 +139,7 @@ void main() {
   float saa = min(0.5 * (dot(dnx, dnx) + dot(dny, dny)), 0.2);
   rough = sqrt(min(1.0, rough * rough + saa));
   float edgeK = 1.0 - 0.5 * smoothstep(0.01, 0.2, saa);
-  float lod = rough * 7.0;
+  float lod = rough * 7.0, alpha = 1.0;
   vec3 col;
 #if defined(KIND_PAINT)
   float mxb = max(max(base.r, base.g), max(base.b, 1e-3));
@@ -170,7 +173,10 @@ void main() {
   // the dark tint, the cabin's grey a little lifted behind it (never a black hole), then mostly reflection
   vec3 d = (base * 0.55 + vec3(0.03, 0.03, 0.04)) * lam * tint;
   float F = clamp((0.1 + 0.75 * pow(1.0 - NdV, 4.0)) * coatK * edgeK, 0.0, 1.0);
-  col = d * (1.0 - 0.7 * F) + world(R, lod) * F + sunGlint(R, rough) * coatK * edgeK;
+  // 11-28 (9): seen through. The tint hides vA of what is behind it, what it mirrors hides F more; the reflection itself is
+  // never thinned by the tint (a clear lamp lens shows its whole highlight)
+  alpha = vA + (1.0 - vA) * F;
+  col = (d * vA * (1.0 - 0.7 * F) + world(R, lod) * F + sunGlint(R, rough) * coatK * edgeK) / max(alpha, 0.02);
 #elif defined(KIND_TRIM)
   // chrome where the shade says metal (0.95), gloss black where it is dark (0.11), slats and seams between
   float metal = smoothstep(0.3, 0.9, max(vCol.r, max(vCol.g, vCol.b)));
@@ -188,7 +194,7 @@ void main() {
   float fres = 0.12 + 0.88 * pow(1.0 - mz, 3.0);
   col = base * 0.06 * lam * tint + envAt(R, 5.0) * 0.18 * (0.6 + 0.4 * fres) + sunGlint(R, 0.8) * 0.1;
 #endif
-  gl_FragColor = vec4(ddSafe(col), 1.0); // 11-26 (4): the guard (glsafe.js)
+  gl_FragColor = vec4(ddSafe(col), alpha); // 11-26 (4): the guard (glsafe.js)
   #include <fog_fragment>
   #include <colorspace_fragment>
 }`;
@@ -202,7 +208,7 @@ export function finish(kind, car, o = {}) {
   const m = new THREE.ShaderMaterial({
     uniforms: u, defines, vertexShader: VS, fragmentShader: FS, fog: true,
     vertexColors: !!o.vertexColors, side: o.side ?? THREE.FrontSide,
-    polygonOffset: !!o.polygonOffset, polygonOffsetFactor: o.polygonOffsetFactor || 0, polygonOffsetUnits: o.polygonOffsetUnits || 0,
+    transparent: !!o.transparent, polygonOffset: !!o.polygonOffset, polygonOffsetFactor: o.polygonOffsetFactor || 0, polygonOffsetUnits: o.polygonOffsetUnits || 0,
   });
   return m;
 }

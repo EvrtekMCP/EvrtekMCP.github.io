@@ -2,40 +2,40 @@
 // countdown, run, pause, results), steps the car at a fixed 120 Hz, feeds the scoring, the effects, the sound and the
 // HUD, and renders. The car list is an array of drivers so a rival car (downhill duels) can join later: each driver is
 // a car, its mesh and where its inputs come from; 0.1.0 has the player alone.
-import * as THREE from '../vendor/three/three.module.min.js?v=0.1.33';
-import { TUNING, VERSION } from './config.js?v=0.1.33';
-import { installFog, PAL, sunDir } from './look.js?v=0.1.33';
-import { Reflections, LIVE_SIZE, COURSE_SIZE, ROOM_SIZE } from './reflect.js?v=0.1.33';
-import { SHARED as PAINT, setWorldLight } from './carpaint.js?v=0.1.33';
-import { Track } from './track.js?v=0.1.33';
-import { courseById } from './courses/index.js?v=0.1.33';
-import { DUELS } from './duel/duel.js?v=0.1.33';
-import { Car } from './car.js?v=0.1.33';
-import { DriftScore } from './scoring.js?v=0.1.33';
-import * as G from './garage.js?v=0.1.33';
-import { activeSlot, setActive } from './slots.js?v=0.1.33';
-import { STARTERS, carById } from './data/cars.js?v=0.1.33';
-import { buildWorld } from './world.js?v=0.1.33';
-import { GarageRoom, ROOM_AT, ROOM, DISC, ROOM_LIGHT, TURNTABLE, NAME_BOARD } from './garageroom.js?v=0.1.33';
-import { signLines } from './playername.js?v=0.1.33';
-import { CarMesh, WET_VP } from './carmesh.js?v=0.1.33';
-import { Surface } from './carsurface.js?v=0.1.33';
-import { Smoke, Skids, Sparks, SpeedLines } from './fx.js?v=0.1.33';
-import { ChaseCam } from './camera.js?v=0.1.33';
-import { Post } from './post.js?v=0.1.33';
-import { Quality } from './quality.js?v=0.1.33';
-import { Input } from './input.js?v=0.1.33';
-import { Sound } from './sound.js?v=0.1.33';
-import { UI } from './ui.js?v=0.1.33';
-import { Hud } from './hud.js?v=0.1.33';
-import { Debug, loadTuning } from './debug.js?v=0.1.33';
-import { appIcon } from './art.js?v=0.1.33';
-import { colour as classColour } from './classbadges.js?v=0.1.33';
-import { Loader, painted } from './loader.js?v=0.1.33';
-import { TipScreen } from './tips.js?v=0.1.33';
-import { stamped } from './levelui.js?v=0.1.33';
-import { view, onFit } from './fit.js?v=0.1.33';
-import { DIAG, installNanView } from './glsafe.js?v=0.1.33';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.1.34';
+import { TUNING, VERSION } from './config.js?v=0.1.34';
+import { installFog, PAL, sunDir } from './look.js?v=0.1.34';
+import { Reflections, LIVE_SIZE, COURSE_SIZE, ROOM_SIZE } from './reflect.js?v=0.1.34';
+import { SHARED as PAINT, setWorldLight } from './carpaint.js?v=0.1.34';
+import { Track } from './track.js?v=0.1.34';
+import { courseById } from './courses/index.js?v=0.1.34';
+import { DUELS } from './duel/duel.js?v=0.1.34';
+import { Car } from './car.js?v=0.1.34';
+import { DriftScore } from './scoring.js?v=0.1.34';
+import * as G from './garage.js?v=0.1.34';
+import { activeSlot, setActive } from './slots.js?v=0.1.34';
+import { STARTERS, carById } from './data/cars.js?v=0.1.34';
+import { buildWorld } from './world.js?v=0.1.34';
+import { GarageRoom, ROOM_AT, ROOM, DISC, ROOM_LIGHT, TURNTABLE, NAME_BOARD } from './garageroom.js?v=0.1.34';
+import { signLines } from './playername.js?v=0.1.34';
+import { CarMesh, WET_VP } from './carmesh.js?v=0.1.34';
+import { Surface } from './carsurface.js?v=0.1.34';
+import { Smoke, Skids, Sparks, SpeedLines } from './fx.js?v=0.1.34';
+import { ChaseCam } from './camera.js?v=0.1.34';
+import { Post } from './post.js?v=0.1.34';
+import { Quality } from './quality.js?v=0.1.34';
+import { Input } from './input.js?v=0.1.34';
+import { Sound } from './sound.js?v=0.1.34';
+import { UI } from './ui.js?v=0.1.34';
+import { Hud } from './hud.js?v=0.1.34';
+import { Debug, loadTuning } from './debug.js?v=0.1.34';
+import { appIcon } from './art.js?v=0.1.34';
+import { colour as classColour } from './classbadges.js?v=0.1.34';
+import { Loader, painted } from './loader.js?v=0.1.34';
+import { TipScreen } from './tips.js?v=0.1.34';
+import { stamped } from './levelui.js?v=0.1.34';
+import { view, onFit } from './fit.js?v=0.1.34';
+import { DIAG, installNanView } from './glsafe.js?v=0.1.34';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // 11-28 (5): the garage room's stand-in for a road under a car (level), PICK YOUR RIDE's middle place (the cars face
@@ -837,7 +837,7 @@ class Game {
 
   // ---------------------------------------------------------------- test hooks (?test): never loaded for players
   async testHooks() {
-    const { Autopilot } = await import('./autopilot.js?v=0.1.33');
+    const { Autopilot } = await import('./autopilot.js?v=0.1.34');
     this.capture = params.has('capture');
     const g = this;
     // 11-28: the tests written before the slots drive one career from the start; with none loaded, their first call loads
