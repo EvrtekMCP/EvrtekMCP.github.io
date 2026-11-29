@@ -4,32 +4,32 @@
 // never a system font; panels wear the key art's magenta-to-cyan edge; parts are illustrated; cars are drawn from their
 // own bodies; the results screen has its star and DEGENERATE moments; motion stops for reduced-motion. The garage's
 // actions call garage.js exactly as before (its logic is the cars builder's).
-import { VERSION, TEST_BUILD } from './config.js?v=0.1.32';
-import { CARS, CLASSES, STARTERS, carById } from './data/cars.js?v=0.1.32';
-import { CATEGORIES, COSMETICS, SETUP } from './data/upgrades.js?v=0.1.32';
-import { BODIES } from './carbodies.js?v=0.1.32';
-import { REGIONS, COURSES } from './courses/index.js?v=0.1.32';
-import { courseList, pick, mapSvg } from './courses/select.js?v=0.1.32';
-import * as G from './garage.js?v=0.1.32';
-import { ACTIONS, keyName } from './input.js?v=0.1.32';
-import * as ART from './art.js?v=0.1.32';
-import { Tips } from './tips.js?v=0.1.32';
-import { Ghost } from './ghost.js?v=0.1.32';
-import { Duel, record as duelRecord } from './duel/duelui.js?v=0.1.32';
-import { DUELS, duelPay } from './duel/duel.js?v=0.1.32';
-import { taps } from './loader.js?v=0.1.32';
-import { fsOK, isFs, toggleFs, iphoneHint } from './fit.js?v=0.1.32';
+import { VERSION, TEST_BUILD } from './config.js?v=0.1.33';
+import { CARS, CLASSES, STARTERS, carById } from './data/cars.js?v=0.1.33';
+import { CATEGORIES, COSMETICS, SETUP } from './data/upgrades.js?v=0.1.33';
+import { BODIES } from './carbodies.js?v=0.1.33';
+import { REGIONS, COURSES } from './courses/index.js?v=0.1.33';
+import { courseList, pick, mapSvg } from './courses/select.js?v=0.1.33';
+import * as G from './garage.js?v=0.1.33';
+import { ACTIONS, keyName } from './input.js?v=0.1.33';
+import * as ART from './art.js?v=0.1.33';
+import { Tips } from './tips.js?v=0.1.33';
+import { Ghost } from './ghost.js?v=0.1.33';
+import { Duel, record as duelRecord } from './duel/duelui.js?v=0.1.33';
+import { DUELS, duelPay } from './duel/duel.js?v=0.1.33';
+import { taps } from './loader.js?v=0.1.33';
+import { fsOK, isFs, toggleFs, iphoneHint } from './fit.js?v=0.1.33';
 // 11-27 (4), the levels: the emblems, the rank badges, the moments and the share button
-import * as EM from './emblems.js?v=0.1.32';
-import { levelRow, rangeBadge, starLock, levelLock, xpBlock, reveal, Moments, levelUpHtml, stampsHtml, slamStamps, stampImg, carBadge, rivalTag, stamped, rank, tierOf, lvHex } from './levelui.js?v=0.1.32';
-import { Share } from './share.js?v=0.1.32';
+import * as EM from './emblems.js?v=0.1.33';
+import { levelRow, rangeBadge, starLock, levelLock, xpBlock, reveal, Moments, levelUpHtml, stampsHtml, slamStamps, stampImg, carBadge, rivalTag, stamped, rank, tierOf, lvHex } from './levelui.js?v=0.1.33';
+import { Share } from './share.js?v=0.1.33';
 // 11-28, the garage build: the class badges (Kalakar's), the four bars
-import * as CB from './classbadges.js?v=0.1.32';
-import { barsHtml } from './statbars.js?v=0.1.32';
+import * as CB from './classbadges.js?v=0.1.33';
+import { barsHtml } from './statbars.js?v=0.1.33';
 // 11-28 (ruling 43): three save slots
-import { activeSlot, SLOT_COUNT } from './slots.js?v=0.1.32';
+import { activeSlot, SLOT_COUNT } from './slots.js?v=0.1.33';
 // 11-28 (6): the player's name (the garage's neon sign)
-import { check as checkName, owner, NAME_MAX } from './playername.js?v=0.1.32';
+import { check as checkName, owner, NAME_MAX } from './playername.js?v=0.1.33';
 
 // 11-16 (fit): full screen, where the browser allows it (js/fit.js); the icon shows what a tap will do
 const FS_ICON = ['<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>'];

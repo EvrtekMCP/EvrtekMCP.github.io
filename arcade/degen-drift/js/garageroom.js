@@ -14,11 +14,11 @@
 // take no fog and keep one program key (a new course's fog never recompiles them).
 // The room sits far below every course (ROOM_AT) and the course's world is hidden while it shows, so nothing of a
 // course can stand in it; the car's finish reflects the room from its own cube map (main.js, reflect.js bakeRoom).
-import * as THREE from '../vendor/three/three.module.min.js?v=0.1.32';
-import { grain } from './textures.js?v=0.1.32';
-import { NameSign } from './garagesign.js?v=0.1.32';
-import { FloorMirror } from './floormirror.js?v=0.1.32';
-import { colour as classColour } from './classbadges.js?v=0.1.32';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.1.33';
+import { grain } from './textures.js?v=0.1.33';
+import { NameSign } from './garagesign.js?v=0.1.33';
+import { FloorMirror } from './floormirror.js?v=0.1.33';
+import { colour as classColour } from './classbadges.js?v=0.1.33';
 
 export const ROOM_AT = new THREE.Vector3(0, -400, 0);
 // half width, the back and front walls, the ceiling (metres, the room's own frame: the middle turntable at 0, 0, 0)
@@ -357,6 +357,7 @@ function sheenGeo(segs) {
 }
 
 // ---------------------------------------------------------------- the room
+const SOFT = { z: [-1.9, 1.7], w: 0.55, edge: 0.4, k: 0.3 }; // the softbox's strips: their middles, half width, the edge's softness, the light
 const PINK = new THREE.Color(1.6, 0.2, 0.8), CYAN = new THREE.Color(0.28, 1.45, 1.75), TUBE = new THREE.Color(1.75, 1.78, 1.9), WARM = new THREE.Color(1.6, 1.12, 0.62);
 const TUBE_SHEEN = TUBE.clone().multiplyScalar(0.4); // the white tubes in the floor: many side by side, so each one dimmer
 // 11-28 (6): a class's neon (its badge's colour, classbadges.js) as bright as the room's own neon tubes
@@ -495,7 +496,11 @@ export class GarageRoom {
     // the doors: the one behind the turntables, and one on the front wall (only the reflections see it)
     const doors = [grid(L, [-2.2, 0, zb + 0.04], [4.4, 0, 0], [0, 4.2, 0], 8, 10, [0, 0, 1], lin('#d8dae2'), 0, 0, aoWall), grid(L, [3.2, 0, zf - 0.04], [-6.4, 0, 0], [0, 4.6, 0], 8, 10, [0, 0, -1], lin('#d8dae2'), 0, 0, aoWall)];
     this.doorTex = T(doorTex());
-    add(mergeIdx(doors), mat({ map: this.doorTex, vertexColors: true }, 'doors'), 'room-doors');
+    this.doorMat = mat({ map: this.doorTex, vertexColors: true }, 'doors'); add(mergeIdx(doors), this.doorMat, 'room-doors');
+    // 11-28 (9): the door as the cars reflect it (forBake): its own average colour, no slats (they read as ridges on a hood)
+    { const src = this.doorTex.image, c = document.createElement('canvas'); c.width = c.height = 4; const g = c.getContext('2d');
+      const d = src.getContext('2d').getImageData(0, 0, src.width, src.height).data; let R = 0, G = 0, B = 0, n = 0; for (let i = 0; i < d.length; i += 64) { R += d[i]; G += d[i + 1]; B += d[i + 2]; n++; }
+      g.fillStyle = `rgb(${R / n | 0},${G / n | 0},${B / n | 0})`; g.fillRect(0, 0, 4, 4); this.doorFlat = T(tex(c)); }
     this.pegTex = T(pegTex());
     add(grid(L, [-7.4, 1.12, zb + 0.03], [4.0, 0, 0], [0, 1.5, 0], 8, 4, [0, 0, 1], lin('#ffffff'), 0, 0, null), mat({ map: this.pegTex, vertexColors: true }, 'peg'), 'room-pegboard');
     // the props are lit and drawn in one go; the tubes glow (no light baked)
@@ -531,6 +536,23 @@ export class GarageRoom {
     this.sheen = add(sheenGeo(segs), this.sheenMat, 'room-sheen', 2);
     this.sheenMat.uniforms.floorY.value = ROOM_AT.y;
     this.sheen.frustumCulled = false;
+
+    // 11-28 (9) (Dirigent): the softbox: what the cars reflect in the hex grid's place (forBake; never on the screen). The
+    // glass and the clear coat mirror sharply, so the grid's honeycomb read as cracked glass and crumpled panels however
+    // smooth the car; long strips with soft edges run over it as a studio's lights do. It hides the grid from below.
+    {
+      const x1 = 9.4, z0 = -4.4, z1 = 4.2, g = new THREE.PlaneGeometry(2 * x1, z1 - z0, 48, 96); g.rotateX(Math.PI / 2); g.translate(0, h - 0.8, (z0 + z1) / 2);
+      const p = g.attributes.position, col = new Float32Array(p.count * 3), sm = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+      for (let i = 0; i < p.count; i++) {
+        const x = Math.abs(p.getX(i)), z = p.getZ(i); let k = 0;
+        for (const c of SOFT.z) k += 1 - sm(SOFT.w - SOFT.edge, SOFT.w + SOFT.edge, Math.abs(z - c));
+        k *= SOFT.k * (1 - sm(7.2, 8.8, x));
+        col[i * 3] = 0.028 + k * 0.95; col[i * 3 + 1] = 0.025 + k * 0.97; col[i * 3 + 2] = 0.036 + k * 1.05;
+      }
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      this.softMat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide }); this.softMat.customProgramCacheKey = () => 'dd-room-soft';
+      this.soft = new THREE.Mesh(g, this.softMat); this.soft.name = 'room-softbox'; this.soft.visible = false; this.root.add(this.soft);
+    }
 
     // ---- the turntables: three (the garage uses the middle one), each a disc and a glow on the floor round it
     this.discTex = T(discTex());
@@ -598,6 +620,7 @@ export class GarageRoom {
     if (on) this.saved = this.mats.map((m) => (m.color ? m.color.clone() : null));
     this.mats.forEach((m, i) => { if (!m.color) return; if (on) m.color.multiplyScalar(m === this.tubeMat || m.userData.tube ? 0.08 : 0.6); else m.color.copy(this.saved[i]); });
     this.sheenMat.uniforms.k.value = on ? SHEEN * 0.5 : SHEEN;
+    this.soft.visible = on; this.doorMat.map = on ? this.doorFlat : this.doorTex;
   }
   // low tier: no sheen (one draw and its overdraw fewer); 11-28 (6): the floor mirror on the high tier only
   setTier(t) { this.sheen.visible = t >= 1; this.mirror.show(t >= 2); }
@@ -610,7 +633,7 @@ export class GarageRoom {
   inside(p, m = 0.3) { const x = p.x - ROOM_AT.x, y = p.y - ROOM_AT.y, z = p.z - ROOM_AT.z, R = ROOM; return x > -R.xw + m && x < R.xw - m && z > R.zb + m && z < R.zf - m && y > m && y < R.h - m; }
   dispose() {
     this.root.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
-    for (const m of this.mats) m.dispose(); for (const t of this.textures) t.dispose();
+    this.softMat.dispose(); for (const m of this.mats) m.dispose(); for (const t of this.textures) t.dispose();
     this.nameSign.dispose(); this.mirror.dispose();
   }
 }

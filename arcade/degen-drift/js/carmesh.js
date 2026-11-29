@@ -14,10 +14,10 @@
 // Draws per car: body (paint, cabin and painted parts in one), glass, trim (black parts, seams, pipes), head lamps,
 // tail lamps, livery (when it has painted bands), pinstripes (when it has them), four wheels of three each (tyre, rim
 // with its disc, caliper), and the shadow, light pool, halos and flames.
-import * as THREE from '../vendor/three/three.module.min.js?v=0.1.32';
-import * as TX from './textures.js?v=0.1.32';
-import { BODIES, shapeOf } from './carbodies.js?v=0.1.32';
-import { finish, carUniforms } from './carpaint.js?v=0.1.32';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.1.33';
+import * as TX from './textures.js?v=0.1.33';
+import { BODIES, shapeOf } from './carbodies.js?v=0.1.33';
+import { finish, carUniforms } from './carpaint.js?v=0.1.33';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -129,18 +129,66 @@ function along(pts, u) {
   let d = u * L; for (let i = 0; i < seg.length; i++) { if (d <= seg[i] || i === seg.length - 1) { const t = Math.min(1, d / seg[i]); return [lerp(pts[i][0], pts[i + 1][0], t), lerp(pts[i][1], pts[i + 1][1], t)]; } d -= seg[i]; }
   return pts[pts.length - 1];
 }
+// 11-28 (8), the windscreen and the rear glass (Dirigent on v32's renders: a "crazed, cracked-ice pattern" on every car's
+// glass, the second half of Evrtek's crumpled fronts). Each was a sheet of six by six straight pieces: across, the cabin's
+// section (four straight pieces, cant rail to crown and back) cut at even fractions of its length; along, that section read
+// at seven places, its corners following the roof's 5 cm table and the cabin's rules, which switch part way up a screen
+// (the cant rail's drop stops growing, the roof stops narrowing). Neighbouring pieces turned up to 8-16 degrees against each
+// other, some of them inward, and the glass, the most mirror-like part of the car, showed the ceiling's hex of tubes broken
+// at every join. Now each is one smooth sheet, the bonnets' treatment: along the car, each of the section's corners (the
+// cant rail's x and y, the roof shoulder's, the crown's height) read every centimetre and fitted with one cubic through
+// the sheet's two ends (so the outline's corners stay where they were); across, one smooth curve through the same three
+// points each side (roofCurve); the rows and the columns placed where the glass turns (GLASS.turn degrees between one and
+// the next at most, so a tight curve gets more of them), and never more than GLASS.row along or GLASS.piece across apart.
+// The tint and the side windows unchanged; the outlines keep their width, their edges within 12 mm of where they were.
+export const GLASS = { turn: 1.75, row: 0.08, piece: 0.15 };
+// the roof's half section as one curve: the crown (0, y4), the roof's shoulder (x3, y3), the cant rail (x2, y2). The
+// cabin draws it as two straight pieces each side (cabRing); this is y4 - a x^2 - b x^4 through the same three points:
+// flat at the middle, bending more toward the cant rail, never the other way (a and b are never negative for the
+// cabin's rules: the shoulder's drop is 0.2 to 0.23 of the cant rail's, inside the 0.148 to 0.384 that keeps them so)
+function roofCurve(x2, y2, x3, y3, y4) {
+  const d2 = y4 - y2, d3 = y4 - y3, p = x3 * x3, q = x2 * x2, det = p * q * q - q * p * p;
+  let a = det ? (d3 * q * q - d2 * p * p) / det : 0, b = det ? (d2 * p - d3 * q) / det : 0;
+  if (a < 0 || b < 0) { a = d2 / q; b = 0; } // (a cabin outside those rules: the plain arc through the cant rail)
+  return (x) => y4 - a * x * x - b * x * x * x * x;
+}
+function glassSheet(S, g, z0, z1, u0) {
+  const n = Math.max(8, Math.ceil(Math.abs(z1 - z0) / 0.01)), K = [];
+  for (let k = 0; k <= n; k++) { const r = S.cabRing(lerp(z0, z1, k / n)); K.push([r[2][0], r[2][1], r[3][0], r[3][1], r[4][1]]); }
+  // each corner's coordinate along the sheet (t 0..1): the line between its two ends plus t(1-t)(a + bt), a and b fitted
+  const fit = K[0].map((_, j) => {
+    const e0 = K[0][j], e1 = K[n][j]; let s11 = 0, s12 = 0, s22 = 0, r1 = 0, r2 = 0;
+    for (let k = 0; k <= n; k++) { const t = k / n, p = t * (1 - t), q = p * t, d = K[k][j] - lerp(e0, e1, t); s11 += p * p; s12 += p * q; s22 += q * q; r1 += p * d; r2 += q * d; }
+    const det = s11 * s22 - s12 * s12, a = det > 1e-12 ? (r1 * s22 - r2 * s12) / det : 0, b = det > 1e-12 ? (s11 * r2 - s12 * r1) / det : 0;
+    return (t) => lerp(e0, e1, t) + t * (1 - t) * (a + b * t);
+  });
+  // a row of the sheet at t, s (0..1) from one side's edge (+x) to the other's: the edges where the six-piece sheet had
+  // them (u0 of the way along its straight pieces from the cant rail, so the window's outline keeps its width), the points
+  // between them at even fractions of the curve's length; the glass 1% out and 1 cm up from the cabin, as before
+  const M = 160, rowAt = (t) => {
+    const z = lerp(z0, z1, t), [x2, y2, x3, y3, y4] = fit.map((f) => f(t)), y = roofCurve(x2, y2, x3, y3, y4), P = [], L = [0];
+    for (let i = 0; i <= 2 * M; i++) { const x = x2 * (1 - i / M); P.push([x, y(Math.abs(x))]); if (i) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); }
+    const s1 = Math.hypot(x2 - x3, y2 - y3), d = u0 * 2 * (s1 + Math.hypot(x3, y4 - y3)), xe = d <= s1 ? lerp(x2, x3, d / s1) : x3 * (1 - (d - s1) / Math.hypot(x3, y4 - y3));
+    const fi = M * (1 - xe / x2), i0 = Math.floor(fi), fe = lerp(L[i0], L[i0 + 1], fi - i0) / L[2 * M];
+    return (s) => { const want = lerp(fe, 1 - fe, s) * L[2 * M]; let lo = 0, hi = 2 * M; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (L[mid] < want) lo = mid; else hi = mid; } const f = clamp((want - L[lo]) / ((L[hi] - L[lo]) || 1e-9), 0, 1); return [lerp(P[lo][0], P[hi][0], f) * 1.01, lerp(P[lo][1], P[hi][1], f) + 0.01, z]; };
+  };
+  // the sheet finely (F by F), each point's normal, then the rows and columns where it has turned GLASS.turn
+  const F = 64, U = (j) => j / F, fine = [];
+  for (let i = 0; i <= F; i++) { const r = rowAt(i / F); fine.push(Array.from({ length: F + 1 }, (_, j) => r(U(j)))); }
+  const sub = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]], nor = [];
+  for (let i = 0; i <= F; i++) { const row = []; for (let j = 0; j <= F; j++) { const a = sub(fine[Math.min(F, i + 1)][j], fine[Math.max(0, i - 1)][j]), b = sub(fine[i][Math.min(F, j + 1)], fine[i][Math.max(0, j - 1)]), c = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], l = Math.hypot(...c) || 1; row.push(c.map((v) => v / l)); } nor.push(row); }
+  // (turned: the least cosine between the normals of two fine rows, or columns, point by point)
+  const cosT = Math.cos(GLASS.turn * Math.PI / 180), dt = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+  const cuts = (turned, dist, most) => { const out = [0]; for (let k = 1; k <= F; k++) { const last = out[out.length - 1]; if (k === F || turned(last, k + 1) < cosT || dist(last, k + 1) > most) out.push(k); } return out; };
+  const ts = cuts((a, b) => { let m = 1; for (let j = 0; j <= F; j++) m = Math.min(m, dt(nor[a][j], nor[b][j])); return m; }, (a, b) => Math.hypot(...sub(fine[a][F >> 1], fine[b][F >> 1])), GLASS.row);
+  const us = cuts((a, b) => { let m = 1; for (let i = 0; i <= F; i++) m = Math.min(m, dt(nor[i][a], nor[i][b])); return m; }, (a, b) => Math.hypot(...sub(fine[F >> 1][a], fine[F >> 1][b])), GLASS.piece);
+  g.grid(ts.map((i) => { const r = rowAt(i / F); return us.map((j) => r(U(j))); }), z1 > z0);
+}
 // the glass set into the cabin: windscreen, rear glass, side windows split by the B-pillar, a few mm proud
 function glassGeo(S) {
   const B = S.B, C = B.cabin, g = new Geo();
-  const across = (z, u0, u1, n) => { // points across the roof from one cant rail to the other
-    const r = S.cabRing(z), line = [[r[2][0], r[2][1]], [r[3][0], r[3][1]], [0, r[4][1]], [-r[3][0], r[3][1]], [-r[2][0], r[2][1]]];
-    const seg = []; let L = 0; for (let i = 0; i < 4; i++) { const d = Math.hypot(line[i + 1][0] - line[i][0], line[i + 1][1] - line[i][1]) || 1e-4; seg.push(d); L += d; }
-    const at = (u) => { let d = u * L; for (let i = 0; i < 4; i++) { if (d <= seg[i] || i === 3) { const t = Math.min(1, d / seg[i]); return [lerp(line[i][0], line[i + 1][0], t) * 1.01, lerp(line[i][1], line[i + 1][1], t) + 0.01, z]; } d -= seg[i]; } return [0, 0, z]; };
-    const out = []; for (let k = 0; k <= n; k++) out.push(at(lerp(u0, u1, k / n))); return out;
-  };
-  const sheet = (z0, z1, n, u0, u1) => { const rows = []; for (let k = 0; k <= n; k++) rows.push(across(lerp(z0, z1, k / n), u0, u1, 6)); g.grid(rows, z1 > z0); };
-  sheet(C.screen - 0.03, C.roofF + 0.05, 6, 0.04, 0.96);
-  if (C.glassEnd < C.roofR - 0.1) sheet(C.roofR - 0.05, C.glassEnd + 0.03, 6, 0.06, 0.94);
+  glassSheet(S, g, C.screen - 0.03, C.roofF + 0.05, 0.04);
+  if (C.glassEnd < C.roofR - 0.1) glassSheet(S, g, C.roofR - 0.05, C.glassEnd + 0.03, 0.06);
   const bz = C.bpillar;
   for (const side of [1, -1]) for (const [za, zb] of [[C.screen - 0.06, bz + 0.04], [bz - 0.04, C.quarter]]) {
     if (za - zb < 0.08) continue;
@@ -156,25 +204,129 @@ function glassGeo(S) {
 }
 
 // ---------------------------------------------------------------- things laid on the skin
+// 11-28 (8), the nose's corners (Dirigent on v32's renders: HALBERD's lower intake "breaks up" where it wraps the nose's
+// corner). A patch's vertices were pushed onto the skin along z and set off proud along z, in columns 6 cm apart across
+// the face. Where the nose turns to the side (the intake's last 10 cm on HALBERD reach 55 cm back along the flank) a
+// column 6 cm across is a 20-30 cm chord through the bulge of the skin, and an offset along z stands almost nothing off a
+// skin that faces sideways: the paint came up through the black. On the nose now (dir 1): the skin found to a tenth of a
+// millimetre (frontAt's 4 mm step closed along the half width's own straight line), the offset along the skin's normal,
+// and the columns and rows laid where the skin bends (WRAP.sag: no chord more than that inside the curve between two of
+// them, so the patch goes round the corner in one piece) as well as no wider apart than before; where a cell still bows in
+// it stands off that much further. The tail is as it was.
+export const WRAP = { sag: 0.0015 };
+// the nose as it is drawn: its sections joined straight from station to station (bodyGeo), not the body's numbers, which
+// bend between stations (ORBIT's chin steps 4 cm inside one 2.5 cm gap: laid on the numbers, its intake had the paint over it)
+function drawnNose(S) {
+  const zs = stations(S), memo = new Map(), lo = zs.findIndex((z) => z > S.zF - 1.3);
+  const ring = (z) => {
+    const q = clamp(Math.round(z * 1e4), Math.round(zs[0] * 1e4), Math.round(S.zF * 1e4)); let r = memo.get(q);
+    if (!r) { let k = Math.max(0, lo - 1); while (k < zs.length - 2 && zs[k + 1] * 1e4 < q) k++; const f = clamp((q / 1e4 - zs[k]) / (zs[k + 1] - zs[k]), 0, 1), a = S.ring(zs[k]), b = S.ring(zs[k + 1]); r = a.map((p, i) => [lerp(p[0], b[i][0], f), lerp(p[1], b[i][1], f)]); memo.set(q, r); }
+    return r;
+  };
+  const halfAt = (z, y) => { const p = ring(z); let x = -1; for (let i = 0; i < p.length - 1; i++) { const [x0, y0] = p[i], [x1, y1] = p[i + 1]; if ((y - y0) * (y - y1) <= 0 && y0 !== y1) x = Math.max(x, lerp(x0, x1, (y - y0) / (y1 - y0))); else if (y0 === y1 && Math.abs(y - y0) < 1e-4) x = Math.max(x, x0, x1); } return x; };
+  const topAt = (z, x) => { const p = ring(z), ax = Math.abs(x); let y = -1; for (let i = 5; i < p.length - 1; i++) { const [x0, y0] = p[i], [x1, y1] = p[i + 1]; if ((ax - x0) * (ax - x1) <= 0 && x0 !== x1) y = Math.max(y, lerp(y0, y1, (ax - x0) / (x1 - x0))); } return y; };
+  const frontAt = (x, y) => { for (let z = S.zF; z > S.zF - 1.2; z -= 0.004) if (halfAt(z, y) >= Math.abs(x)) return z; return S.zF - 1.2; };
+  return { zF: S.zF, ring, halfAt, topAt, frontAt };
+}
+// the skin's z at (x, y) on the nose: frontAt's own answer (the first of its 4 mm steps back from the nose that is on the
+// car), walked to from a nearby answer (hint) when there is one rather than from the nose, then closed to a tenth of a
+// millimetre through the side (the half width is a straight line across 4 mm), the top or the underside
+// (the underside's height at |x| in a section: its first four points, middle out and up round the tuck)
+function lowAt(r, ax) { if (ax <= r[1][0]) return r[0][1]; for (let i = 1; i < 3; i++) if (ax <= r[i + 1][0]) return lerp(r[i][1], r[i + 1][1], (ax - r[i][0]) / ((r[i + 1][0] - r[i][0]) || 1e-9)); return -1; }
+function skinZ(shape, x, y, hint) {
+  const S = shape.drawn || shape;
+  if (!S.halfAt) return S.frontAt(x, y); // (the scoop's mouth passes a flat face of its own)
+  const ax = Math.abs(x), on = (q) => S.halfAt(q, y) >= ax, end = S.zF - 1.2;
+  let z;
+  if (hint === undefined) z = S.frontAt(x, y);
+  else {
+    // (a walk can end at a dip in the skin, ORBIT's chin, with more of the car still ahead: so it looks
+    // ahead 4, 8, 16 mm and so on to the nose, and walks on from any step there still on the car)
+    z = S.zF - clamp(Math.round((S.zF - hint) / 0.004), 0, 300) * 0.004;
+    if (!on(z)) { while (z > end && !on(z)) z -= 0.004; if (z <= end) return S.frontAt(x, y); }
+    for (let again = true; again;) {
+      while (z + 0.004 <= S.zF + 1e-9 && on(z + 0.004)) z += 0.004;
+      again = false;
+      for (let d = 0.008; z + d <= S.zF + 1e-9; d *= 2) if (on(z + d)) { z += d; again = true; break; }
+      if (!again && z + 0.004 < S.zF - 1e-9 && on(S.zF)) { z = S.zF; again = true; }
+    }
+  }
+  if (z >= S.zF - 1e-9) return z;
+  const za = z + 0.004, ha = S.halfAt(za, y), hb = S.halfAt(z, y);
+  if (ha >= 0 && hb > ha && ax >= ha && ax <= hb) return lerp(za, z, (ax - ha) / (hb - ha)); // met through the side
+  const ta = S.topAt(za, x), tb = S.topAt(z, x);
+  if (tb > ta && y >= ta && y <= tb) return lerp(za, z, (y - ta) / (tb - ta)); // met through the top
+  const la = lowAt(S.ring(za), ax), lb = lowAt(S.ring(z), ax);
+  if (la > lb && y <= la && y >= lb) return lerp(za, z, (la - y) / (la - lb)); // met through the underside (a chin rising to the nose)
+  return z;
+}
 // a patch on the nose (dir 1) or the tail (dir -1): (x, y) in the face, each vertex pushed onto the skin, off m proud
-function facePt(S, dir, x, y, off) { const z = dir > 0 ? S.frontAt(x, y) + off : S.rearAt(x, y) - off; return [x, y, z]; }
+// (on the nose along the skin's normal; hint: the z of a point nearby, if known)
+function facePt(S, dir, x, y, off, hint) {
+  if (dir < 0) return [x, y, S.rearAt(x, y) - off];
+  const z = skinZ(S, x, y, hint), h = 0.004, zx = (skinZ(S, x + h, y, z) - skinZ(S, x - h, y, z)) / (2 * h), zy = (skinZ(S, x, y + h, z) - skinZ(S, x, y - h, z)) / (2 * h);
+  const l = Math.hypot(zx, zy, 1);
+  return [x - zx / l * off, y - zy / l * off, z + off / l];
+}
 // a patch on the face as a grid, map(u, v) -> [x, y] in the face; every vertex pushed onto the skin, so even a wide
-// intake that wraps round the corner of the nose hugs it
+// intake that wraps round the corner of the nose hugs it. nu by nv at the least; on the nose, more where the skin bends.
 function facePatch(S, g, dir, map, nu, nv, off, col) {
-  const rows = [];
-  for (let i = 0; i <= nu; i++) { const row = []; for (let j = 0; j <= nv; j++) { const [x, y] = map(i / nu, j / nv); row.push(facePt(S, dir, x, y, off)); } rows.push(row); }
-  g.grid(rows, false, () => col);
+  let us = Array.from({ length: nu + 1 }, (_, i) => i / nu), vs = Array.from({ length: nv + 1 }, (_, j) => j / nv);
+  const d = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+  // how far inside the skin the middle of the edge from A to B runs (the edge drawn is straight in the face too, so the
+  // skin is read at the middle of that straight line; the depth along z turned to the skin's normal by the edge's slope)
+  const sag = (A, B) => { const mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2, zc = (A[2] + B[2]) / 2; return (skinZ(S, mx, my, zc) - zc) * Math.hypot(B[0] - A[0], B[1] - A[1]) / (d(A, B) || 1e-9); };
+  if (dir > 0) {
+    // cuts along one parameter, judged on the skin along lines of the other (at ws), in steps a fraction (1/f) of the
+    // patch's own spacing: a new cut before the edge from the last runs more than WRAP.sag inside the skin, and at the
+    // latest where the patch had one (so a flat face gets the grid it always had). The columns are judged along the
+    // patch's two edges and its middle; the rows then along every column, so a row is added where the skin bends across
+    // the patch at the corner, not only where it bends at its ends.
+    const cuts = (n, f, pt, ws) => {
+      const N = n * f;
+      const L = ws.map((w) => { const P = []; let z; for (let k = 0; k <= N; k++) { const [x, y] = pt(k / N, w); z = skinZ(S, x, y, z); P.push([x, y, z]); } return P; }), out = [0];
+      for (let k = 1; k <= N; k++) { const a = out[out.length - 1]; if (k === N) { out.push(k); break; } if (k + 1 - a > f || L.some((P) => sag(P[a], P[k + 1]) > WRAP.sag)) out.push(k); }
+      return out.map((k) => k / N);
+    };
+    us = cuts(nu, 8, (u, w) => map(u, w), [0, 0.5, 1]);
+    vs = cuts(nv, 16, (v, w) => map(w, v), us);
+  }
+  if (dir < 0) { g.grid(us.map((u) => vs.map((v) => { const [x, y] = map(u, v); return facePt(S, dir, x, y, off); })), false, () => col); return; }
+  // on the nose: the skin under the grid, then each vertex set off along the skin's normal there, read off its neighbours
+  // in the grid (a point the grid gathers to, the middle of a round lamp, reads its own)
+  const hint = vs.map(() => undefined), Q = us.map((u) => vs.map((v, j) => { const [x, y] = map(u, v); hint[j] = skinZ(S, x, y, hint[j]); return [x, y, hint[j]]; }));
+  const I = us.length - 1, J = vs.length - 1, sub = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
+  // and where a cell still bows into the skin across an edge or a diagonal (the skin bending both ways at once, or folding
+  // at an edge of the body: a chin, a tuck under the nose), its corners stand off that much further (2 cm at most), so no
+  // part of the patch is under the paint
+  const extra = Q.map((r) => r.map(() => 0));
+  for (let i = 0; i < I; i++) for (let j = 0; j < J; j++) {
+    const [a, b, c, e] = [Q[i][j], Q[i + 1][j], Q[i][j + 1], Q[i + 1][j + 1]];
+    const dip = Math.min(0.02, Math.max(0, sag(a, e), sag(b, c), sag(a, b), sag(a, c), sag(b, e), sag(c, e)));
+    if (dip > 0) for (const [p, q] of [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]]) extra[p][q] = Math.max(extra[p][q], dip);
+  }
+  g.grid(Q.map((row, i) => row.map((p, j) => {
+    const a = sub(Q[Math.min(I, i + 1)][j], Q[Math.max(0, i - 1)][j]), b = sub(Q[i][Math.min(J, j + 1)], Q[i][Math.max(0, j - 1)]), o = off + extra[i][j];
+    const n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], l = Math.hypot(...n) * Math.sign(n[2] || 1);
+    if (Math.abs(l) < 1e-9 * Math.hypot(...a) * Math.hypot(...b) || Math.abs(l) < 1e-12) return facePt(S, dir, p[0], p[1], o, p[2]);
+    return [p[0] + n[0] / l * o, p[1] + n[1] / l * o, p[2] + n[2] / l * o];
+  })), false, () => col);
 }
 const boxMap = (x0, x1, y0, y1) => (u, v) => [lerp(x0, x1, u), lerp(y0, y1, v)];
 const ellMap = (x, y, rx, ry, a, r0 = 0, r1 = 1) => (u, v) => { const t = u * Math.PI * 2, r = lerp(r0, r1, v), px = Math.cos(t) * rx * r, py = Math.sin(t) * ry * r; return [x + px * Math.cos(a) - py * Math.sin(a), y + px * Math.sin(a) + py * Math.cos(a)]; };
 const boxPatch = (S, g, dir, x0, x1, y0, y1, off, col) => facePatch(S, g, dir, boxMap(x0, x1, y0, y1), Math.max(2, Math.ceil(Math.abs(x1 - x0) / 0.06)), Math.max(1, Math.ceil(Math.abs(y1 - y0) / 0.06)), off, col);
-// a strip along a polyline in the face, w wide
+// a strip along a polyline in the face, w wide (its edges mitred at the polyline's corners, as drawn before; on the nose
+// laid as a patch, so a lamp strip that runs round the corner hugs it too)
 function faceLine(S, g, dir, pts, w, off, col) {
-  const rows = [];
-  for (let k = 0; k < pts.length; k++) {
-    const a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l * w / 2, ny = dx / l * w / 2;
-    rows.push([facePt(S, dir, pts[k][0] + nx, pts[k][1] + ny, off), facePt(S, dir, pts[k][0] - nx, pts[k][1] - ny, off)]);
+  const offs = pts.map((p, k) => { const a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [-dy / l * w / 2, dx / l * w / 2]; });
+  if (dir > 0) {
+    // (u runs segment by segment, so the polyline's corners stay columns of the grid, mitred as before)
+    const ns = pts.length - 1, map = (u, v) => { const k = Math.min(ns - 1, Math.floor(u * ns)), f = clamp(u * ns - k, 0, 1), px = lerp(pts[k][0], pts[k + 1][0], f), py = lerp(pts[k][1], pts[k + 1][1], f), ox = lerp(offs[k][0], offs[k + 1][0], f), oy = lerp(offs[k][1], offs[k + 1][1], f), sgn = 1 - 2 * v; return [px + ox * sgn, py + oy * sgn]; };
+    facePatch(S, g, dir, map, Math.max(1, ns), 1, off, col);
+    return;
   }
+  const rows = [];
+  for (let k = 0; k < pts.length; k++) rows.push([facePt(S, dir, pts[k][0] + offs[k][0], pts[k][1] + offs[k][1], off), facePt(S, dir, pts[k][0] - offs[k][0], pts[k][1] - offs[k][1], off)]);
   g.grid(rows, false, () => col);
 }
 const LAMP = 3.0; // a lamp's strength (the head and tail materials carry the tint)
@@ -199,7 +351,8 @@ function lampPod(S, trim, lamp, x0, x1, y0, y1, tilt, lamps) {
 // a round lamp: white-hot in the middle, its own tint at the rim
 function lampDisc(S, g, dir, x, y, r) {
   const rows = [];
-  for (let i = 0; i <= 14; i++) { const t = i / 14 * Math.PI * 2, row = []; for (let j = 0; j <= 3; j++) { const q = j / 3; row.push(facePt(S, dir, x + Math.cos(t) * r * q, y + Math.sin(t) * r * q, 0.015)); } rows.push(row); }
+  const hint = dir > 0 ? skinZ(S, x, y) : undefined; // (each point walked to from the lamp's centre, not from the nose)
+  for (let i = 0; i <= 14; i++) { const t = i / 14 * Math.PI * 2, row = []; for (let j = 0; j <= 3; j++) { const q = j / 3; row.push(facePt(S, dir, x + Math.cos(t) * r * q, y + Math.sin(t) * r * q, 0.015, hint)); } rows.push(row); }
   g.grid(rows, false, (i, j) => LAMP * (1 - j / 3 * 0.72));
 }
 // the nose's or the tail's list of elements, into the trim, lamp and tail geometries
@@ -248,6 +401,7 @@ function topBand(S, g, za, zb, x0, x1, off, col, nu = 3) {
 // ---------------------------------------------------------------- the details of one body
 function details(S, paint, trim, lamp, tail, livery, glowG) {
   const B = S.B, C = B.cabin, tips = [], halos = [], tailHalos = [];
+  S.drawn = drawnNose(S);
   // nose and tail
   faceElements(S, B.front, 1, trim, lamp, tail);
   faceElements(S, B.rear, -1, trim, lamp, tail);

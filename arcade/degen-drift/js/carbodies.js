@@ -472,8 +472,11 @@ for (const B of Object.values(BODIES)) if (B.topPts) authored(B);
 // ---------------------------------------------------------------- the shape of one body (pure numbers, no three.js)
 const lerp = (a, b, t) => a + (b - a) * t;
 // 11-28 (7): the bonnet's relaxed span (shapeOf, below), metres: it starts cowl ahead of the windscreen's base and ends lip
-// behind the nose's edge (the last table step in the front noseMax that falls faster than steep: the nose turning down),
-// never nearer the nose than nose; each pass's pull fades in over fade from either end; passes 1-2-1 passes
+// behind the nose's edge (the steps from the nose back that fall faster than steep, one after another, within noseMax:
+// the nose turning down), never nearer the nose than nose; each pass's pull fades in over fade from either end; passes
+// 1-2-1 passes. (11-28 (8): the nose's edge was the last such step anywhere in the front noseMax; on HALBERD, whose
+// nose starts with a flat 10 cm line (its fix) and then climbs a 35-degree step, that step was taken for the edge and the
+// hollow before it, a 24-degree bend the wrong way across the whole nose, was kept: its front corner's crumple.)
 export const BONNET = { cowl: 0.04, nose: 0.05, steep: 0.5, noseMax: 0.35, lip: 0.05, fade: 0.15, passes: 16 };
 // 11-28 (7): the top of a section, from the shoulder (ws, ys) in to the crown (0, yt): the same round over the shoulder
 // (up by 0.45 of the crown within rnd) and the same crown (0.1 of it lost by 0.55 of the way out) as before, now one
@@ -512,7 +515,12 @@ export function shapeOf(B) {
   // lightly smoothed (a painting's edge wobbles by a pixel or two; on a mirror-finish paint that reads as ripples)
   const fixes = (B.fix || []).map((f) => ({ a: Math.min(...f.map((p) => p[0])), b: Math.max(...f.map((p) => p[0])), fn: pl(f) }));
   const zAt = (i, n) => L / 2 - i * L / (n - 1);
-  const smooth = (arr, r) => arr.map((v, i) => { if (i < 3 || i > arr.length - 4) return v; let s = 0, w = 0; for (let k = -r; k <= r; k++) { const j = i + k, q = r + 1 - Math.abs(k); s += arr[j] * q; w += q; } return s / w; });
+  // (11-28 (8), the nose's corners: from the nose back the radius grows one station at a time from the three kept as
+  // drawn. Before, the fourth took the full radius at once: on the plan (radius 3) it was pulled 0.5-6 cm in toward the
+  // nose's narrow end while the third was not, so the nose's outline went flat 10-15 cm back and then turned out again,
+  // 3.7-45 degrees the wrong way, on every car: the clear coat showed that wobble as a crumpled corner. The top's radius
+  // is 1, so it is as it was; so is the tail's end.)
+  const smooth = (arr, r) => arr.map((v, i) => { if (i < 3 || i > arr.length - 4) return v; const rr = Math.min(r, i - 2); let s = 0, w = 0; for (let k = -rr; k <= rr; k++) { const j = i + k, q = rr + 1 - Math.abs(k); s += arr[j] * q; w += q; } return s / w; });
   const topArr = B.top.map((v, i) => { const z = zAt(i, B.top.length); for (const f of fixes) if (z >= f.a && z <= f.b) return f.fn(z) * 100; return v; });
   const m0 = B.mirror + 0.13, m1 = B.mirror - 0.13, np = B.plan.length, i0 = Math.ceil((L / 2 - m0) / L * (np - 1)) - 1, i1 = Math.floor((L / 2 - m1) / L * (np - 1)) + 1;
   const planArr = B.plan.map((v, i) => (i > i0 && i < i1 ? lerp(B.plan[i0], B.plan[i1], (i - i0) / (i1 - i0)) : v));
@@ -527,7 +535,7 @@ export function shapeOf(B) {
   const topSm = smooth(topArr, 1), nT = topArr.length, stepT = L / (nT - 1), iOf = (z) => (L / 2 - z) / stepT;
   // (the bonnet starts where the nose's turn-down ends: behind the last table step in the front BONNET.noseMax that falls
   // faster than BONNET.steep, so a wedge nose keeps its edge where it is)
-  let iN = 0; for (let i = 0; i < nT - 2 && zAt(i, nT) > zF - BONNET.noseMax; i++) if ((topSm[i + 1] - topSm[i]) / 100 / stepT > BONNET.steep) iN = i + 1;
+  let iN = 0; for (let i = 0; i < nT - 2 && zAt(i, nT) > zF - BONNET.noseMax; i++) { if ((topSm[i + 1] - topSm[i]) / 100 / stepT > BONNET.steep) iN = i + 1; else break; }
   const bz0 = C.screen + BONNET.cowl, bz1 = Math.min(zF - BONNET.nose, zAt(iN, nT) - BONNET.lip);
   const onBonnet = (z) => z > bz0 && z < bz1;
   const ib0 = Math.max(1, Math.ceil(iOf(bz1))), ib1 = Math.min(nT - 2, Math.floor(iOf(bz0)));
