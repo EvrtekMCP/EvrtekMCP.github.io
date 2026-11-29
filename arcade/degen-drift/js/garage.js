@@ -2,12 +2,13 @@
 // what it is worth on a course (the ability rating against the course's difficulty), what a run pays, what repairs
 // cost, and the saved progress. Pure JS: the economy simulator (tools/economy.mjs) uses it too.
 // No pay-to-win: credits come from play only, and nothing is ever sold.
-import { TUNING } from './config.js?v=0.1.30';
-import { CARS, STARTERS, carById } from './data/cars.js?v=0.1.30';
-import * as ST from './stats.js?v=0.1.30';
-import { CATEGORIES, COSMETICS, SETUP, category, cosmetic } from './data/upgrades.js?v=0.1.30';
-import { COURSES } from './courses/index.js?v=0.1.30';
-import { SLOT_COUNT, META, activeSlot, slotKey, slotKeys, LEGACY } from './slots.js?v=0.1.30';
+import { TUNING } from './config.js?v=0.1.31';
+import { CARS, STARTERS, carById } from './data/cars.js?v=0.1.31';
+import * as ST from './stats.js?v=0.1.31';
+import { CATEGORIES, COSMETICS, SETUP, category, cosmetic } from './data/upgrades.js?v=0.1.31';
+import { COURSES } from './courses/index.js?v=0.1.31';
+import { SLOT_COUNT, META, activeSlot, slotKey, slotKeys, LEGACY } from './slots.js?v=0.1.31';
+import { valid as validName, check as checkName } from './playername.js?v=0.1.31';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const PARTS = ['engine', 'fl', 'fr', 'rl', 'rr', 'body'];
@@ -23,9 +24,16 @@ function newCarState(car) {
   return { levels, owned, pick, setup, damage: { engine: 0, fl: 0, fr: 0, rl: 0, rr: 0, body: 0 } };
 }
 // 11-28: a new profile has not picked its ride yet (picked false): it holds the KESTREL until PICK YOUR RIDE swaps in the
-// starter it chose (pickStarter), before its first race
+// starter it chose (pickStarter), before its first race. name: the player's name for the garage's sign (js/playername.js;
+// asked for after NEW GAME's slot, changed in Settings), null with none (skipped, or a save from before 11-28 (6))
 export function newProgress() {
-  return { v: SAVE_VERSION, credits: TUNING.economy.startCredits, xp: 0, car: CARS[0].id, garage: [CARS[0].id], cars: { [CARS[0].id]: newCarState(CARS[0]) }, best: {}, firsts: {}, runs: 0, earned: 0, picked: false };
+  return { v: SAVE_VERSION, credits: TUNING.economy.startCredits, xp: 0, car: CARS[0].id, garage: [CARS[0].id], cars: { [CARS[0].id]: newCarState(CARS[0]) }, best: {}, firsts: {}, runs: 0, earned: 0, picked: false, name: null };
+}
+// 11-28 (6): the player's name. raw: what was typed; '' or null takes the name away (the sign reads THE GARAGE). Returns
+// playername.js check()'s answer for a typed name (nothing changes unless it is ok), or { ok: true, name: null }
+export function setName(p, raw) {
+  if (raw == null || String(raw).trim() === '') { p.name = null; return { ok: true, name: null, why: null, msg: '' }; }
+  const c = checkName(raw); if (c.ok) p.name = c.name; return c;
 }
 export const carState = (p, id = p.car) => (p.cars[id] ||= newCarState(carById(id)));
 
@@ -371,6 +379,7 @@ export function migrate(s) {
   if (!out.garage.includes(out.car)) out.car = out.garage[0];
   if (!isFinite(out.credits) || out.credits < 0) out.credits = 0;
   if (!isFinite(out.xp) || out.xp < 0) out.xp = 0;
+  out.name = validName(out.name); // 11-28 (6): none before (null), and one that breaks the rules is dropped, never shown
   return out;
 }
 // ---- 11-28 (ruling 43): the slots. A slot's career, as saved (migrated forward and written back if it was older), or
@@ -390,7 +399,7 @@ export function saveProgress(p) { const k = slotKey('progress'); if (!k) return;
 export function slotInfo(n) {
   const p = loadSlot(n);
   if (!p || !p.picked) return { n, filled: false };
-  return { n, filled: true, level: levelOf(p), xp: p.xp, car: p.car, type: carById(p.car).type, stars: starsOf(p), last: p.last || 0 };
+  return { n, filled: true, level: levelOf(p), xp: p.xp, car: p.car, type: carById(p.car).type, stars: starsOf(p), last: p.last || 0, name: p.name || null };
 }
 export const slots = () => Array.from({ length: SLOT_COUNT }, (_, i) => slotInfo(i + 1));
 export const firstEmpty = () => { const e = slots().find((x) => !x.filled); return e ? e.n : null; };

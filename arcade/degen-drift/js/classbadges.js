@@ -33,3 +33,5 @@ export function chip(type, size = 24, cls = '') { return put(src('chip', type), 
 // the raw text (the share card draws it on a canvas), and its width for a height
 export const source = (kind, type) => src(kind, type);
 export const widthFor = (kind, type, h) => Math.round(h * aspect(src(kind, type)));
+// 11-28 (6): a class's colour, read off its badge (the garage room's signs glow in it: garageroom.js setSigns)
+export const colour = (type) => { const m = src('badge', type).match(/color="(#[0-9a-fA-F]{6})"/); return m ? m[1] : '#ff3fa4'; };

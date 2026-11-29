@@ -2,44 +2,47 @@
 // countdown, run, pause, results), steps the car at a fixed 120 Hz, feeds the scoring, the effects, the sound and the
 // HUD, and renders. The car list is an array of drivers so a rival car (downhill duels) can join later: each driver is
 // a car, its mesh and where its inputs come from; 0.1.0 has the player alone.
-import * as THREE from '../vendor/three/three.module.min.js?v=0.1.30';
-import { TUNING, VERSION } from './config.js?v=0.1.30';
-import { installFog, PAL, sunDir } from './look.js?v=0.1.30';
-import { Reflections, LIVE_SIZE, COURSE_SIZE, ROOM_SIZE } from './reflect.js?v=0.1.30';
-import { SHARED as PAINT, setWorldLight } from './carpaint.js?v=0.1.30';
-import { Track } from './track.js?v=0.1.30';
-import { courseById } from './courses/index.js?v=0.1.30';
-import { DUELS } from './duel/duel.js?v=0.1.30';
-import { Car } from './car.js?v=0.1.30';
-import { DriftScore } from './scoring.js?v=0.1.30';
-import * as G from './garage.js?v=0.1.30';
-import { activeSlot, setActive } from './slots.js?v=0.1.30';
-import { STARTERS } from './data/cars.js?v=0.1.30';
-import { buildWorld } from './world.js?v=0.1.30';
-import { GarageRoom, ROOM_AT, ROOM, DISC, ROOM_LIGHT } from './garageroom.js?v=0.1.30';
-import { CarMesh, WET_VP } from './carmesh.js?v=0.1.30';
-import { Surface } from './carsurface.js?v=0.1.30';
-import { Smoke, Skids, Sparks, SpeedLines } from './fx.js?v=0.1.30';
-import { ChaseCam } from './camera.js?v=0.1.30';
-import { Post } from './post.js?v=0.1.30';
-import { Quality } from './quality.js?v=0.1.30';
-import { Input } from './input.js?v=0.1.30';
-import { Sound } from './sound.js?v=0.1.30';
-import { UI } from './ui.js?v=0.1.30';
-import { Hud } from './hud.js?v=0.1.30';
-import { Debug, loadTuning } from './debug.js?v=0.1.30';
-import { appIcon } from './art.js?v=0.1.30';
-import { Loader, painted } from './loader.js?v=0.1.30';
-import { TipScreen } from './tips.js?v=0.1.30';
-import { stamped } from './levelui.js?v=0.1.30';
-import { view, onFit } from './fit.js?v=0.1.30';
-import { DIAG, installNanView } from './glsafe.js?v=0.1.30';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.1.31';
+import { TUNING, VERSION } from './config.js?v=0.1.31';
+import { installFog, PAL, sunDir } from './look.js?v=0.1.31';
+import { Reflections, LIVE_SIZE, COURSE_SIZE, ROOM_SIZE } from './reflect.js?v=0.1.31';
+import { SHARED as PAINT, setWorldLight } from './carpaint.js?v=0.1.31';
+import { Track } from './track.js?v=0.1.31';
+import { courseById } from './courses/index.js?v=0.1.31';
+import { DUELS } from './duel/duel.js?v=0.1.31';
+import { Car } from './car.js?v=0.1.31';
+import { DriftScore } from './scoring.js?v=0.1.31';
+import * as G from './garage.js?v=0.1.31';
+import { activeSlot, setActive } from './slots.js?v=0.1.31';
+import { STARTERS, carById } from './data/cars.js?v=0.1.31';
+import { buildWorld } from './world.js?v=0.1.31';
+import { GarageRoom, ROOM_AT, ROOM, DISC, ROOM_LIGHT, TURNTABLE, NAME_BOARD } from './garageroom.js?v=0.1.31';
+import { signLines } from './playername.js?v=0.1.31';
+import { CarMesh, WET_VP } from './carmesh.js?v=0.1.31';
+import { Surface } from './carsurface.js?v=0.1.31';
+import { Smoke, Skids, Sparks, SpeedLines } from './fx.js?v=0.1.31';
+import { ChaseCam } from './camera.js?v=0.1.31';
+import { Post } from './post.js?v=0.1.31';
+import { Quality } from './quality.js?v=0.1.31';
+import { Input } from './input.js?v=0.1.31';
+import { Sound } from './sound.js?v=0.1.31';
+import { UI } from './ui.js?v=0.1.31';
+import { Hud } from './hud.js?v=0.1.31';
+import { Debug, loadTuning } from './debug.js?v=0.1.31';
+import { appIcon } from './art.js?v=0.1.31';
+import { colour as classColour } from './classbadges.js?v=0.1.31';
+import { Loader, painted } from './loader.js?v=0.1.31';
+import { TipScreen } from './tips.js?v=0.1.31';
+import { stamped } from './levelui.js?v=0.1.31';
+import { view, onFit } from './fit.js?v=0.1.31';
+import { DIAG, installNanView } from './glsafe.js?v=0.1.31';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // 11-28 (5): the garage room's stand-in for a road under a car (level), PICK YOUR RIDE's middle place (the cars face
 // the camera, the back wall behind them) and how far back its camera may stand (the room's front wall is at 19 m)
 const FLAT = { grade: [0], tx: [0], tz: [1] };
 const PICK_AT = { x: ROOM_AT.x, y: ROOM_AT.y + DISC.h, z: ROOM_AT.z, psi: 0, track: FLAT, trackI: 0 }, PICK_DMAX = 17.5;
+const STAGE_PSI = -0.62; // the garage's car, its face to the camera (a front three-quarter); the turntable turns it from here
 const params = new URLSearchParams(location.search);
 const TEST = params.has('test');
 const H = 1 / 120;
@@ -105,7 +108,7 @@ class Game {
     // shown only for the garage and PICK YOUR RIDE (setRoom). stage: where the garage's car stands in it (its turntable)
     this.room = new GarageRoom(this.quality.tier); this.scene.add(this.room.root);
     for (const t of this.room.textures) this.renderer.initTexture(t);
-    this.stage = { x: ROOM_AT.x, y: ROOM_AT.y + DISC.h, z: ROOM_AT.z, psi: -0.62, track: FLAT, trackI: 0, ay: 0, ax: 0, delta: 0, wheelRot: 0, brake: 0, handbrake: 0, throttle: 0, rpm: 0, T: null, nosOn: false };
+    this.stage = { x: ROOM_AT.x, y: ROOM_AT.y + DISC.h, z: ROOM_AT.z, psi: STAGE_PSI, track: FLAT, trackI: 0, ay: 0, ax: 0, delta: 0, wheelRot: 0, brake: 0, handbrake: 0, throttle: 0, rpm: 0, T: null, nosOn: false };
     this.cam = new ChaseCam(this.camera);
     this.post = new Post(this.renderer);
     this.reflect = new Reflections(this.renderer); // 11-26: what the cars reflect (js/reflect.js)
@@ -315,6 +318,15 @@ class Game {
     this.room.forBake(true); this.reflect.bakeRoom(this.scene, this.room.at(0, 1.1, 0), hide); this.room.forBake(false);
     this.roomBaked = true;
   }
+  // 11-28 (6): the room's two signs: the player's name (NAME'S GARAGE, THE GARAGE with none), both in the colour of the car
+  // on the garage's stage, in the house colours on PICK YOUR RIDE (three classes at once). Rebuilt only when they change
+  roomSigns() {
+    const name = this.progress.name || null;
+    if (name !== this.signName || !this.signLines) { this.signName = name; this.signLines = signLines(name); }
+    this.room.setSigns(this.signLines, this.state === 'garage' ? carById(this.carMesh.bodyId).type : null);
+  }
+  // 11-28 (6), high tier: the cars standing in the room mirrored in the turntables' steel (floormirror.js)
+  roomCars() { return this.state === 'pick' ? this.pickMeshes || [] : this.state === 'garage' ? [this.carMesh] : []; }
   // 11-28 (5): the garage and PICK YOUR RIDE stand in the room: the course's world goes (it stays built, hidden), the room
   // comes, the car's finish reflects the room; out of it, the course is back as it was (its fog, its light, its map)
   setRoom(on) {
@@ -512,7 +524,7 @@ class Game {
   // (11-18 (2): and behind the card of a course not built yet, bare: without the wordmark)
   backdrop(on, bare = false) { if (this.bootEl) { this.bootEl.classList.toggle('away', !on); this.bootEl.classList.toggle('bare', on && bare); } }
   // 11-18 (2): the garage's Back returns to the screen it was opened from (a results screen's to that course's card)
-  enterGarage() { const n = this.ui.name; this.garageFrom = n === 'courses' ? 'courses' : n === 'course' || n === 'results' || n === 'duel-result' ? 'course' : 'title'; this.state = 'garage'; this.hud.show(false); this.showTouch(false); this.parkAtStart(); this.orbit = 0.6; this.garageDy = null; this.setRoom(true); } // 11-28 (5): in the room
+  enterGarage() { const n = this.ui.name; this.garageFrom = n === 'courses' ? 'courses' : n === 'course' || n === 'results' || n === 'duel-result' ? 'course' : 'title'; this.state = 'garage'; this.hud.show(false); this.showTouch(false); this.parkAtStart(); this.orbit = 0.6; this.garageDy = null; this.stage.psi = STAGE_PSI; this.setRoom(true); } // 11-28 (5): in the room; 11-28 (6): the turntable from the start
   showTouch(on) { const t = document.getElementById('touch'); if (this.input.touch) t.hidden = !on; }
   startRun() {
     this.ui.clear(); this.leavePick(); this.setRoom(false); this.stageCar(this.progress.car);
@@ -602,7 +614,7 @@ class Game {
     if (this.state !== 'garage' && this.state !== 'pick' && this.camera.view && this.camera.view.enabled) this.camera.clearViewOffset();
 
     // 11-28 (5): in the garage room the car stands on its turntable in the room's light (the physics car waits on the line)
-    if (this.inRoom) { this.light[0] = ROOM_LIGHT[0]; this.light[1] = ROOM_LIGHT[1]; this.light[2] = ROOM_LIGHT[2]; this.stage.T = this.car.T; }
+    if (this.inRoom) { this.light[0] = ROOM_LIGHT[0]; this.light[1] = ROOM_LIGHT[1]; this.light[2] = ROOM_LIGHT[2]; this.stage.T = this.car.T; this.roomSigns(); }
     else this.world.lightAt(this.car.trackI, this.light);
     this.carMesh.update(this.inRoom ? this.stage : this.car, this.light, dt);
     this.effects(dt);
@@ -634,8 +646,11 @@ class Game {
       PAINT.coatK.value = TUNING.reflect.coat; PAINT.roughK.value = TUNING.reflect.rough; // the five-tap panel's sliders
       let rms = -1;
       const q = this.gpuQ && this.gpuQ.begin();
+      const mirror = this.inRoom && this.room.mirror.on && !this.noMirror ? this.roomCars() : null; // (noMirror: tests only, to time it)
+      for (const o of this.room.mirror.overlays) o.visible = !!(mirror && mirror.length);
       for (let i = this.gpuQ ? this.gpuQ.reps : 1; i > 0; i--) {
         if (faces) rms = R.update(this.scene, at, ro, faces);
+        if (mirror && mirror.length) this.room.mirror.render(this.renderer, this.scene, this.camera, mirror, ROOM_AT.y + DISC.h);
         this.post.render(this.scene, this.camera, this.quality.bloom, this.flashT > 0 ? this.flashT : 0);
       }
       if (q) this.gpuQ.end(q);
@@ -787,11 +802,15 @@ class Game {
   garageCam(dt) {
     this.orbit += dt;
     const c = this.stage, cam = this.camera, W = view.w, H = view.h; // 11-28 (5): the car on its turntable in the room
+    // 11-28 (6): the turntable turns (garageroom.js TURNTABLE) and the camera holds still, square to the door; with the
+    // spin off the car stands at its angle and the camera sways round it (11-28 (5))
+    const spin = TURNTABLE.spin;
+    c.psi = spin ? c.psi + TURNTABLE.rate * dt : STAGE_PSI;
     this.room.place(1, 0, 0, c.psi);
     const panel = document.querySelector('.gpanel'), left = panel ? Math.max(W * 0.3, panel.getBoundingClientRect().left - view.x) : W;
     const room = left / W, fov = 40, tanH = Math.tan(fov * Math.PI / 360) * (W / H);
     const r = Math.max(4.6, Math.min(11, 4.4 / (1.4 * room * tanH)));
-    const ang = c.psi + 0.62 + Math.sin(this.orbit * 0.22) * 0.32;
+    const ang = spin ? STAGE_PSI + 0.62 : c.psi + 0.62 + Math.sin(this.orbit * 0.22) * 0.32;
     cam.position.set(c.x + Math.sin(ang) * r, c.y + 1.15 + r * 0.06, c.z + Math.cos(ang) * r);
     cam.lookAt(c.x, c.y + 0.55, c.z);
     if (cam.fov !== fov) cam.fov = fov;
@@ -801,7 +820,9 @@ class Game {
     const info = document.querySelector('.ginfo'), foot = info ? info.getBoundingClientRect().bottom - view.y + 6 : 0;
     cam.setViewOffset(W, H, dx, 0, W, H); cam.updateMatrixWorld();
     const v = (this._gv ||= new THREE.Vector3()), fx = Math.sin(c.psi), fz = Math.cos(c.psi);
-    let roof = H; for (const k of [-2.1, 0, 2.1]) { v.set(c.x + fx * k, c.y + 1.4, c.z + fz * k).project(cam); roof = Math.min(roof, (1 - v.y) / 2 * H); }
+    let roof = H;
+    if (spin) for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; v.set(c.x + Math.sin(a) * 1.3, c.y + 1.4, c.z + Math.cos(a) * 1.3).project(cam); roof = Math.min(roof, (1 - v.y) / 2 * H); } // (turning: the roof's whole circle, so the camera never bobs)
+    else for (const k of [-2.1, 0, 2.1]) { v.set(c.x + fx * k, c.y + 1.4, c.z + fz * k).project(cam); roof = Math.min(roof, (1 - v.y) / 2 * H); }
     const want = Math.max(0, Math.min(H * 0.25, foot - roof));
     this.garageDy = this.garageDy == null ? want : this.garageDy + (want - this.garageDy) * Math.min(1, dt * 6);
     if (this.garageDy > 0.5) cam.setViewOffset(W, H, dx, -Math.round(this.garageDy), W, H);
@@ -816,7 +837,7 @@ class Game {
 
   // ---------------------------------------------------------------- test hooks (?test): never loaded for players
   async testHooks() {
-    const { Autopilot } = await import('./autopilot.js?v=0.1.30');
+    const { Autopilot } = await import('./autopilot.js?v=0.1.31');
     this.capture = params.has('capture');
     const g = this;
     // 11-28: the tests written before the slots drive one career from the start; with none loaded, their first call loads
@@ -869,6 +890,22 @@ class Game {
         out.cam = [cp.x - at.x, cp.y - at.y, cp.z - at.z].map((v) => +v.toFixed(2)); out.camInside = R.inside(cp);
         const p = g.carMesh.group.position;
         out.onSpot = g.state === 'garage' && Math.hypot(p.x - at.x, p.z - at.z) < 0.01 && Math.abs(p.y - at.y - DISC.h) < 0.01 && R.discs[1].visible;
+        // 11-28 (6): the signs (their lines, the class they glow for, the name sign's hue against that class's badge), the
+        // name board on the screen (its box in page pixels, each line's letter height in pixels, the most of it any panel
+        // covers), the turntable (spinning, the stage's angle) and the floor mirror (on, drawn, its target's size)
+        const S = R.signs, NS = R.nameSign, hue = (c) => { const h = {}; c.getHSL(h); return +(h.h * 360).toFixed(1); };
+        out.sign = { lines: S.lines, cls: S.cls, colours: S.colours, hue: hue(NS.tubeMat.color), want: hue(new THREE.Color(classColour(S.cls || 'tuner'))), glow: hue(NS.glowMat.color) };
+        const B = NAME_BOARD, zb = ROOM.zb + 0.03, scr = (x, y) => { const q = R.at(x, y, zb).project(g.camera); return [(q.x + 1) / 2 * view.w + view.x, (1 - q.y) / 2 * view.h + view.y]; };
+        const cs = [scr(B.x - B.w / 2, B.y - B.h / 2), scr(B.x + B.w / 2, B.y - B.h / 2), scr(B.x - B.w / 2, B.y + B.h / 2), scr(B.x + B.w / 2, B.y + B.h / 2)];
+        const rect = [Math.min(...cs.map((c) => c[0])), Math.min(...cs.map((c) => c[1])), Math.max(...cs.map((c) => c[0])), Math.max(...cs.map((c) => c[1]))].map((v) => Math.round(v));
+        const area = (a) => Math.max(0, a[2] - a[0]) * Math.max(0, a[3] - a[1]);
+        const panels = ['.ginfo', '.gpanel', '.phead', '.pinfo', '.back', '.pback'].flatMap((sel) => [...document.querySelectorAll(sel)].map((e) => { const r = e.getBoundingClientRect(); return { sel, r: [r.left, r.top, r.right, r.bottom] }; }));
+        const cover = panels.map((P) => ({ sel: P.sel, f: area([Math.max(rect[0], P.r[0]), Math.max(rect[1], P.r[1]), Math.min(rect[2], P.r[2]), Math.min(rect[3], P.r[3])]) / Math.max(1, area(rect)) })).sort((a, b) => b.f - a.f)[0] || { sel: null, f: 0 };
+        const letterPx = NS.lay.map((l) => { const ys = l.segs.flatMap((sg) => [sg[1], sg[3]]), xs = l.segs.flatMap((sg) => [sg[0], sg[2]]), x = (Math.min(...xs) + Math.max(...xs)) / 2; return +Math.abs(scr(B.x + x, B.y + Math.min(...ys))[1] - scr(B.x + x, B.y + Math.max(...ys))[1]).toFixed(1); });
+        const lineW = NS.lay.map((l) => +l.w.toFixed(3)), fits = NS.lay.every((l) => l.segs.every((sg) => Math.abs(sg[0]) <= B.w / 2 && Math.abs(sg[2]) <= B.w / 2 && Math.abs(sg[1]) <= B.h / 2 && Math.abs(sg[3]) <= B.h / 2));
+        out.board = { rect, inView: rect[0] >= view.x - 1 && rect[2] <= view.x + view.w + 1 && rect[1] >= view.y - 1 && rect[3] <= view.y + view.h + 1, cover: { by: cover.sel, f: +cover.f.toFixed(3) }, letterPx, lineW, fits };
+        out.spin = { on: TURNTABLE.spin, psi: +g.stage.psi.toFixed(3), cam: out.cam };
+        out.mirror = { on: R.mirror.on, drawn: R.mirror.overlays.some((o) => o.visible && o.parent.visible), rt: R.mirror.rt ? [R.mirror.rt.width, R.mirror.rt.height] : null, tier: g.quality.tier };
         if (g.state === 'pick' && g.pickMeshes) {
           const v = new THREE.Vector3(), skip = (m) => new Set([m.shadow, m.pool, m.glow]);
           const radius = (m) => { let r = 0; const c = m.group.position, s = skip(m); m.group.updateMatrixWorld(true); m.group.traverse((o) => { if (!o.isMesh || s.has(o) || !o.visible) return; const P = o.geometry.attributes.position; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); r = Math.max(r, Math.hypot(v.x - c.x, v.z - c.z)); } }); return r; };
@@ -886,6 +923,30 @@ class Game {
         return out;
       },
       course() { const c = g.course; return { id: c.id, name: c.name, length: g.track.length, zones: g.track.zones.length }; },
+      // 11-28 (6): the turntable's toggle (garageroom.js TURNTABLE), the floor mirror held off (to time it), the room's
+      // canvas pixels inside a box (the sign's colour, read off the picture: the mean hue of its bright, saturated pixels)
+      turntable(on) { TURNTABLE.spin = !!on; return TURNTABLE.spin; },
+      mirrorOff(on) { g.noMirror = !!on; return g.noMirror; },
+      // the turntables on the screen (their discs' box, page pixels), and how much the floor mirror changes the pixels there:
+      // the picture drawn with it and without it, the mean difference per channel (0-255)
+      mirrorDiff() {
+        const R = g.room, pts = []; for (const d of R.discs) { if (!d.visible) continue; for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2, q = new THREE.Vector3(Math.cos(a) * DISC.r, DISC.h, Math.sin(a) * DISC.r).applyMatrix4(d.matrixWorld).project(g.camera); pts.push([(q.x + 1) / 2 * view.w, (1 - q.y) / 2 * view.h]); } }
+        if (!pts.length) return null;
+        const cv = g.renderer.domElement, sx = cv.width / view.w, sy = cv.height / view.h;
+        const x = Math.max(0, Math.floor(Math.min(...pts.map((p) => p[0])) * sx)), y = Math.max(0, Math.floor(Math.min(...pts.map((p) => p[1])) * sy)), w = Math.min(cv.width - x, Math.ceil((Math.max(...pts.map((p) => p[0])) - Math.min(...pts.map((p) => p[0]))) * sx)), h = Math.min(cv.height - y, Math.ceil((Math.max(...pts.map((p) => p[1])) - Math.min(...pts.map((p) => p[1]))) * sy));
+        const grab = () => { const cap = g.capture; g.capture = true; g.frame(0, 1000 / 60); g.capture = cap; const c2 = document.createElement('canvas'); c2.width = w; c2.height = h; const x2 = c2.getContext('2d'); x2.drawImage(cv, x, y, w, h, 0, 0, w, h); return x2.getImageData(0, 0, w, h).data; };
+        const was = g.noMirror; g.noMirror = false; const on = grab(); g.noMirror = true; const off = grab(); g.noMirror = was;
+        let d = 0; for (let i = 0; i < on.length; i += 4) d += Math.abs(on[i] - off[i]) + Math.abs(on[i + 1] - off[i + 1]) + Math.abs(on[i + 2] - off[i + 2]);
+        return { diff: +(d / (on.length / 4) / 3).toFixed(2), box: [x, y, w, h] };
+      },
+      hueIn(rect) {
+        g.frame(1 / 60, 1000 / 60); g.frame(1 / 60, 1000 / 60); // (a calm menu draws every other frame: one of the two is drawn, and the picture is still there in this task)
+        const cv = g.renderer.domElement, sx = cv.width / view.w, sy = cv.height / view.h, x = Math.max(0, Math.round((rect[0] - view.x) * sx)), y = Math.max(0, Math.round((rect[1] - view.y) * sy)), w = Math.max(1, Math.min(cv.width - x, Math.round((rect[2] - rect[0]) * sx))), h = Math.max(1, Math.min(cv.height - y, Math.round((rect[3] - rect[1]) * sy)));
+        const c2 = document.createElement('canvas'); c2.width = w; c2.height = h; const x2 = c2.getContext('2d'); x2.drawImage(cv, x, y, w, h, 0, 0, w, h);
+        const d = x2.getImageData(0, 0, w, h).data, col = new THREE.Color(), hsl = {}; let sx2 = 0, sy2 = 0, n = 0;
+        for (let i = 0; i < d.length; i += 4) { col.setRGB(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255, THREE.SRGBColorSpace); col.getHSL(hsl, THREE.SRGBColorSpace); if (hsl.s > 0.5 && hsl.l > 0.45 && hsl.l < 0.95) { sx2 += Math.cos(hsl.h * 2 * Math.PI); sy2 += Math.sin(hsl.h * 2 * Math.PI); n++; } }
+        return { n, hue: n ? +(((Math.atan2(sy2, sx2) / (2 * Math.PI) + 1) % 1) * 360).toFixed(1) : null };
+      },
     };
   }
 }

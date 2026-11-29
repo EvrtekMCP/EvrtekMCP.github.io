@@ -755,3 +755,32 @@ html { font-size: clamp(13px, calc(0.55vw + 0.9 * var(--vh1, 1vh)), 19px); } /* 
 .pick .pcol.pressed .pinfo { border-color: rgba(255,63,164,0.6); }
 .short .ginfo { padding: 0.4rem 0.6rem 0.5rem; border-radius: 0.8rem; }
 .short .pick .pinfo { padding: 0.3rem 0.45rem 0.4rem; gap: 0.15rem; border-radius: 0.65rem; }
+/* 11-28 (6): the player's name. NEW GAME's name screen (the sign the name makes, over the box), Settings' Name row (the
+   loaded slot), the slot card. The box is the house glass with the neon edge; the name is typed in capitals. A phone held
+   sideways puts the screen at the top, so the box stays above its keyboard. */
+.namesheet { width: min(34rem, 94vw); display: flex; flex-direction: column; gap: 0.7rem; }
+.short .namesheet { margin: 0.35rem auto auto; gap: 0.45rem; padding: 0.6rem 0.9rem; }
+.namesheet .nsign { display: flex; justify-content: center; align-items: center; min-height: 2.3rem; }
+.namesheet .nsign .lt { height: 2.3rem; max-width: 100%; margin: 0; }
+.short .namesheet .nsign, .short .namesheet .nsign .lt { min-height: 0; height: 1.6rem; }
+.namebox { position: relative; display: flex; align-items: center; }
+.namebox input { flex: 1; min-width: 0; min-height: var(--tap); padding: 0.55rem 4rem 0.55rem 1rem; border-radius: 0.7rem; border: 1.5px solid transparent;
+  background: linear-gradient(180deg, rgba(14,6,32,0.95), rgba(26,10,52,0.95)) padding-box, var(--edge) border-box; color: #fff; font: inherit; font-size: 1.25rem; font-weight: 900;
+  font-style: italic; letter-spacing: 0.16em; text-transform: uppercase; outline: none; box-shadow: inset 0 0 1rem -0.4rem rgba(54,242,255,0.5); }
+.namebox input::placeholder { color: rgba(169,156,200,0.5); }
+.namebox input:focus { box-shadow: inset 0 0 1rem -0.4rem rgba(54,242,255,0.7), 0 0 1.1rem -0.3rem rgba(255,63,164,0.75); }
+.ncount { position: absolute; right: 0.9rem; font-size: 0.75rem; font-weight: 800; color: var(--dim); pointer-events: none; }
+.ncount.over { color: var(--bad); }
+.nmsg { min-height: 1.2rem; font-size: 0.85rem; font-weight: 800; color: var(--amber); text-align: center; }
+.short .nmsg { min-height: 1rem; font-size: 0.78rem; }
+.namesheet .pfoot { padding-top: 0.2rem; }
+.pgrow { flex: 1; }
+.namerow { display: flex; gap: 0.6rem; align-items: center; padding-right: 0.45rem; } /* (room for the slanted Save inside the scrolling body) */
+.namebox.small { flex: 1; }
+.namebox.small input { font-size: 0.95rem; min-height: max(40px, 2.5rem); padding: 0.35rem 3.4rem 0.35rem 0.8rem; }
+.sheet .nsign.small { display: flex; min-height: 0; margin-top: 0.4rem; }
+.sheet .nsign.small .lt { height: 1.1rem; margin: 0; }
+.opt .nmsg { text-align: left; min-height: 0; margin-top: 0.25rem; font-size: 0.75rem; }
+.opt .nmsg:not(.on) { display: none; }
+.slname { display: block; width: 100%; margin: -0.35rem 0 0.15rem; }
+.slotsheet .slname .lt.slnm { display: block; height: 1.05rem; max-width: 100%; margin: 0 auto; }

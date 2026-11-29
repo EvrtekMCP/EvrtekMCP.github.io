@@ -14,8 +14,11 @@
 // take no fog and keep one program key (a new course's fog never recompiles them).
 // The room sits far below every course (ROOM_AT) and the course's world is hidden while it shows, so nothing of a
 // course can stand in it; the car's finish reflects the room from its own cube map (main.js, reflect.js bakeRoom).
-import * as THREE from '../vendor/three/three.module.min.js?v=0.1.30';
-import { grain } from './textures.js?v=0.1.30';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.1.31';
+import { grain } from './textures.js?v=0.1.31';
+import { NameSign } from './garagesign.js?v=0.1.31';
+import { FloorMirror } from './floormirror.js?v=0.1.31';
+import { colour as classColour } from './classbadges.js?v=0.1.31';
 
 export const ROOM_AT = new THREE.Vector3(0, -400, 0);
 // half width, the back and front walls, the ceiling (metres, the room's own frame: the middle turntable at 0, 0, 0)
@@ -23,6 +26,11 @@ export const ROOM = { xw: 10.5, zb: -5.4, zf: 19, h: 6.0 };
 export const DISC = { r: 2.55, h: 0.06 };
 // the light the car is tinted by in the room (carmesh.js update), linear
 export const ROOM_LIGHT = [1.12, 1.1, 1.18];
+// 11-28 (6), the toggle (Evrtek said yes to the turning turntable, "as a toggle in the code, on by default"): spin on, the
+// garage's turntable turns slowly with the car on it (rate: radians a second, a turn in about 42 s) and the camera holds
+// still, square to the door; spin off, the car stands still and the camera sways round it as before (11-28 (5)). It
+// keeps turning while a part is previewed: the preview is on the bars, not on the car.
+export const TURNTABLE = { spin: true, rate: 0.15 };
 
 const lin = (hex) => new THREE.Color(hex);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -38,7 +46,10 @@ function tex(c, repeat = false) {
 // ---------------------------------------------------------------- the light, baked
 // tubes and neon as points (a long one as a row of them); down: a ceiling fixture lights downward only; wrap: neon on
 // a wall lights the wall beside it too; s: softening (metres squared), so a wall right behind a tube does not blow out
-const WHITE = [1.0, 0.99, 1.04], PINKL = [1.0, 0.16, 0.62], CYANL = [0.18, 0.9, 1.0], WARML = [1.0, 0.72, 0.42];
+const WHITE = [1.0, 0.99, 1.04], PINKL = [1.0, 0.16, 0.62], CYANL = [0.18, 0.9, 1.0], WARML = [1.0, 0.72, 0.42], LILACL = [0.66, 0.5, 0.95];
+// 11-28 (6): the name sign's board on the back wall, right of the door (seen in the garage's camera beside the stat panel
+// on a computer and a phone, and on PICK YOUR RIDE): its face's middle, width and height (the room's frame)
+export const NAME_BOARD = { x: 3.87, y: 3.32, w: 2.5, h: 1.05 };
 function lights() {
   const L = [], { xw, zb } = ROOM;
   // the hex grid over the turntables (x -8.4..8.4, z -3.2..3.2), as a grid of downward panels
@@ -46,12 +57,14 @@ function lights() {
   // the strip lights over the front of the room
   for (const x of [-5.5, 0, 5.5]) for (const z of [7.5, 13.5]) L.push({ p: [x, 5.6, z], c: WHITE, k: 1.4, down: 1, s: 0.6 });
   // pink neon along the back wall, cyan round the door, cyan along both side walls
-  for (let x = -10; x <= 10.01; x += 1.25) if (Math.abs(x) > 2.7) L.push({ p: [x, 3.3, zb + 0.1], c: PINKL, k: 0.075, wrap: 0.7, s: 0.12 });
+  for (let x = -10; x <= 10.01; x += 1.25) if (Math.abs(x) > 2.7 && !(x > 2.6 && x < 5.6)) L.push({ p: [x, 3.3, zb + 0.1], c: PINKL, k: 0.075, wrap: 0.7, s: 0.12 }); // (11-28 (6): none behind the name sign)
   for (let y = 0.4; y <= 4.2; y += 0.95) for (const x of [-2.36, 2.36]) L.push({ p: [x, y, zb + 0.12], c: CYANL, k: 0.09, wrap: 0.7, s: 0.1 });
   for (let x = -2; x <= 2.01; x += 1) L.push({ p: [x, 4.2, zb + 0.12], c: CYANL, k: 0.09, wrap: 0.7, s: 0.1 });
   for (const sx of [-1, 1]) for (let z = -4.5; z <= 17.5; z += 1.6) L.push({ p: [sx * (xw - 0.1), 3.3, z], c: CYANL, k: 0.07, wrap: 0.7, s: 0.12 });
-  // the neon sign over the bench, the bench lamp, the fridge
-  L.push({ p: [-5.5, 4.3, zb + 0.25], c: PINKL, k: 0.35, wrap: 0.5, s: 0.3 });
+  // the neon sign over the bench, the bench lamp, the fridge; 11-28 (6): and the name sign (the signs' own colours follow
+  // the car's class, so the light they leave on the wall is a neutral lilac; their glows carry the colour)
+  L.push({ p: [-5.5, 4.3, zb + 0.25], c: LILACL, k: 0.3, wrap: 0.5, s: 0.3 });
+  L.push({ p: [NAME_BOARD.x, NAME_BOARD.y, zb + 0.3], c: LILACL, k: 0.2, wrap: 0.5, s: 0.3 });
   for (const x of [-7, -5.5, -4]) L.push({ p: [x, 2.45, zb + 0.45], c: WARML, k: 0.22, down: 1, s: 0.08 });
   L.push({ p: [-xw + 0.9, 1.0, 9.0], c: CYANL, k: 0.25, s: 0.2 });
   return L;
@@ -103,12 +116,12 @@ class Parts {
     return this.add(g, color, o);
   }
   // a tube of light from a to b (a thin box), glowing
-  tube(a, b, color, w = 0.05) {
+  tube(a, b, color, w = 0.05, tag = null) {
     const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], len = Math.hypot(dx, dy, dz);
     const g = new THREE.BoxGeometry(w, w, len);
     const m = new THREE.Matrix4().lookAt(new THREE.Vector3(...a), new THREE.Vector3(...b), Math.abs(dy) > 0.9 * len ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0));
     g.applyMatrix4(m); g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
-    return this.add(g, color, { emit: true });
+    const r = this.add(g, color, { emit: true }); if (tag) this.list[this.list.length - 1].tag = tag; return r;
   }
   // every vertex: its albedo times the light where it is, darkened near the floor (ao); keep uv if every part has it
   build(L, aoFn) {
@@ -117,6 +130,7 @@ class Parts {
     let o = 0;
     for (const p of this.list) {
       const P = p.g.attributes.position, N = p.g.attributes.normal, U = p.g.attributes.uv;
+      p.start = o; p.count = P.count; // (11-28 (6): where a part's vertices went, so a sign can be recoloured in place)
       // a small part (a tyre, a handle, a drawer's line) is lit once per facing at its middle, not at every vertex
       if (!p.g.boundingSphere) p.g.computeBoundingSphere();
       const bs = p.g.boundingSphere, small = !p.emit && bs.radius < 0.45, memo = small ? new Map() : null;
@@ -345,6 +359,9 @@ function sheenGeo(segs) {
 // ---------------------------------------------------------------- the room
 const PINK = new THREE.Color(1.6, 0.2, 0.8), CYAN = new THREE.Color(0.28, 1.45, 1.75), TUBE = new THREE.Color(1.75, 1.78, 1.9), WARM = new THREE.Color(1.6, 1.12, 0.62);
 const TUBE_SHEEN = TUBE.clone().multiplyScalar(0.4); // the white tubes in the floor: many side by side, so each one dimmer
+// 11-28 (6): a class's neon (its badge's colour, classbadges.js) as bright as the room's own neon tubes
+const CLASS_HEX = { tuner: classColour('tuner'), muscle: classColour('muscle'), euro: classColour('euro') };
+export const neonOf = (hex) => { const c = new THREE.Color(hex); return new THREE.Color(c.r * 1.55 + 0.08, c.g * 1.55 + 0.08, c.b * 1.55 + 0.08); };
 export class GarageRoom {
   constructor(tier = 1) {
     this.root = new THREE.Group(); this.root.name = 'garage-room'; this.root.position.copy(ROOM_AT); this.root.visible = false;
@@ -354,7 +371,7 @@ export class GarageRoom {
     const mat = (o, key) => { const m = new THREE.MeshBasicMaterial(Object.assign({ fog: false }, o)); m.customProgramCacheKey = () => 'dd-room-' + key; this.mats.push(m); return m; };
     const add = (geo, m, name, order = 0) => { const o = new THREE.Mesh(geo, m); o.name = name; o.renderOrder = order; o.matrixAutoUpdate = false; o.updateMatrix(); this.root.add(o); return o; };
     const P = new Parts(), segs = []; // segs: what the floor mirrors ([a, b, colour, half width])
-    const seg = (a, b, c, w = 0.05) => segs.push([a, b, [c.r, c.g, c.b], w]);
+    const seg = (a, b, c, w = 0.05, tag = null) => segs.push([a, b, [c.r, c.g, c.b], w, tag]);
 
     // ---- the props along the walls (all inside a 1.4 m strip: nothing near the turntables)
     const chest = lin('#d4237a'), chestDk = lin('#5a1036'), steel = lin('#9aa0ae'), dark = lin('#26232e'), wood = lin('#8a6a4e'), card = lin('#a7835a'), drum = lin('#1f8fb0'), red = lin('#c8202c');
@@ -435,20 +452,22 @@ export class GarageRoom {
     }
     for (const x of [-5.5, 0, 5.5]) for (const [z0, z1] of [[6, 9], [12, 15]]) { const p0 = [x, h - 0.3, z0], p1 = [x, h - 0.3, z1]; P.box(x - 0.14, h - 0.32, z0 - 0.05, x + 0.14, h - 0.22, z1 + 0.05, dark, { ao: false }); P.tube([x - 0.06, h - 0.34, z0], [x - 0.06, h - 0.34, z1], TUBE, 0.06); P.tube([x + 0.06, h - 0.34, z0], [x + 0.06, h - 0.34, z1], TUBE, 0.06); seg(p0, p1, TUBE_SHEEN, 0.1); }
     // the neon: pink along the back wall either side of the door, cyan round the door and along the side walls
-    const neon = (a, b, c, k = 1) => { P.tube(a, b, c, 0.045); seg(a, b, k === 1 ? c : c.clone().multiplyScalar(k), 0.04); };
-    neon([-10.3, 3.3, zb + 0.09], [-2.75, 3.3, zb + 0.09], PINK); neon([2.75, 3.3, zb + 0.09], [10.3, 3.3, zb + 0.09], PINK);
+    const neon = (a, b, c, k = 1, tag = null) => { P.tube(a, b, c, 0.045, tag); seg(a, b, k === 1 ? c : c.clone().multiplyScalar(k), 0.04, tag); };
+    neon([-10.3, 3.3, zb + 0.09], [-2.75, 3.3, zb + 0.09], PINK); neon([5.5, 3.3, zb + 0.09], [10.3, 3.3, zb + 0.09], PINK); // (11-28 (6): the right one stops at the name sign)
     neon([-2.36, 0.05, zb + 0.2], [-2.36, 4.33, zb + 0.2], CYAN); neon([2.36, 0.05, zb + 0.2], [2.36, 4.33, zb + 0.2], CYAN); neon([-2.36, 4.33, zb + 0.24], [2.36, 4.33, zb + 0.24], CYAN);
     for (const sx of [-1, 1]) neon([sx * (xw - 0.08), 3.3, zb + 0.3], [sx * (xw - 0.08), 3.3, zf - 0.3], CYAN);
     // the sign over the bench, no words: a wheel (cyan, five spokes) on a pink swoosh
     {
       const cx = -5.5, cy = 4.35, z = zb + 0.12, r = 0.55, ring = [];
       for (let k = 0; k <= 28; k++) { const a = k / 28 * Math.PI * 2; ring.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r, z]); }
-      for (let k = 0; k < 28; k++) neon(ring[k], ring[k + 1], CYAN, 0.45);
-      for (let k = 0; k < 5; k++) { const a = Math.PI / 2 + k * Math.PI * 2 / 5; neon([cx + Math.cos(a) * 0.12, cy + Math.sin(a) * 0.12, z], [cx + Math.cos(a) * (r - 0.06), cy + Math.sin(a) * (r - 0.06), z], CYAN, 0.45); }
+      for (let k = 0; k < 28; k++) neon(ring[k], ring[k + 1], CYAN, 0.45, 'wheel');
+      for (let k = 0; k < 5; k++) { const a = Math.PI / 2 + k * Math.PI * 2 / 5; neon([cx + Math.cos(a) * 0.12, cy + Math.sin(a) * 0.12, z], [cx + Math.cos(a) * (r - 0.06), cy + Math.sin(a) * (r - 0.06), z], CYAN, 0.45, 'wheel'); }
       const sw = []; for (let k = 0; k <= 16; k++) { const t = k / 16, x = cx - 1.5 + t * 3.0; sw.push([x, cy - 0.78 + Math.sin(t * Math.PI) * 0.2 - t * 0.1, z]); }
-      for (let k = 0; k < 16; k++) neon(sw[k], sw[k + 1], PINK, 0.45);
+      for (let k = 0; k < 16; k++) neon(sw[k], sw[k + 1], PINK, 0.45, 'swoosh');
       P.box(cx - 1.7, cy - 1.0, zb, cx + 1.7, cy + 0.7, zb + 0.03, lin('#14111c'), { ao: false });
     }
+    // 11-28 (6): the name sign's board, right of the door (its tubes, glow and colour: garagesign.js, setSigns below)
+    { const B = NAME_BOARD; P.box(B.x - B.w / 2, B.y - B.h / 2, zb, B.x + B.w / 2, B.y + B.h / 2, zb + 0.03, lin('#14111c'), { ao: false }); }
 
     // ---- bake and build the meshes
     const foot = P.foot;
@@ -483,7 +502,8 @@ export class GarageRoom {
     const lit = new Parts(), glow = new Parts();
     for (const p of P.list) (p.emit ? glow : lit).list.push(p);
     add(lit.build(L, aoProp), mat({ vertexColors: true }, 'props'), 'room-props');
-    this.tubeMat = mat({ vertexColors: true }, 'tubes'); add(glow.build(L, () => 1), this.tubeMat, 'room-tubes');
+    this.tubeMat = mat({ vertexColors: true }, 'tubes'); this.glowMesh = add(glow.build(L, () => 1), this.tubeMat, 'room-tubes');
+    this.logoParts = glow.list.filter((p) => p.tag).map((p) => ({ tag: p.tag, start: p.start, count: p.count }));
     // soft glows on the walls along the neon and behind the sign (the low and medium tiers have no bloom)
     this.glowTex = T(glowTex());
     const halo = [], hq = (a, b, up, w, c, blob) => { // a quad from a to b, w tall along up, the line (or blob) glow, colour c
@@ -496,17 +516,18 @@ export class GarageRoom {
       halo.push(g);
     };
     const sc = (c, k) => c.clone().multiplyScalar(k);
-    hq([-10.3, 3.3, zb + 0.06], [-2.75, 3.3, zb + 0.06], [0, 1, 0], 0.26, sc(PINK, 0.11)); hq([2.75, 3.3, zb + 0.06], [10.3, 3.3, zb + 0.06], [0, 1, 0], 0.26, sc(PINK, 0.11));
+    hq([-10.3, 3.3, zb + 0.06], [-2.75, 3.3, zb + 0.06], [0, 1, 0], 0.26, sc(PINK, 0.11)); hq([5.5, 3.3, zb + 0.06], [10.3, 3.3, zb + 0.06], [0, 1, 0], 0.26, sc(PINK, 0.11));
     hq([-2.36, 4.45, zb + 0.18], [2.36, 4.45, zb + 0.18], [0, 1, 0], 0.24, sc(CYAN, 0.16));
     for (const x of [-2.36, 2.36]) hq([x, 0, zb + 0.18], [x, 4.45, zb + 0.18], [1, 0, 0], 0.24, sc(CYAN, 0.14));
     for (const sx of [-1, 1]) hq([sx * (xw - 0.05), 3.3, zb + 0.3], [sx * (xw - 0.05), 3.3, zf - 0.3], [0, 1, 0], 0.26, sc(CYAN, 0.1));
-    hq([-7.4, 4.15, zb + 0.15], [-3.6, 4.15, zb + 0.15], [0, 1, 0], 1.2, sc(PINK, 0.16), true);
+    this.logoHalo = halo.length; hq([-7.4, 4.15, zb + 0.15], [-3.6, 4.15, zb + 0.15], [0, 1, 0], 1.2, sc(PINK, 0.16), true);
     const haloG = new THREE.BufferGeometry(); { const n = halo.reduce((s, g) => s + 4, 0), P3 = new Float32Array(n * 3), U2 = new Float32Array(n * 2), C3 = new Float32Array(n * 3), I = []; halo.forEach((g, i) => { P3.set(g.attributes.position.array, i * 12); U2.set(g.attributes.uv.array, i * 8); C3.set(g.attributes.color.array, i * 12); I.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); g.dispose(); }); haloG.setAttribute('position', new THREE.BufferAttribute(P3, 3)); haloG.setAttribute('uv', new THREE.BufferAttribute(U2, 2)); haloG.setAttribute('color', new THREE.BufferAttribute(C3, 3)); haloG.setIndex(I); haloG.computeBoundingSphere(); }
     this.haloMat = mat({ map: this.glowTex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }, 'halo');
-    add(haloG, this.haloMat, 'room-glows', 3);
+    this.haloMesh = add(haloG, this.haloMat, 'room-glows', 3);
     // the sheen: every tube and neon, mirrored in the floor
     this.maskTex = T(grain(128, 23));
     this.sheenMat = sheenMaterial(this.maskTex); this.sheenMat.customProgramCacheKey = () => 'dd-room-sheen'; this.mats.push(this.sheenMat);
+    this.staticSegs = segs;
     this.sheen = add(sheenGeo(segs), this.sheenMat, 'room-sheen', 2);
     this.sheenMat.uniforms.floorY.value = ROOM_AT.y;
     this.sheen.frustumCulled = false;
@@ -521,24 +542,65 @@ export class GarageRoom {
     { const uv = rg.attributes.uv, P3 = rg.attributes.position; for (let i = 0; i < uv.count; i++) { const r = Math.hypot(P3.getX(i), P3.getZ(i)), t = (r - DISC.r - 0.02) / 0.73; uv.setXY(i, 0.25, 0.5 + t * 0.48); } }
     rg.translate(0, 0.006, 0);
     const ringMat = this.haloMat;
+    this.mirror = new FloorMirror(DISC.r); // 11-28 (6): the car mirrored in the turntable's steel, high tier (floormirror.js)
     this.discs = [0, 1, 2].map((i) => {
       const grp = new THREE.Group(); grp.name = 'turntable-' + i;
       const d = new THREE.Mesh(dg, discMat); const r = new THREE.Mesh(rg, ringMat); r.renderOrder = 3;
       r.geometry.setAttribute('color', new THREE.Float32BufferAttribute(new Array(rg.attributes.position.count).fill(0).flatMap(() => [CYAN.r * 0.17, CYAN.g * 0.17, CYAN.b * 0.17]), 3));
-      grp.add(d, r); this.root.add(grp); grp.visible = false; return grp;
+      grp.add(d, r, this.mirror.overlay(DISC.h)); this.root.add(grp); grp.visible = false; return grp;
     });
+
+    // ---- 11-28 (6): the name sign (garagesign.js), on its board right of the door; THE GARAGE until a name is given
+    { const B = NAME_BOARD; this.nameSign = new NameSign(new THREE.Vector3(B.x, B.y, zb + 0.03), B.w, B.h); }
+    this.root.add(this.nameSign.group);
+    this.nameSign.tubeMat.userData.tube = true; this.mats.push(this.nameSign.tubeMat, this.nameSign.glowMat);
+    this.signs = { lines: null, cls: undefined };
+    this.setSigns(['THE', 'GARAGE'], null);
     this.setTier(tier);
+  }
+  // 11-28 (6): the two signs. lines: the name sign's two lines (playername.js signLines); cls: the class of the car on the
+  // stage ('tuner', 'muscle' or 'euro', the colour of its badge: classbadges.js), or null for the house colours (PICK YOUR
+  // RIDE, three classes at once: the wheel cyan and its swoosh pink as they were drawn, the name pink). Both signs glow in
+  // the class colour together; nothing else in the room changes colour.
+  setSigns(lines, cls) {
+    const S = this.signs, newText = this.nameSign.setText(lines);
+    if (newText) { this.buildSheen(); S.cls = undefined; }
+    if (cls === S.cls) return;
+    S.cls = cls; S.lines = lines.slice();
+    const c = cls ? neonOf(CLASS_HEX[cls] || CLASS_HEX.tuner) : null;
+    const wheel = c || CYAN, swoosh = c ? c.clone().multiplyScalar(0.85) : PINK, name = c || PINK;
+    S.colours = { wheel: '#' + wheel.getHexString(), swoosh: '#' + swoosh.getHexString(), name: '#' + name.getHexString() };
+    // the wheel sign's tubes, its strokes in the floor and its glow on the wall, recoloured where they lie in the room's meshes
+    const G = this.glowMesh.geometry.attributes.color;
+    for (const p of this.logoParts) { const k = p.tag === 'wheel' ? wheel : swoosh; for (let i = p.start; i < p.start + p.count; i++) G.setXYZ(i, k.r, k.g, k.b); }
+    G.needsUpdate = true;
+    const H = this.haloMesh.geometry.attributes.color, hc = (c ? name.clone() : PINK.clone()).multiplyScalar(0.16);
+    for (let i = this.logoHalo * 4; i < this.logoHalo * 4 + 4; i++) H.setXYZ(i, hc.r, hc.g, hc.b);
+    H.needsUpdate = true;
+    this.nameSign.setColour(name);
+    this.colourSheen(wheel, swoosh, name);
+  }
+  // the floor's sheen: the room's strokes and the name sign's, one mesh (rebuilt when the name changes)
+  buildSheen() {
+    const segs = this.staticSegs.concat(this.nameSign.segsWorld.map(([a, b, w]) => [a, b, [1, 1, 1], w, 'name']));
+    this.sheen.geometry.dispose(); this.sheen.geometry = sheenGeo(segs); this.sheenSegs = segs;
+  }
+  colourSheen(wheel, swoosh, name) {
+    const C = this.sheen.geometry.attributes.color, by = { wheel, swoosh, name };
+    // (the name's strokes lie close together, so each is dimmer in the floor than the wheel sign's, as the white tubes are)
+    this.sheenSegs.forEach((sg, i) => { const k = by[sg[4]]; if (!k) return; const f = sg[4] === 'name' ? 0.2 : 0.45; for (let j = 0; j < 4; j++) C.setXYZ(i * 4 + j, k.r * f, k.g * f, k.b * f); });
+    C.needsUpdate = true;
   }
   // the room as the car's finish sees it (reflect.js bakeRoom): darker than the screen's, its tubes darker still. The
   // finishes lift a reflection's small bright lights (carpaint.js hot(), made for a dusk sky), and at full strength the
   // hex grid read as cracks in the glass and the black WARLORD as chrome. on: true going in, false coming out
   forBake(on) {
     if (on) this.saved = this.mats.map((m) => (m.color ? m.color.clone() : null));
-    this.mats.forEach((m, i) => { if (!m.color) return; if (on) m.color.multiplyScalar(m === this.tubeMat ? 0.08 : 0.6); else m.color.copy(this.saved[i]); });
+    this.mats.forEach((m, i) => { if (!m.color) return; if (on) m.color.multiplyScalar(m === this.tubeMat || m.userData.tube ? 0.08 : 0.6); else m.color.copy(this.saved[i]); });
     this.sheenMat.uniforms.k.value = on ? SHEEN * 0.5 : SHEEN;
   }
-  // low tier: no sheen (one draw and its overdraw fewer)
-  setTier(t) { this.sheen.visible = t >= 1; }
+  // low tier: no sheen (one draw and its overdraw fewer); 11-28 (6): the floor mirror on the high tier only
+  setTier(t) { this.sheen.visible = t >= 1; this.mirror.show(t >= 2); }
   // turntable i: its place in the room's frame, its turn; show: false hides it
   place(i, x, z, rot = 0, show = true) { const d = this.discs[i]; d.visible = show; if (show) { d.position.set(x, 0, z); d.rotation.y = rot; } }
   // world position of a point in the room's frame
@@ -549,5 +611,6 @@ export class GarageRoom {
   dispose() {
     this.root.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
     for (const m of this.mats) m.dispose(); for (const t of this.textures) t.dispose();
+    this.nameSign.dispose(); this.mirror.dispose();
   }
 }
