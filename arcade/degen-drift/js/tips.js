@@ -13,10 +13,10 @@
 // starts the basics over. The phone's three show only on a phone.
 // Each tip is one short line, as a person would say it, and a small looping picture of the move in the interface's
 // colours (the colour-safe palette recolours the zones, as on the road, css .ldemo .zb/.zs); still for reduced motion.
-import * as ART from './art.js?v=0.1.37';
-import { keyName } from './input.js?v=0.1.37';
-import { VERSION } from './config.js?v=0.1.37';
-import { slotKey } from './slots.js?v=0.1.37';
+import * as ART from './art.js?v=1.0.0';
+import { keyName } from './input.js?v=1.0.0';
+import { VERSION } from './config.js?v=1.0.0';
+import { slotKey } from './slots.js?v=1.0.0';
 
 // 11-27 (5): Kalakar's tip pictures (art/tips/<id>.svg, 320x200, the slot's 8:5): fetched when a tip shows (not at
 // boot: they would cost the first visit 290 KB) and inlined in place of the drawn picture as soon as they arrive, so the
