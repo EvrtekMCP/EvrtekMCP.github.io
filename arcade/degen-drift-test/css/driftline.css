@@ -169,9 +169,27 @@ html { font-size: clamp(13px, calc(0.55vw + 0.9 * var(--vh1, 1vh)), 19px); } /* 
 .pop.cam.best { color: var(--gold); } .pop.cam.best b { color: var(--gold); text-shadow: 0 0 1.2rem var(--gold), 0 2px 2px #000; }
 .cb-safe .pop.cam i { color: #ffb000; }
 .total.kick { animation: totalkick 0.5s var(--ease); } @keyframes totalkick { 0% { transform: scale(1.28); color: var(--good); } 100% { transform: none; } }
-.snap { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at 50% 30%, rgba(240,248,255,0.75), rgba(220,235,255,0.35) 55%, rgba(220,235,255,0.15)); }
-.snap.go { animation: snapgo 0.38s ease-out; } @keyframes snapgo { 0% { opacity: 0.62; } 100% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .snap.go { animation: none; } }
+/* 12-01: the flash (under the HUD: the first thing in it), white at the edges and 30% in the middle where the road and the car
+   are, gone in 190 ms; the viewfinder's brackets snapping round the car; the number stamped under it. None of it is in the
+   page between cameras. Reduced motion: one soft lift, nothing moves */
+.snap { display: none; position: absolute; inset: 0; background: radial-gradient(ellipse 62% 70% at 50% 57%, rgba(248,251,255,0.3) 0 46%, rgba(248,251,255,0.42) 62%, rgba(250,252,255,0.95) 100%); }
+.snap.go { display: block; animation: snapgo 0.19s linear both; } @keyframes snapgo { 0% { opacity: 1; } 32% { opacity: 0.84; } 100% { opacity: 0; } }
+.vf { display: none; position: absolute; --vc: #fff; --vg: rgba(54,242,255,0.9); transform-origin: 50% 50%; }
+.vf[data-best="1"] { --vc: #fff3c8; --vg: rgba(255,211,106,0.95); }
+.vf.go { display: block; animation: vfgo 0.52s cubic-bezier(.2,.7,.2,1) both; }
+.vf i { position: absolute; width: 27%; height: 30%; max-width: 3.2rem; max-height: 3.2rem; border: 0 solid var(--vc); filter: drop-shadow(0 0 5px var(--vg)) drop-shadow(0 1px 1px rgba(0,0,0,0.7)); }
+.vf i:nth-child(1) { left: 0; top: 0; border-width: 4px 0 0 4px; } .vf i:nth-child(2) { right: 0; top: 0; border-width: 4px 4px 0 0; }
+.vf i:nth-child(3) { left: 0; bottom: 0; border-width: 0 0 4px 4px; } .vf i:nth-child(4) { right: 0; bottom: 0; border-width: 0 4px 4px 0; }
+.short .vf i { border-width: 0; } .short .vf i:nth-child(1) { border-width: 3px 0 0 3px; } .short .vf i:nth-child(2) { border-width: 3px 3px 0 0; } .short .vf i:nth-child(3) { border-width: 0 0 3px 3px; } .short .vf i:nth-child(4) { border-width: 0 3px 3px 0; }
+@keyframes vfgo { 0% { opacity: 0.2; transform: scale(1.9); animation-timing-function: cubic-bezier(.1,.8,.2,1); } 18% { opacity: 1; transform: scale(0.93); } 28% { transform: none; } 80% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+.camstamp { position: absolute; left: 0; top: 0; } .camstamp:empty { display: none; }
+.camstamp .pop.cam { animation: camstampgo 1.9s both; padding: 0.05rem 0.7rem 0.1rem 0.6rem; border-radius: 0.6rem; background: rgba(8,4,20,0.58); } .camstamp .pop.cam b { font-size: 3.3rem; } .short .camstamp .pop.cam b { font-size: 2.45rem; }
+@keyframes camstampgo { 0% { opacity: 0; transform: scale(1.9) rotate(-5deg); } 5% { opacity: 1; transform: scale(0.95) rotate(-1deg); } 9% { transform: none; } 84% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) {
+  .snap { background: radial-gradient(ellipse 62% 70% at 50% 57%, rgba(248,251,255,0.1) 0 46%, rgba(248,251,255,0.16) 62%, rgba(250,252,255,0.4) 100%); }
+  .snap.go { animation: snapsoft 0.35s ease-in-out !important; } .vf.go { animation: vfstill 0.52s linear !important; } .camstamp .pop.cam { animation: vfstill 1.9s linear !important; }
+}
+@keyframes snapsoft { 0% { opacity: 0; } 35% { opacity: 1; } 100% { opacity: 0; } } @keyframes vfstill { 0%, 82% { opacity: 1; } 100% { opacity: 0; } }
 .speed { position: relative; }
 .camcue { position: absolute; left: calc(50% + 4.2rem); top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 0.3rem; color: var(--pink); font-size: 1.05rem; font-style: italic; text-shadow: 0 0 0.6rem currentColor, 0 1px 2px #000; white-space: nowrap; font-weight: 900; font-variant-numeric: tabular-nums; animation: camcue 0.7s ease-in-out infinite alternate; }
 .camcue[hidden] { display: none; } .camcue svg { width: 1.25rem; height: 0.95rem; } @keyframes camcue { from { opacity: 0.65; } to { opacity: 1; } }

@@ -14,12 +14,12 @@
 // the gearbox clunk, interface sounds and fanfares are ElevenLabs recordings (audio/sfx). The music is whole
 // ElevenLabs takes, streamed in bar-line chunks after the game starts (audio/music), never at load.
 // Formats: Ogg Opus where the browser plays it, AAC in .mp4 otherwise (Safari). Every URL carries ?v=<version>: the
-// game's stamp when it imports this module stamped (driftaudio.js?v=1.2.0-t1), or opts.version.
+// game's stamp when it imports this module stamped (driftaudio.js?v=1.2.0-t2), or opts.version.
 //
 // THE GAME'S ADAPTER (js/sound.js) uses the module-level functions at the bottom instead: init({ context }) once, then
 // setEngine(preset, hints), setRPM(rpm, redline), setThrottle(t), setSlip(share 0..1), setSpeed(m/s), impact(kind,
 // strength), nos(on), ui(name), music(track), setMuted(m). Its names are understood: presets i6/v6tt/flat6, hints
-// { exhaust, harsh, turbo, squeal }, impact 'hard'/'scrape'/'graze', ui count/go/wipe/buy, music menu/race/results. With no
+// { exhaust, harsh, turbo, squeal }, impact 'hard'/'scrape'/'graze', ui count/go/wipe/buy, music menu/race/boss/duel/results. With no
 // shift() call it hears the gear changes in the revs; with no link step it counts the chain itself.
 //
 // 11-17 (Evrtek, after test v10): ENGINE SOUND 'recorded' (the default) plays a car's recorded engine and tyres
@@ -88,15 +88,27 @@ const UI = {
   click: ['ui-click-1', 'ui-click-2'], back: ['ui-click-2'], purchase: ['ui-purchase'], upgrade: ['ui-upgrade'],
   zone: ['ui-zone'], sweet: ['ui-sweet'], link: ['ui-link'], bank: ['ui-bank'], lost: ['ui-lost'],
   star: ['fanfare-star'], degenerate: ['fanfare-degenerate'], count: ['voice-3', 'voice-2', 'voice-1'], go: ['voice-go'], // 11-28: Adam's voice count (tools/sound/countdown-1128.mjs)
-  camera: ['ui-bank'], // 11-30: a speed camera's flash. No shutter among the takes: the bank chime (points banked) stands in until one is made
+  camera: ['ui-camera'], // 11-30: a speed camera took the car's picture; 12-01: its own shutter and flash (tools/sound/camera-1201.mjs; the bank chime stood in)
   levelup: ['fanfare-levelup'], // 11-27: the level-up sting (tools/sound/levelup-1127.mjs: four Eleven takes, the neon swell shipped)
 };
 const UI_ALIAS = { wipe: 'lost', buy: 'purchase', select: 'click', hover: 'click' };
 // 11-27: 'menu', 'race' and 'boss' are pools (music.json pools, Evrtek's picks): each call picks one at random, and a
 // pool deals every track once before any repeats. A manifest without pools falls back to the 0.1.0 loops.
 const MUSIC_ALIAS = { title: 'menu' };
+// 12-01: the duels' music (Evrtek kept all eight candidates). Each foe has its own track; Last Light is the decider: every
+// sudden-death leg, and THE DEGENERATE's last. music('duel', { foe, course, leg, sudden, last, fallback }): foe an id or a name as the
+// HUD writes it, or (none, or not known) whoever duels on that course; nobody known: one of the pool, kept for the duel
+const DUEL_MUSIC = { 'mama-tsunami': 'd6', sidewinder: 'd4', timber: 'd3', glitch: 'd2', halo: 'd5', 'lava-lamp-larry': 'd1', 'the-degenerate': 'd7' };
+const DUEL_COURSE = { 'dust-devil': 'sidewinder', 'cedar-switchbacks': 'timber', 'cloudbreak-crown': 'halo', 'blacktide-market': 'mama-tsunami', 'snakebite-spine': 'sidewinder', 'sawblade-drop': 'timber', 'feedback-loop': 'glitch', 'rim-of-fire': 'lava-lamp-larry', 'last-exit': 'the-degenerate' };
+const DECIDER = 'd8', LAST_FOE = 'the-degenerate';
+export function duelTrack(o) {
+  const { foe, course, leg = 1, sudden, last } = o || {}, slug = String(foe || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  const who = DUEL_MUSIC[slug] ? slug : DUEL_COURSE[course] || null;
+  if (sudden || leg > 2 || (who === LAST_FOE && (last || leg > 1))) return DECIDER;
+  return who ? DUEL_MUSIC[who] : null;
+}
 const OLD_POOLS = { menu: ['garage'], race: ['race1', 'race2'], boss: ['race1', 'race2'] };
-const UI_GAIN = { click: 0.45, back: 0.4, purchase: 0.7, upgrade: 0.75, zone: 0.55, sweet: 0.6, link: 0.6, bank: 0.7, camera: 0.7, lost: 0.7, star: 0.85, degenerate: 0.9, levelup: 0.9, count: 0.8, go: 0.85 };
+const UI_GAIN = { click: 0.45, back: 0.4, purchase: 0.7, upgrade: 0.75, zone: 0.55, sweet: 0.6, link: 0.6, bank: 0.7, camera: 1.25, lost: 0.7, star: 0.85, degenerate: 0.9, levelup: 0.9, count: 0.8, go: 0.85 };
 // 11-21 (the launch hum, measured: tools/sound/launch-1121.mjs): the GO take is one held tone, 370 Hz with every
 // harmonic, flat for 0.65 s, and it began exactly as the car could move: at 0.7 it was the loudest thing at the start,
 // 8-14 dB over the car (12-23 dB through a phone's speaker), in the engine's own register. It now plays as long as a
@@ -596,26 +608,24 @@ export function createDriftAudio(opts = {}) {
 
   // ---- music: whole takes, streamed in bar-line chunks -------------------------------------------------------
   class Player {
-    constructor(id, meta) {
+    constructor(id, meta, from = null) { // from (12-01): the track still playing, which this one takes over from on its beat
+      this.from = from; this.segs = [];
       this.id = id; this.m = meta; this.out = ctx.createGain(); this.out.connect(nodes.music);
       this.cache = new Map(); this.srcs = []; this.next = 0; this.at = 0; this.stopped = false; this.started = false;
-      this.timer = setInterval(() => this.pump(), 250);
+      this.timer = setInterval(() => this.pump(), 250); live.add(this);
     }
     get(i) {
       if (!this.cache.has(i)) {
-        const c = this.m.chunks[i];
-        this.cache.set(i, fetchBuffer('music/' + c.file).then((b) => {
-          // AAC may come back with the encoder's priming still in front; Opus never does
-          const fileDur = c.fileSamples / 48000, extra = b.duration - fileDur;
-          return { b, fix: ext === 'mp4' && extra > 0.0005 ? Math.min(extra, 0.05) : 0 };
-        }));
-        while (this.cache.size > 3) { const k = this.cache.keys().next().value; if (k === i) break; this.cache.delete(k); }
+        const ready = i === 0 && warm && warm.id === this.id ? warm.p : chunk(this.m.chunks[i]); if (i === 0) warm = null;
+        this.cache.set(i, ready); ready.catch(() => { if (this.cache.get(i) === ready) this.cache.delete(i); }); // one that did not arrive is asked for again
+        // (12-01: two, not three: the one playing is held by its source)
+        while (this.cache.size > 2) { const k = this.cache.keys().next().value; if (k === i) break; this.cache.delete(k); }
       }
       return this.cache.get(i);
     }
     nextIndex(i) { const n = this.m.chunks.length; if (i + 1 < n) return i + 1; return this.m.once ? -1 : this.m.loopFrom; }
     async pump() {
-      if (this.stopped || this.busy || ctx.state !== 'running') return;
+      if (this.stopped || this.busy || ctx.state !== 'running' || ctx.currentTime < (this.retry || 0)) return;
       if (this.started && this.at - ctx.currentTime > 6) return;
       if (this.next < 0) { if (ctx.currentTime > this.at + 1) this.stop(0); return; }
       this.busy = true;
@@ -623,28 +633,84 @@ export function createDriftAudio(opts = {}) {
         const i = this.next, ch = this.m.chunks[i], { b, fix } = await this.get(i);
         if (this.stopped) return;
         const X = musicMeta.crossfade, P = musicMeta.pad, first = !this.started;
-        if (first) this.at = ctx.currentTime + 0.08;
+        if (first) this.at = this.entry(ctx.currentTime + 0.08);
         const T = this.at, s = ctx.createBufferSource(), g = ctx.createGain();
         s.buffer = b; s.connect(g).connect(this.out);
-        const t0 = first ? T : T - X;
-        g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(1, first ? T + 0.005 : T + X);
+        // (12-01: a take's first beat is its first sample: the fade in is over in the silence before it, so the kick keeps its edge)
+        const L = first ? 0.012 : X, t0 = T - L;
+        g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(1, first ? T - 0.004 : T + X);
         g.gain.setValueAtTime(1, T + ch.dur - X); g.gain.linearRampToValueAtTime(0, T + ch.dur + X);
-        s.start(t0, P + fix - (first ? 0 : X), ch.dur + (first ? X : 2 * X));
+        s.start(t0, P + fix - L, ch.dur + L + X);
+        this.segs.push({ T, start: ch.start, dur: ch.dur }); if (this.segs.length > 3) this.segs.shift();
         s.onended = () => { try { g.disconnect(); } catch (e) { /* gone */ } this.srcs = this.srcs.filter((x) => x !== s); };
         this.srcs.push(s);
         this.started = true; this.at = T + ch.dur; this.next = this.nextIndex(i);
         if (this.next >= 0) this.get(this.next); // fetch ahead
-      } catch (e) { console.warn('driftaudio: music chunk failed', e); }
+      } catch (e) { this.retry = ctx.currentTime + 2; console.warn('driftaudio: music chunk failed', e); }
       finally { this.busy = false; }
       if (!this.stopped && this.next >= 0 && this.at - ctx.currentTime < 6) this.pump();
     }
+    // 12-01: the first chunk's start: at once, or on the beat of the track it takes over from (its next bar if that is a
+    // duel's too, so the decider comes in on a downbeat; its next beat otherwise). Every take runs on its own tempo from its
+    // first sample (tools/sound/music.mjs downbeats()), so a beat of the take is a beat heard, and its first sample a downbeat
+    entry(soon) {
+      const f = this.from; this.from = null;
+      if (!f || f.stopped) return soon;
+      const line = f.line(soon, duelPool().includes(f.id) ? 4 : 1);
+      if (line === null) { f.stop(); return soon; }
+      lastSwap = { from: f.id, to: this.id, at: line, beat: f.beatAt(line) };
+      f.handTo(line); return line;
+    }
+    heard() { return this.started && !this.stopped && !this.m.once && this.at > ctx.currentTime; }
+    // when the take's next line of `beats` beats falls, on the context's clock, at or after t (null: nothing scheduled there)
+    line(t, beats) {
+      const step = 60 / this.m.bpm * beats;
+      for (const s of this.segs) {
+        if (t >= s.T + s.dur) continue;
+        const at = s.T + Math.ceil((s.start + Math.max(0, t - s.T)) / step - 1e-6) * step - s.start;
+        if (at < s.T + s.dur + 0.001) return at;
+      }
+      return null;
+    }
+    beatAt(t) { const s = this.segs.find((x) => t >= x.T - 0.001 && t < x.T + x.dur + 0.001); return s ? (s.start + t - s.T) * this.m.bpm / 60 : null; }
+    // this track hands over at `line`: it eases through its last beat and is gone just after the other's downbeat
+    handTo(line) {
+      this.stopped = true; clearInterval(this.timer);
+      const t = ctx.currentTime, g = this.out.gain, a = Math.max(t, line - 60 / this.m.bpm);
+      g.setValueAtTime(1, a); g.linearRampToValueAtTime(0.6, line); g.linearRampToValueAtTime(0, line + 0.18);
+      for (const s of this.srcs) try { s.stop(line + 0.2); } catch (e) { /* not started */ }
+      setTimeout(() => this.gone(), (line - t + 0.5) * 1000);
+      this.cache.clear();
+    }
+    gone() { try { this.out.disconnect(); } catch (e) { /* gone */ } live.delete(this); }
     stop(fade = 1.2) {
-      if (this.stopped) return; this.stopped = true; clearInterval(this.timer);
+      if (this.from) { const f = this.from; this.from = null; f.stop(fade); }
+      if (this.stopped) return; this.stopped = true; clearInterval(this.timer); this.cache.clear(); // (12-01: what is playing is held by its sources; nothing else of it will)
       const t = ctx.currentTime;
       this.out.gain.setTargetAtTime(0, t, Math.max(0.01, fade / 4));
       for (const s of this.srcs) try { s.stop(t + fade + 0.1); } catch (e) { /* not started */ }
-      setTimeout(() => { try { this.out.disconnect(); } catch (e) { /* gone */ } }, (fade + 0.3) * 1000);
+      setTimeout(() => this.gone(), (fade + 0.3) * 1000);
     }
+  }
+  // one chunk, fetched and decoded (AAC may come back with the encoder's priming still in front; Opus never does)
+  function chunk(c) { const p = fetchBuffer('music/' + c.file).then((b) => { const extra = b.duration - c.fileSamples / 48000; p.b = b; return { b, fix: ext === 'mp4' && extra > 0.0005 ? Math.min(extra, 0.05) : 0 }; }); return p; }
+  const duelPool = () => (musicMeta && musicMeta.pools && musicMeta.pools.duel) || [];
+  const live = new Set(); let lastSwap = null; // 12-01: the tracks not yet silent, and the last hand-over (debug())
+  // the decoded music held just now, MB (the chunks playing, queued, fetched ahead and got ready)
+  function musicMB() { const B = new Set(); for (const p of live) { for (const c of p.cache.values()) if (c.b) B.add(c.b); for (const x of p.srcs) B.add(x.buffer); } if (warm && warm.p.b) B.add(warm.p.b); let n = 0; for (const b of B) if (b) n += b.length * b.numberOfChannels * 4; return +(n / 1048576).toFixed(2); }
+  let warm = null; // 12-01: a track's first chunk, fetched and decoded before it is asked to play (one at a time, let go if nobody does)
+  async function loadMeta() { if (!metaP) metaP = fetch(url('music/music.json')).then((r) => r.json()).catch((e) => { metaP = null; throw e; }); return (musicMeta = await metaP); }
+  // 12-01: under a duel's loading screen: its track's first bars ready, so the countdown starts on them
+  async function prepareMusic(track, o) {
+    if (!ctx) return false;
+    if (!musicMeta) await loadMeta();
+    const id = track === 'duel' ? duelTrack(o) : track, m = id && musicMeta.tracks[id];
+    if (!m || (player && player.id === id && !player.stopped)) return false;
+    if (!warm || warm.id !== id) {
+      const w = warm = { id, p: chunk(m.chunks[0]) };
+      w.p.catch(() => { if (warm === w) warm = null; }); setTimeout(() => { if (warm === w) warm = null; }, 45000);
+    }
+    await warm.p; return true;
   }
   function deal(name, pool) { // a shuffled deck per pool; a new deck never opens on the track that just played
     let d = decks[name];
@@ -655,26 +721,34 @@ export function createDriftAudio(opts = {}) {
     }
     return (lastDealt[name] = d.shift());
   }
-  async function music(track) {
+  async function music(track, o) {
     track = MUSIC_ALIAS[track] || track;
+    const duel = track === 'duel'; // 12-01
     const seq = ++musicSeq;
     if (track && !musicMeta) {
-      if (!metaP) metaP = fetch(url('music/music.json')).then((r) => r.json()).catch((e) => { metaP = null; throw e; });
-      try { musicMeta = await metaP; } catch (e) { console.warn('driftaudio: music.json', e); return; }
+      try { await loadMeta(); } catch (e) { console.warn('driftaudio: music.json', e); return; }
       if (seq !== musicSeq) return; // a later call won
     }
-    const pools = (musicMeta && musicMeta.pools) || OLD_POOLS, pool = pools[track];
+    const pools = (musicMeta && musicMeta.pools) || OLD_POOLS;
+    if (duel) { const id = duelTrack(o); track = id && musicMeta.tracks[id] ? id : 'duel'; }
+    const pool = duel && track === 'duel' ? (pools.duel || (o && pools[o.fallback]) || pools.race).filter((t) => t !== DECIDER) : pools[track]; // (fallback: what plays where there are no duel tracks)
     if (pool) {
       if (player && !player.stopped && pool.includes(player.id)) { wantTrack = player.id; return; } // same screen: keep it
       track = !player && pool.includes(wantTrack) ? wantTrack : deal(track, pool); // waiting for unlock: keep the pick
     }
     wantTrack = track || null;
     if (player && player.id === track && !player.stopped) return;
-    if (player) { player.stop(); player = null; }
+    if (warm && warm.id !== track) warm = null;
+    // 12-01: a duel's track takes over on the beat of the one playing, which goes on until the new one is loaded; every other
+    // change fades out as before. One still loading gives way to the one that is heard
+    let from = player; player = null;
+    if (from && from.from) { const w = from; from = w.from; w.from = null; w.stop(0); if (from.id === track && !from.stopped) { player = from; return; } }
+    const onBeat = duel && from && ctx && ctx.state === 'running' && from.heard();
+    if (from && !onBeat) from.stop();
     if (!track || !ctx || !musicMeta) return;
     if (wantTrack !== track || !musicMeta.tracks[track]) return;
     if (ctx.state !== 'running') return; // starts on unlock
-    player = new Player(track, musicMeta.tracks[track]);
+    player = new Player(track, musicMeta.tracks[track], onBeat ? from : null);
     player.pump();
   }
 
@@ -773,7 +847,7 @@ export function createDriftAudio(opts = {}) {
     setSpace(k) { spaceKind = k || 'open'; if (!nodes) return; oldSends(false); updateSpace(false); }, // 11-26 (3): New+ reads it when no setAcoustics() came
     setActive(on) { active = !!on; if (carPort) carPort.postMessage({ type: 'active', on: active }); if (recCar) recCar.setActive(active); if (nodes) nodes.car.gain.setTargetAtTime(active && !paused ? 1 : 0, ctx.currentTime, 0.05); },
     setPaused(p) { paused = !!p; if (nodes) nodes.car.gain.setTargetAtTime(active && !paused ? 1 : 0, ctx.currentTime, 0.08); if (paused) nos(false); duck(); },
-    shift, impact, nos, ui, music, voice,
+    shift, impact, nos, ui, music, prepareMusic, voice,
     setVolume, getVolume: (ch) => vol[ch], setMuted, toggleMute() { setMuted(!muted); return muted; }, get muted() { return muted; },
     setMix(k, v) { if (k in mix) { mix[k] = +v; if (nodes && nodes[k]) nodes[k].gain.setTargetAtTime(mix[k], ctx.currentTime, 0.03); } },
     // 11-26 (4): the output's health, cheap enough for twice a second: bad (a NaN or an infinity reached the speaker's feed)
@@ -784,7 +858,7 @@ export function createDriftAudio(opts = {}) {
       let e = 0, bad = false; for (let i = 0; i < b.length; i++) { const v = b[i]; if (!Number.isFinite(v)) { bad = true; break; } e += v * v; }
       return { bad, db: bad ? null : Math.max(-120, 10 * Math.log10(e / b.length || 1e-12)), state: ctx.state };
     },
-    debug() { return { state: ctx && ctx.state, time: ctx && ctx.currentTime, format: ext, sfx: buffers.size, worklet: !!(carNode && carNode.port), engineSound: engineMode, lite: !!lite, takes2: takes2Bufs ? Object.keys(takes2Bufs).length : 0, recorded: recCar ? recCar.set.id : null, recPlaying: !!(recCar && recCar.on), track: player && player.id, nextChunk: player && player.next, scheduledTo: player && player.at, playing: player ? player.srcs.length : 0, region, tierLite, bus: engineMode === 'newplus' && num('masterBus') > 0, space: engineMode === 'newplus' && num('reflections') > 0 }; },
+    debug() { return { state: ctx && ctx.state, time: ctx && ctx.currentTime, format: ext, sfx: buffers.size, worklet: !!(carNode && carNode.port), engineSound: engineMode, lite: !!lite, takes2: takes2Bufs ? Object.keys(takes2Bufs).length : 0, recorded: recCar ? recCar.set.id : null, recPlaying: !!(recCar && recCar.on), track: player && player.id, nextChunk: player && player.next, scheduledTo: player && player.at, playing: player ? player.srcs.length : 0, pending: !!(player && player.from), swap: lastSwap, musicMB: musicMB(), region, tierLite, bus: engineMode === 'newplus' && num('masterBus') > 0, space: engineMode === 'newplus' && num('reflections') > 0 }; },
     onMeter(fn) { meterFn = fn; if (carPort && carPort.postMessage) carPort.postMessage({ type: 'meter', on: !!fn }); },
     // 11-19 (2): the context, the buses' gains and what each bus is putting out now (dB, RMS of the last 2,048 samples):
     // the lifecycle test reads it after every transition (tools/sound/lifecycle.mjs). Its taps are made on the first call
@@ -827,7 +901,8 @@ export function shift(up, cut, gear) { if (inst) inst.shift(up, cut, gear); }
 export function impact(kind, strength) { if (inst) inst.impact(kind, strength); }
 export function nos(on) { if (inst) inst.nos(on); }
 export function ui(name, opt) { if (inst) inst.ui(name, opt); }
-export function music(track) { if (inst) inst.music(track); }
+export function music(track, o) { if (inst) inst.music(track, o); }
+export function prepareMusic(track, o) { return inst ? inst.prepareMusic(track, o) : Promise.resolve(false); } // 12-01
 export function setMuted(m) { if (inst) inst.setMuted(m); }
 export function setVolume(ch, v) { if (inst) inst.setVolume(ch, v); }
 export function setPaused(p) { if (inst) inst.setPaused(p); }

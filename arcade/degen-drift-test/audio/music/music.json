@@ -17,6 +17,16 @@
   ],
   "boss": [
    "b2"
+  ],
+  "duel": [
+   "d1",
+   "d2",
+   "d3",
+   "d4",
+   "d5",
+   "d6",
+   "d7",
+   "d8"
   ]
  },
  "tracks": {
@@ -723,6 +733,509 @@
    "kb": {
     "ogg": 2031,
     "mp4": 2721
+   }
+  },
+  "d1": {
+   "label": "Duel: Piston Heart",
+   "once": false,
+   "bpm": 124,
+   "lufs": -14,
+   "loopFrom": 1,
+   "chunks": [
+    {
+     "file": "d1/00",
+     "start": 0,
+     "dur": 15.475875,
+     "samples": 742842,
+     "fileSamples": 752442
+    },
+    {
+     "file": "d1/01",
+     "start": 15.475875,
+     "dur": 15.483875,
+     "samples": 743226,
+     "fileSamples": 752826
+    },
+    {
+     "file": "d1/02",
+     "start": 30.95975,
+     "dur": 15.483854,
+     "samples": 743225,
+     "fileSamples": 752825
+    },
+    {
+     "file": "d1/03",
+     "start": 46.443604,
+     "dur": 15.483875,
+     "samples": 743226,
+     "fileSamples": 752826
+    },
+    {
+     "file": "d1/04",
+     "start": 61.927479,
+     "dur": 15.483875,
+     "samples": 743226,
+     "fileSamples": 752826
+    }
+   ],
+   "loop": {
+    "bars": 32,
+    "fromBar": 9,
+    "start": 15.475871,
+    "end": 77.411355
+   },
+   "take": "D1-piston-heart.wav",
+   "kb": {
+    "ogg": 944,
+    "mp4": 1277
+   }
+  },
+  "d2": {
+   "label": "Duel: Chrome Teeth",
+   "once": false,
+   "bpm": 126,
+   "lufs": -14,
+   "loopFrom": 1,
+   "chunks": [
+    {
+     "file": "d2/00",
+     "start": 0,
+     "dur": 15.230104,
+     "samples": 731045,
+     "fileSamples": 740645
+    },
+    {
+     "file": "d2/01",
+     "start": 15.230104,
+     "dur": 15.238083,
+     "samples": 731428,
+     "fileSamples": 741028
+    },
+    {
+     "file": "d2/02",
+     "start": 30.468187,
+     "dur": 15.238104,
+     "samples": 731429,
+     "fileSamples": 741029
+    },
+    {
+     "file": "d2/03",
+     "start": 45.706292,
+     "dur": 15.238083,
+     "samples": 731428,
+     "fileSamples": 741028
+    },
+    {
+     "file": "d2/04",
+     "start": 60.944375,
+     "dur": 15.238104,
+     "samples": 731429,
+     "fileSamples": 741029
+    },
+    {
+     "file": "d2/05",
+     "start": 76.182479,
+     "dur": 15.238083,
+     "samples": 731428,
+     "fileSamples": 741028
+    }
+   ],
+   "loop": {
+    "bars": 40,
+    "fromBar": 9,
+    "start": 15.230095,
+    "end": 91.420571
+   },
+   "take": "D2-chrome-teeth.wav",
+   "kb": {
+    "ogg": 1099,
+    "mp4": 1514
+   }
+  },
+  "d3": {
+   "label": "Duel: Black Voltage",
+   "once": false,
+   "bpm": 130,
+   "lufs": -14,
+   "loopFrom": 1,
+   "chunks": [
+    {
+     "file": "d3/00",
+     "start": 0,
+     "dur": 7.376625,
+     "samples": 354078,
+     "fileSamples": 363678
+    },
+    {
+     "file": "d3/01",
+     "start": 7.376625,
+     "dur": 14.769229,
+     "samples": 708923,
+     "fileSamples": 718523
+    },
+    {
+     "file": "d3/02",
+     "start": 22.145854,
+     "dur": 14.769229,
+     "samples": 708923,
+     "fileSamples": 718523
+    },
+    {
+     "file": "d3/03",
+     "start": 36.915083,
+     "dur": 14.769229,
+     "samples": 708923,
+     "fileSamples": 718523
+    },
+    {
+     "file": "d3/04",
+     "start": 51.684312,
+     "dur": 14.769229,
+     "samples": 708923,
+     "fileSamples": 718523
+    },
+    {
+     "file": "d3/05",
+     "start": 66.453542,
+     "dur": 14.769229,
+     "samples": 708923,
+     "fileSamples": 718523
+    },
+    {
+     "file": "d3/06",
+     "start": 81.222771,
+     "dur": 14.769229,
+     "samples": 708923,
+     "fileSamples": 718523
+    }
+   ],
+   "loop": {
+    "bars": 48,
+    "fromBar": 5,
+    "start": 7.376615,
+    "end": 95.992
+   },
+   "take": "D3-black-voltage.wav",
+   "kb": {
+    "ogg": 1150,
+    "mp4": 1569
+   }
+  },
+  "d4": {
+   "label": "Duel: Pink Slip",
+   "once": false,
+   "bpm": 118,
+   "lufs": -14,
+   "loopFrom": 2,
+   "chunks": [
+    {
+     "file": "d4/00",
+     "start": 0,
+     "dur": 16.263188,
+     "samples": 780633,
+     "fileSamples": 790233
+    },
+    {
+     "file": "d4/01",
+     "start": 16.263188,
+     "dur": 16.271187,
+     "samples": 781017,
+     "fileSamples": 790617
+    },
+    {
+     "file": "d4/02",
+     "start": 32.534375,
+     "dur": 16.271187,
+     "samples": 781017,
+     "fileSamples": 790617
+    },
+    {
+     "file": "d4/03",
+     "start": 48.805563,
+     "dur": 16.271187,
+     "samples": 781017,
+     "fileSamples": 790617
+    },
+    {
+     "file": "d4/04",
+     "start": 65.07675,
+     "dur": 16.271187,
+     "samples": 781017,
+     "fileSamples": 790617
+    }
+   ],
+   "loop": {
+    "bars": 24,
+    "fromBar": 17,
+    "start": 32.534373,
+    "end": 81.347932
+   },
+   "take": "D4-pink-slip.wav",
+   "kb": {
+    "ogg": 1070,
+    "mp4": 1391
+   }
+  },
+  "d5": {
+   "label": "Duel: Redline Cathedral",
+   "once": false,
+   "bpm": 128,
+   "lufs": -14,
+   "loopFrom": 2,
+   "chunks": [
+    {
+     "file": "d5/00",
+     "start": 0,
+     "dur": 14.992,
+     "samples": 719616,
+     "fileSamples": 729216
+    },
+    {
+     "file": "d5/01",
+     "start": 14.992,
+     "dur": 15,
+     "samples": 720000,
+     "fileSamples": 729600
+    },
+    {
+     "file": "d5/02",
+     "start": 29.992,
+     "dur": 15,
+     "samples": 720000,
+     "fileSamples": 729600
+    },
+    {
+     "file": "d5/03",
+     "start": 44.992,
+     "dur": 15,
+     "samples": 720000,
+     "fileSamples": 729600
+    },
+    {
+     "file": "d5/04",
+     "start": 59.992,
+     "dur": 15,
+     "samples": 720000,
+     "fileSamples": 729600
+    },
+    {
+     "file": "d5/05",
+     "start": 74.992,
+     "dur": 15,
+     "samples": 720000,
+     "fileSamples": 729600
+    }
+   ],
+   "loop": {
+    "bars": 32,
+    "fromBar": 17,
+    "start": 29.992,
+    "end": 89.992
+   },
+   "take": "D5-redline-cathedral.wav",
+   "kb": {
+    "ogg": 1084,
+    "mp4": 1475
+   }
+  },
+  "d6": {
+   "label": "Duel: Machine Grudge",
+   "once": false,
+   "bpm": 132,
+   "lufs": -14,
+   "loopFrom": 2,
+   "chunks": [
+    {
+     "file": "d6/00",
+     "start": 0,
+     "dur": 14.537458,
+     "samples": 697798,
+     "fileSamples": 707398
+    },
+    {
+     "file": "d6/01",
+     "start": 14.537458,
+     "dur": 7.272729,
+     "samples": 349091,
+     "fileSamples": 358691
+    },
+    {
+     "file": "d6/02",
+     "start": 21.810188,
+     "dur": 14.545458,
+     "samples": 698182,
+     "fileSamples": 707782
+    },
+    {
+     "file": "d6/03",
+     "start": 36.355646,
+     "dur": 14.545438,
+     "samples": 698181,
+     "fileSamples": 707781
+    },
+    {
+     "file": "d6/04",
+     "start": 50.901083,
+     "dur": 14.545458,
+     "samples": 698182,
+     "fileSamples": 707782
+    },
+    {
+     "file": "d6/05",
+     "start": 65.446542,
+     "dur": 14.545458,
+     "samples": 698182,
+     "fileSamples": 707782
+    },
+    {
+     "file": "d6/06",
+     "start": 79.992,
+     "dur": 14.545458,
+     "samples": 698182,
+     "fileSamples": 707782
+    }
+   ],
+   "loop": {
+    "bars": 40,
+    "fromBar": 13,
+    "start": 21.810182,
+    "end": 94.537455
+   },
+   "take": "D6-machine-grudge.wav",
+   "kb": {
+    "ogg": 1149,
+    "mp4": 1550
+   }
+  },
+  "d7": {
+   "label": "Duel: Static Crown",
+   "once": false,
+   "bpm": 140,
+   "lufs": -14,
+   "loopFrom": 2,
+   "chunks": [
+    {
+     "file": "d7/00",
+     "start": 0,
+     "dur": 13.706292,
+     "samples": 657902,
+     "fileSamples": 667502
+    },
+    {
+     "file": "d7/01",
+     "start": 13.706292,
+     "dur": 13.714271,
+     "samples": 658285,
+     "fileSamples": 667885
+    },
+    {
+     "file": "d7/02",
+     "start": 27.420562,
+     "dur": 13.714292,
+     "samples": 658286,
+     "fileSamples": 667886
+    },
+    {
+     "file": "d7/03",
+     "start": 41.134854,
+     "dur": 13.714292,
+     "samples": 658286,
+     "fileSamples": 667886
+    },
+    {
+     "file": "d7/04",
+     "start": 54.849146,
+     "dur": 13.714292,
+     "samples": 658286,
+     "fileSamples": 667886
+    },
+    {
+     "file": "d7/05",
+     "start": 68.563438,
+     "dur": 13.714271,
+     "samples": 658285,
+     "fileSamples": 667885
+    },
+    {
+     "file": "d7/06",
+     "start": 82.277708,
+     "dur": 13.714292,
+     "samples": 658286,
+     "fileSamples": 667886
+    }
+   ],
+   "loop": {
+    "bars": 40,
+    "fromBar": 17,
+    "start": 27.420571,
+    "end": 95.992
+   },
+   "take": "D7-static-crown.wav",
+   "kb": {
+    "ogg": 1237,
+    "mp4": 1614
+   }
+  },
+  "d8": {
+   "label": "Duel: Last Light (the decider)",
+   "once": false,
+   "bpm": 136,
+   "lufs": -14,
+   "loopFrom": 2,
+   "chunks": [
+    {
+     "file": "d8/00",
+     "start": 0,
+     "dur": 14.109646,
+     "samples": 677263,
+     "fileSamples": 686863
+    },
+    {
+     "file": "d8/01",
+     "start": 14.109646,
+     "dur": 14.117646,
+     "samples": 677647,
+     "fileSamples": 687247
+    },
+    {
+     "file": "d8/02",
+     "start": 28.227292,
+     "dur": 14.117646,
+     "samples": 677647,
+     "fileSamples": 687247
+    },
+    {
+     "file": "d8/03",
+     "start": 42.344938,
+     "dur": 14.117646,
+     "samples": 677647,
+     "fileSamples": 687247
+    },
+    {
+     "file": "d8/04",
+     "start": 56.462583,
+     "dur": 14.117646,
+     "samples": 677647,
+     "fileSamples": 687247
+    },
+    {
+     "file": "d8/05",
+     "start": 70.580229,
+     "dur": 14.117646,
+     "samples": 677647,
+     "fileSamples": 687247
+    }
+   ],
+   "loop": {
+    "bars": 32,
+    "fromBar": 17,
+    "start": 28.227294,
+    "end": 84.697882
+   },
+   "take": "D8-last-light.wav",
+   "kb": {
+    "ogg": 985,
+    "mp4": 1384
    }
   }
  }
