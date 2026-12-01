@@ -2,41 +2,41 @@
 // countdown, run, pause, results), steps the car at a fixed 120 Hz, feeds the scoring, the effects, the sound and the
 // HUD, and renders. The car list is an array of drivers so a rival car (downhill duels) can join later: each driver is
 // a car, its mesh and where its inputs come from; 0.1.0 has the player alone.
-import * as THREE from '../vendor/three/three.module.min.js?v=1.1.0-t2';
-import { TUNING, VERSION } from './config.js?v=1.1.0-t2';
-import { installFog, PAL, sunDir } from './look.js?v=1.1.0-t2';
-import { Reflections, LIVE_SIZE, COURSE_SIZE, ROOM_SIZE } from './reflect.js?v=1.1.0-t2';
-import { SHARED as PAINT, setWorldLight } from './carpaint.js?v=1.1.0-t2';
-import { Track } from './track.js?v=1.1.0-t2';
-import { COURSES, courseById } from './courses/index.js?v=1.1.0-t2';
-import { DUELS } from './duel/duel.js?v=1.1.0-t2';
-import { Car } from './car.js?v=1.1.0-t2';
-import { DriftScore, camRef } from './scoring.js?v=1.1.0-t2';
-import * as G from './garage.js?v=1.1.0-t2';
-import { activeSlot, setActive } from './slots.js?v=1.1.0-t2';
-import { STORE } from './store.js?v=1.1.0-t2';
-import { STARTERS, carById } from './data/cars.js?v=1.1.0-t2';
-import { buildWorld } from './world.js?v=1.1.0-t2';
-import { GarageRoom, ROOM_AT, ROOM, DISC, TURNTABLE, NAME_BOARD, SHOP_SIGN } from './garageroom.js?v=1.1.0-t2';
-import { signLines } from './playername.js?v=1.1.0-t2';
-import { CarMesh, WET_VP } from './carmesh.js?v=1.1.0-t2';
-import { Surface } from './carsurface.js?v=1.1.0-t2';
-import { Smoke, Skids, Sparks, SpeedLines } from './fx.js?v=1.1.0-t2';
-import { ChaseCam } from './camera.js?v=1.1.0-t2';
-import { Post } from './post.js?v=1.1.0-t2';
-import { Quality } from './quality.js?v=1.1.0-t2';
-import { Input } from './input.js?v=1.1.0-t2';
-import { Sound } from './sound.js?v=1.1.0-t2';
-import { UI } from './ui.js?v=1.1.0-t2';
-import { Hud } from './hud.js?v=1.1.0-t2';
-import { Debug, loadTuning } from './debug.js?v=1.1.0-t2';
-import { appIcon } from './art.js?v=1.1.0-t2';
-import { colour as classColour } from './classbadges.js?v=1.1.0-t2';
-import { Loader, painted } from './loader.js?v=1.1.0-t2';
-import { TipScreen } from './tips.js?v=1.1.0-t2';
-import { stamped } from './levelui.js?v=1.1.0-t2';
-import { view, onFit } from './fit.js?v=1.1.0-t2';
-import { DIAG, installNanView } from './glsafe.js?v=1.1.0-t2';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.1.0-t3';
+import { TUNING, VERSION } from './config.js?v=1.1.0-t3';
+import { installFog, PAL, sunDir } from './look.js?v=1.1.0-t3';
+import { Reflections, LIVE_SIZE, COURSE_SIZE, ROOM_SIZE } from './reflect.js?v=1.1.0-t3';
+import { SHARED as PAINT, setWorldLight } from './carpaint.js?v=1.1.0-t3';
+import { Track } from './track.js?v=1.1.0-t3';
+import { COURSES, courseById } from './courses/index.js?v=1.1.0-t3';
+import { DUELS } from './duel/duel.js?v=1.1.0-t3';
+import { Car } from './car.js?v=1.1.0-t3';
+import { DriftScore, camRef } from './scoring.js?v=1.1.0-t3';
+import * as G from './garage.js?v=1.1.0-t3';
+import { activeSlot, setActive } from './slots.js?v=1.1.0-t3';
+import { STORE } from './store.js?v=1.1.0-t3';
+import { STARTERS, carById } from './data/cars.js?v=1.1.0-t3';
+import { buildWorld } from './world.js?v=1.1.0-t3';
+import { GarageRoom, ROOM_AT, ROOM, DISC, TURNTABLE, NAME_BOARD, SHOP_SIGN } from './garageroom.js?v=1.1.0-t3';
+import { signLines } from './playername.js?v=1.1.0-t3';
+import { CarMesh, WET_VP } from './carmesh.js?v=1.1.0-t3';
+import { Surface } from './carsurface.js?v=1.1.0-t3';
+import { Smoke, Skids, Sparks, SpeedLines } from './fx.js?v=1.1.0-t3';
+import { ChaseCam } from './camera.js?v=1.1.0-t3';
+import { Post } from './post.js?v=1.1.0-t3';
+import { Quality } from './quality.js?v=1.1.0-t3';
+import { Input } from './input.js?v=1.1.0-t3';
+import { Sound } from './sound.js?v=1.1.0-t3';
+import { UI } from './ui.js?v=1.1.0-t3';
+import { Hud } from './hud.js?v=1.1.0-t3';
+import { Debug, loadTuning } from './debug.js?v=1.1.0-t3';
+import { appIcon } from './art.js?v=1.1.0-t3';
+import { colour as classColour } from './classbadges.js?v=1.1.0-t3';
+import { Loader, painted } from './loader.js?v=1.1.0-t3';
+import { TipScreen } from './tips.js?v=1.1.0-t3';
+import { stamped } from './levelui.js?v=1.1.0-t3';
+import { view, onFit } from './fit.js?v=1.1.0-t3';
+import { DIAG, installNanView } from './glsafe.js?v=1.1.0-t3';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // 11-28 (5): the garage room's stand-in for a road under a car (level), PICK YOUR RIDE's middle place (the cars face
@@ -872,12 +872,12 @@ class Game {
     this.fpsT += dt; if (this.fpsT < 0.25 || this.fpsEl.hidden) return; this.fpsT = 0;
     const f = this.frames.slice(-60), avg = f.reduce((a, b) => a + b, 0) / f.length, worst = Math.max(...f);
     const info = this.renderer.info.render;
-    this.fpsEl.textContent = `${(1000 / avg).toFixed(0)} fps  ${avg.toFixed(1)} ms (worst ${worst.toFixed(0)})\n${['LOW', 'MEDIUM', 'HIGH'][this.quality.tier]}  ${this.bufW || 0}x${this.bufH || 0}  x${this.renderer.getPixelRatio().toFixed(2)} (res ${(this.quality.scale * 100).toFixed(0)}%)  ${this.aaSamples ? 'AA ' + this.aaSamples + 'x' : 'no AA'}\ndraws ${info.calls}  tris ${(info.triangles / 1000).toFixed(0)}k\nreflections ${this.reflectInfo()}\n${this.healthInfo()}`; // 11-26
+    this.fpsEl.textContent = `${(1000 / avg).toFixed(0)} fps  ${avg.toFixed(1)} ms (worst ${worst.toFixed(0)})\n${this.quality.name}  ${this.bufW || 0}x${this.bufH || 0}  x${this.renderer.getPixelRatio().toFixed(2)} (res ${(this.quality.scale * 100).toFixed(0)}%)  ${this.aaSamples ? 'AA ' + this.aaSamples + 'x' : 'no AA'}\ndraws ${info.calls}  tris ${(info.triangles / 1000).toFixed(0)}k\nreflections ${this.reflectInfo()}\n${this.healthInfo()}`; // 11-26
   }
 
   // ---------------------------------------------------------------- test hooks (?test): never loaded for players
   async testHooks() {
-    const { Autopilot } = await import('./autopilot.js?v=1.1.0-t2');
+    const { Autopilot } = await import('./autopilot.js?v=1.1.0-t3');
     this.capture = params.has('capture');
     const g = this;
     // 11-28: the tests written before the slots drive one career from the start; with none loaded, their first call loads

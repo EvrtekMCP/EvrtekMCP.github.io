@@ -30,7 +30,7 @@
 //     swingGapM past the last one paid, so weaving in place, circling, backing up and riding a stretch again pay nothing.
 //     A chain begun on a straight takes the +1s only once a zone has fed it, so weaving the straights alone is worth little.
 // Pure JS; every number lives in TUNING.scoring.
-import { TUNING } from './config.js?v=1.1.0-t2';
+import { TUNING } from './config.js?v=1.1.0-t3';
 
 const DEG = 180 / Math.PI;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);

@@ -10,10 +10,10 @@
 //     behind on points; that leg alone decides.
 //   - The rival is a car like yours (same physics, its own tune and parts) driven by rival.js: real lines, drifts in
 //     the zones, and the odd mistake you can pounce on. It never gets help from the physics.
-import { TUNING } from '../config.js?v=1.1.0-t2';
-import { Steps, speedFactor, angleFactor } from '../scoring.js?v=1.1.0-t2';
-import * as G from '../garage.js?v=1.1.0-t2';
-import { CATEGORIES } from '../data/upgrades.js?v=1.1.0-t2';
+import { TUNING } from '../config.js?v=1.1.0-t3';
+import { Steps, speedFactor, angleFactor } from '../scoring.js?v=1.1.0-t3';
+import * as G from '../garage.js?v=1.1.0-t3';
+import { CATEGORIES } from '../data/upgrades.js?v=1.1.0-t3';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const DEG = 180 / Math.PI;

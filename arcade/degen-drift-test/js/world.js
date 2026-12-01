@@ -15,19 +15,25 @@
 // cloud lit from the sun's side and rays, hazier far ranges, the sun's path and the lamps' streaks on the water, the
 // new roadside kit, contact shadows and light pools, and things that move (litter, steam, flags, flicker, machines).
 // Each Full layer answers a five-tap panel switch (TUNING.world), read in update().
-import * as THREE from '../vendor/three/three.module.min.js?v=1.1.0-t2';
-import { PAL, sunDir, lampGrid, lampsAt, ambient, setLook, setDetail } from './look.js?v=1.1.0-t2';
-import { TUNING } from './config.js?v=1.1.0-t2';
-import * as D from './scenery/detail.js?v=1.1.0-t2';
-import * as TX from './textures.js?v=1.1.0-t2';
-import { SAFE } from './glsafe.js?v=1.1.0-t2';
-import { speedCams } from './speedcams.js?v=1.1.0-t2';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.1.0-t3';
+import { PAL, sunDir, lampGrid, lampsAt, ambient, setLook, setDetail } from './look.js?v=1.1.0-t3';
+import { TUNING } from './config.js?v=1.1.0-t3';
+import * as D from './scenery/detail.js?v=1.1.0-t3';
+import * as TX from './textures.js?v=1.1.0-t3';
+import { SAFE } from './glsafe.js?v=1.1.0-t3';
+import { speedCams } from './speedcams.js?v=1.1.0-t3';
+// 11-30 (ruling 54): the filtered edges every painted thing shares, the tier as it stands now, the world's own pass
+// before the picture and the mirror a wet road reads
+import { FILTER_GLSL } from './scenery/city.js?v=1.1.0-t3';
+import { QSTATE } from './quality.js?v=1.1.0-t3';
+import { PRE } from './post.js?v=1.1.0-t3';
+import { Planar } from './planar.js?v=1.1.0-t3';
 // the regions' files import a few helpers from this one (a cycle that is safe: they touch them only inside functions)
-import * as harbour from './scenery/harbour.js?v=1.1.0-t2';
-import * as canyon from './scenery/canyon.js?v=1.1.0-t2';
-import * as mountain from './scenery/mountain.js?v=1.1.0-t2';
-import * as neon from './scenery/neon.js?v=1.1.0-t2';
-import * as summit from './scenery/summit.js?v=1.1.0-t2';
+import * as harbour from './scenery/harbour.js?v=1.1.0-t3';
+import * as canyon from './scenery/canyon.js?v=1.1.0-t3';
+import * as mountain from './scenery/mountain.js?v=1.1.0-t3';
+import * as neon from './scenery/neon.js?v=1.1.0-t3';
+import * as summit from './scenery/summit.js?v=1.1.0-t3';
 const SCENERY = { harbour, canyon, mountain, neon, summit };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -104,6 +110,9 @@ export async function buildWorld(track, course, tier, step = null, detail = 'ful
     tunnels, bridges, nearRoad, disposables, moundSpots: [],
     // 11-26 Full: its own dice (Classic's sequence, and so every classic thing's place, is untouched), the low tier's
     // lighter share, the five-tap switches' objects and uniforms, what the reflection cube leaves out, frame hooks
+    // 11-30: uPx is what one pixel spans a metre away (thin lit things are drawn no thinner than a pixel or two and
+    // dimmed to match, so they cannot flicker); uCityDetail switches the facades' rooms off when AUTO drops to low
+    uPx: { value: 0.001 }, uCityDetail: { value: tier >= 1 ? 1 : 0 },
     full: FULL, lite: tier === 0, pools: [], uFloor: { value: 0 }, R2: D.rng(D.idSeed(course.id || 'course') ^ 0x2545f491), layers: {}, switches: {}, noReflect: [], onFrame: [], scaled: [], grain: grainTex,
     ambientN: (nx, ny, nz, out) => ambient(nx, ny, nz, 1, out),
     glow(x, y, z, c, size, blink = 0) { this.glows.push(x, y, z, c.r ?? c[0], c.g ?? c[1], c.b ?? c[2], size, blink); },
@@ -245,7 +254,10 @@ export async function buildWorld(track, course, tier, step = null, detail = 'ful
   // ---------------------------------------------------------------- the road (one ribbon, its own shader)
   const ACROSS = 12;
   const roadLight = new Float32Array(n * 3); // the baked light along the centre, for the car and the smoke
-  const RS = Object.assign({ runoff: ['#c8323c', '#e8e2e0'], kerb: ['#c00a12', '#d8d2cc'], sheen: 0.04, glare: 0.45, sunSheen: 0.3, puddles: 0, mirage: 0, spindrift: 0 }, look.road || {});
+  const RS = Object.assign({ runoff: ['#c8323c', '#e8e2e0'], kerb: ['#c00a12', '#d8d2cc'], sheen: 0.04, glare: 0.45, sunSheen: 0.3, puddles: 0, mirage: 0, spindrift: 0, mirror: 0, crosswalk: 0 }, look.road || {});
+  // 11-30: the wet road's mirror (look.road.mirror: how wet; medium and up, planar.js) and what the road's shader reads of it
+  const MIRROR = FULL && tier >= 1 && RS.mirror > 0, uReflTex = { value: null }, uReflM = { value: new THREE.Matrix4() }, uRefl = { value: new THREE.Vector4(0, 0, 0, 0) };
+  if (MIRROR) { const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; uReflTex.value = t; disposables.push(t); }
   const ca = (h) => new THREE.Color(h);
   {
     const V = n + 1, pos = new Float32Array(V * ACROSS * 3), colr = new Float32Array(V * ACROSS * 3), uv = new Float32Array(V * ACROSS * 2), hw = new Float32Array(V * ACROSS), kerb = new Float32Array(V * ACROSS), runA = new Float32Array(V * ACROSS);
@@ -287,20 +299,22 @@ export async function buildWorld(track, course, tier, step = null, detail = 'ful
     const uRoad = { value: 1 }; (ctx.switches.road ||= []).push(uRoad);
     const F = FULL, seed = ((course.seed || 1234) % 997).toFixed(1);
     const m = new THREE.ShaderMaterial({
-      uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog), { grain: { value: grainTex } }, F ? { time: uTime, uRoad } : {}),
+      uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog), { grain: { value: grainTex } }, F ? { time: uTime, uRoad } : {}, MIRROR ? { tRefl: uReflTex, uReflM, uRefl } : {}),
       fog: true,
       vertexShader: `attribute vec3 color; attribute float aHalf; attribute float aKerb; attribute float aRun; varying vec3 vLight; varying vec2 vUv; varying vec3 vWorld; varying float vHalf; varying float vKerb; varying float vRun;${F ? ' attribute vec2 aWear; varying vec2 vWear;' : ''}
         #include <fog_pars_vertex>
         void main() { vLight = color; vUv = uv; vHalf = aHalf; vKerb = aKerb; vRun = aRun;${F ? ' vWear = aWear;' : ''} vec4 wp = modelMatrix * vec4(position, 1.0); vWorld = wp.xyz; vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
         }`,
-      fragmentShader: `uniform sampler2D grain; varying vec3 vLight; varying vec2 vUv; varying vec3 vWorld; varying float vHalf; varying float vKerb; varying float vRun;${F ? ' varying vec2 vWear; uniform float time; uniform float uRoad;' + SAFE : ''}
+      fragmentShader: `uniform sampler2D grain; varying vec3 vLight; varying vec2 vUv; varying vec3 vWorld; varying float vHalf; varying float vKerb; varying float vRun;${F ? ' varying vec2 vWear; uniform float time; uniform float uRoad;' + SAFE : ''}${MIRROR ? ' uniform sampler2D tRefl; uniform mat4 uReflM; uniform vec4 uRefl;' : ''}${FILTER_GLSL}
         #include <fog_pars_fragment>
         const vec3 SUNV = normalize(vec3(${sun.x.toFixed(4)}, ${sun.y.toFixed(4)}, ${sun.z.toFixed(4)}));
         void main() {
           vec4 gr = texture2D(grain, vUv * 0.22); vec4 bl = texture2D(grain, vUv * 0.021 + 0.37);
           vec3 alb = ${g3(PAL.asphalt)} * (0.72 + 0.55 * gr.r / 1.0) * (0.82 + 0.36 * bl.g);
           float ax = abs(vUv.x);
+          // 11-30: what a pixel spans across and along the road: every painted edge below is the exact share of it
+          float fwx = max(fwidth(vUv.x), 1e-4), fwy = max(fwidth(vUv.y), 1e-4);
 ${F ? `          // 11-26 Full: the coarse aggregate and streaks along the road; a patched repair now and then (a darker newer
           // one or a paler old one) with its sealed seam
           vec4 st = texture2D(grain, vec2(vUv.x * 0.35, vUv.y * 0.018) + 0.61);
@@ -313,27 +327,33 @@ ${F ? `          // 11-26 Full: the coarse aggregate and streaks along the road;
             if (hp > 0.5) { float y0 = cell * 29.0 + fract(hp * 7.3) * 16.0, len = 3.0 + fract(hp * 13.1) * 9.0, x0 = (fract(hp * 3.7) - 0.5) * vHalf * 1.1, w = 0.8 + fract(hp * 5.9) * 2.0;
               vec2 q = vec2(abs(vUv.x - x0) - w, abs(vUv.y - y0 - len * 0.5) - len * 0.5); float mq = max(q.x, q.y), onL = step(ax, vHalf);
               alb *= 1.0 - uRoad * onL * (step(mq, 0.0) * (hp > 0.8 ? -0.18 : 0.3) + (1.0 - smoothstep(0.0, 0.08, abs(mq))) * 0.5); } }
-` : ''}          float edge = 1.0 - smoothstep(0.07, 0.11, abs(ax - (vHalf - 0.42)));
-          float centre = (1.0 - smoothstep(0.06, 0.1, ax)) * step(fract(vUv.y / 10.0), 0.42);
+` : ''}          float edge = ddSpan(ax - (vHalf - 0.42), -0.09, 0.09, fwx);
+          float centre = ddSpan(vUv.x, -0.08, 0.08, fwx) * ddPulse(vUv.y / 10.0, 0.0, 0.42, fwy / 10.0);
           vec3 lineC = ${g3(PAL.line)} * (0.8 + 0.25 * gr.r);
 ${F ? `          float lineK = 1.0 - uRoad * 0.5 * smoothstep(0.42, 0.72, texture2D(grain, vUv * vec2(1.7, 0.13) + 0.2).g); // the paint flaking
 ` : ''}          alb = mix(alb, lineC, max(edge, centre) * 0.92${F ? ' * lineK' : ''});
+${F && RS.crosswalk ? `          // 11-30: a zebra crossing now and then (a street, closed for the night), worn, never inside a drift zone
+          { float cy = fract(vUv.y / ${RS.crosswalk.toFixed(1)}) * ${RS.crosswalk.toFixed(1)} - 38.0;
+            float cm = ddSpan(cy, 0.0, 3.6, fwy) * ddPulse(vUv.x / 1.1, 0.22, 0.78, fwx / 1.1) * ddSpan(ax, -1.0, vHalf - 0.7, fwx) * (1.0 - smoothstep(0.02, 0.25, vWear.y));
+            alb = mix(alb, lineC * 0.85, cm * 0.55 * lineK * uRoad); }
+` : ''}
 ${F ? `          // the racing line: two rubbered tyre tracks either side of it and a polished band between; through the zones the
           // black arcs of every drift before yours (over the paint: tyres cross the lines)
           float dw = vUv.x - vWear.x, tyre = 1.0 - smoothstep(0.1, 0.4, abs(abs(dw) - 0.8)), polish = 1.0 - smoothstep(0.5, 1.8, abs(dw));
           float arcs = vWear.y * (1.0 - smoothstep(0.15, 0.8, abs(abs(dw) - 0.72))) * (0.5 + 0.5 * smoothstep(0.3, 0.7, texture2D(grain, vec2(vUv.x * 2.6, vUv.y * 0.045)).g));
           alb *= 1.0 - uRoad * clamp(tyre * (0.6 + 0.4 * vWear.y) * (0.7 + 0.5 * st.g) * 0.4 + polish * 0.1 + arcs * 0.68, 0.0, 0.78) * step(ax, vHalf + 0.3);
-` : ''}          if (ax > vHalf) {
+` : ''}          { float outK = ddSpan(ax, vHalf, 1e3, fwx);
             if (vRun > 0.5) {
               // the runoff apron: painted stripes across it, then a kerb on the lane's edge
-              float st = step(0.5, fract((vUv.y + ax * 0.6) / 3.0));
-              alb = mix(${g3(ca(RS.runoff[0]))}, ${g3(ca(RS.runoff[1]))}, st) * (0.55 + 0.3 * gr.r);
-            } else alb *= 0.65; // the shoulder past the white line: darker gravel
+              float st = ddPulse((vUv.y + ax * 0.6) / 3.0, 0.5, 1.0, (fwy + 0.6 * fwx) / 3.0);
+              alb = mix(alb, mix(${g3(ca(RS.runoff[0]))}, ${g3(ca(RS.runoff[1]))}, st) * (0.55 + 0.3 * gr.r), outK);
+            } else alb *= 1.0 - 0.35 * outK; // the shoulder past the white line: darker gravel
           }
           // kerbs inside the corners
-          if (vKerb * vUv.x > 0.0 && ax > vHalf - 1.05 && ax < vHalf - 0.15) { float st = step(0.5, fract(vUv.y / 2.0)); alb = mix(${g3(ca(RS.kerb[0]))}, ${g3(ca(RS.kerb[1]))}, st); }
+          if (vKerb * vUv.x > 0.0) { float km = ddSpan(ax, vHalf - 1.05, vHalf - 0.15, fwx), st = ddPulse(vUv.y / 2.0, 0.5, 1.0, fwy / 2.0); alb = mix(alb, mix(${g3(ca(RS.kerb[0]))}, ${g3(ca(RS.kerb[1]))}, st), km); }
           // the start line
-          if (vUv.y > 0.0 && vUv.y < 2.4 && ax < vHalf - 0.4) { float ch = mod(floor(vUv.x / 0.6) + floor(vUv.y / 0.6), 2.0); alb = mix(vec3(0.03), vec3(0.85), ch); }
+          { float sm = ddSpan(vUv.y, 0.0, 2.4, fwy) * ddSpan(ax, -1.0, vHalf - 0.4, fwx);
+            if (sm > 0.0) { float cx = 2.0 * ddPulse(vUv.x / 1.2, 0.0, 0.5, fwx / 1.2) - 1.0, cy = 2.0 * ddPulse(vUv.y / 1.2, 0.0, 0.5, fwy / 1.2) - 1.0; alb = mix(alb, mix(vec3(0.03), vec3(0.85), 0.5 - 0.5 * cx * cy), sm); } }
           vec3 col = alb * vLight;
           // the sun's glare off the asphalt, and a sheen under the lamps (wet streets shine more)
           vec3 V = normalize(vWorld - cameraPosition); vec3 Rr = reflect(V, vec3(0.0, 1.0, 0.0));
@@ -347,10 +367,24 @@ ${F ? `          // 11-26 Full: a broad sheen toward the low sun, strongest look
 ${RS.puddles ? `          // rain-sheen puddles off the line: dark, mirror-wet, the street's light doubled in them, rain rings
           { float pm = smoothstep(0.585, 0.635, texture2D(grain, vUv * vec2(0.045, 0.03) + 0.13).g) * smoothstep(0.7, 1.5, abs(dw)) * step(ax, vHalf) * uRoad * ${RS.puddles.toFixed(2)};
             vec2 rp = vWorld.xz * 0.8, ci = floor(rp), cf = fract(rp) - 0.5; float h = fract(sin(dot(ci, vec2(12.9898, 78.233))) * 43758.5453), t = fract(time * 0.9 + h);
-            float ring = (1.0 - smoothstep(0.0, 0.04, abs(length(cf) - t * 0.48))) * (1.0 - t) * step(0.4, h);
+            float rw = max(0.04, fwidth(rp.x) + fwidth(rp.y)); // 11-30: a ring is never thinner than a pixel (it sparkled far off)
+            float ring = (1.0 - smoothstep(0.0, rw, abs(length(cf) - t * 0.48))) * (0.04 / rw) * (1.0 - t) * step(0.4, h);
             vec3 neonR = mix(${g3(PAL.neonPink)}, ${g3(PAL.neonCyan)}, smoothstep(0.35, 0.65, texture2D(grain, vec2(vWorld.x + vWorld.z, vWorld.z - vWorld.x) * 0.004).g)); // the signs and the sky glow, streaked in the water
             vec3 vl = vLight / (1.0 + max(vLight.r, max(vLight.g, vLight.b))); // a floodlit puddle shines, but never as a white sheet
-            col = mix(col, col * 0.38 + vl * (0.22 + 0.6 * fres) + neonR * (0.05 + 0.22 * fres) * (0.6 + 0.4 * sin(vUv.y * 0.9 + vUv.x * 3.0)) + vl * ring * 0.9, pm); }
+            vec3 inWater = neonR * (0.05 + 0.22 * fres) * (0.6 + 0.4 * sin(vUv.y * 0.9 + vUv.x * 3.0));
+${MIRROR ? `            // 11-30: the street really mirrored (planar.js), where the road lies on the mirror's plane: sharp in the puddles,
+            // smeared up and down over the damp road between them; the dry racing line and the zones show less of it
+            float wetK = uRefl.x * (1.0 - smoothstep(0.5, 2.2, abs(vWorld.y - uRefl.y)));
+            if (wetK > 0.0) {
+              vec4 rc = uReflM * vec4(vWorld, 1.0); vec2 ruv = rc.xy / rc.w, wob = (vec2(gr.r, bl.g) - vec2(0.45, 0.5)) * vec2(0.012, 0.03);
+              float fr5 = 0.02 + 0.98 * pow(clamp(1.0 + V.y, 0.0, 1.0), 5.0), onRoad = step(ax, vHalf);
+              vec3 soft = textureLod(tRefl, ruv + wob, 2.0 + uRefl.z).rgb * 0.4${tier >= 2 ? ` + (textureLod(tRefl, ruv + wob + vec2(0.0, 0.03), 2.6 + uRefl.z).rgb + textureLod(tRefl, ruv + wob - vec2(0.0, 0.03), 2.6 + uRefl.z).rgb) * 0.2
+                + (textureLod(tRefl, ruv + wob + vec2(0.0, 0.075), 3.4 + uRefl.z).rgb + textureLod(tRefl, ruv + wob - vec2(0.0, 0.075), 3.4 + uRefl.z).rgb) * 0.1` : ` + (textureLod(tRefl, ruv + wob + vec2(0.0, 0.045), 3.0 + uRefl.z).rgb + textureLod(tRefl, ruv + wob - vec2(0.0, 0.045), 3.0 + uRefl.z).rgb) * 0.3`};
+              float film = (0.3 + 0.55 * bl.g) * (1.0 - 0.65 * polish) * (1.0 - 0.5 * vWear.y) * onRoad * uRoad * wetK * ${RS.mirror.toFixed(2)};
+              col = col * (1.0 - 0.18 * film) + min(ddSafe(soft), vec3(1.2)) * fr5 * film; // (ddSafe: a bad texel in the mirror adds nothing)
+              inWater = mix(inWater, min(ddSafe(textureLod(tRefl, ruv + wob * 0.3, 0.5 + uRefl.z).rgb), vec3(1.5)) * (0.06 + 0.94 * fr5) * 0.9, wetK);
+            }
+` : ''}            col = mix(col, col * 0.38 + vl * (0.22 + 0.6 * fres) + inWater + vl * ring * 0.9, pm); }
 ` : ''}${RS.mirage ? `          // heat on the road ahead: far off, at a grazing look, it mirrors the hot sky and shimmers
           { float dist = length(vWorld - cameraPosition), mir = smoothstep(50.0, 130.0, dist) * (1.0 - smoothstep(0.004, 0.06, -V.y)) * uRoad;
             float wob = 0.55 + 0.45 * sin(vWorld.x * 0.23 + vWorld.z * 0.19 + time * 3.3) * sin(vWorld.z * 0.07 - vWorld.x * 0.05 - time * 1.7);
@@ -366,6 +400,8 @@ ${RS.puddles ? `          // rain-sheen puddles off the line: dark, mirror-wet, 
         }`,
     });
     const mesh = new THREE.Mesh(g, m); mesh.name = 'road'; root.add(mesh);
+    // 11-30: the mirror is the eye's own: any other camera (a face of the cars' reflection cube) draws the road without it
+    if (MIRROR) mesh.onBeforeRender = (r, s, cam) => { uRefl.value.x = ctx.reflOn && cam === ctx.mainCam ? 1 : 0; uRefl.value.y = ctx.uFloor.value; };
   }
 
   await at(0.65, 'the walls');
@@ -397,7 +433,8 @@ ${RS.puddles ? `          // rain-sheen puddles off the line: dark, mirror-wet, 
         track.point(s, side * (half + 1.2), p); skP.push(p[0], p[1] - 5, p[2]);
         const sc = col3(PAL.concrete); for (let c = 0; c < 2; c++) skC.push(sc[0] * 0.18, sc[1] * 0.17, sc[2] * 0.2);
         // a neon strip along the top, reflectors and posts along rails
-        if (W.strip) { track.point(s, side * (half + 0.55 + 0.3), p); neon.push(p[0], p[1] + 0.91, p[2]); track.point(s, side * (half + 0.55 + 0.22), p); neon.push(p[0], p[1] + 0.91, p[2]); neonCol.push(W.strip.r * 2.2, W.strip.g * 2.2, W.strip.b * 2.2, W.strip.r * 2.2, W.strip.g * 2.2, W.strip.b * 2.2); }
+        if (W.strip && FULL) { track.point(s, side * (half + 0.55 + 0.3), p); neon.push(p[0], p[1] + 0.9, p[2], p[0], p[1] + 0.97, p[2]); neonCol.push(W.strip.r * 2.2, W.strip.g * 2.2, W.strip.b * 2.2, W.strip.r * 2.2, W.strip.g * 2.2, W.strip.b * 2.2); } // 11-30: a tube standing on the crown (stripMaterial)
+        else if (W.strip) { track.point(s, side * (half + 0.55 + 0.3), p); neon.push(p[0], p[1] + 0.91, p[2]); track.point(s, side * (half + 0.55 + 0.22), p); neon.push(p[0], p[1] + 0.91, p[2]); neonCol.push(W.strip.r * 2.2, W.strip.g * 2.2, W.strip.b * 2.2, W.strip.r * 2.2, W.strip.g * 2.2, W.strip.b * 2.2); }
         else { neon.push(0, -1000, 0, 0, -1000, 0); neonCol.push(0, 0, 0, 0, 0, 0); }
         if (W.reflect && v % 8 === 0) { track.point(s, side * (half + 0.56), p); ctx.glow(p[0], p[1] + 0.72, p[2], W.reflect, 0.55); }
         if (W.posts && v % 4 === 0) { track.point(s, side * (half + 0.62), p); posts.push(p[0], p[1], p[2]); }
@@ -415,7 +452,8 @@ ${RS.puddles ? `          // rain-sheen puddles off the line: dark, mirror-wet, 
     if (neonIdx.length) {
       const gn = new THREE.BufferGeometry();
       gn.setAttribute('position', new THREE.Float32BufferAttribute(neon, 3)); gn.setAttribute('color', new THREE.Float32BufferAttribute(neonCol, 3)); gn.setIndex(neonIdx);
-      const strip = new THREE.Mesh(gn, new THREE.MeshBasicMaterial({ vertexColors: true })); strip.name = 'neon'; root.add(strip);
+      if (FULL) { const sd = new Float32Array(neon.length / 3); for (let k = 1; k < sd.length; k += 2) sd[k] = 1; gn.setAttribute('aSide', new THREE.BufferAttribute(sd, 1)); }
+      const strip = new THREE.Mesh(gn, FULL ? stripMaterial(ctx.uPx, 0.07) : new THREE.MeshBasicMaterial({ vertexColors: true })); strip.name = 'neon'; root.add(strip);
     }
     if (posts.length) {
       const pg = new THREE.BoxGeometry(0.12, 0.85, 0.12); pg.translate(0, 0.42, 0);
@@ -587,7 +625,7 @@ ${RS.puddles ? `          // rain-sheen puddles off the line: dark, mirror-wet, 
         void main() { vT = aT; vU = aU; vR = aR; vM = aM; vS = state[int(aZ + 0.5)]; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
         }`,
-      fragmentShader: `uniform float time; uniform vec3 zoneCol; uniform vec3 sweetCol; varying float vT; varying float vU; varying float vR; varying float vM; varying float vS;
+      fragmentShader: `uniform float time; uniform vec3 zoneCol; uniform vec3 sweetCol; varying float vT; varying float vU; varying float vR; varying float vM; varying float vS;${FILTER_GLSL}
         #include <fog_pars_fragment>
         void main() {
           float u = abs(vU);
@@ -595,8 +633,8 @@ ${RS.puddles ? `          // rain-sheen puddles off the line: dark, mirror-wet, 
           float fill = 0.07 * (1.0 - u * 0.5);
           float sw = 1.0 - smoothstep(vR - 0.05, vR, u);
           float swRim = smoothstep(vR - 0.16, vR - 0.05, u) * sw;
-          float p = fract(vM / 3.2 - time * 1.4 + u * 0.55);
-          float chev = smoothstep(0.0, 0.06, p) * (1.0 - smoothstep(0.14, 0.2, p)) * sw;
+          // 11-30: the chevrons as the share of the pixel they cover (the same shape close by; far off they settle to their mean, steady)
+          float chev = ddPulse(vM / 3.2 - time * 1.4 + u * 0.55, 0.03, 0.17, max(fwidth(vM) / 3.2 + fwidth(vU) * 0.55, 0.06)) * sw;
           float ends = smoothstep(0.0, 0.035, vT) * (1.0 - smoothstep(0.965, 1.0, vT));
           float lit = vS > 1.5 ? 1.0 + 0.25 * sin(time * 7.0) : vS > 0.5 ? 0.85 + 0.15 * sin(time * 3.0) : 0.5;
           vec3 c = zoneCol * (rim * 1.4 + fill) + sweetCol * (sw * 0.16 + swRim * 0.9 + chev * 0.55);
@@ -779,6 +817,32 @@ ${SF.rays ? `        { vec3 ax1 = normalize(cross(SUN, vec3(0.0, 1.0, 0.0))), ax
     const sea = new THREE.Mesh(seaG, waterMaterial(sun, uTime, WA.kind, FULL && uWater)); sea.position.set(cx, WA.level, cz); sea.name = 'water'; root.add(sea);
   }
 
+  // ---------------------------------------------------------------- 11-30: the world's own pass before the picture
+  // (post.js calls it on every tier): the pixel's span for the thin lit things, the facades' rooms by the tier as it
+  // stands, and where the road is wet the mirror it reads (planar.js). What the mirror shows is marked per object:
+  // 1 what glows (every tier that has it), 2 the rest that stands (high and up), 0 what lies on the ground or is small.
+  const planar = MIRROR ? new Planar() : null, v2 = new THREE.Vector2();
+  {
+    const M1 = /^(towers|tower-tops|neon-signs|glows|neon$|heads-|shopfronts|sky$|far$|walls|gantry)/, M0 = /^(terrain|road|skirt|zones|grid|contact-shadows|light-pools|water|river|posts)/;
+    for (const o of root.children) if (o.userData.mirror === undefined) o.userData.mirror = M1.test(o.name) ? 1 : M0.test(o.name) || ctx.noReflect.includes(o) ? 0 : 2;
+  }
+  const pre = (renderer, scene, camera) => {
+    if (!root.parent || !root.visible) return false;
+    const px = camera.isPerspectiveCamera ? 2 * Math.tan(camera.fov * Math.PI / 360) / Math.max(1, renderer.getDrawingBufferSize(v2).y) : ctx.uPx.value;
+    ctx.mainCam = camera; ctx.uCityDetail.value = QSTATE.tier >= 1 ? 1 : 0; ctx.reflOn = false;
+    if (planar && QSTATE.tier >= 1 && (TUNING.world.road ?? 1) > 0.5) {
+      const hi = QSTATE.tier >= 2, scale = hi ? 0.6 : 0.25;
+      const gm = root.userData.glowMat.uniforms.scale, gs = gm.value;
+      ctx.uPx.value = px / scale; gm.value = gs * scale; // the mirror's own pixels
+      uReflTex.value = planar.render(renderer, scene, camera, root, { y: ctx.uFloor.value, level: hi ? 2 : 1, scale, twins: !hi });
+      uReflM.value.copy(planar.matrix); ctx.reflOn = true; gm.value = gs;
+      uRefl.value.z = hi ? 0 : 0.9; // the small mirror of the medium tier is read a level softer (its pixels showed in the puddles)
+    }
+    ctx.uPx.value = px;
+    return true;
+  };
+  PRE.fn = pre;
+
   // ---------------------------------------------------------------- what the game reads
   const fog = Object.assign({ color: PAL.fog.clone(), density: 0.0024 }, look.fogDensity ? { density: look.fogDensity } : {});
   return {
@@ -807,6 +871,7 @@ ${SF.rays ? `        { vec3 ax1 = normalize(cross(SUN, vec3(0.0, 1.0, 0.0))), ax
     dispose() {
       root.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { for (const m of [].concat(o.material)) m.dispose(); } });
       for (const t of disposables) t.dispose();
+      if (PRE.fn === pre) PRE.fn = null; if (planar) planar.dispose(); // 11-30
     },
     // the craft rules (mixed physics stance), measured: returns counts and the worst offenders
     audit() {
@@ -894,8 +959,12 @@ ${full ? `      // 11-26 Full: a lamp whose blink is negative flickers: now and 
 ` : ''}      void main() { vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;
         float b = aBlink > 0.0 ? step(0.55, fract(time * 0.5 * aBlink + aBlink * 3.1)) : ${full ? 'aBlink < 0.0 ? flicker(-aBlink) : 1.0' : '1.0'};
         vCol = color * b;
-        gl_PointSize = clamp(aSize * 260.0 * scale / -mvPosition.z, 1.5, 160.0 * scale);
-        #include <fog_vertex>
+        float ps = aSize * 260.0 * scale / -mvPosition.z;
+${full ? `        // 11-30: a far light is drawn three pixels across at the least and dimmed to the same light in all (a point of
+        // a pixel and a half blinked as it crossed pixels: the skyline twinkled with every move of the camera)
+        float pk = max(ps, 1.5) / 3.0; vCol *= min(1.0, pk * pk); gl_PointSize = clamp(ps, 3.0, 160.0 * scale);
+` : `        gl_PointSize = clamp(ps, 1.5, 160.0 * scale);
+`}        #include <fog_vertex>
       }`,
     fragmentShader: `varying vec3 vCol;${full ? SAFE : ''}
       #include <fog_pars_fragment>
@@ -905,6 +974,39 @@ ${full ? `      // 11-26 Full: a lamp whose blink is negative flickers: now and 
         float fogF = 1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth); c *= 1.0 - fogF * 0.85;
         #endif
         gl_FragColor = vec4(${full ? 'ddSafe(c)' : 'c'}, 1.0); }`,
+  });
+}
+
+// 11-30: a lit tube or band (the walls' neon, the shopfronts' strips): its top edge (aSide 1) is lifted so it is never
+// under a pixel and a half tall on the screen, and it is dimmed by nearly as much, so a far tube is a steady line of
+// the same light instead of a row of pixels that come and go. h: its real height in metres; uPx: ctx.uPx.
+// Works for a plain mesh (attribute color) and an instanced one (instanceColor).
+export function stripMaterial(uPx, h = 0.07) {
+  return new THREE.ShaderMaterial({
+    uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog), { uPx }), fog: true,
+    vertexShader: `attribute float aSide; uniform float uPx; varying vec3 vC;
+      #ifndef USE_INSTANCING
+      attribute vec3 color;
+      #endif
+      #include <fog_pars_vertex>
+      void main() {
+        #ifdef USE_INSTANCING
+        mat4 im = instanceMatrix; vec3 c0 = instanceColor;
+        #else
+        mat4 im = mat4(1.0); vec3 c0 = color;
+        #endif
+        vec4 mv0 = modelViewMatrix * im * vec4(position, 1.0); float need = 1.6 * uPx * max(-mv0.z, 0.1), hh = ${h.toFixed(3)} * length(im[1].xyz);
+        vec4 wp = modelMatrix * im * vec4(position, 1.0); wp.y += aSide * max(0.0, need - hh);
+        vC = c0 * pow(min(1.0, hh / need), 0.8);
+        vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: `varying vec3 vC;
+      #include <fog_pars_fragment>
+      void main() { gl_FragColor = vec4(vC, 1.0);
+        #include <fog_fragment>
+        #include <colorspace_fragment>
+      }`,
   });
 }
 

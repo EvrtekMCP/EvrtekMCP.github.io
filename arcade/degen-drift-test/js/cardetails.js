@@ -4,8 +4,8 @@
 // rounded edge, walls and a floor, and what stands in it. Everything reads the paint as it is drawn (cargeo.js Skin).
 // Built on the car's left and turned over for its right. The wing, the pipes, the mirrors, the scoop and the cabin's inside
 // are in carextras.js.
-import * as THREE from '../vendor/three/three.module.min.js?v=1.1.0-t2';
-import { clamp, lerp, sub, add3, dot, cross, unit, boxOutline, ellOutline, lineOutline, ringOf, offsetRing } from './cargeo.js?v=1.1.0-t2';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.1.0-t3';
+import { clamp, lerp, sub, add3, dot, cross, unit, boxOutline, ellOutline, lineOutline, ringOf, offsetRing } from './cargeo.js?v=1.1.0-t3';
 
 export const rgb = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
 // vertex shades for the trim (one chrome matcap, darkened per part): gloss black, matte black, slats, polished metal

@@ -4,34 +4,34 @@
 // never a system font; panels wear the key art's magenta-to-cyan edge; parts are illustrated; cars are drawn from their
 // own bodies; the results screen has its star and DEGENERATE moments; motion stops for reduced-motion. The garage's
 // actions call garage.js exactly as before (its logic is the cars builder's).
-import { VERSION, TEST_BUILD } from './config.js?v=1.1.0-t2';
-import { STORE } from './store.js?v=1.1.0-t2';
-import { CARS, CLASSES, STARTERS, carById } from './data/cars.js?v=1.1.0-t2';
-import { CATEGORIES, COSMETICS, SETUP, SETUP_TABS, category } from './data/upgrades.js?v=1.1.0-t2';
-import { BODIES } from './carbodies.js?v=1.1.0-t2';
-import { REGIONS, COURSES } from './courses/index.js?v=1.1.0-t2';
-import { courseList, pick, mapSvg } from './courses/select.js?v=1.1.0-t2';
-import * as G from './garage.js?v=1.1.0-t2';
-import { ACTIONS, keyName } from './input.js?v=1.1.0-t2';
-import * as ART from './art.js?v=1.1.0-t2';
-import { Tips } from './tips.js?v=1.1.0-t2';
-import { Ghost } from './ghost.js?v=1.1.0-t2';
-import { Duel, record as duelRecord } from './duel/duelui.js?v=1.1.0-t2';
-import { DUELS, duelPay } from './duel/duel.js?v=1.1.0-t2';
-import { taps } from './loader.js?v=1.1.0-t2';
-import { fsOK, isFs, toggleFs, iphoneHint } from './fit.js?v=1.1.0-t2';
+import { VERSION, TEST_BUILD } from './config.js?v=1.1.0-t3';
+import { STORE } from './store.js?v=1.1.0-t3';
+import { CARS, CLASSES, STARTERS, carById } from './data/cars.js?v=1.1.0-t3';
+import { CATEGORIES, COSMETICS, SETUP, SETUP_TABS, category } from './data/upgrades.js?v=1.1.0-t3';
+import { BODIES } from './carbodies.js?v=1.1.0-t3';
+import { REGIONS, COURSES } from './courses/index.js?v=1.1.0-t3';
+import { courseList, pick, mapSvg } from './courses/select.js?v=1.1.0-t3';
+import * as G from './garage.js?v=1.1.0-t3';
+import { ACTIONS, keyName } from './input.js?v=1.1.0-t3';
+import * as ART from './art.js?v=1.1.0-t3';
+import { Tips } from './tips.js?v=1.1.0-t3';
+import { Ghost } from './ghost.js?v=1.1.0-t3';
+import { Duel, record as duelRecord } from './duel/duelui.js?v=1.1.0-t3';
+import { DUELS, duelPay } from './duel/duel.js?v=1.1.0-t3';
+import { taps } from './loader.js?v=1.1.0-t3';
+import { fsOK, isFs, toggleFs, iphoneHint } from './fit.js?v=1.1.0-t3';
 // 11-27 (4), the levels: the emblems, the rank badges, the moments and the share button
-import * as EM from './emblems.js?v=1.1.0-t2';
-import { levelRow, rangeBadge, starLock, levelLock, xpBlock, reveal, Moments, levelUpHtml, stampsHtml, slamStamps, stampImg, carBadge, rivalTag, stamped, rank, tierOf, lvHex } from './levelui.js?v=1.1.0-t2';
-import { Share } from './share.js?v=1.1.0-t2';
+import * as EM from './emblems.js?v=1.1.0-t3';
+import { levelRow, rangeBadge, starLock, levelLock, xpBlock, reveal, Moments, levelUpHtml, stampsHtml, slamStamps, stampImg, carBadge, rivalTag, stamped, rank, tierOf, lvHex } from './levelui.js?v=1.1.0-t3';
+import { Share } from './share.js?v=1.1.0-t3';
 // 11-28, the garage build: the class badges (Kalakar's), the four bars
-import * as CB from './classbadges.js?v=1.1.0-t2';
-import { barsHtml } from './statbars.js?v=1.1.0-t2';
-import * as TF from './tunefigs.js?v=1.1.0-t2'; // 11-30: tuning's readout
+import * as CB from './classbadges.js?v=1.1.0-t3';
+import { barsHtml } from './statbars.js?v=1.1.0-t3';
+import * as TF from './tunefigs.js?v=1.1.0-t3'; // 11-30: tuning's readout
 // 11-28 (ruling 43): three save slots
-import { activeSlot, SLOT_COUNT } from './slots.js?v=1.1.0-t2';
+import { activeSlot, SLOT_COUNT } from './slots.js?v=1.1.0-t3';
 // 11-28 (6): the player's name (the garage's neon sign)
-import { check as checkName, owner, NAME_MAX } from './playername.js?v=1.1.0-t2';
+import { check as checkName, owner, NAME_MAX } from './playername.js?v=1.1.0-t3';
 
 // 11-16 (fit): full screen, where the browser allows it (js/fit.js); the icon shows what a tap will do
 const FS_ICON = ['<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>'];
@@ -632,7 +632,7 @@ export class UI {
         <div class="note">${s.throttle === 'pressure' ? 'Press harder, or mash more thumb on it, for more gas. The gauge by the pad shows what your phone is reading. ' + (P.forceSeen ? 'This phone reads real pressure. Nice.' : P.radiusSeen ? 'This phone only reads how much thumb is down. Roll more thumb onto the pad.' : 'Nothing read yet. Give the pad a squeeze in a run.') : s.throttle === 'slider' ? 'Thumb up the bar for more gas. Let go to lift.' : 'Hold GAS. It\'s flat out or nothing.'}</div></div></div>
       <div class="opt"><label>Steering</label><div>${seg('steer', [['stick', 'Thumb stick'], ['tilt', 'Tilt']])}${s.steer === 'tilt' ? '<div class="row-btns"><button class="btn small" data-act="tilt-centre">Centre tilt here</button></div><div class="note">Steer with the whole phone, like a wheel. It re-centres at the start of every run.</div>' : ''}</div></div>
       ${s.throttle === 'pressure' ? `<div class="opt"><label>Pressure from</label>${seg('pressure', [['auto', 'Auto'], ['force', 'Force'], ['area', 'Contact size'], ['position', 'Thumb height']])}</div>` : ''}` : ''}
-      <div class="opt"><label>Quality</label><div>${seg('quality', [['auto', 'Auto'], ['low', 'Low'], ['med', 'Medium'], ['high', 'High']])}<div class="note">Auto starts High on a computer and Medium on a phone, then trims resolution, down to Low if it must, to hold 60 frames a second.</div></div></div>
+      <div class="opt"><label>Quality</label><div>${seg('quality', [['auto', 'Auto'], ['low', 'Low'], ['med', 'Medium'], ['high', 'High']].concat(touch ? [] : [['ultra', 'Ultra']]))}<div class="note">Auto starts High on a computer and Medium on a phone, then trims resolution, down to Low if it must, to hold 60 frames a second.${touch ? '' : ' Ultra is for a strong graphics card: a sharper picture, finer glow and reflections. Auto only picks it when it has measured room to spare.'}</div></div></div>
       ${(() => { const v = g.reflectMode ? g.reflectMode() : 'off'; return `<div class="opt"><label>Car reflections</label><div><div class="seg">${[['off', 'Off'], ['course', 'Course'], ['live', 'Live']].map(([k, l]) => `<button class="${v === k ? 'on' : ''}" data-act="set" data-key="reflect" data-val="${k}">${l}</button>`).join('')}</div><div class="note">Live puts the street lamps sliding over the paint and glass as you go. Course paints in the view from the start line, easier on an old phone. Off is bare paint. Live by default on Medium and High, Course on Low.</div></div></div>`; })()}<!-- 11-26 -->
       ${(() => { const v = s.world === 'classic' ? 'classic' : 'full'; return `<div class="opt"><label>World detail</label><div><div class="seg">${[['classic', 'Classic'], ['full', 'Full']].map(([k, l]) => `<button class="${v === k ? 'on' : ''}" data-act="set" data-key="world" data-val="${k}">${l}</button>`).join('')}</div><div class="note">Full brings beat-up roads, better light, moving clouds and more junk at the roadside, some of it moving. Classic is the old look. Low quality gets a lighter Full.</div></div></div>`; })()}<!-- 11-26 (graphics uplift part 2) -->
       <div class="opt"><label>Sound</label><div>${seg('sound', [[true, 'On'], [false, 'Off']])}<div class="vols">${[['master', 'Everything'], ['music', 'Music'], ['sfx', 'Car and effects']].map(([ch, n]) => `<label class="sl"><span>${n}</span><input type="range" min="0" max="1" step="0.05" value="${(s.vol && s.vol[ch] != null) ? s.vol[ch] : 0.8}" data-vol="${ch}" aria-label="${n} volume"></label>`).join('')}</div></div></div>

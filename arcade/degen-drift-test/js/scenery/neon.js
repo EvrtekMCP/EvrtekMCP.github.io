@@ -1,13 +1,17 @@
 // DRIFTLINE region 4, Neon city: a closed street circuit after dark. Towers whose windows the shader lights, neon
 // pictograms on the facades, pink and cyan pools of light on wet asphalt, an elevated rail line crossing the circuit
 // on columns, beacons blinking on the rooftops, and a skyline glowing all round.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.1.0-t2';
-import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.1.0-t2';
-import * as K from './kit.js?v=1.1.0-t2';
-import * as D from './detail.js?v=1.1.0-t2';
-import * as P from './props.js?v=1.1.0-t2';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.1.0-t3';
+import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.1.0-t3';
+import * as K from './kit.js?v=1.1.0-t3';
+import * as D from './detail.js?v=1.1.0-t3';
+import * as P from './props.js?v=1.1.0-t3';
+import * as CL from './citylife.js?v=1.1.0-t3';
 
 const C = (h) => new THREE.Color(h);
+// 11-30: the towers' faces: [bay, floor, the window's share of the bay, of the floor]: offices, ribbon windows, glass
+// curtain walls, flats, a grid of small panes
+const STYLES = [[2.6, 3.6, 0.64, 0.5], [3.6, 3.6, 0.9, 0.44], [1.9, 3.5, 0.86, 0.78], [3.0, 3.1, 0.46, 0.52], [2.6, 3.6, 0.64, 0.5], [1.5, 3.4, 0.7, 0.6]];
 
 export function look() {
   return {
@@ -21,7 +25,7 @@ export function look() {
     sky: { disc: 0, clouds: 0.4, stars: 0.3, moon: [-0.5, 0.45, -0.73], moonSize: 0.035 },
     water: { kind: 'none' },
     fogDensity: 0.0032,
-    road: { runoff: ['#2a3ac8', '#d8dcf0'], kerb: ['#d01860', '#e8e8f0'], sheen: 0.22, glare: 0.25, sunSheen: 0, puddles: 1 },
+    road: { runoff: ['#2a3ac8', '#d8dcf0'], kerb: ['#d01860', '#e8e8f0'], sheen: 0.22, glare: 0.25, sunSheen: 0, puddles: 1, mirror: 1, crosswalk: 173 }, // 11-30: the wet street's mirror (medium and up), zebra crossings
     // 11-26 Full: a low deck of cloud lit pink from below by the city (the searchlights sweep it: dressFull)
     skyFull: { scale: 0.2, cover: [0.45, 0.7], k: 0.85, hi: 0.85, drift: [0.004, 0.002], shadow: '#1e0c2c', lit: '#c0408a' },
   };
@@ -94,8 +98,13 @@ export function dress(ctx) {
       signs.push([fx, ctx.ground(x, z) + sy, fz, ry, sz, sz, Math.floor(R() * 8), [PAL.neonPink, PAL.neonCyan, C('#ffd23f'), C('#a64bff')][Math.floor(R() * 4)]]);
     }
   }
-  K.buildings(ctx, items, { name: 'towers', floor: 3.6, bay: 2.6 });
+  // 11-30 (ruling 54): under Full each tower has a face of its own (four kinds of window), whole bays between corner
+  // piers, and from the medium tier windows set back in the wall with rooms behind them (city.js). Chosen by the
+  // tower's number, not the dice, so nothing else moves.
+  if (ctx.full) items.forEach((b, k) => { b[8] = { win: STYLES[(k * 7 + (k >> 2)) % STYLES.length] }; });
+  K.buildings(ctx, items, { name: 'towers', floor: 3.6, bay: 2.6, fit: ctx.full, detail: ctx.full && ctx.tier >= 1 ? 1 : 0 });
   K.signs(ctx, signs, { name: 'neon-signs' });
+  ctx.towerItems = items; // 11-30: dressFull builds on them (citylife.js)
   // roof-edge neon on the low buildings near the road
   for (const b of items) if (b[3] < 30 && ctx.edge(b[0], b[1]) < 40 && R() < 0.5) { const c = R() < 0.5 ? PAL.neonPink : PAL.neonCyan; for (const [ox, oz] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]]) ctx.glow(b[0] + ox * b[2], ctx.ground(b[0], b[1]) + b[3], b[1] + oz * b[4], c, 3.5); }
   // the elevated rail: a straight line across the circuit, 14 m up, columns only where they stand clear of the road
@@ -156,12 +165,16 @@ export function dressFull(ctx) {
     const nr = ctx.nearRoad(p.x, p.z, 3); if (!nr) continue;
     const dx = track.x[nr.i] - p.x, dz = track.z[nr.i] - p.z, fx = Math.abs(dx) > Math.abs(dz) ? Math.sign(dx) : 0, fz = fx ? 0 : Math.sign(dz);
     const half = fx ? s.z / 2 : s.x / 2, y = ctx.ground(p.x, p.z) + 3.1 + R() * 0.8;
-    strips.push([p.x + fx * (s.x / 2 + 0.1), y, p.z + fz * (s.z / 2 + 0.1), fx ? Math.PI / 2 : 0, half * 1.6, NEON[Math.floor(R() * NEON.length)], fx, fz]);
+    strips.push([p.x + fx * (s.x / 2 + 0.1), y, p.z + fz * (s.z / 2 + 0.1), fx ? Math.PI / 2 : 0, half * 1.6, NEON[Math.floor(R() * NEON.length)], fx, fz, k]);
   }
+  // 11-30: from the medium tier the facade draws the shopfront itself (glazed bays, the shop behind them, a lit fascia:
+  // city.js), so the 11-26 strip is only made on the low tier; the light it spills on the pavement stays on every tier
+  const rooms = !lite && ctx.tier >= 1 && towerMesh && ctx.towerItems;
   if (strips.length) {
     const g = new T3.BoxGeometry(1, 0.32, 0.08), im = new T3.InstancedMesh(g, new T3.MeshBasicMaterial({ color: 0xffffff }), strips.length);
     strips.forEach(([x, y, z, ry, w, col, fx, fz], k) => { q.setFromEuler(new T3.Euler(0, ry, 0)); m4.compose(p.set(x, y, z), q, s.set(w, 1, 1)); im.setMatrixAt(k, m4); im.setColorAt(k, c.copy(col).multiplyScalar(1.5)); ctx.pools.push([x + fx * 3.2, z + fz * 3.2, Math.max(6, w * 0.8), 7, ry, 0.4, [col.r, col.g, col.b]]); });
-    im.name = 'shopfronts'; D.add(ctx, im, 'kit');
+    if (rooms) { g.dispose(); im.material.dispose(); const A = towerMesh.geometry.attributes.aShop; for (const st of strips) A.setXYZW(st[8], st[6] ? (st[6] > 0 ? 0 : 1) : (st[7] > 0 ? 2 : 3), st[5].r, st[5].g, st[5].b); A.needsUpdate = true; }
+    else { im.name = 'shopfronts'; D.add(ctx, im, 'kit'); }
   }
   // the neon signs' colour spilled on the pavement below them
   if (signMesh) for (let k = 0; k < signMesh.count; k++) { signMesh.getMatrixAt(k, m4); m4.decompose(p, q, s); signMesh.getColorAt(k, c); const e = new T3.Euler().setFromQuaternion(q); const fx = Math.sin(e.y), fz = Math.cos(e.y); ctx.pools.push([p.x + fx * 3, p.z + fz * 3, s.x * 1.8 + 4, s.x * 1.8 + 4, 0, 0.32, [c.r / 1.6, c.g / 1.6, c.b / 1.6]]); }
@@ -189,4 +202,25 @@ export function dressFull(ctx) {
   D.beams(ctx, lights);
   D.lampPools(ctx, { k: 0.34 });
   D.drift(ctx, { kind: 'paper', count: lite ? 50 : 120, tint: [0.75, 0.55, 0.85], colors: [[1, 1, 1], [1, 0.8, 0.9], [0.8, 0.9, 1]] });
+  // ============================================================== 11-30 (ruling 54): the city dressed (citylife.js)
+  // The low tier keeps 11-26's city (its windows steadied). From medium up: crowns and penthouses on the towers, tanks,
+  // plant, aerials and neon on the roofs, cornices, balconies on the flats, air conditioners, blade signs and awnings
+  // over the shops, cars parked in the lots, planters and telephone boxes on the pavement, cables of lights over the
+  // road, each lamp's light in the damp air, and a far skyline with its windows lit. Its own dice (nothing 11-26 moves).
+  if (rooms) {
+    const R3 = D.rng(D.idSeed(ctx.course.id || 'course') ^ 0x51ed270b), med = ctx.tier === 1, TW = CL.towers(ctx, towerMesh, ctx.towerItems), more = [];
+    for (const st of strips) { const T = TW[st[8]]; T.shop = st[6] ? (st[6] > 0 ? 0 : 1) : (st[7] > 0 ? 2 : 3); T.accent = st[5]; }
+    CL.crowns(ctx, TW, { R: R3 });
+    CL.roofs(ctx, TW, { R: R3, neon: NEON, signs: more, reach: med ? 100 : 140 });
+    CL.ledges(ctx, TW, { reach: med ? 70 : 100 });
+    CL.balconies(ctx, TW, { R: R3, reach: med ? 45 : 60, floors: med ? 5 : 8 });
+    CL.wallUnits(ctx, TW, { R: R3, share: med ? 0.07 : 0.1 });
+    CL.bladeSigns(ctx, TW, { R: R3, neon: NEON, signs: more });
+    CL.awnings(ctx, TW, { R: R3 });
+    const sm = K.signs(ctx, more, { name: 'city-signs' }); if (sm) sm.userData.mirror = 1;
+    CL.street(ctx, { R: R3, free, cars: med ? 9 : 14, planters: med ? 16 : 26, boxes: med ? 4 : 7, tints: ['#8a8a92', '#2a2a34', '#7a1a22', '#1a3a6a', '#8a8474', '#3a5a4a', '#9a9aa2'].map(C) });
+    CL.festoons(ctx, { colors: [C('#ffd9a0'), PAL.neonPink, PAL.neonCyan, C('#ffd23f')] });
+    CL.lampCones(ctx, {});
+    D.skyline(ctx, { r: 1450, height: 250, body: '#12081f', haze: '#3a1250' });
+  }
 }
