@@ -123,9 +123,55 @@ function dubins(A, B, r, turned = null) {
   return best;
 }
 
-// a course from its route and its card data
+// 12-01 (ruling 55, the new maps): a course drawn on a map instead of walked, for shapes a turtle has trouble closing. The
+// loop's corners in order, each rounded off by a bend of its own radius; it closes by itself, and may cross over itself
+// where the heights say so (the sky roads).
+//   340,0,46      a corner: metres east, metres north (the course list's own map), the bend's radius
+//   340,0,46,12   and the road's height there; a corner without one takes its height from the ones either side
+//   w o k         as in a route: half width, runoff, kind, from this corner on
+// A hairpin is two corners two radii apart; a corner on a straight bends nothing and only says what is so from there on. The points start where the first corner's bend begins.
+export function buildPath(spec, opt = {}) {
+  const V = []; let half = opt.half ?? 6.5, run = opt.runoff ?? 0, kind = opt.kind ?? 0;
+  for (const t of spec.trim().split(/\s+/)) {
+    const c = t[0];
+    if (c === 'w') half = +t.slice(1); else if (c === 'o') run = +t.slice(1); else if (c === 'k') kind = +t.slice(1);
+    else { const [X, Y, r, h] = t.split(',').map(Number); if (!isFinite(X) || !isFinite(Y) || !(r > 0)) throw new Error('path: unknown corner ' + t); V.push({ x: -X, z: Y, r, h: isFinite(h) ? h : null, half, run, kind }); }
+  }
+  const n = V.length, hyp = (a, b) => Math.hypot(b.x - a.x, b.z - a.z);
+  V.forEach((v, i) => {
+    const a = V[(i - 1 + n) % n], b = V[(i + 1) % n], d1 = hyp(a, v), d2 = hyp(v, b);
+    v.in = Math.atan2((v.x - a.x) / d1, (v.z - a.z) / d1); v.out = Math.atan2((b.x - v.x) / d2, (b.z - v.z) / d2);
+    let th = v.out - v.in; while (th > Math.PI) th -= 2 * Math.PI; while (th < -Math.PI) th += 2 * Math.PI;
+    v.th = th; v.tan = v.r * Math.tan(Math.abs(th) / 2); v.next = d2;
+  });
+  V.forEach((v, i) => { const b = V[(i + 1) % n], gap = v.next - v.tan - b.tan; if (gap < -0.5) throw new Error(`path: corners ${i + 1} and ${(i + 1) % n + 1} are ${(-gap).toFixed(1)} m too close for their bends`); v.gap = Math.max(0, gap); });
+  // heights: a given one stands at its corner's middle, the rest by the distance between
+  let L = 0;
+  V.forEach((v) => { const arc = v.r * Math.abs(v.th); v.s = L + arc / 2; L += arc + v.gap; });
+  const known = V.filter((v) => v.h !== null), yAt = (s) => {
+    if (!known.length) return opt.y ?? 0;
+    if (known.length === 1) return known[0].h;
+    let k = known.length - 1; for (let i = 0; i < known.length; i++) if (known[i].s <= s) k = i;
+    const a = known[k], b = known[(k + 1) % known.length], span = ((b.s - a.s) % L + L) % L || L, u = (((s - a.s) % L + L) % L) / span;
+    return a.h + (b.h - a.h) * u;
+  };
+  const points = []; let s = 0, climb = 0;
+  for (const v of V) {
+    const arc = v.r * Math.abs(v.th), put = (x, z) => points.push([x, z, yAt(s), v.half, v.kind, v.run]);
+    // the bend, then the straight to the next corner's
+    let x = v.x - Math.sin(v.in) * v.tan, z = v.z - Math.cos(v.in) * v.tan, psi = v.in;
+    const segs = Math.max(2, Math.ceil(arc / Math.min(10, v.r * 0.35))), dp = v.th / segs, ch = 2 * v.r * Math.sin(Math.abs(dp) / 2);
+    if (arc > 0.5) for (let k = 0; k < segs; k++) { put(x, z); x += Math.sin(psi + dp / 2) * ch; z += Math.cos(psi + dp / 2) * ch; psi += dp; s += arc / segs; }
+    const m = Math.max(1, Math.ceil(v.gap / 14));
+    if (v.gap > 1) for (let k = 0; k < m; k++) { put(x, z); x += Math.sin(v.out) * v.gap / m; z += Math.cos(v.out) * v.gap / m; s += v.gap / m; }
+  }
+  for (let i = 1; i < points.length; i++) climb += Math.max(0, points[i][2] - points[i - 1][2]);
+  return { points, length: L, climb, corners: V };
+}
+
+// a course from its route (or its path) and its card data
 export function course(meta) {
-  const r = buildRoute(meta.route, meta.at || {});
+  const r = meta.path ? buildPath(meta.path, meta.at || {}) : buildRoute(meta.route, meta.at || {});
   return Object.assign({ startOffset: 24 }, meta, { points: r.points, routeLength: r.length, climb: r.climb });
 }
 

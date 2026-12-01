@@ -1,6 +1,6 @@
 # CREDITS
 
-**DEGEN DRIFT** ("Grip is for quitters."), a drift game by **REIMERTEK STUDIOS**: twelve cars in three classes, fifteen courses in five regions, and downhill duels.
+**DEGEN DRIFT** ("Grip is for quitters."), a drift game by **REIMERTEK STUDIOS**: twelve cars in three classes, twenty-eight courses in seven worlds, and seven foes to race for slips, each in a car of its own.
 
 **Design:** Evrtek's idea and rulings, among them:
 - drift the course for points, star tiers all the way to DEGENERATE;
@@ -22,7 +22,9 @@ Dirigent planned the full game, the cars and the economy. Indaga researched what
 - the DEGENERATE badge, the stars and the part illustrations;
 - the six cars, KESTREL, VANTA, HALBERD, ORBIT, SPECTRE and ZENITH, modelled in code from Portero's designs (their shapes measured off his sheets);
 - the six cars added on 2026-11-28, TENGU, BRAWLER, MAULER, WARLORD, STAHL and KAISER, designed and modelled in code, and their side badges, stand-ins drawn with Kalakar's own car-badge code until she redraws them;
-- the fifteen courses, their five regions and the scenery, with the roadside kit (the cranes, forklifts, pumpjacks, windpumps and the rest).
+- the twenty-eight courses, their seven worlds and the scenery, with the roadside kit (the cranes, forklifts, pumpjacks, windpumps and the rest);
+- the seven foes as they stand in the game (MAMA TSUNAMI, SIDEWINDER, TIMBER, GLITCH, HALO, LAVA LAMP LARRY and THE DEGENERATE: their figures drawn by `js/duel/foeart.js`, stand-ins until their art is painted), the pink slip, and their seven one-off cars' paint, stripes and plates (2026-12-01);
+- the CALDERA and STARWAY crests and splashes (`crest-caldera.svg`, `crest-starway.svg`, `splash-caldera.svg`, `splash-starway.svg`), four crew tags (`tag-mama-tsunami.svg`, `tag-glitch.svg`, `tag-lava-lamp-larry.svg`, `tag-the-degenerate.svg`) and the stamps `stamp-slips.svg` and `stamp-champion.svg`, stand-ins drawn with `tools/art/worlds.mjs` after Kalakar's own (2026-12-01).
 
 **Photo textures:** eighteen sets (brick, stone, plaster, concrete, iron, asphalt, rock, cliff, bark, forest floor, leaves, gravel, snow) from **Poly Haven** (polyhaven.com), CC0, resized: `aerial_rocks_02-diff.webp`, `aerial_rocks_02-nor.webp`, `aerial_rocks_02-rough.webp`, `asphalt_02-diff.webp`, `asphalt_02-nor.webp`, `asphalt_02-rough.webp`, `bark_brown_02-diff.webp`, `bark_brown_02-nor.webp`, `bark_brown_02-rough.webp`, `beige_wall_001-diff.webp`, `beige_wall_001-nor.webp`, `beige_wall_001-rough.webp`, `cliff_side-diff.webp`, `cliff_side-nor.webp`, `cliff_side-rough.webp`, `concrete_layers_02-diff.webp`, `concrete_layers_02-nor.webp`, `concrete_layers_02-rough.webp`, `concrete_wall_003-diff.webp`, `concrete_wall_003-nor.webp`, `concrete_wall_003-rough.webp`, `corrugated_iron-diff.webp`, `corrugated_iron-nor.webp`, `corrugated_iron-rough.webp`, `factory_wall-diff.webp`, `factory_wall-nor.webp`, `factory_wall-rough.webp`, `forest_ground_04-diff.webp`, `forest_ground_04-nor.webp`, `forest_ground_04-rough.webp`, `forest_leaves_02-diff.webp`, `forest_leaves_02-nor.webp`, `forest_leaves_02-rough.webp`, `gravel_floor_02-diff.webp`, `gravel_floor_02-nor.webp`, `gravel_floor_02-rough.webp`, `medieval_blocks_03-diff.webp`, `medieval_blocks_03-nor.webp`, `medieval_blocks_03-rough.webp`, `pine_bark-diff.webp`, `pine_bark-nor.webp`, `pine_bark-rough.webp`, `red_brick_03-diff.webp`, `red_brick_03-nor.webp`, `red_brick_03-rough.webp`, `rock_boulder_dry-diff.webp`, `rock_boulder_dry-nor.webp`, `rock_boulder_dry-rough.webp`, `rock_face_03-diff.webp`, `rock_face_03-nor.webp`, `rock_face_03-rough.webp`, `snow_02-diff.webp`, `snow_02-nor.webp`, `snow_02-rough.webp`.
 

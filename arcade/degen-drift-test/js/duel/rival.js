@@ -13,7 +13,7 @@ function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>>
 export class Rival {
   constructor(track, cfg, seed = 1) {
     this.track = track; this.cfg = cfg; this.R = rng(seed);
-    this.pace = cfg.pace ?? 1; this.angle = cfg.angle ?? 34; this.mistakes = cfg.mistakes ?? 0.2;
+    this.pace = cfg.pace ?? 1; this.angle = cfg.angle ?? 34; this.mistakes = cfg.mistakes ?? 0.2; this.vmax = (cfg.vmax ?? 400) / 3.6; // 12-01: vmax (km/h), as fast as it cares to go down a straight (a foe's car is quicker than anything in the shop: how hard it is driven is its dial, never the physics)
     this.kSteer = 4; this.kRate = 3; this.bias = 0.35; this.flickTime = 0.22;
     this.flick = 0; this.lastZone = -1; this.mistake = null; this.mt = 0; this.stuck = 0; this.off = 0;
     this.p = [0, 0, 0]; this.log = [];
@@ -69,7 +69,7 @@ export class Rival {
       if (this.R() < this.mistakes) { const k = this.R(); this.mistake = k < 0.4 ? 'wide' : k < 0.75 ? 'lift' : 'late'; this.mt = 0; this.log.push(this.mistake + '@' + zn.id); }
       if (this.mistake !== 'late' && Math.abs(car.beta) < 12 * DEG) this.flick = this.flickTime;
     }
-    let vTarget = car.T.car.topSpeedKmh / 3.6;
+    let vTarget = Math.min(this.vmax, car.T.car.topSpeedKmh / 3.6);
     if (ahead) { const vc = this.cornerSpeed(ahead.zn), dist = Math.max(0, ahead.d - 6); vTarget = Math.min(vTarget, Math.sqrt(vc * vc + 2 * 6.0 * dist)); }
     if (here) vTarget = Math.min(vTarget, this.cornerSpeed(here) * (this.mistake === 'late' ? 0.92 : 1)); // 11-18: was x1.15
     const drift = zn && v > 9 && this.mistake !== 'late';

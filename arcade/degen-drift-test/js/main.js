@@ -2,41 +2,43 @@
 // countdown, run, pause, results), steps the car at a fixed 120 Hz, feeds the scoring, the effects, the sound and the
 // HUD, and renders. The car list is an array of drivers so a rival car (downhill duels) can join later: each driver is
 // a car, its mesh and where its inputs come from; 0.1.0 has the player alone.
-import * as THREE from '../vendor/three/three.module.min.js?v=1.2.0-t2';
-import { TUNING, VERSION } from './config.js?v=1.2.0-t2';
-import { installFog, PAL, sunDir } from './look.js?v=1.2.0-t2';
-import { Reflections, LIVE_SIZE, COURSE_SIZE, ROOM_SIZE } from './reflect.js?v=1.2.0-t2';
-import { SHARED as PAINT, setWorldLight } from './carpaint.js?v=1.2.0-t2';
-import { Track } from './track.js?v=1.2.0-t2';
-import { COURSES, courseById } from './courses/index.js?v=1.2.0-t2';
-import { DUELS } from './duel/duel.js?v=1.2.0-t2';
-import { Car } from './car.js?v=1.2.0-t2';
-import { DriftScore, camRef } from './scoring.js?v=1.2.0-t2';
-import * as G from './garage.js?v=1.2.0-t2';
-import { activeSlot, setActive } from './slots.js?v=1.2.0-t2';
-import { STORE } from './store.js?v=1.2.0-t2';
-import { STARTERS, carById } from './data/cars.js?v=1.2.0-t2';
-import { buildWorld } from './world.js?v=1.2.0-t2';
-import { GarageRoom, ROOM_AT, ROOM, DISC, TURNTABLE, NAME_BOARD, SHOP_SIGN } from './garageroom.js?v=1.2.0-t2';
-import { signLines } from './playername.js?v=1.2.0-t2';
-import { CarMesh, WET_VP } from './carmesh.js?v=1.2.0-t2';
-import { Surface } from './carsurface.js?v=1.2.0-t2';
-import { Smoke, Skids, Sparks, SpeedLines } from './fx.js?v=1.2.0-t2';
-import { ChaseCam } from './camera.js?v=1.2.0-t2';
-import { Post } from './post.js?v=1.2.0-t2';
-import { Quality } from './quality.js?v=1.2.0-t2';
-import { Input } from './input.js?v=1.2.0-t2';
-import { Sound } from './sound.js?v=1.2.0-t2';
-import { UI } from './ui.js?v=1.2.0-t2';
-import { Hud } from './hud.js?v=1.2.0-t2';
-import { Debug, loadTuning } from './debug.js?v=1.2.0-t2';
-import { appIcon } from './art.js?v=1.2.0-t2';
-import { colour as classColour } from './classbadges.js?v=1.2.0-t2';
-import { Loader, painted } from './loader.js?v=1.2.0-t2';
-import { TipScreen } from './tips.js?v=1.2.0-t2';
-import { stamped } from './levelui.js?v=1.2.0-t2';
-import { view, onFit } from './fit.js?v=1.2.0-t2';
-import { DIAG, installNanView } from './glsafe.js?v=1.2.0-t2';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.2.0-t3';
+import { TUNING, VERSION } from './config.js?v=1.2.0-t3';
+import { installFog, PAL, sunDir } from './look.js?v=1.2.0-t3';
+import { Reflections, LIVE_SIZE, COURSE_SIZE, ROOM_SIZE } from './reflect.js?v=1.2.0-t3';
+import { SHARED as PAINT, setWorldLight } from './carpaint.js?v=1.2.0-t3';
+import { Track } from './track.js?v=1.2.0-t3';
+import { COURSES, courseById } from './courses/index.js?v=1.2.0-t3';
+import { DUELS } from './duel/duel.js?v=1.2.0-t3';
+import { Car } from './car.js?v=1.2.0-t3';
+import { DriftScore, camRef } from './scoring.js?v=1.2.0-t3';
+import * as G from './garage.js?v=1.2.0-t3';
+import { activeSlot, setActive } from './slots.js?v=1.2.0-t3';
+import { STORE, PREFIX } from './store.js?v=1.2.0-t3';
+import { STARTERS, carById, bodyOf } from './data/cars.js?v=1.2.0-t3';
+import * as S from './duel/slips.js?v=1.2.0-t3';
+import { countRun, tally, emit } from './career.js?v=1.2.0-t3';
+import { buildWorld } from './world.js?v=1.2.0-t3';
+import { GarageRoom, ROOM_AT, ROOM, DISC, TURNTABLE, NAME_BOARD, SHOP_SIGN } from './garageroom.js?v=1.2.0-t3';
+import { signLines } from './playername.js?v=1.2.0-t3';
+import { CarMesh, WET_VP } from './carmesh.js?v=1.2.0-t3';
+import { Surface } from './carsurface.js?v=1.2.0-t3';
+import { Smoke, Skids, Sparks, SpeedLines } from './fx.js?v=1.2.0-t3';
+import { ChaseCam } from './camera.js?v=1.2.0-t3';
+import { Post } from './post.js?v=1.2.0-t3';
+import { Quality } from './quality.js?v=1.2.0-t3';
+import { Input } from './input.js?v=1.2.0-t3';
+import { Sound } from './sound.js?v=1.2.0-t3';
+import { UI } from './ui.js?v=1.2.0-t3';
+import { Hud } from './hud.js?v=1.2.0-t3';
+import { Debug, loadTuning } from './debug.js?v=1.2.0-t3';
+import { appIcon } from './art.js?v=1.2.0-t3';
+import { colour as classColour } from './classbadges.js?v=1.2.0-t3';
+import { Loader, painted } from './loader.js?v=1.2.0-t3';
+import { TipScreen } from './tips.js?v=1.2.0-t3';
+import { stamped } from './levelui.js?v=1.2.0-t3';
+import { view, onFit } from './fit.js?v=1.2.0-t3';
+import { DIAG, installNanView } from './glsafe.js?v=1.2.0-t3';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // 11-28 (5): the garage room's stand-in for a road under a car (level), PICK YOUR RIDE's middle place (the cars face
@@ -96,7 +98,7 @@ class Game {
     await this.buildCourse(this.course, (f) => loader.step(0.2 + f * 0.6));
     progressBar(0.82);
     // the player's car (the drivers list leaves room for a rival later)
-    this.carMesh = new CarMesh(G.looks(this.progress), this.progress.car);
+    this.carMesh = new CarMesh(G.looks(this.progress), bodyOf(this.progress.car));
     this.scene.add(this.carMesh.group);
     this.carMesh.group.userData.mirror = 2; // 11-30: the wet road's mirror shows the car on high and up (js/planar.js)
     this.car = new Car(this.track, G.deriveTune(this.progress));
@@ -228,7 +230,7 @@ class Game {
     this.loading = true;
     const tune = D ? this.sound.prepareMusic('duel', this.duelMusic(1, course)) : null; // 12-01: its first bars, while the rest is got ready
     try {
-      await T.show(D ? 'Getting ' + D.who + ' to the line' : build ? 'Building ' + course.name : course.name, course.music === 'boss' ? stamped('art/boss/boss-cloudbreak-crown-' + (innerWidth * (devicePixelRatio || 1) > 1400 ? 1920 : 1280) + '.webp') : null); // 11-27 (4): the boss's title card
+      await T.show(D ? 'Getting ' + D.who + ' to the line' : build ? 'Building ' + course.name : course.name, course.card === 'boss-cloudbreak-crown' ? stamped('art/boss/boss-cloudbreak-crown-' + (innerWidth * (devicePixelRatio || 1) > 1400 ? 1920 : 1280) + '.webp') : null); // 11-27 (4): the boss's title card
       if (build) await this.swapCourse(course, (f) => T.step(0.04 + f * 0.76));
       this.chosen = null;
       if (kind === 'duel' && this.ui.duel.needsPrep()) { this.ui.duel.prepare(); await T.step(0.82); }
@@ -247,8 +249,8 @@ class Game {
       this.loading = false; this.last = performance.now(); this.quality.wait = Math.max(this.quality.wait, 1);
       T.hide();
     }
-    if (how === 'back') { this.ui.course(); return false; }
-    if (!(kind === 'duel' && this.ui.duel.start())) this.startRun();
+    if (how === 'back') { this.ui.slips.armed = null; if (S.pendingOf(this.progress)) this.toTitle(); else this.ui.course(); return false; } // (12-01: nothing was put up before the lights)
+    if (kind === 'duel') { if (!this.ui.duel.start()) { this.ui.course(); return false; } } else this.startRun(); // (12-01: a duel that cannot start is no run)
     return true;
   }
   // 11-16: something slow asked for by a tap (a course built, a car brought out, a duel set up): the loading screen
@@ -396,6 +398,12 @@ class Game {
     document.addEventListener('gesturestart', (e) => e.preventDefault());
     document.addEventListener('touchmove', (e) => { if (!e.target.closest('.pbody, .glist, .gcars, .debug')) e.preventDefault(); }, { passive: false });
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.state === 'run') this.pause(); });
+    // 12-01 (ruling 55): the same career open in another tab, and that tab saved it: this one takes it up, so an old copy here can
+    // never write back a car lost for slips there (not in the middle of a race: its own finish writes what it changed)
+    addEventListener('storage', (e) => {
+      if (!activeSlot() || e.key !== PREFIX + G.slotKeyOf() || !e.newValue || this.state === 'run' || this.state === 'countdown' || this.state === 'paused' || this.loading) { if (activeSlot() && e.key === PREFIX + G.slotKeyOf()) this.stale = true; return; }
+      this.progress = G.loadProgress(); this.refreshCar(); this.toTitle();
+    });
     document.getElementById('pause-btn').addEventListener('click', () => { if (this.state === 'run' || this.state === 'countdown') this.pause(); });
   }
   resize() {
@@ -444,7 +452,7 @@ class Game {
     this.progress = n ? G.loadProgress(n) : G.newProgress();
     if (this.ui) { this.ui.tips.load(); this.ui.ghost.reset(); this.ui.region = null; this.ui.listPlace = null; }
     if (G.courseLock(this.progress, this.cardCourse)) this.choose(COURSES[0].id);
-    if (n) this.refreshCar(); // (the start menu shows the painting, not the car: no body built for the blank career)
+    if (n) { this.refreshCar(); emit('slot', { p: this.progress, n, fresh }); } // (the start menu shows the painting, not the car: no body built for the blank career)
   }
   // the start menu: NEW GAME, CONTINUE, OPTIONS. Coming back to it puts the career away (it is kept as it goes)
   toStart() {
@@ -456,17 +464,19 @@ class Game {
   refreshCar() {
     this.retune();
     const lk = G.looks(this.progress);
-    if (this.carMesh.bodyId !== this.progress.car) this.carMesh.build(this.progress.car, lk); else this.carMesh.setLook(lk);
+    const body = bodyOf(this.progress.car); if (this.carMesh.bodyId !== body) this.carMesh.build(body, lk); else this.carMesh.setLook(lk);
     this.smoke.setTint(lk.smoke);
     this.carMesh.setDamage(G.carState(this.progress).damage);
   }
   retune() { if (this.car) this.car.setTune(G.deriveTune(this.progress)); this.sound.setPlus(TUNING.sound); }
+  // 12-01 (ruling 55): another tab saved this career while a race was on here: what is written next starts from that save
+  fresh() { if (!this.stale) return; this.stale = false; this.progress = G.loadProgress(); }
   // 11-28: any car on the garage stage, owned or not (a car not owned in its stock looks, no dents); the player's own car
   // comes back on the way out (ui.js, and every launch)
   // 11-29 (ruling 49): tryOn, the looks being tried on before they are bought
   stageCar(id, tryOn = null) {
-    const lk = G.looksOf(this.progress, id, tryOn), own = G.ownsCar(this.progress, id);
-    if (this.carMesh.bodyId !== id) this.carMesh.build(id, lk); else this.carMesh.setLook(lk);
+    const lk = G.looksOf(this.progress, id, tryOn), own = G.ownsCar(this.progress, id), body = bodyOf(id); // 12-01: (a one-off wears one of the twelve bodies)
+    if (this.carMesh.bodyId !== body) this.carMesh.build(body, lk); else this.carMesh.setLook(lk);
     this.carMesh.setDamage(own ? G.carState(this.progress, id).damage : {});
     this.carMesh.group.visible = true; if (lk.smoke) this.smoke.setTint(lk.smoke);
   }
@@ -522,8 +532,9 @@ class Game {
   }
   toTitle() {
     if (!activeSlot()) { this.toStart(); return; } // 11-28: no career loaded: the start menu
+    this.fresh(); this.leftover = !this.duel && S.interrupted(this.progress); // 12-01 (ruling 55): a stake a crash left on the table: it is raced or handed over before anything else
     this.leavePick(); this.setRoom(false); this.stageCar(this.progress.car);
-    this.state = 'title'; this.hud.show(false); this.showTouch(false); this.parkAtStart(); this.titleS = 30; this.ui.title(); this.sound.music('menu');
+    this.state = 'title'; this.hud.show(false); this.showTouch(false); this.parkAtStart(); this.titleS = 30; if (this.leftover) this.ui.slips.interrupted(this.leftover); else this.ui.title(); this.sound.music('menu');
     this.sound.setPaused(false); // 11-19 (2): Quit to menu from a paused race left the car's sound off (frame() follows it too)
     this.backdrop(true);
   }
@@ -559,31 +570,36 @@ class Game {
   duelMusic(leg, course = this.course) { const d = DUELS[course.id] || {}; return { foe: d.foe || d.who, course: course.id, leg, sudden: leg > 2 }; }
   // 11-30 (ruling 52): the cameras and the straights' switchbacks, on for a run and off for a duel; the boards show this career's bests
   straights(on) { this.score.straights = !!on; if (this.world.cams) { this.world.cams.show(on && TUNING.scoring.cams > 0); this.world.cams.setBests(G.camBests(this.progress, this.course)); } }
-  pause() { if (this.state !== 'run' && this.state !== 'countdown') return; if (this.camNew) { this.camNew = false; G.saveProgress(this.progress); } this.pausedFrom = this.state; this.state = 'paused'; this.showTouch(false); this.ui.pause(); this.sound.setPaused(true); }
+  pause() { if (this.state !== 'run' && this.state !== 'countdown') return; if (this.camNew && !this.stale) { this.camNew = false; G.saveProgress(this.progress); } this.pausedFrom = this.state; this.state = 'paused'; this.showTouch(false); this.ui.pause(); this.sound.setPaused(true); }
   // (11-17's hold(), which froze the start line under the first-run tip card, went with the card on 11-18 (2): the
   // tips are on the race's loading screen now, js/tips.js)
   resume() { this.ui.clear(); this.state = this.pausedFrom || 'run'; this.showTouch(true); this.last = performance.now(); this.sound.setPaused(false); }
   finish() {
     if (this.duel && this.duel.lapDone()) return; // a downhill duel takes the lap's end (js/duel/duelui.js, day 4)
-    this.score.bank('finish');
+    this.score.bank('finish'); this.fresh();
     const total = this.score.total, r = DriftScore.rate(total, this.course), p = this.progress;
     // 11-27 (4): the XP is reckoned before the payout marks the first-time bonuses taken; the level and stars before and
     // after say what opened
     this.camNew = false; // saved with the rest below
-    const L0 = G.levelOf(p), S0 = G.starsOf(p), xp0 = p.xp || 0, first = !(p.firsts[this.course.id] && p.firsts[this.course.id].clear);
+    const open0 = G.openIds(p), L0 = G.levelOf(p), S0 = G.starsOf(p), xp0 = p.xp || 0, first = !(p.firsts[this.course.id] && p.firsts[this.course.id].clear);
     const xp = G.runXp(p, { stars: r.stars, top: r.top }, this.course);
     const pay = G.payout(p, { score: total, stars: r.stars, top: r.top, cam: this.score.stats.camPts }, this.course);
     pay.apply(); xp.apply(); p.credits += pay.total; p.earned += pay.total; p.runs++;
+    const drove = carById(p.car);
+    countRun(p, { course: this.course, stars: r.stars, top: r.top, score: total, stats: this.score.stats, seconds: this.run.time, metres: this.run.progress * this.track.length, topKmh: (this.run.top || 0) * 3.6, car: drove }); // 12-01 (js/career.js)
     const best = p.best[this.course.id];
     const newBest = !best || total > best.score;
     // 11-29 (ruling 48): a star or DEGENERATE earned counts on any run, not only on a new best: a best set on an older road or
     // under older lines can stand out of reach of the road as it is now, and it never holds the stars back (nothing is lost)
     p.best[this.course.id] = { score: newBest ? total : best.score, stars: Math.max(r.stars, (best && best.stars) || 0), top: r.top || !!(best && best.top) };
+    const L1 = G.levelOf(p); if (L1 > L0) tally(p, 'levelUps', L1 - L0);
     G.saveProgress(p);
-    const L1 = G.levelOf(p), X = { from: xp0, total: xp.total, base: xp.base, steps: xp.steps, L0, L1, opened: G.openedBetween(p, L0, S0, L1, G.starsOf(p)) };
+    const X = { from: xp0, total: xp.total, base: xp.base, steps: xp.steps, L0, L1, opened: G.openedBetween(p, L0, S0, L1, G.starsOf(p), open0) };
+    emit('run', { p, course: this.course, region: this.course.region, score: total, stars: r.stars, top: r.top, first, newBest, stats: this.score.stats, car: drove.id, clean: !this.score.stats.walls, seconds: this.run.time });
+    if (L1 > L0) emit('level', { p, from: L0, to: L1 }); if (X.opened.length) emit('opened', { p, list: X.opened });
     const t = this.run.time;
     this.state = 'results'; this.hud.show(false); this.showTouch(false);
-    this.lastResult = { score: total, stars: r.stars, top: r.top, newBest, first, boss: this.course.music === 'boss', pay, xp: X, stats: this.score.stats, hits: this.run.hits, time: Math.floor(t / 60) + ':' + (t % 60).toFixed(1).padStart(4, '0') };
+    this.lastResult = { score: total, stars: r.stars, top: r.top, newBest, first, boss: this.course.card === 'boss-cloudbreak-crown', pay, xp: X, stats: this.score.stats, hits: this.run.hits, time: Math.floor(t / 60) + ':' + (t % 60).toFixed(1).padStart(4, '0') };
     this.ui.results(this.lastResult);
     this.sound.music('results');
   }
@@ -701,7 +717,7 @@ class Game {
     while (this.acc >= H && steps < 12) {
       this.acc -= H; steps++;
       const prevS = this.car.s;
-      this.car.step(H, inp);
+      this.car.step(H, inp); if (this.car.speed > (this.run.top || 0)) this.run.top = this.car.speed;
       for (const e of this.car.events) this.carEvent(e, coasting);
       this.car.events.length = 0;
       if (coasting) continue;
@@ -778,7 +794,7 @@ class Game {
     const lit = this.hud.camera({ kmh, points: e.points, slide: e.slide, best }); // 12-01: 0 (a flash inside the last second), 1, or less for reduced motion
     if (lit && this.world.cams) this.world.cams.flash(e.id, lit);
     this.snapT = Math.max(this.snapT || 0, lit); this.framedT = 0.52;
-    this.sound.ui('camera');
+    this.sound.ui('camera'); emit('camera', { p: this.progress, course: this.course.id, id: e.id, kmh, best });
   }
   // 12-01: the car's box on the screen (CSS pixels in the HUD), for the camera's brackets
   carBox() {
@@ -895,7 +911,7 @@ class Game {
 
   // ---------------------------------------------------------------- test hooks (?test): never loaded for players
   async testHooks() {
-    const { Autopilot } = await import('./autopilot.js?v=1.2.0-t2');
+    const { Autopilot } = await import('./autopilot.js?v=1.2.0-t3');
     this.capture = params.has('capture');
     const g = this;
     // 11-28: the tests written before the slots drive one career from the start; with none loaded, their first call loads
@@ -931,6 +947,8 @@ class Game {
       // 11-27 (4): a level (its XP), and stars on courses, for the tests
       setLevel(L) { ensure(); g.progress.xp = G.xpAtLevel(L); G.saveProgress(g.progress); },
       setStars(map) { ensure(); for (const [id, n] of Object.entries(map)) { g.progress.best[id] = { score: 1, stars: n, top: false }; g.progress.firsts[id] = { clear: true, stars: n, top: false }; } G.saveProgress(g.progress); },
+      // 12-01: foes beaten (the worlds they guard open, their rematches friendly)
+      beat(...ids) { ensure(); for (const id of ids) S.slipsOf(g.progress).won[id] = { t: 1 }; G.saveProgress(g.progress); },
       // 11-28 (ruling 43): the save slots. slot(n): load slot n as CONTINUE does (fresh: as NEW GAME does on an empty one)
       // and show its menu; slot(null): back to the start menu; slots(): the three cards' numbers; active(): the slot loaded
       slot(n, fresh = false) { if (n) { g.useSlot(n, fresh); g.toTitle(); } else g.toStart(); return activeSlot(); },

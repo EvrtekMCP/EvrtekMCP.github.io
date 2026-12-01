@@ -2,14 +2,16 @@
 // what it is worth on a course (the ability rating against the course's difficulty), what a run pays, what repairs
 // cost, and the saved progress. Pure JS: the economy simulator (tools/economy.mjs) uses it too.
 // No pay-to-win: credits come from play only, and nothing is ever sold.
-import { TUNING } from './config.js?v=1.2.0-t2';
-import { CARS, STARTERS, carById } from './data/cars.js?v=1.2.0-t2';
-import * as ST from './stats.js?v=1.2.0-t2';
-import { CATEGORIES, COSMETICS, SETUP, category, cosmetic } from './data/upgrades.js?v=1.2.0-t2';
-import { COURSES } from './courses/index.js?v=1.2.0-t2';
-import { SLOT_COUNT, META, activeSlot, slotKey, slotKeys, LEGACY } from './slots.js?v=1.2.0-t2';
-import { STORE } from './store.js?v=1.2.0-t2';
-import { valid as validName, check as checkName } from './playername.js?v=1.2.0-t2';
+import { TUNING } from './config.js?v=1.2.0-t3';
+import { CARS, STARTERS, carById } from './data/cars.js?v=1.2.0-t3';
+import { tally } from './career.js?v=1.2.0-t3';
+import * as ST from './stats.js?v=1.2.0-t3';
+import { CATEGORIES, COSMETICS, SETUP, category, cosmetic } from './data/upgrades.js?v=1.2.0-t3';
+import { COURSES, REGIONS } from './courses/index.js?v=1.2.0-t3';
+import { FOES } from './data/foes.js?v=1.2.0-t3';
+import { SLOT_COUNT, META, activeSlot, slotKey, slotKeys, LEGACY } from './slots.js?v=1.2.0-t3';
+import { STORE } from './store.js?v=1.2.0-t3';
+import { valid as validName, check as checkName } from './playername.js?v=1.2.0-t3';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const PARTS = ['engine', 'fl', 'fr', 'rl', 'rr', 'body'];
@@ -22,6 +24,7 @@ function newCarState(car) {
   const levels = {}; for (const c of CATEGORIES) levels[c.id] = 0;
   const owned = {}, pick = {}; for (const c of COSMETICS) { owned[c.id] = [c.options[0].id]; pick[c.id] = c.options[0].id; }
   const setup = {}; for (const k of SETUP) setup[k.id] = 0;
+  if (car.prize) Object.assign(levels, car.fitted); // 12-01: a foe's one-off comes as it raced
   return { levels, owned, pick, setup, damage: { engine: 0, fl: 0, fr: 0, rl: 0, rr: 0, body: 0 } };
 }
 // 11-28: a new profile has not picked its ride yet (picked false): it holds the KESTREL until PICK YOUR RIDE swaps in the
@@ -72,14 +75,20 @@ export function levelInfo(xp) {
 export const levelOf = (p) => levelInfo(p.xp).level;
 export const starsOf = (p) => Object.values(p.best || {}).reduce((a, b) => a + ((b && b.stars) || 0), 0);
 const openAll = () => !!PR().unlockAll;
-// what a course needs: its region's stars, or its own (the boss's); null when it is open
+// what a course needs: its region's stars, or its own (a world's last map's); null when it is open. 12-01 (Evrtek, after ruling
+// 55: "I guess you need to beat all the duels"): and, past the first world, the foe of the world before it beaten. Nothing open
+// or raced in a career from before goes shut (MIGRATE[6]'s p.open, a course's best)
+export const guardOf = (region) => { const i = REGIONS.findIndex((r) => r.id === region); return i > 0 ? FOES.find((f) => f.region === REGIONS[i - 1].id) || null : null; };
+const foeDown = (p, f) => !f || !!(p.slips && p.slips.won && p.slips.won[f.id]);
 export function starsFor(course) { const P = PR(); return Math.max(P.regionStars[course.region] || 0, (P.courseStars || {})[course.id] || 0); }
 export function courseLock(p, course, stars = starsOf(p)) {
-  if (openAll() || (p.best && p.best[course.id])) return null;
-  const need = starsFor(course);
-  return stars >= need ? null : { stars: need, have: stars };
+  if (openAll() || (p.best && p.best[course.id]) || (p.open && p.open[course.id])) return null; // 12-01: open since 1.0.0 (MIGRATE[6]), open still
+  const need = starsFor(course), guard = guardOf(course.region), down = foeDown(p, guard);
+  return stars >= need && down ? null : { stars: need, have: stars, starsOk: stars >= need, foe: down ? null : guard.id };
 }
-export const carLevel = (id) => PR().cars[id] || 0;
+// the courses open now (to say afterwards what a race opened)
+export const openIds = (p) => new Set(COURSES.filter((c) => !courseLock(p, c)).map((c) => c.id));
+export const carLevel = (id) => PR().cars[id] || 0; // (a one-off has none: won, it is yours whatever your level)
 export const partLevel = (catId, tier) => ((PR().parts[catId] || {})[tier]) || 0;
 export const carLocked = (p, id, L = levelOf(p)) => !openAll() && !ownsCar(p, id) && L < carLevel(id);
 export const partLocked = (p, catId, tier, L = levelOf(p)) => !openAll() && L < partLevel(catId, tier);
@@ -114,10 +123,11 @@ export function runXp(p, result, course, duel = null) {
 }
 // what opened between two moments (level, stars): regions and the boss by stars, cars and part tiers by level. Cars first,
 // then courses, then the parts the car being driven can take, then the rest.
-export function openedBetween(p, L0, S0, L1, S1) {
+// was (12-01): the courses open before (openIds), where a race could open one by more than its stars (a foe beaten)
+export function openedBetween(p, L0, S0, L1, S1, was = null) {
   if (openAll()) return [];
   const out = [], seen = new Set();
-  for (const c of COURSES) { const need = starsFor(c); if (need > S0 && need <= S1 && !(p.best && p.best[c.id])) { const key = need === (PR().regionStars[c.region] || 0) ? 'region:' + c.region : 'course:' + c.id; if (seen.has(key)) continue; seen.add(key); out.push(key.startsWith('region') ? { kind: 'region', id: c.region, stars: need } : { kind: 'course', id: c.id, name: c.name, stars: need }); } }
+  for (const c of COURSES) { const need = starsFor(c); if (was ? !was.has(c.id) && !courseLock(p, c, S1) : need > S0 && need <= S1 && !courseLock(p, c, S1) && !(p.best && p.best[c.id]) && !(p.open && p.open[c.id])) { const key = need === (PR().regionStars[c.region] || 0) ? 'region:' + c.region : 'course:' + c.id; if (seen.has(key)) continue; seen.add(key); out.push(key.startsWith('region') ? { kind: 'region', id: c.region, stars: need } : { kind: 'course', id: c.id, name: c.name, stars: need }); } }
   for (const car of CARS) { const n = carLevel(car.id); if (n > L0 && n <= L1) out.unshift({ kind: 'car', id: car.id, name: car.name, level: n }); }
   const mine = [], rest = [];
   for (const cat of CATEGORIES) cat.levels.forEach((lv, i) => { const n = partLevel(cat.id, i + 1); if (n > L0 && n <= L1) (i < maxLevel(p.car, cat.id) ? mine : rest).push({ kind: 'part', id: cat.id, tier: i + 1, name: cat.id === 'induction' ? carById(p.car).induction.name : lv.name, art: cat.art, level: n }); });
@@ -134,10 +144,12 @@ export function nextUnlock(p, L = levelOf(p)) {
 // ---- 11-28, PICK YOUR RIDE (MCP projects/driftline-garage.md section 2): a new profile picks one of the three starters,
 // free, before its first race; the other two stay in the car shop at level 1 for their starter price. A save that has
 // played (every save from before 11-28: the v4 -> v5 migration) has picked already.
-export const needsPick = (p) => !p.picked;
+export const needsPick = (p) => !p.picked || !!p.repick;
 export function pickStarter(p, id) {
-  const c = STARTERS.find((x) => x.id === id); if (!c || p.picked) return false;
-  p.garage = [id]; p.cars = { [id]: newCarState(c) }; p.car = id; p.picked = true; return true;
+  const c = STARTERS.find((x) => x.id === id); if (!c || !needsPick(p)) return false;
+  // 12-01 (ruling 55): repick, the basic starter after your last car went for slips (js/duel/slips.js settleLoss put a stock one in
+  // the garage so a save always has a car; this swaps it for the class you pick, once)
+  p.garage = [id]; p.cars = { [id]: newCarState(c) }; p.car = id; p.picked = true; delete p.repick; return true;
 }
 
 // ---- 11-28, the four bars (js/stats.js): TOP SPEED, ACCELERATION, HANDLING, BRAKING for a car as built (its parts and
@@ -154,29 +166,34 @@ export const bars = (p, carId = p.car, preview = null) => ST.bars(tuneFor(p, car
 // ---- cars: bought with credits, kept for good; switching is free
 export function ownsCar(p, id) { return p.garage.includes(id); }
 export function buyCar(p, id) {
-  const c = carById(id); if (!c || c.id !== id || ownsCar(p, id) || p.credits < c.price || carLocked(p, id)) return false;
-  p.credits -= c.price; p.garage.push(id); carState(p, id); p.car = id; return true;
+  const c = carById(id); if (!c || c.id !== id || c.prize || ownsCar(p, id) || p.credits < c.price || carLocked(p, id)) return false;
+  p.credits -= c.price; p.garage.push(id); carState(p, id); p.car = id; tally(p, 'carsBought'); tally(p, 'spent', c.price); return true;
 }
 // Evrtek 11-25: sell any car but the last; it returns a share of the car's price and a
 // smaller share of what its parts and looks cost (economy.resaleCar / resaleParts). Bought again later, it starts stock.
-export function partsSpent(p, id) {
-  const st = p.cars[id]; if (!st) return 0; let s = 0;
-  for (const cat of CATEGORIES) for (let L = 1; L <= (st.levels[cat.id] || 0); L++) s += levelPrice(id, cat.id, L);
+// own: only what its owner paid for (a one-off's own fitted parts left out)
+export function partsSpent(p, id, own = false) {
+  const st = p.cars[id]; if (!st) return 0; let s = 0; const gift = own ? carById(id).fitted || {} : {};
+  for (const cat of CATEGORIES) for (let L = 1 + (gift[cat.id] || 0); L <= (st.levels[cat.id] || 0); L++) s += levelPrice(id, cat.id, L);
   for (const cos of COSMETICS) for (const o of st.owned[cos.id] || []) if (o !== cos.options[0].id) s += cosmeticPrice(id, cos.id, o);
   return s;
 }
-export function saleValue(p, id) { const E = TUNING.economy, c = carById(id); return Math.round((c.price * E.resaleCar + partsSpent(p, id) * E.resaleParts) / 50) * 50; }
+// 12-01 (ruling 55): a foe's one-off sells for its own low price (a trophy, never a payday), and for what you fitted to it since
+export function saleValue(p, id) { const E = TUNING.economy, c = carById(id); return Math.round(((c.prize ? c.sale : c.price * E.resaleCar) + partsSpent(p, id, true) * E.resaleParts) / 50) * 50; }
+// what a car counts for as a stake: its price and everything fitted to it
+export const carValue = (p, id) => carById(id).price + partsSpent(p, id);
 // 11-30 (ruling 53, the car shop): the car you drive can be sold too, never the last; you then drive the best of the rest
-export function canSell(p, id) { return ownsCar(p, id) && p.garage.length > 1; }
+// 12-01: nothing is sold with a stake on the table
+export function canSell(p, id) { return ownsCar(p, id) && p.garage.length > 1 && !(p.slips && p.slips.pending); }
 export function nextDrive(p, id) {
   if (p.car !== id) return p.car;
   return p.garage.filter((x) => x !== id).reduce((a, x) => (a && rating(p, a, false) >= rating(p, x, false) ? a : x), null);
 }
 export function sellCar(p, id) {
   if (!canSell(p, id)) return false;
-  p.credits += saleValue(p, id); p.car = nextDrive(p, id); p.garage = p.garage.filter((x) => x !== id); delete p.cars[id]; return true;
+  p.credits += saleValue(p, id); p.car = nextDrive(p, id); p.garage = p.garage.filter((x) => x !== id); delete p.cars[id]; tally(p, 'carsSold'); return true;
 }
-export function switchCar(p, id) { if (!ownsCar(p, id)) return false; p.car = id; carState(p, id); return true; }
+export function switchCar(p, id) { if (!ownsCar(p, id) || (p.slips && p.slips.pending)) return false; p.car = id; carState(p, id); return true; }
 
 // ---- upgrades
 export function maxLevel(carId, catId) { return carById(carId).levels[catId] || 0; }
@@ -188,26 +205,29 @@ export function nextLevel(p, catId) { const st = carState(p), n = st.levels[catI
 export function buyLevel(p, catId) {
   const n = nextLevel(p, catId); if (!n || partLocked(p, catId, n)) return false;
   const price = levelPrice(p.car, catId, n); if (p.credits < price) return false;
-  p.credits -= price; carState(p).levels[catId] = n; return true;
+  p.credits -= price; carState(p).levels[catId] = n; tally(p, 'partsBought'); tally(p, 'spent', price); return true;
 }
 export function cosmeticPrice(carId, cosId, optId) { const o = cosmetic(cosId).options.find((x) => x.id === optId); return o ? Math.round(o.price * carById(carId).partScale / 50) * 50 : Infinity; }
 export function buyCosmetic(p, cosId, optId) {
   const st = carState(p);
   if (st.owned[cosId].includes(optId)) { st.pick[cosId] = optId; return true; }
   const price = cosmeticPrice(p.car, cosId, optId); if (p.credits < price) return false;
-  p.credits -= price; st.owned[cosId].push(optId); st.pick[cosId] = optId; return true;
+  p.credits -= price; st.owned[cosId].push(optId); st.pick[cosId] = optId; tally(p, 'looksBought'); tally(p, 'spent', price); return true;
 }
 // what the car looks like: its cosmetics, and the upgrades that show (calipers, ride height, carbon bonnet, pipes)
 // tryOn (11-29): looks being tried on, not bought: { paint: 'violet', ... } over the car's own picks
 export function looks(p, tryOn = null) {
-  const st = carState(p), car = carById(p.car), val = (id) => { const o = cosmetic(id).options.find((x) => x.id === ((tryOn && tryOn[id]) || st.pick[id])); return o ? o.value : null; };
-  return { paint: val('paint') || car.paint, rim: val('rims'), smoke: val('smoke'), glow: val('glow'), decal: val('decal'),
+  // 12-01: a one-off's own looks stand where the shop's stock ones would
+  const st = carState(p), car = carById(p.car), own = { rims: 'rim', smoke: 'smoke', glow: 'glow', decal: 'decal' };
+  const val = (id) => { const opts = cosmetic(id).options, o = opts.find((x) => x.id === ((tryOn && tryOn[id]) || st.pick[id])); if (o === opts[0] && car.look && car.look[own[id]] !== undefined) return car.look[own[id]]; return o ? o.value : null; };
+  return { paint: val('paint') || car.paint, rim: val('rims'), smoke: val('smoke'), glow: val('glow'), decal: val('decal'), plate: car.plate || null, decalCol: (car.look && car.look.decalCol) || null,
     brakes: st.levels.brakes, ride: st.levels.suspension, carbon: st.levels.weight >= 3, exhaust: st.levels.exhaust };
 }
 // 11-28: any car's looks for the garage stage: its own if owned, stock if not (its paint, its own rims, nothing fitted)
 export function looksOf(p, carId, tryOn = null) {
   if (ownsCar(p, carId)) return looks(Object.assign({}, p, { car: carId }), tryOn);
-  return { paint: carById(carId).paint, rim: 'spoke', smoke: null, glow: null, decal: null, brakes: 0, ride: 0, carbon: false, exhaust: 0 };
+  const c = carById(carId); if (c.prize) return looks({ car: carId, cars: { [carId]: newCarState(c) } });
+  return { paint: c.paint, rim: 'spoke', smoke: null, glow: null, decal: null, brakes: 0, ride: 0, carbon: false, exhaust: 0 };
 }
 export function soundHints(p) {
   const st = carState(p), car = carById(p.car), out = { preset: car.sound };
@@ -269,6 +289,7 @@ export function deriveTune(p) {
   for (const [grp, vals] of Object.entries(car.tune || {})) Object.assign(T[grp], vals);
   const fx = { power: 0, top: 0, mass: 0, muFront: 0, muRear: 0, slideRear: 0, brake: 0, handbrakeGrip: 0, lockDeg: 0, counterMaxDeg: 0, cgHeight: 0, transferScale: 0, driftHold: 0, holdThrottleDeg: 0, peakSlipRatio: 0, shiftCut: 0, nosSeconds: 0, boost: 0, drift: 0, driftFront: 0 };
   for (const c of CATEGORIES) for (let k = 0; k < Math.min(st.levels[c.id], maxLevel(p.car, c.id)); k++) for (const [key, v] of Object.entries(c.levels[k].fx)) fx[key] += v;
+  for (const [key, v] of Object.entries(car.bonus || {})) fx[key] += v; // 12-01: a one-off's own
   const d = st.damage;
   T.car.powerStockKW = T.car.powerKW; // 11-28 (ruling 44): the car's own power, stock (car.js's drift drive measures the parts' from it)
   T.car.powerKW *= (1 + fx.power + fx.boost) * (1 - D.engPower * clamp(d.engine, 0, 1));
@@ -356,7 +377,7 @@ export function patchCost(p) { return Math.round(repairCost(p) * TUNING.economy.
 export function repair(p, patch = false) {
   const cost = patch ? patchCost(p) : repairCost(p), d = carState(p).damage;
   if (cost <= 0 || p.credits < cost) return false;
-  p.credits -= cost;
+  p.credits -= cost; tally(p, 'repairs'); tally(p, 'repairSpent', cost); tally(p, 'spent', cost);
   for (const k of PARTS) d[k] = patch ? d[k] * (1 - TUNING.economy.patchFix) : 0;
   return true;
 }
@@ -367,7 +388,7 @@ export function repair(p, patch = false) {
 // migration from its version up to now, keeps any field it does not know (a newer build's data survives an older one),
 // and keeps a copy of the save as it was found under BACKUP before the first write of a migrated one. A save that
 // cannot be read is kept in BACKUP too, never thrown away. Each future change of shape adds one step to MIGRATE.
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 // v3 -> v4 (11-27 (4), the levels): the XP an old save's play would have earned. Every course finished: its first clear,
 // its stars and its first DEGENERATE as first-time XP; every other run as a replay of a course it finished (the average of
 // their base XP at their best stars, in range); every duel course won once (the duel record) its first-win XP. Its cars
@@ -394,13 +415,33 @@ const MIGRATE = {
   // v2 -> v3: the key loses its version suffix; every car gets the fields added since (setup sheet, decals, glow)
   2: (s) => Object.assign(s, { v: 3 }),
   // v3 -> v4: XP for what it has done (oldXp above); the 11-27 (2) list of recent courses (the bored crowd) goes
-  3: (s) => { s.xp = oldXp(s, duelsWonSaved()); delete s.recent; s.v = 4; return s; },
+  // (12-01: at the rate it was earned at, the 15% off being for runs to come; 6 below then puts it on the new curve)
+  3: (s) => { s.xp = Math.round(oldXp(s, duelsWonSaved()) / 0.85); delete s.recent; s.v = 4; return s; },
   // v4 -> v5 (11-28, PICK YOUR RIDE): a save that has played keeps everything and skips the pick; one that never raced,
   // bought or earned a thing (the game opened once and left) is a new profile and picks
   4: (s) => { s.picked = !!((s.runs || 0) > 0 || (s.xp || 0) > 0 || (s.garage || []).length > 1 || Object.keys(s.best || {}).length || (s.credits ?? TUNING.economy.startCredits) !== TUNING.economy.startCredits); s.v = 5; return s; },
   // v5 -> v6 (11-28, ruling 43: three save slots): the career moves into slot 1 (migrateLegacy below) and carries the
   // time it was last played (a slot card shows it); one from before has none, so it reads as played the day it moved
   5: (s) => { if (!s.last) s.last = Date.now(); s.v = 6; return s; },
+};
+// v6 -> v7 (12-01, ruling 55): the XP curve and the star gates of 1.0.0, kept here so a career crosses over whole: the level it
+// had and its place in it (its XP is moved to the same place on the new curve), and every course that stood open to it stays
+// open (p.open) whatever the gates are now
+const OLD6 = {
+  curve: { 1: 930, 5: 930, 10: 930, 20: 930, 30: 960, 40: 1270, 50: 2180, 60: 2970, 70: 3520, 80: 3630, 90: 3800, 99: 3840 },
+  stars: { harbour: 0, canyon: 6, mountain: 13, neon: 22, summit: 30 }, boss: 41,
+  courses: { harbour: ['drydock-run', 'salt-pier', 'ember-bay'], canyon: ['red-mesa', 'dust-devil', 'scorpion-gulch'], mountain: ['pine-hollow', 'cedar-switchbacks', 'widowmaker-gorge'], neon: ['afterglow-boulevard', 'chrome-district', 'midnight-interchange'], summit: ['frostline-pass', 'skyline-ridge', 'cloudbreak-crown'] },
+};
+export function xpFrom6(xp) {
+  const C = OLD6.curve, ks = Object.keys(C).map(Number).sort((a, b) => a - b); let at = 0, L = 1;
+  for (; L < MAX_LEVEL; L++) { const need = stepOf(C, ks, L); if (xp < at + need) return Math.round(xpAtLevel(L) + (xp - at) / need * xpToNext(L)); at += need; }
+  return Math.round(xpAtLevel(MAX_LEVEL) + (xp - at));
+}
+MIGRATE[6] = (s) => {
+  s.xp = xpFrom6(Math.max(0, s.xp || 0));
+  const stars = starsOf(s), open = Object.assign({}, s.open);
+  for (const [r, n] of Object.entries(OLD6.stars)) if (stars >= n) for (const id of OLD6.courses[r]) if (id !== 'cloudbreak-crown' || stars >= OLD6.boss) open[id] = 1;
+  s.open = open; s.v = 7; return s;
 };
 const LS = () => { try { return globalThis.localStorage ? STORE : null; } catch (e) { return null; } };
 function readSaved(keys = [KEY, ...OLD_KEYS]) {
@@ -425,6 +466,8 @@ export function migrate(s) {
   if (!isFinite(out.credits) || out.credits < 0) out.credits = 0;
   if (!isFinite(out.xp) || out.xp < 0) out.xp = 0;
   if (!out.cams || typeof out.cams !== 'object') out.cams = {}; // 11-30: none before
+  if (!out.slips || typeof out.slips !== 'object') out.slips = {}; // 12-01: none before
+  if (!out.tally || typeof out.tally !== 'object') out.tally = {};
   out.name = validName(out.name); // 11-28 (6): none before (null), and one that breaks the rules is dropped, never shown
   return out;
 }
@@ -447,6 +490,7 @@ export function keepCam(p, c, id, kmh) {
   if (v > was) { for (let i = 0; i < id; i++) k[i] = k[i] || 0; k[id] = v; (p.cams ||= {})[c.id] = { r: c.road || 1, k }; }
   return was;
 }
+export const slotKeyOf = () => slotKey('progress');
 // the active slot's career (a new one when it holds none)
 export const loadProgress = (n = activeSlot()) => loadSlot(n) || newProgress();
 // kept in the active slot, stamped with the time (the card's "last played"); with no slot active nothing is kept
@@ -455,7 +499,7 @@ export function saveProgress(p) { const k = slotKey('progress'); if (!k) return;
 export function slotInfo(n) {
   const p = loadSlot(n);
   if (!p || !p.picked) return { n, filled: false };
-  return { n, filled: true, level: levelOf(p), xp: p.xp, car: p.car, type: carById(p.car).type, stars: starsOf(p), last: p.last || 0, name: p.name || null };
+  return { n, filled: true, level: levelOf(p), xp: p.xp, car: p.car, type: carById(p.car).type, stars: starsOf(p), last: p.last || 0, name: p.name || null, champ: !!p.champ };
 }
 export const slots = () => Array.from({ length: SLOT_COUNT }, (_, i) => slotInfo(i + 1));
 export const firstEmpty = () => { const e = slots().find((x) => !x.filled); return e ? e.n : null; };

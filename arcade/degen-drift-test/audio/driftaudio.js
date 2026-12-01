@@ -14,7 +14,7 @@
 // the gearbox clunk, interface sounds and fanfares are ElevenLabs recordings (audio/sfx). The music is whole
 // ElevenLabs takes, streamed in bar-line chunks after the game starts (audio/music), never at load.
 // Formats: Ogg Opus where the browser plays it, AAC in .mp4 otherwise (Safari). Every URL carries ?v=<version>: the
-// game's stamp when it imports this module stamped (driftaudio.js?v=1.2.0-t2), or opts.version.
+// game's stamp when it imports this module stamped (driftaudio.js?v=1.2.0-t3), or opts.version.
 //
 // THE GAME'S ADAPTER (js/sound.js) uses the module-level functions at the bottom instead: init({ context }) once, then
 // setEngine(preset, hints), setRPM(rpm, redline), setThrottle(t), setSlip(share 0..1), setSpeed(m/s), impact(kind,
@@ -67,6 +67,8 @@ const SPACES = {
   neon: { wall: ['barrier'], far: { d: 7.5, k: 0.36, lp: 3800, fb: 0.3 }, room: { rt: 0.9, lp: 4500, g: 0.06 } }, // the city canyon
   summit: { wall: ['rail'], far: null, room: { rt: 0.5, lp: 3000, g: 0.015 } }, // open air at the top
   tunnel: { k: 0.42 }, bridge: { echo: { d: [26, 26], k: 0.16, lp: 2200, fb: 0.15 } },
+  // 12-01: the two new worlds, at the end (the rooms' seeds go by the order)
+  caldera: { wall: ['barrier'], far: null, echo: { d: [46, 64], k: 0.2, lp: 1500, fb: 0.22 }, room: { rt: 1.0, lp: 2200, g: 0.04 } }, starway: { wall: ['barrier'], far: null, room: { rt: 0.4, lp: 3000, g: 0.008 } },
 };
 const LC = 6.3; // the chase camera's distance from the car, m (the reflected path's extra length is measured from it)
 // New+'s bus: the makeup after the glue. Web Audio's compressors add their own makeup (0.6 x the full-range reduction: about

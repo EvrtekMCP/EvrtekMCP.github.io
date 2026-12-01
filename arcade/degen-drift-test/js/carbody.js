@@ -1,7 +1,7 @@
 // DEGEN DRIFT: a car's body as drawn (11-28 (9), moved out of carmesh.js): the lower body lofted station by station from its
 // numbers (carbodies.js), the cabin with real window openings, and the glass in them. What carmesh.js builds in a car's paint
 // and glass; what is set into it (lamps, grilles, vents) is cardetails.js.
-import { clamp, lerp, sub, dot, cross, facetNormals } from './cargeo.js?v=1.2.0-t2';
+import { clamp, lerp, sub, dot, cross, facetNormals } from './cargeo.js?v=1.2.0-t3';
 
 // ---------------------------------------------------------------- the stations along the car
 // 11-28 (7): the stations are the ones a shape needs (the ends, the arches' edges, the windscreen's and the deck's

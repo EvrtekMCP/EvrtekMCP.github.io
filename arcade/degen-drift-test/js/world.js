@@ -15,27 +15,29 @@
 // cloud lit from the sun's side and rays, hazier far ranges, the sun's path and the lamps' streaks on the water, the
 // new roadside kit, contact shadows and light pools, and things that move (litter, steam, flags, flicker, machines).
 // Each Full layer answers a five-tap panel switch (TUNING.world), read in update().
-import * as THREE from '../vendor/three/three.module.min.js?v=1.2.0-t2';
-import { PAL, sunDir, lampGrid, lampsAt, ambient, setLook, setDetail } from './look.js?v=1.2.0-t2';
-import { TUNING } from './config.js?v=1.2.0-t2';
-import * as D from './scenery/detail.js?v=1.2.0-t2';
-import * as TX from './textures.js?v=1.2.0-t2';
-import { SAFE } from './glsafe.js?v=1.2.0-t2';
-import { speedCams } from './speedcams.js?v=1.2.0-t2';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.2.0-t3';
+import { PAL, sunDir, lampGrid, lampsAt, ambient, setLook, setDetail } from './look.js?v=1.2.0-t3';
+import { TUNING } from './config.js?v=1.2.0-t3';
+import * as D from './scenery/detail.js?v=1.2.0-t3';
+import * as TX from './textures.js?v=1.2.0-t3';
+import { SAFE } from './glsafe.js?v=1.2.0-t3';
+import { speedCams } from './speedcams.js?v=1.2.0-t3';
 // 11-30 (ruling 54): the filtered edges every painted thing shares, the tier as it stands now, the world's own pass
 // before the picture and the mirror a wet road reads
-import { FILTER_GLSL } from './scenery/city.js?v=1.2.0-t2';
-import { QSTATE } from './quality.js?v=1.2.0-t2';
-import { PRE } from './post.js?v=1.2.0-t2';
-import { Planar } from './planar.js?v=1.2.0-t2';
-import { photoSet } from './scenery/phototex.js?v=1.2.0-t2';
+import { FILTER_GLSL } from './scenery/city.js?v=1.2.0-t3';
+import { QSTATE } from './quality.js?v=1.2.0-t3';
+import { PRE } from './post.js?v=1.2.0-t3';
+import { Planar } from './planar.js?v=1.2.0-t3';
+import { photoSet } from './scenery/phototex.js?v=1.2.0-t3';
 // the regions' files import a few helpers from this one (a cycle that is safe: they touch them only inside functions)
-import * as harbour from './scenery/harbour.js?v=1.2.0-t2';
-import * as canyon from './scenery/canyon.js?v=1.2.0-t2';
-import * as mountain from './scenery/mountain.js?v=1.2.0-t2';
-import * as neon from './scenery/neon.js?v=1.2.0-t2';
-import * as summit from './scenery/summit.js?v=1.2.0-t2';
-const SCENERY = { harbour, canyon, mountain, neon, summit };
+import * as harbour from './scenery/harbour.js?v=1.2.0-t3';
+import * as canyon from './scenery/canyon.js?v=1.2.0-t3';
+import * as mountain from './scenery/mountain.js?v=1.2.0-t3';
+import * as neon from './scenery/neon.js?v=1.2.0-t3';
+import * as summit from './scenery/summit.js?v=1.2.0-t3';
+import * as caldera from './scenery/caldera.js?v=1.2.0-t3';
+import * as starway from './scenery/starway.js?v=1.2.0-t3';
+const SCENERY = { harbour, canyon, mountain, neon, summit, caldera, starway };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -170,7 +172,8 @@ export async function buildWorld(track, course, tier, step = null, detail = 'ful
   ctx.memAt = memAt;
   await at(0.21, 'the land');
   // gorges under the bridges: a valley across the road at each bridge, deepest under its middle
-  const gorges = bridges.map((B) => {
+  // 12-01 (ruling 55): a world that floats (terrain().floats: the starway) has no land to blend to, no gorges, no piers: the deck hangs
+  const gorges = (T.floats ? [] : bridges).map((B) => {
     const ia = B.a % n, ib = B.b % n, im = Math.floor((B.a + B.b) / 2) % n, len = (B.b - B.a) * track.step;
     return { mx: track.x[im], mz: track.z[im], ux: track.tz[im], uz: -track.tx[im], tx: track.tx[im], tz: track.tz[im], half: len / 2, base: Math.min(track.y[ia], track.y[ib], track.y[im]), depth: T.gorgeDepth ?? 20, im };
   });
@@ -191,7 +194,7 @@ export async function buildWorld(track, course, tier, step = null, detail = 'ful
     const nr = nearRoad(x, z, 3);
     const e = nr ? nr.d - track.half[nr.i] : 1e4;
     let h = T.height(x, z, memAt(x, z), e, nr ? nr.i : -1);
-    if (nr) {
+    if (nr && !T.floats) {
       const w = track.half[nr.i] + 4.5, yr = track.y[nr.i] - 0.6;
       h = nr.d < w ? yr : yr + (h - yr) * sstep(w, w + blend, nr.d);
     }
@@ -565,7 +568,7 @@ ${MIRROR ? `            // 11-30: the street really mirrored (planar.js), where 
 
   const uWater = { value: 1 }; if (FULL) (ctx.switches.water ||= []).push(uWater); // 11-26 Full: the water's own switch
   // ---------------------------------------------------------------- bridges: a deck under the road, piers down to the gorge
-  if (bridges.length) {
+  if (bridges.length && !T.floats) {
     const parts = [], p = [0, 0, 0];
     const deckC = new THREE.Color(PAL.concrete).multiplyScalar(0.55);
     for (const B of bridges) {

@@ -6,36 +6,27 @@
 //     the line (seconds, both ways) less the price of any contact you cause. No ramming wins.
 //   - Outright: pull a clear lead (the course's margin, held a second) and the duel is yours there and then; let the
 //     rival get a quarter more than that away and it is theirs.
+//   - The chase (12-01, Evrtek): in leg 2, get ahead of the rival and hold it while a count of five runs down on the screen, and the
+//     duel is yours there and then. Only you, only chasing (never in the decider). Leg.step chaseStep() says what counts.
 //   - Sudden death (day 5): two legs that end within RULES.tie of each other go to a third leg, led by whoever is
 //     behind on points; that leg alone decides.
 //   - The rival is a car like yours (same physics, its own tune and parts) driven by rival.js: real lines, drifts in
 //     the zones, and the odd mistake you can pounce on. It never gets help from the physics.
-import { TUNING } from '../config.js?v=1.2.0-t2';
-import { Steps, speedFactor, angleFactor } from '../scoring.js?v=1.2.0-t2';
-import * as G from '../garage.js?v=1.2.0-t2';
-import { CATEGORIES } from '../data/upgrades.js?v=1.2.0-t2';
+import { TUNING } from '../config.js?v=1.2.0-t3';
+import { Steps, speedFactor, angleFactor } from '../scoring.js?v=1.2.0-t3';
+import * as G from '../garage.js?v=1.2.0-t3';
+import { CATEGORIES } from '../data/upgrades.js?v=1.2.0-t3';
+import { FOES } from '../data/foes.js?v=1.2.0-t3';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const DEG = 180 / Math.PI;
 
-// who you race on each duel course (cars from data/cars.js, matched to the course's band) and how they drive. Day 5
-// balance (tools/duels.mjs, 48 duels a skill): every pace 1.0 (a rival's strength is its car and how often it gets a
-// zone wrong; pace above 1 only overdrives, and since the hairpin floor was fixed it made TIMBER a second a leg
-// quicker than anyone); won by a weak / decent / good / strong stand-in, out of 48: DUST DEVIL 9/18/36/47, CEDAR
-// 2/8/19/26, CLOUDBREAK 7/11/15/20. 11-18: the drift lines moved to the outside and both drivers got eyes for the wall
-// (rival.js), which made SIDEWINDER and HALO harder (out of 40: DUST DEVIL 8/22/25/39 -> 5/12/23/38, CLOUDBREAK
-// 6/15/12/14 -> 3/7/10/8); a few more mistakes each (0.16 -> 0.22, 0.10 -> 0.15) give 10/14/25/35 and 7/12/15/18.
-// 11-28 (ruling 44): a rival now drives its parts (rival.js: its corner pace rises with its car's drift grip, as yours
-// does when you buy them), and its parts outnumber the stand-in player's; pace takes the rest back (0.95 / 0.99 / 0.90),
-// out of 40: DUST DEVIL 5/12/19/26, CEDAR 2/5/12/13, CLOUDBREAK 3/6/10/20 (v28: 6/12/17/29, 0/5/12/14, 3/10/14/18)
-export const DUELS = {
-  'dust-devil': { rival: 'vanta', who: 'SIDEWINDER', paint: '#c03c7c', parts: 0.3, pace: 0.95, angle: 33, mistakes: 0.22, outright: 5.0,
-    line: 'Smooth, but he scares easy. Lean on him into the cutbacks.' },
-  'cedar-switchbacks': { rival: 'halberd', who: 'TIMBER', paint: '#2f8a6a', parts: 0.4, pace: 0.99, angle: 35, mistakes: 0.12, outright: 4.5,
-    line: 'Big V8, bigger smoke. Brakes late, then crawls out of the hairpins.' },
-  'cloudbreak-crown': { rival: 'zenith', who: 'HALO', paint: '#e6e2f2', parts: 0.9, pace: 0.9, angle: 36, mistakes: 0.15, outright: 4.2,
-    line: 'Fastest on the mountain, and she knows it. She slips once a night. Be there.' },
-};
+// who you race on each world's last map (js/data/foes.js): 12-01 (ruling 55), seven foes in their own one-off cars, the ones
+// you win from them. A rival's strength is its car and how often it gets a zone wrong; pace (under 1) takes back what its
+// parts add to its corner speed (rival.js). Out of 40 a skill, the stand-in at the level and in the build of the world
+// (tools/duels.mjs; weak / decent / good / strong): see WORKBENCH 12-01. (The friendly three of day 4 to 11-28, SIDEWINDER on
+// DUST DEVIL, TIMBER on CEDAR and HALO on CLOUDBREAK, are in git.)
+export const DUELS = Object.fromEntries(FOES.map((f) => [f.course, { foe: f.id, rival: f.car.id, who: f.who, paint: f.car.look.paint, parts: null, pace: f.pace, angle: f.angle, mistakes: f.mistakes, outright: f.outright, vmax: f.vmax, line: f.card }]));
 export const RULES = {
   gapPts: 1000,      // a second of gap at the line is worth this many drift points
   contactPts: 900,   // what a contact you cause costs
@@ -97,6 +88,7 @@ export class DriftMeter {
 const C = [1.25, -1.25], R = 1.02;
 export function contact(a, b) {
   let best = null;
+  if (Math.abs((a.y || 0) - (b.y || 0)) > 3) return null; // 12-01: on two levels of a road that passes over itself
   for (const ca of C) for (const cb of C) {
     const ax = a.x + Math.sin(a.psi) * ca, az = a.z + Math.cos(a.psi) * ca, bx = b.x + Math.sin(b.psi) * cb, bz = b.z + Math.cos(b.psi) * cb;
     const dx = bx - ax, dz = bz - az, d = Math.hypot(dx, dz);
@@ -118,7 +110,7 @@ export function contact(a, b) {
 // One leg. The game (or the simulator) steps the player's car itself; the leg steps the rival, watches both, and keeps
 // the score. Distances are along the road from the duel's start line; the finish is one lap on from the front slot.
 export class Leg {
-  constructor(track, course, player, rival, driver, playerLeads) {
+  constructor(track, course, player, rival, driver, playerLeads, decider = false) {
     const G = course.duel.grid, front = G[0][0], back = G[1][0];
     this.track = track; this.cfg = DUELS[course.id]; this.player = player; this.rival = rival; this.driver = driver;
     this.playerLeads = playerLeads;
@@ -127,6 +119,7 @@ export class Leg {
     this.pMeter = new DriftMeter(track); this.rMeter = new DriftMeter(track);
     this.pDist = this.pStart; this.rDist = this.rStart; this.pPrevS = null; this.rPrevS = null;
     this.t = 0; this.rFinishT = null; this.pFinishT = null; this.contacts = 0; this.bumps = 0; this.rubs = 0; this.touch = null;
+    this.chasing = !playerLeads && !decider; this.chase = { on: false, t: 0, n: 0, wait: false, best: 0 }; this.resets = 0; this.resetT = -99; this.pMax = -1e9; // 12-01: the countdown
     this.leadT = 0; this.outright = null; this.done = false; this.events = []; this.passes = 0; this.wasAhead = playerLeads;
   }
   // the grid slots: [s, lateral] for the player and the rival
@@ -174,7 +167,30 @@ export class Leg {
       if (this.leadT >= RULES.hold) this.end('win');
       else if (this.leadT <= -RULES.hold) this.end('lose');
     }
+    if (this.chasing && this.pFinishT === null) this.chaseStep(dt);
     if (this.rFinishT !== null && this.pFinishT === null && this.t - this.rFinishT > RULES.giveUp) this.end('lose');
+  }
+  // 12-01, the chase leg's countdown: ahead by the road for TUNING.chase.seconds and the duel is won. What counts: the leg well
+  // under way (seconds and metres past the line, so no fluke off the grid), a car's length clear by distance along the road
+  // (never across it: a cut or a spin gains nothing, and backing over the line only loses metres), on the road, moving on over
+  // new road at a speed, and the rival moving too and not just put back on it. Between a level nose and a length clear, or
+  // while any of that fails, the count waits; the rival ahead again starts it over
+  chaseStep(dt) {
+    const C = TUNING.chase, ch = this.chase, L = this.lead(), P = this.player, V = this.rival, tr = this.track;
+    if (!(C.on > 0) || this.done || this.rFinishT !== null) { ch.on = false; ch.t = 0; return; }
+    const resets = this.driver && this.driver.log ? this.driver.log.filter((x) => x === 'reset').length : 0;
+    if (resets !== this.resets) { this.resets = resets; this.resetT = this.t; if (ch.on) { ch.on = false; ch.t = 0; this.events.push({ type: 'chase', how: 'off' }); } }
+    const forward = this.pDist > this.pMax - 0.5; this.pMax = Math.max(this.pMax, this.pDist);
+    if (L <= 0) { if (ch.on) this.events.push({ type: 'chase', how: 'off' }); ch.on = false; ch.t = 0; ch.n = 0; return; }
+    const started = this.t > C.warmup && this.pDist > C.startM && this.rDist > C.startM * 0.5;
+    const ok = started && L >= C.gapM && forward && P.u > 0 && P.speed * 3.6 >= C.minKmh && V.speed * 3.6 >= C.minKmh && Math.abs(P.lat) <= tr.half[P.trackI] + 0.6 && this.t - this.resetT > C.resetWait;
+    ch.wait = !ok;
+    if (!ok) return;
+    if (!ch.on) { ch.on = true; ch.t = 0; ch.n = C.seconds + 1; }
+    ch.t += dt; ch.best = Math.max(ch.best, ch.t);
+    const n = Math.ceil(C.seconds - ch.t - 1e-6);
+    if (n !== ch.n) { ch.n = n; this.events.push({ type: 'chase', how: 'tick', n }); }
+    if (ch.t >= C.seconds) { ch.won = true; this.end('win'); }
   }
   // the player's lap is done (main.js's finish, through the duel)
   playerFinished() { if (this.pFinishT === null) this.pFinishT = this.t; this.end(null); }
@@ -196,7 +212,7 @@ export class Leg {
     const gapPts = Math.round(clamp(gap, -M * RULES.lossMargin, M) * RULES.gapPts);
     const pen = this.contacts * RULES.contactPts;
     return { edge, you: Math.round(this.pMeter.pts), rival: Math.round(this.rMeter.pts), gap: +gap.toFixed(2), gapPts, contacts: this.contacts, pen,
-      score: edge + gapPts - pen, outright: this.outright, passes: this.passes, playerLeads: this.playerLeads };
+      score: edge + gapPts - pen, outright: this.outright, chased: !!this.chase.won, passes: this.passes, playerLeads: this.playerLeads };
   }
 }
 
@@ -205,7 +221,7 @@ export class Leg {
 export function verdict(legs) {
   const o = legs.find((l) => l.outright);
   const total = legs.reduce((a, l) => a + l.score, 0);
-  if (o) return { won: o.outright === 'win', outright: o.outright, total, suddenDeath: legs.length > 2 };
+  if (o) return { won: o.outright === 'win', outright: o.outright, chased: !!o.chased, total, suddenDeath: legs.length > 2 };
   if (legs.length > 2) return { won: legs[2].score !== 0 ? legs[2].score > 0 : total > 0, outright: null, total, suddenDeath: true };
   return { won: total > 0, outright: null, total, suddenDeath: false };
 }
@@ -234,7 +250,7 @@ export function duelPay(payout, progress, course, outcome, firstWin) {
 export function carProgress(id, frac) {
   const p = G.newProgress(); p.car = id; p.garage = [id];
   const st = G.carState(p, id);
-  for (const c of CATEGORIES) st.levels[c.id] = Math.round(G.maxLevel(id, c.id) * frac);
+  if (frac != null) for (const c of CATEGORIES) st.levels[c.id] = Math.round(G.maxLevel(id, c.id) * frac); // (none: a one-off, as it comes)
   return p;
 }
 export function carTune(id, frac) { return G.deriveTune(carProgress(id, frac)); }

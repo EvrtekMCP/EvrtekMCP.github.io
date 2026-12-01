@@ -5,12 +5,13 @@
 // script, nothing about the player but the level, the stars and the car, and the link is always GAME_URL.
 // The card: Kalakar's share art (art/share, group G, the wordmark in it) with the player's rank badge, LEVEL N, the tier,
 // the stars, the car's badge and the credit line drawn where her SLOTS put them.
-import { GAME_URL, VERSION } from './config.js?v=1.2.0-t2';
-import * as G from './garage.js?v=1.2.0-t2';
-import { carById } from './data/cars.js?v=1.2.0-t2';
-import { rankSvg, PLATE } from './ranks.js?v=1.2.0-t2';
-import { letters } from './art.js?v=1.2.0-t2';
-import * as CB from './classbadges.js?v=1.2.0-t2';
+import { GAME_URL, VERSION } from './config.js?v=1.2.0-t3';
+import * as G from './garage.js?v=1.2.0-t3';
+import { carById, bodyOf } from './data/cars.js?v=1.2.0-t3';
+import { STAR_MAX } from './courses/index.js?v=1.2.0-t3';
+import { rankSvg, PLATE } from './ranks.js?v=1.2.0-t3';
+import { letters } from './art.js?v=1.2.0-t3';
+import * as CB from './classbadges.js?v=1.2.0-t3';
 
 // where things go on each card [x, y, w, h] (Kalakar's share.mjs SLOTS)
 const SLOTS = {
@@ -18,7 +19,7 @@ const SLOTS = {
   tall: { W: 1080, H: 1920, art: 'art/share/share-1080x1920.webp', badge: [250, 420, 580, 400], level: [190, 832, 700, 104], stars: [300, 952, 480, 92], car: [100, 1262, 880, 310], credit: [140, 1622, 800, 44] },
 };
 const stamp = (p) => `${p}?v=${VERSION}`;
-export const STARS_ALL = 45;
+export const STARS_ALL = STAR_MAX; // 84 (12-01: seven worlds of four; 45 until then)
 // the line that goes with it (the one place in the game a line of copy belongs)
 export function line(p) {
   const L = G.levelOf(p), S = G.starsOf(p);
@@ -48,7 +49,7 @@ export async function card(p, tall) {
   const S = tall ? SLOTS.tall : SLOTS.wide, L = G.levelOf(p), stars = G.starsOf(p), car = carById(p.car);
   const cv = document.createElement('canvas'); cv.width = S.W; cv.height = S.H;
   const ctx = cv.getContext('2d'); if (!ctx || typeof Path2D === 'undefined') return null;
-  const [bg, badge, carArt, clsArt] = await Promise.all([img(stamp(S.art)), svgImg(rankSvg(L)), img(stamp(`art/cars/car-${car.id}.svg`)).catch(() => null), svgImg(CB.source('badge', car.type)).catch(() => null)]); // 11-28: and its class
+  const [bg, badge, carArt, clsArt] = await Promise.all([img(stamp(S.art)), svgImg(rankSvg(L)), img(stamp(`art/cars/car-${bodyOf(car.id)}.svg`)).catch(() => null), svgImg(CB.source('badge', car.type)).catch(() => null)]); // 11-28: and its class
   ctx.drawImage(bg, 0, 0, S.W, S.H);
   // the badge sized by its hexagon into the slot's height, the frame free around it
   const [bx, by, bw, bh] = S.badge, k = Math.min(bh * 0.62 / PLATE.h, bw * 0.62 / PLATE.w), cx = bx + bw / 2, cy = by + bh / 2;
