@@ -2,16 +2,16 @@
 // what it is worth on a course (the ability rating against the course's difficulty), what a run pays, what repairs
 // cost, and the saved progress. Pure JS: the economy simulator (tools/economy.mjs) uses it too.
 // No pay-to-win: credits come from play only, and nothing is ever sold.
-import { TUNING } from './config.js?v=1.2.0-t3';
-import { CARS, STARTERS, carById } from './data/cars.js?v=1.2.0-t3';
-import { tally } from './career.js?v=1.2.0-t3';
-import * as ST from './stats.js?v=1.2.0-t3';
-import { CATEGORIES, COSMETICS, SETUP, category, cosmetic } from './data/upgrades.js?v=1.2.0-t3';
-import { COURSES, REGIONS } from './courses/index.js?v=1.2.0-t3';
-import { FOES } from './data/foes.js?v=1.2.0-t3';
-import { SLOT_COUNT, META, activeSlot, slotKey, slotKeys, LEGACY } from './slots.js?v=1.2.0-t3';
-import { STORE } from './store.js?v=1.2.0-t3';
-import { valid as validName, check as checkName } from './playername.js?v=1.2.0-t3';
+import { TUNING } from './config.js?v=1.2.0-t4';
+import { CARS, STARTERS, carById } from './data/cars.js?v=1.2.0-t4';
+import { tally } from './career.js?v=1.2.0-t4';
+import * as ST from './stats.js?v=1.2.0-t4';
+import { CATEGORIES, COSMETICS, SETUP, category, cosmetic } from './data/upgrades.js?v=1.2.0-t4';
+import { COURSES, REGIONS } from './courses/index.js?v=1.2.0-t4';
+import { FOES } from './data/foes.js?v=1.2.0-t4';
+import { SLOT_COUNT, META, activeSlot, slotKey, slotKeys, LEGACY } from './slots.js?v=1.2.0-t4';
+import { STORE } from './store.js?v=1.2.0-t4';
+import { valid as validName, check as checkName } from './playername.js?v=1.2.0-t4';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const PARTS = ['engine', 'fl', 'fr', 'rl', 'rr', 'body'];
@@ -31,7 +31,7 @@ function newCarState(car) {
 // starter it chose (pickStarter), before its first race. name: the player's name for the garage's sign (js/playername.js;
 // asked for after NEW GAME's slot, changed in Settings), null with none (skipped, or a save from before 11-28 (6))
 export function newProgress() {
-  return { v: SAVE_VERSION, credits: TUNING.economy.startCredits, xp: 0, car: CARS[0].id, garage: [CARS[0].id], cars: { [CARS[0].id]: newCarState(CARS[0]) }, best: {}, firsts: {}, runs: 0, earned: 0, picked: false, name: null };
+  return { v: SAVE_VERSION, curve7: 1, credits: TUNING.economy.startCredits, xp: 0, car: CARS[0].id, garage: [CARS[0].id], cars: { [CARS[0].id]: newCarState(CARS[0]) }, best: {}, firsts: {}, runs: 0, earned: 0, picked: false, name: null };
 }
 // 11-28 (6): the player's name. raw: what was typed; '' or null takes the name away (the sign reads THE GARAGE). Returns
 // playername.js check()'s answer for a typed name (nothing changes unless it is ok), or { ok: true, name: null }
@@ -438,7 +438,8 @@ export function xpFrom6(xp) {
   return Math.round(xpAtLevel(MAX_LEVEL) + (xp - at));
 }
 MIGRATE[6] = (s) => {
-  s.xp = xpFrom6(Math.max(0, s.xp || 0));
+  if (!s.curve7) s.xp = xpFrom6(Math.max(0, s.xp || 0)); // (12-01: an old page left open writes a v7 career back as v6; the mark says its XP has crossed over)
+  s.curve7 = 1;
   const stars = starsOf(s), open = Object.assign({}, s.open);
   for (const [r, n] of Object.entries(OLD6.stars)) if (stars >= n) for (const id of OLD6.courses[r]) if (id !== 'cloudbreak-crown' || stars >= OLD6.boss) open[id] = 1;
   s.open = open; s.v = 7; return s;
@@ -499,7 +500,7 @@ export function saveProgress(p) { const k = slotKey('progress'); if (!k) return;
 export function slotInfo(n) {
   const p = loadSlot(n);
   if (!p || !p.picked) return { n, filled: false };
-  return { n, filled: true, level: levelOf(p), xp: p.xp, car: p.car, type: carById(p.car).type, stars: starsOf(p), last: p.last || 0, name: p.name || null, champ: !!p.champ };
+  return { n, filled: true, level: levelOf(p), xp: p.xp, car: p.car, type: carById(p.car).type, stars: starsOf(p), last: p.last || 0, name: p.name || null, champ: !!p.champ, full: !!(p.ach && p.ach.full) };
 }
 export const slots = () => Array.from({ length: SLOT_COUNT }, (_, i) => slotInfo(i + 1));
 export const firstEmpty = () => { const e = slots().find((x) => !x.filled); return e ? e.n : null; };

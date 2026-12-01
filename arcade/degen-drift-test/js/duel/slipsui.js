@@ -3,19 +3,19 @@
 // slamming in, the name smashing on, one line, its car; under three seconds, a tap sends it off), what happens to the car
 // after (theirs rolls in, or yours is driven away), the stake a crash left on the table, and the ending. Pictures and numbers;
 // the only sentences are the foe's own lines and the one short warning on a hold button.
-import * as G from '../garage.js?v=1.2.0-t3';
-import * as S from './slips.js?v=1.2.0-t3';
-import * as ART from '../art.js?v=1.2.0-t3';
-import * as EM from '../emblems.js?v=1.2.0-t3';
-import * as CB from '../classbadges.js?v=1.2.0-t3';
-import { BODIES } from '../carbodies.js?v=1.2.0-t3';
-import { CATEGORIES } from '../data/upgrades.js?v=1.2.0-t3';
-import { carById, bodyOf } from '../data/cars.js?v=1.2.0-t3';
-import { foeById } from '../data/foes.js?v=1.2.0-t3';
-import { COURSES, STAR_MAX } from '../courses/index.js?v=1.2.0-t3';
-import { heroHtml, portraitHtml } from './foeart.js?v=1.2.0-t3';
-import { rivalTag, stampImg, rank } from '../levelui.js?v=1.2.0-t3';
-import { emit, tally, count } from '../career.js?v=1.2.0-t3';
+import * as G from '../garage.js?v=1.2.0-t4';
+import * as S from './slips.js?v=1.2.0-t4';
+import * as ART from '../art.js?v=1.2.0-t4';
+import * as EM from '../emblems.js?v=1.2.0-t4';
+import * as CB from '../classbadges.js?v=1.2.0-t4';
+import { BODIES } from '../carbodies.js?v=1.2.0-t4';
+import { CATEGORIES } from '../data/upgrades.js?v=1.2.0-t4';
+import { carById, bodyOf } from '../data/cars.js?v=1.2.0-t4';
+import { foeById } from '../data/foes.js?v=1.2.0-t4';
+import { COURSES, STAR_MAX } from '../courses/index.js?v=1.2.0-t4';
+import { heroHtml, portraitHtml } from './foeart.js?v=1.2.0-t4';
+import { rivalTag, stampImg, rank } from '../levelui.js?v=1.2.0-t4';
+import { emit, tally, count } from '../career.js?v=1.2.0-t4';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => Math.round(n).toLocaleString('en-US');

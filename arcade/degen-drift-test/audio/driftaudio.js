@@ -14,7 +14,7 @@
 // the gearbox clunk, interface sounds and fanfares are ElevenLabs recordings (audio/sfx). The music is whole
 // ElevenLabs takes, streamed in bar-line chunks after the game starts (audio/music), never at load.
 // Formats: Ogg Opus where the browser plays it, AAC in .mp4 otherwise (Safari). Every URL carries ?v=<version>: the
-// game's stamp when it imports this module stamped (driftaudio.js?v=1.2.0-t3), or opts.version.
+// game's stamp when it imports this module stamped (driftaudio.js?v=1.2.0-t4), or opts.version.
 //
 // THE GAME'S ADAPTER (js/sound.js) uses the module-level functions at the bottom instead: init({ context }) once, then
 // setEngine(preset, hints), setRPM(rpm, redline), setThrottle(t), setSlip(share 0..1), setSpeed(m/s), impact(kind,
@@ -603,7 +603,7 @@ export function createDriftAudio(opts = {}) {
     if (h && phone) { const t = ctx.currentTime + PHONE_CLICK.len; h.gain.gain.setValueAtTime(g, t); h.gain.gain.linearRampToValueAtTime(0, t + PHONE_CLICK.fade); h.src.stop(t + PHONE_CLICK.fade + 0.01); }
     if (h && UI_LEN[name]) { const t = ctx.currentTime + UI_LEN[name]; h.gain.gain.setValueAtTime(g, t); h.gain.gain.linearRampToValueAtTime(0, t + UI_FADE); h.src.stop(t + UI_FADE + 0.01); }
     if (name === 'star' || name === 'degenerate' || name === 'levelup') { // the fanfare sits on top of the music for its length
-      const len = (sfxMeta.sounds[id] || { dur: 2 }).dur;
+      const len = ((sfxMeta && sfxMeta.sounds[id]) || { dur: 2 }).dur; // (12-01: asked for before the sounds were in, it threw)
       duckFan++; duck(); setTimeout(() => { duckFan = Math.max(0, duckFan - 1); duck(); }, len * 900);
     }
   }

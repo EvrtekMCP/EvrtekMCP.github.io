@@ -6,23 +6,23 @@
 // Nothing here changes how either car drives.
 // Day 5: the rival is heard (voice.js: its own engine and tyres, placed by distance, pan and Doppler), leaves skid
 // marks like yours (the same ring, wheels 4-7), and grips as the surface under it says, as your car does.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.0-t3';
-import { TUNING } from '../config.js?v=1.2.0-t3';
-import { Car } from '../car.js?v=1.2.0-t3';
-import { CarMesh } from '../carmesh.js?v=1.2.0-t3';
-import { Surface } from '../carsurface.js?v=1.2.0-t3';
-import { carById, bodyOf } from '../data/cars.js?v=1.2.0-t3';
-import { foeById } from '../data/foes.js?v=1.2.0-t3';
-import * as G from '../garage.js?v=1.2.0-t3';
-import * as S from './slips.js?v=1.2.0-t3';
-import { countDuel, emit, tally } from '../career.js?v=1.2.0-t3';
-import { DUELS, Leg, verdict, suddenDeath, playerLeads, duelPay, carTune, carProgress } from './duel.js?v=1.2.0-t3';
-import { Rival } from './rival.js?v=1.2.0-t3';
-import { RivalVoice } from './voice.js?v=1.2.0-t3';
-import { view } from '../fit.js?v=1.2.0-t3';
-import { stamped } from '../levelui.js?v=1.2.0-t3';
-import { slotKey } from '../slots.js?v=1.2.0-t3';
-import { STORE } from '../store.js?v=1.2.0-t3';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.0-t4';
+import { TUNING } from '../config.js?v=1.2.0-t4';
+import { Car } from '../car.js?v=1.2.0-t4';
+import { CarMesh } from '../carmesh.js?v=1.2.0-t4';
+import { Surface } from '../carsurface.js?v=1.2.0-t4';
+import { carById, bodyOf } from '../data/cars.js?v=1.2.0-t4';
+import { foeById } from '../data/foes.js?v=1.2.0-t4';
+import * as G from '../garage.js?v=1.2.0-t4';
+import * as S from './slips.js?v=1.2.0-t4';
+import { countDuel, emit, tally } from '../career.js?v=1.2.0-t4';
+import { DUELS, Leg, verdict, suddenDeath, playerLeads, duelPay, carTune, carProgress } from './duel.js?v=1.2.0-t4';
+import { Rival } from './rival.js?v=1.2.0-t4';
+import { RivalVoice } from './voice.js?v=1.2.0-t4';
+import { view } from '../fit.js?v=1.2.0-t4';
+import { stamped } from '../levelui.js?v=1.2.0-t4';
+import { slotKey } from '../slots.js?v=1.2.0-t4';
+import { STORE } from '../store.js?v=1.2.0-t4';
 
 const H = 1 / 120;
 // 11-28 (ruling 43): each save slot keeps its own duel record (js/slots.js); with no slot, none
@@ -139,8 +139,9 @@ export class Duel {
     if (v.won) mine.won++; else mine.lost++;
     p.credits += pay.total; p.earned += pay.total; p.runs++; xp.apply();
     // 12-01 (ruling 55): the stake, the pay and the XP in one write; the duel record (its own key) after it
+    const car0 = carById(p.car), floor = foeById(cfg.foe).floor, worth = G.carValue(p, p.car), mine0 = G.rating(p, p.car, false), theirs = G.rating({ cars: {}, garage: [], car: cfg.rival }, cfg.rival, false); // 12-01: the car you raced, before it can go (the achievements)
     const drove = p.car, slips = this.slips ? (v.won ? S.settleWin(p) : S.settleLoss(p, 'race')) : null, value = slips && (slips.value ?? null);
-    countDuel(p, { won: v.won, chased: !!v.chased, outright: !!v.outright, decider: this.legs.length > 2 });
+    countDuel(p, { won: v.won, chased: !!v.chased, outright: !!v.outright, decider: this.legs.length > 2, foe: cfg.foe, slips: !!slips, type: car0.type, contacts: this.legs.reduce((a, l) => a + (l.contacts || 0), 0), near: worth >= floor && worth <= floor * 1.15, under: mine0 < theirs });
     const L1 = G.levelOf(p); if (L1 > L0) tally(p, 'levelUps', L1 - L0);
     G.saveProgress(p); keep(rec);
     emit('duel', { p, course: c.id, foe: cfg.foe, won: v.won, slips: !!slips, outright: !!v.outright, chased: !!v.chased, decider: this.legs.length > 2, car: drove, legs: this.legs });

@@ -4,39 +4,41 @@
 // never a system font; panels wear the key art's magenta-to-cyan edge; parts are illustrated; cars are drawn from their
 // own bodies; the results screen has its star and DEGENERATE moments; motion stops for reduced-motion. The garage's
 // actions call garage.js exactly as before (its logic is the cars builder's).
-import { VERSION, TEST_BUILD } from './config.js?v=1.2.0-t3';
-import { STORE } from './store.js?v=1.2.0-t3';
-import { CARS, PRIZES, CLASSES, STARTERS, carById, bodyOf } from './data/cars.js?v=1.2.0-t3';
-import { foeById, foeOn } from './data/foes.js?v=1.2.0-t3';
-import { CATEGORIES, COSMETICS, SETUP, SETUP_TABS, category } from './data/upgrades.js?v=1.2.0-t3';
-import { BODIES } from './carbodies.js?v=1.2.0-t3';
-import { REGIONS, COURSES, DIFF_MAX } from './courses/index.js?v=1.2.0-t3';
-import { courseList, pick, mapSvg } from './courses/select.js?v=1.2.0-t3';
-import * as G from './garage.js?v=1.2.0-t3';
-import { ACTIONS, keyName } from './input.js?v=1.2.0-t3';
-import * as ART from './art.js?v=1.2.0-t3';
-import { Tips } from './tips.js?v=1.2.0-t3';
-import { Ghost } from './ghost.js?v=1.2.0-t3';
-import { Duel, record as duelRecord } from './duel/duelui.js?v=1.2.0-t3';
-import { DUELS, duelPay } from './duel/duel.js?v=1.2.0-t3';
-import * as S from './duel/slips.js?v=1.2.0-t3';
-import { SlipsUI, SLIP } from './duel/slipsui.js?v=1.2.0-t3'; // 12-01 (ruling 55): racing for slips
-import { portraitHtml } from './duel/foeart.js?v=1.2.0-t3';
-import { emit, tally } from './career.js?v=1.2.0-t3';
-import { taps } from './loader.js?v=1.2.0-t3';
-import { fsOK, isFs, toggleFs, iphoneHint } from './fit.js?v=1.2.0-t3';
+import { VERSION, TEST_BUILD } from './config.js?v=1.2.0-t4';
+import { STORE } from './store.js?v=1.2.0-t4';
+import { CARS, PRIZES, CLASSES, STARTERS, carById, bodyOf } from './data/cars.js?v=1.2.0-t4';
+import { foeById, foeOn } from './data/foes.js?v=1.2.0-t4';
+import { CATEGORIES, COSMETICS, SETUP, SETUP_TABS, category } from './data/upgrades.js?v=1.2.0-t4';
+import { BODIES } from './carbodies.js?v=1.2.0-t4';
+import { REGIONS, COURSES, DIFF_MAX } from './courses/index.js?v=1.2.0-t4';
+import { courseList, pick, mapSvg } from './courses/select.js?v=1.2.0-t4';
+import * as G from './garage.js?v=1.2.0-t4';
+import { ACTIONS, keyName } from './input.js?v=1.2.0-t4';
+import * as ART from './art.js?v=1.2.0-t4';
+import { Tips } from './tips.js?v=1.2.0-t4';
+import { Ghost } from './ghost.js?v=1.2.0-t4';
+import { Duel, record as duelRecord } from './duel/duelui.js?v=1.2.0-t4';
+import { DUELS, duelPay } from './duel/duel.js?v=1.2.0-t4';
+import * as S from './duel/slips.js?v=1.2.0-t4';
+import { SlipsUI, SLIP } from './duel/slipsui.js?v=1.2.0-t4'; // 12-01 (ruling 55): racing for slips
+import { portraitHtml } from './duel/foeart.js?v=1.2.0-t4';
+import { emit, tally } from './career.js?v=1.2.0-t4';
+import { taps } from './loader.js?v=1.2.0-t4';
+import { fsOK, isFs, toggleFs, iphoneHint } from './fit.js?v=1.2.0-t4';
 // 11-27 (4), the levels: the emblems, the rank badges, the moments and the share button
-import * as EM from './emblems.js?v=1.2.0-t3';
-import { levelRow, rangeBadge, starLock, levelLock, xpBlock, reveal, Moments, levelUpHtml, stampsHtml, slamStamps, stampImg, carBadge, rivalTag, stamped, rank, tierOf, lvHex } from './levelui.js?v=1.2.0-t3';
-import { Share } from './share.js?v=1.2.0-t3';
+import * as EM from './emblems.js?v=1.2.0-t4';
+import { levelRow, rangeBadge, starLock, levelLock, xpBlock, reveal, Moments, levelUpHtml, stampsHtml, slamStamps, stampImg, carBadge, rivalTag, stamped, rank, tierOf, lvHex } from './levelui.js?v=1.2.0-t4';
+import { Share } from './share.js?v=1.2.0-t4';
 // 11-28, the garage build: the class badges (Kalakar's), the four bars
-import * as CB from './classbadges.js?v=1.2.0-t3';
-import { barsHtml } from './statbars.js?v=1.2.0-t3';
-import * as TF from './tunefigs.js?v=1.2.0-t3'; // 11-30: tuning's readout
+import * as CB from './classbadges.js?v=1.2.0-t4';
+import { barsHtml } from './statbars.js?v=1.2.0-t4';
+import * as TF from './tunefigs.js?v=1.2.0-t4'; // 11-30: tuning's readout
+import { complete } from './ach/engine.js?v=1.2.0-t4'; // 12-01: the achievements (js/ach/live.js has the rest)
+import { TROPHY } from './ach/live.js?v=1.2.0-t4';
 // 11-28 (ruling 43): three save slots
-import { activeSlot, SLOT_COUNT } from './slots.js?v=1.2.0-t3';
+import { activeSlot, SLOT_COUNT } from './slots.js?v=1.2.0-t4';
 // 11-28 (6): the player's name (the garage's neon sign)
-import { check as checkName, owner, NAME_MAX } from './playername.js?v=1.2.0-t3';
+import { check as checkName, owner, NAME_MAX } from './playername.js?v=1.2.0-t4';
 
 // 11-16 (fit): full screen, where the browser allows it (js/fit.js); the icon shows what a tap will do
 const FS_ICON = ['<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>'];
@@ -89,7 +91,7 @@ export class UI {
       if (e.target.id === 'pname') { this.nameLive(); return; } // 11-28 (6)
       const d = e.target.dataset || {};
       if (d.vol) { this.g.setVolume(d.vol, Number(e.target.value)); return; } // day 4: the volume sliders (cars builder)
-      const k = d.setup; if (!k) return; G.carState(this.g.progress).setup[k] = Number(e.target.value); this.g.afterGarageChange(); this.tuneSlid(e.target);
+      const k = d.setup; if (!k) return; G.carState(this.g.progress).setup[k] = Number(e.target.value); this.g.afterGarageChange(); if (!this.tuned) { this.tuned = true; tally(this.g.progress, 'tunes'); emit('tune', { p: this.g.progress }); } this.tuneSlid(e.target);
     });
     // 11-28 (6): Enter in the name box does what its screen's main button does
     this.el.addEventListener('keydown', (e) => { if (e.target.id === 'pname' && e.key === 'Enter') { e.preventDefault(); const b = this.el.querySelector('[data-act="nameok"], [data-act="namesave"]'); if (b && !b.disabled) this.tap(b); } });
@@ -132,6 +134,7 @@ export class UI {
   back() {
     if (!this.name || this.name === 'start' || this.busy || this.g.input.capturing) return; // (not while a key is being set; 11-28: the start menu is the root)
     if (/^(results|duel-)/.test(this.name) && performance.now() - this.shownAt < 900) return;
+    { const h = this.el.querySelector('.achfull'); if (h) { h._end(); return; } } // 12-01: the hundred percent
     if (this.slips.up()) { this.slips.end(); return; } // 12-01: a foe's moment
     if (this.moments.up()) { this.moments.next(); return; } // 11-27 (4): Esc or B sends a level-up (or a splash) off first
     const b = this.el.querySelector('[data-back]');
@@ -149,7 +152,7 @@ export class UI {
       // 11-30 (ruling 53): the car shop; tuning (its button in the garage) and its way back (a locked slider's, on the part that
       // opens it); a level-up's cards: a car opens the shop on it, a part the garage on it
       case 'shop': if (G.needsPick(g.progress)) { this.openPick('shop'); break; } g.enterGarage('shop'); this.shop(); break;
-      case 'tuning': this.tuning(); break;
+      case 'tuning': this.tuned = false; this.tuning(); break;
       case 'ttab': this.tuneTab = d.tab; this.tuning(); break;
       case 'togarage': if (d.cat) { this.garageTab = 'perf'; this.preview = G.nextLevel(g.progress, d.cat) ? d.cat : null; } this.garage(); if (d.cat) this.showPart(d.cat); break;
       case 'unlock':
@@ -174,7 +177,7 @@ export class UI {
       case 'nameok': { const v = this.nameValue(), c = checkName(v); if (!c.ok) { this.nameLive(c.why === 'empty' ? c.msg : null); break; } G.setName(g.progress, v); this.openPick('courses'); break; }
       case 'nameskip': G.setName(g.progress, null); this.openPick('courses'); break;
       case 'nameback': g.toStart(); this.slots('new'); break;
-      case 'namesave': { const v = this.nameValue(), c = G.setName(g.progress, v); if (!c.ok) { this.nameLive(); break; } G.saveProgress(g.progress); g.sound.ui('buy'); this.settings(this.from); break; }
+      case 'namesave': { const v = this.nameValue(), c = G.setName(g.progress, v); if (!c.ok) { this.nameLive(); break; } G.saveProgress(g.progress); g.sound.ui('buy'); this.settings(this.from); emit('name', { p: g.progress }); break; }
       case 'pickride': if (G.pickStarter(g.progress, d.car)) { emit('car', { p: g.progress, how: 'pick', id: d.car }); g.sound.ui('buy'); g.leavePick(); g.afterGarageChange(); if (this.pickNext !== 'courses') { const next = this.pickNext; g.toTitle(); this.act(next, {}); } else { g.toTitle(); this.courses(); } } break;
       case 'view': this.view = d.car; this.sellAsk = this.sellAsk === d.car ? this.sellAsk : null; this.shop(); break; // 11-28: any car on the stage
       case 'part': this.preview = this.preview === d.cat ? null : d.cat; this.garage(); break; // 11-28: a part's change on the bars
@@ -203,7 +206,7 @@ export class UI {
         this.wear = Object.keys(w).length ? w : null; this.garage(); break;
       }
       case 'buycos': if (this.wear && this.wear[d.cos] === d.opt && G.buyCosmetic(g.progress, d.cos, d.opt)) { const w = Object.assign({}, this.wear); delete w[d.cos]; this.wear = Object.keys(w).length ? w : null; emit('look', { p: g.progress, cos: d.cos, opt: d.opt, car: g.progress.car }); g.sound.ui('buy'); g.afterGarageChange(); } this.garage(); break;
-      case 'repair': if (G.repair(g.progress, d.patch === '1')) { g.sound.ui('buy'); g.afterGarageChange(); } this.garage(); break;
+      case 'repair': if (G.repair(g.progress, d.patch === '1')) { emit('repair', { p: g.progress }); g.sound.ui('buy'); g.afterGarageChange(); } this.garage(); break;
       case 'buycar': this.swapCar('buycar', d.car, () => { if (G.buyCar(g.progress, d.car)) { emit('car', { p: g.progress, how: 'buy', id: d.car }); g.sound.ui('buy'); g.afterGarageChange(); this.view = d.car; } this.shop(); }); break;
       // the first tap asks, the second sells; the car you drive goes too (never the last): you drive the best of the rest
       case 'sellcar': {
@@ -223,6 +226,9 @@ export class UI {
       case 'tips-again': this.tips.again(); d.done = '1'; this.settings(this.from); break;
       case 'tilt-centre': g.input.centreTilt(); break;
       case 'reset-progress': if (d.sure === '1') { g.resetProgress(); this.settings(this.from); } else { d.sure = '1'; this.el.querySelector('[data-act="reset-progress"]').dataset.sure = '1'; this.el.querySelector('[data-act="reset-progress"]').textContent = 'Tap again to erase'; } break;
+      // 12-01: the achievements (js/ach/)
+      case 'ach': g.ach.open(d.from); break;
+      case 'ach-tab': case 'ach-pick': case 'ach-hundred': g.ach.act(a, d); break;
       case 'ver': if (++this.verTaps >= 5) { this.verTaps = 0; g.debug.toggle(); } break;
       case 'fs': toggleFs(); break;
       case 'fshint-x': { try { STORE.setItem(HINT_KEY, '1'); } catch (e) { /* not kept: it shows again next time */ } const h = this.el.querySelector('.fshint'); if (h) h.remove(); break; }
@@ -267,7 +273,7 @@ export class UI {
     const card = (x) => {
       const usable = mode === 'new' ? !x.filled : x.filled, del = x.filled && (mode === 'continue' || full), ask = this.delAsk === x.n;
       const inner = x.filled
-        ? `<span class="sltop"><span class="slrank">${rank(x.level, 34)}</span>${x.champ ? SlipsUI.crown(22) : ''}</span>
+        ? `<span class="sltop"><span class="slrank">${rank(x.level, 34)}</span>${x.full ? `<span class="slfull">${SlipsUI.crown(22)}${ART.title('100%', 'slf', 'hot')}</span>` : x.champ ? SlipsUI.crown(22) : ''}</span>
           ${x.name ? `<span class="slname">${ART.title(x.name, 'slnm', 'pink')}</span>` : ''}<span class="slcar">${carBadge(x.car)}</span>
           <span class="slmeta">${CB.badge(x.type, 16)}<span class="slstars">${EM.star(15)}<b class="num">${x.stars}</b><small class="num">/${COURSES.length * 3}</small></span><span class="sllast">${CLOCK}<b class="num">${ago(x.last)}</b></span></span>`
         : `<span class="slempty">${ART.title('EMPTY', 'slet', mode === 'new' ? 'chrome' : 'grey')}</span>`;
@@ -330,7 +336,7 @@ export class UI {
     // in Safari (which does not), one quiet line saying how to get it.
     const hint = iphoneHint() && !hintGone() ? '<div class="fshint">For full screen: Share &rarr; Add to Home Screen<button data-act="fshint-x" aria-label="Dismiss">&times;</button></div>' : '';
     this.el.innerHTML = `<div class="title-wrap on-art">
-      ${p.champ ? `<div class="champrow">${SlipsUI.crown(26)}${ART.title('GAME WON', 'chmp', 'gold2')}</div>` : ''}${levelRow(p)}
+      ${complete(p) ? `<div class="champrow full">${SlipsUI.crown(30)}${ART.title('100%', 'chmp', 'hot')}${SlipsUI.crown(30)}</div>` : p.champ ? `<div class="champrow">${SlipsUI.crown(26)}${ART.title('GAME WON', 'chmp', 'gold2')}</div>` : ''}${levelRow(p, { extra: this.g.ach ? this.g.ach.button() : '' }).replace('class="lvrow"', `class="lvrow ${complete(p) ? 'full' : ''}"`)}
       <div class="menu">
         <button class="btn primary" data-act="drive">Drive</button>
         <button class="btn" data-act="garage">Garage</button>
@@ -449,7 +455,7 @@ export class UI {
         ${r.slips && r.slips.car ? `<div class="slipres ${won ? 'won' : 'lost'}">${ART.carSide(BODIES[bodyOf(r.slips.car)], won ? carById(r.slips.car).paint : r.slips.look.paint, 'carside', 'res' + r.slips.car)}<div>${ART.title(carById(r.slips.car).name, 'slcn', won ? 'gold2' : 'grey')}<span class="num">${won ? '+' : '−'}${fmt(won ? S.prizeValue(r.slips.foe) : r.slips.value)}</span></div></div>` : ''}
         ${r.legs.map((L, i) => `<div class="kicker" style="margin-top:0.6rem">${i === 2 ? 'ONE MORE TIME' : 'LEG ' + (i + 1)} &middot; ${L.playerLeads ? 'YOU LED' : 'YOU CHASED'}${L.outright ? ' &middot; OUTRIGHT' : ''}</div><div class="stats">${this.legRows(L, D.who)}</div>`).join('')}
       </div><div>
-        ${r.xp ? xpBlock(r.xp) : ''}
+        ${r.xp ? xpBlock(r.xp) : ''}${this.g.ach.rowHtml()}
         <div class="kicker">PAYOUT</div>
         <div class="stats pay">${r.pay.lines.map(([l, x]) => `<span>${esc(l)}</span><span>+${x.toLocaleString('en-US')}</span>`).join('')}<span><b>Total</b></span><span class="total num">+${r.pay.total.toLocaleString('en-US')}</span></div>
         <div class="stats" style="margin-top:0.6rem"><span>Credits</span><span class="num" style="color:var(--gold)">${this.g.progress.credits.toLocaleString('en-US')}</span><span>Condition</span><span>${G.condition(this.g.progress)}%</span></div>
@@ -459,6 +465,7 @@ export class UI {
     const go = () => { if (this.name !== 'duel-result') return; if (won) { flash.classList.add('go'); this.g.sound.ui('degenerate'); } else this.g.sound.ui('wipe'); };
     const id = setTimeout(go, still() ? 0 : 450); (this.resTs ||= []).push(id);
     slamStamps(this, this.el, 450);
+    this.g.ach.fillRow(this.el, still() ? 0 : 1500);
     if (r.xp) { this.share.prepare(this.g.progress); this.xpThen(r.xp, 450 + 380 * this.el.querySelectorAll('.stamps .stamp').length + 250); }
   }
 
@@ -671,7 +678,7 @@ export class UI {
   pause() {
     this.clear(); this.name = 'pause'; this.el.classList.add('dim');
     // 11-16 (fit): two by two on a short screen; full screen beside the title where the browser allows it
-    this.el.innerHTML = `<div class="pause panel"><div class="phead">${ART.title('PAUSED')}${fsButton()}</div>
+    this.el.innerHTML = `<div class="pause panel"><div class="phead"><button class="icon-btn achbtn" data-act="ach" data-from="pause" aria-label="Achievements">${TROPHY}</button>${ART.title('PAUSED')}${fsButton()}</div>
       <div class="pbtns"><button class="btn primary" data-act="resume" data-back>Resume</button>${this.duel.active && this.duel.slips ? '' : '<button class="btn" data-act="restart">Restart</button>'}
       <button class="btn" data-act="settings" data-from="pause">Settings</button>${this.duel.active && this.duel.slips ? this.quitHold() : '<button class="btn" data-act="quit">Quit to menu</button>'}</div>
       ${testLabel() ? `<div class="pver"><span class="testbuild">${testLabel()}</span></div>` : ''}</div>`;
@@ -703,7 +710,7 @@ export class UI {
         ${ghostSaved ? '<p class="note tag">NEW GHOST</p>' : ''}
       </div>
       <div>
-        ${r.xp ? xpBlock(r.xp) : ''}
+        ${r.xp ? xpBlock(r.xp) : ''}${this.g.ach.rowHtml()}
         <div class="kicker">PAYOUT</div>
         <div class="stats pay">${r.pay.lines.map(([l, v]) => `<span>${esc(l)}</span><span>+${fmt(v)}</span>`).join('')}<span><b>Total</b></span><span class="total num" id="r-pay">0</span></div>
         <div class="stats" style="margin-top:0.6rem"><span>Credits</span><span class="num" style="color:var(--gold)">${fmt(p.credits)}</span><span>What you broke</span><span>${esc(dmg)}</span><span>Condition</span><span>${G.condition(p)}%</span></div>
@@ -715,6 +722,7 @@ export class UI {
     const sEl = this.el.querySelector('#r-score'), pEl = this.el.querySelector('#r-pay'), t0 = performance.now(), dur = still() ? 0 : 1100;
     const stars = [...this.el.querySelectorAll('.bigstars .st')], flash = this.el.querySelector('.degflash'), nStamps = this.el.querySelectorAll('.stamps .stamp').length;
     if (r.xp) this.share.prepare(p);
+    this.g.ach.fillRow(this.el, still() ? 0 : dur + 900);
     const after = (ms, f) => { const id = setTimeout(() => { if (this.name === 'results') f(); }, still() ? 0 : ms); (this.resTs ||= []).push(id); };
     const tick = (now) => {
       if (this.name !== 'results') return;

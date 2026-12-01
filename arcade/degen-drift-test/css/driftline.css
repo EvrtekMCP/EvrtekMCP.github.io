@@ -969,3 +969,12 @@ button.lvitem { border: 1.5px solid rgba(160,120,255,0.4); border-radius: 0.9rem
 .stamp.endstamp { position: static; width: min(15rem, 34vh); opacity: 1; }
 .duelres.won .blurb, .duelres.won .pbody > div:first-child > .kicker:first-child { padding-right: 7.2rem; } .short .duelres.won .blurb, .short .duelres.won .pbody > div:first-child > .kicker:first-child { padding-right: 4.2rem; }
 .short .chase { width: 27vh; top: 35%; }
+
+/* ---------------------------------------------------------------- 12-01 the achievements: the title's and the pause's button, the 100% mark (the rest: css/ach.css) */
+.ico.trophy { width: 1.5rem; height: 1.5rem; }
+.icon-btn.achbtn { width: auto; min-width: max(40px, 2.5rem); height: max(40px, 2.5rem); padding: 0 0.6rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; }
+.icon-btn.achbtn .trophy { width: 1.5rem; height: 1.5rem; fill: none; } .achbtn b { font-size: 0.95rem; } .achbtn small { font-size: 0.7rem; color: var(--dim); font-weight: 700; }
+.pause .achbtn { position: absolute; left: 0; top: 50%; translate: 0 -50%; padding: 0; width: max(40px, 2.5rem); }
+.champrow.full { padding: 0.3rem 1rem; border-radius: 1rem; background: rgba(8, 4, 18, 0.72); box-shadow: 0 0 1.4rem -0.2rem rgba(255, 150, 70, 0.7); margin-bottom: 0; } .champrow.full .lt { height: 1.3rem; }
+.title-wrap .lvrow.full { border: 2px solid transparent; background: linear-gradient(#120722, #1c0a33) padding-box, linear-gradient(100deg, #fff3b0, #ffb347 25%, #ff3fa4 55%, #36f2ff 85%, #fff3b0) border-box; box-shadow: 0 0 1.6rem -0.2rem rgba(255, 150, 70, 0.75); }
+.slfull { display: inline-flex; align-items: center; gap: 0.25rem; margin-left: 1.6rem; } .slfull .lt { height: 0.8rem; }

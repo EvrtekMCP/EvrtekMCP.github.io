@@ -4,14 +4,14 @@
 //   level, an arrow for bonus or little), the lock (the padlock, the number it needs, a bar of how close), the XP count on
 //   a results screen with a chip for each thing that moved it, and the moments: the level-up (the burst, the badge, what
 //   opened), a region's splash, the boss's title card. The art is Kalakar's (js/emblems.js, js/ranks.js, art/...).
-import { VERSION } from './config.js?v=1.2.0-t3';
-import * as G from './garage.js?v=1.2.0-t3';
-import * as EM from './emblems.js?v=1.2.0-t3';
-import * as ART from './art.js?v=1.2.0-t3';
-import { rank, tierOf, toneOf } from './ranks.js?v=1.2.0-t3';
-import { REGIONS } from './courses/index.js?v=1.2.0-t3';
-import { carById, bodyOf } from './data/cars.js?v=1.2.0-t3';
-import * as CB from './classbadges.js?v=1.2.0-t3';
+import { VERSION } from './config.js?v=1.2.0-t4';
+import * as G from './garage.js?v=1.2.0-t4';
+import * as EM from './emblems.js?v=1.2.0-t4';
+import * as ART from './art.js?v=1.2.0-t4';
+import { rank, tierOf, toneOf } from './ranks.js?v=1.2.0-t4';
+import { REGIONS } from './courses/index.js?v=1.2.0-t4';
+import { carById, bodyOf } from './data/cars.js?v=1.2.0-t4';
+import * as CB from './classbadges.js?v=1.2.0-t4';
 
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 export const stamped = (p) => `${p}?v=${VERSION}`;
@@ -24,9 +24,9 @@ export const carBadge = (id, locked = false, cls = '') => `<img class="carbadge 
 export const rivalTag = (who, px = 28, cls = '') => `<img class="rtag-art ${cls}" src="${stamped(`art/rivals/tag-${who.toLowerCase().replace(/ /g, '-')}.svg`)}" width="${px}" height="${px}" alt="" draggable="false">`;
 export const stampImg = (name, cls = '') => `<img class="stamp ${cls}" src="${stamped(`art/stamps/stamp-${name}.svg`)}" alt="" draggable="false">`;
 // the badge, the bar, and the share button (title, garage, course list)
-export function levelRow(p, { hex = 30, share = true } = {}) {
+export function levelRow(p, { hex = 30, share = true, extra = '' } = {}) { // extra (12-01): the title's achievements button
   const I = G.levelInfo(p.xp);
-  return `<div class="lvrow">${rank(I.level, hex)}<div class="lvbar" aria-label="Level ${I.level}"><i style="width:${pct(I.frac)}"></i></div>${share ? `<button class="icon-btn lvshare" data-act="share" aria-label="Brag">${EM.share(22)}</button>` : ''}</div>`;
+  return `<div class="lvrow">${rank(I.level, hex)}<div class="lvbar" aria-label="Level ${I.level}"><i style="width:${pct(I.frac)}"></i></div>${share ? `<button class="icon-btn lvshare" data-act="share" aria-label="Brag">${EM.share(22)}</button>` : ''}${extra}</div>`;
 }
 // a course's suggested level range, coloured against your level: green in it, gold (up arrows) under it, grey over it
 export function rangeBadge(p, c) {

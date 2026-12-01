@@ -5,13 +5,13 @@
 // script, nothing about the player but the level, the stars and the car, and the link is always GAME_URL.
 // The card: Kalakar's share art (art/share, group G, the wordmark in it) with the player's rank badge, LEVEL N, the tier,
 // the stars, the car's badge and the credit line drawn where her SLOTS put them.
-import { GAME_URL, VERSION } from './config.js?v=1.2.0-t3';
-import * as G from './garage.js?v=1.2.0-t3';
-import { carById, bodyOf } from './data/cars.js?v=1.2.0-t3';
-import { STAR_MAX } from './courses/index.js?v=1.2.0-t3';
-import { rankSvg, PLATE } from './ranks.js?v=1.2.0-t3';
-import { letters } from './art.js?v=1.2.0-t3';
-import * as CB from './classbadges.js?v=1.2.0-t3';
+import { GAME_URL, VERSION } from './config.js?v=1.2.0-t4';
+import * as G from './garage.js?v=1.2.0-t4';
+import { carById, bodyOf } from './data/cars.js?v=1.2.0-t4';
+import { STAR_MAX } from './courses/index.js?v=1.2.0-t4';
+import { rankSvg, PLATE } from './ranks.js?v=1.2.0-t4';
+import { letters } from './art.js?v=1.2.0-t4';
+import * as CB from './classbadges.js?v=1.2.0-t4';
 
 // where things go on each card [x, y, w, h] (Kalakar's share.mjs SLOTS)
 const SLOTS = {
@@ -22,6 +22,7 @@ const stamp = (p) => `${p}?v=${VERSION}`;
 export const STARS_ALL = STAR_MAX; // 84 (12-01: seven worlds of four; 45 until then)
 // the line that goes with it (the one place in the game a line of copy belongs)
 export function line(p) {
+  if (p.ach && p.ach.full) return `I 100%'d DEGEN DRIFT. All 100 achievements, all ${STARS_ALL} stars. Grip is for quitters. Your move:`; // 12-01
   const L = G.levelOf(p), S = G.starsOf(p);
   return `I'm level ${L} in DEGEN DRIFT with ${S} of ${STARS_ALL} stars. Grip is for quitters. Your move:`;
 }
@@ -44,6 +45,11 @@ function star(ctx, cx, cy, r) {
   const g = ctx.createLinearGradient(0, cy - r, 0, cy + r); g.addColorStop(0, '#fff3b0'); g.addColorStop(0.55, '#ffb347'); g.addColorStop(1, '#ff3fa4');
   ctx.save(); ctx.shadowColor = '#ffb347'; ctx.shadowBlur = r * 0.6; ctx.fillStyle = g; ctx.fill(); ctx.restore(); ctx.lineWidth = r * 0.08; ctx.strokeStyle = '#fff3b0'; ctx.stroke();
 }
+function crown(ctx, cx, cy, r) {
+  ctx.beginPath(); for (const [x, y] of [[-0.95, 0.75], [-1.1, -0.45], [-0.5, 0.08], [0, -0.85], [0.5, 0.08], [1.1, -0.45], [0.95, 0.75]]) ctx.lineTo(cx + x * r, cy + y * r); ctx.closePath();
+  const g = ctx.createLinearGradient(0, cy - r, 0, cy + r); g.addColorStop(0, '#fff3b0'); g.addColorStop(0.55, '#ffb347'); g.addColorStop(1, '#ff3fa4');
+  ctx.save(); ctx.shadowColor = '#ffb347'; ctx.shadowBlur = r * 0.6; ctx.fillStyle = g; ctx.fill(); ctx.restore(); ctx.lineWidth = r * 0.08; ctx.strokeStyle = '#fff3b0'; ctx.stroke();
+}
 // the card as a PNG file (resolves null if this browser cannot make one)
 export async function card(p, tall) {
   const S = tall ? SLOTS.tall : SLOTS.wide, L = G.levelOf(p), stars = G.starsOf(p), car = carById(p.car);
@@ -58,8 +64,9 @@ export async function card(p, tall) {
   // 11-28 (Evrtek): the rank name under LEVEL N is gone, "not a relevant piece of information" and it made the card busy
   lettered(ctx, `LEVEL ${L}`, [lx, ly + lh * 0.1, lw, lh * 0.9], 'chrome', tall);
   const [sx, sy, sw, sh] = S.stars, r = sh * 0.36, sx0 = tall ? sx + sw / 2 - sh * 1.6 : sx;
-  star(ctx, sx0 + r, sy + sh / 2 + sh * 0.12, r);
-  lettered(ctx, `${stars}/${STARS_ALL}`, [sx0 + r * 2.4, sy + sh * 0.2, sw - r * 2.4, sh * 0.8], 'gold2');
+  // 12-01: every achievement earned, the crown and 100% where the stars stand (all of them, by then)
+  if (p.ach && p.ach.full) { crown(ctx, sx0 + r, sy + sh / 2 + sh * 0.1, r * 1.1); lettered(ctx, '100%', [sx0 + r * 2.9, sy + sh * 0.12, sw - r * 2.9, sh * 0.96], 'hot'); }
+  else { star(ctx, sx0 + r, sy + sh / 2 + sh * 0.12, r); lettered(ctx, `${stars}/${STARS_ALL}`, [sx0 + r * 2.4, sy + sh * 0.2, sw - r * 2.4, sh * 0.8], 'gold2'); }
   if (carArt) { const [cx0, cy0, cw, ch] = S.car, q = Math.min(cw / 240, ch / 132); ctx.drawImage(carArt, cx0 + (cw - 240 * q) / 2, cy0 + (ch - 132 * q) / 2, 240 * q, 132 * q);
     // 11-28: the class badge in the car art's top right corner (above the bonnet, clear of any wing), a fifth of its height
     if (clsArt) { const h = Math.round(132 * q * 0.2), w = CB.widthFor('badge', car.type, h); ctx.drawImage(clsArt, cx0 + (cw + 240 * q) / 2 - w - 10 * q, cy0 + (ch - 132 * q) / 2 + 8 * q, w, h); } }
@@ -74,7 +81,7 @@ export class Share {
   constructor(ui) { this.ui = ui; this.key = ''; this.file = null; this.busy = null; }
   tall() { try { return !!(this.ui.g.input && this.ui.g.input.touch); } catch (e) { return false; } }
   prepare(p) {
-    const key = [G.levelOf(p), G.starsOf(p), p.car, this.tall()].join(':');
+    const key = [G.levelOf(p), G.starsOf(p), p.car, this.tall(), !!(p.ach && p.ach.full)].join(':');
     if (key === this.key) return this.busy;
     this.key = key; this.file = null;
     if (!navigator.share || !navigator.canShare) return (this.busy = Promise.resolve(null)); // no sheet to hand a picture to

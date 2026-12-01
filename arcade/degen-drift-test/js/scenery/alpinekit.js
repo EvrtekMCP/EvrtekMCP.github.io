@@ -2,8 +2,8 @@
 // Each piece is a small geometry in metres, standing on its base at the origin and facing +z, with its own colours per
 // vertex and an `emit` share for what lights itself (a window, a lamp, a beacon, a fire), exactly as props.js makes the
 // roadside kit: pure geometry, so Node can build them too (tools/kitglb.mjs). alpinemarks.js stands them in the world.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.0-t3';
-import { merge } from './props.js?v=1.2.0-t3';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.0-t4';
+import { merge } from './props.js?v=1.2.0-t4';
 
 const col = new THREE.Color();
 function part(g, hex, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, emit = 0 } = {}) {

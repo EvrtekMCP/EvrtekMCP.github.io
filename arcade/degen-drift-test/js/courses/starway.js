@@ -1,7 +1,7 @@
 // DRIFTLINE region 7, Starway (12-01, ruling 55): the finale, a highway hung in the sky over a storm, the aurora overhead.
 // Drawn on a map (route.js buildPath). The road may cross over itself here: the heights keep the levels at least 13 m
 // apart (tools/courses.mjs says by how much). The whole of it is a bridge to the game (k3: the deck, the cameras' posts and the sound).
-import { course } from './route.js?v=1.2.0-t3';
+import { course } from './route.js?v=1.2.0-t4';
 
 export const AURORA = course({
   id: 'aurora-ramp', name: 'AURORA RAMP', region: 'starway', difficulty: 110, scenery: 'starway', startOffset: -85,

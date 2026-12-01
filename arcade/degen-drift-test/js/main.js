@@ -2,43 +2,45 @@
 // countdown, run, pause, results), steps the car at a fixed 120 Hz, feeds the scoring, the effects, the sound and the
 // HUD, and renders. The car list is an array of drivers so a rival car (downhill duels) can join later: each driver is
 // a car, its mesh and where its inputs come from; 0.1.0 has the player alone.
-import * as THREE from '../vendor/three/three.module.min.js?v=1.2.0-t3';
-import { TUNING, VERSION } from './config.js?v=1.2.0-t3';
-import { installFog, PAL, sunDir } from './look.js?v=1.2.0-t3';
-import { Reflections, LIVE_SIZE, COURSE_SIZE, ROOM_SIZE } from './reflect.js?v=1.2.0-t3';
-import { SHARED as PAINT, setWorldLight } from './carpaint.js?v=1.2.0-t3';
-import { Track } from './track.js?v=1.2.0-t3';
-import { COURSES, courseById } from './courses/index.js?v=1.2.0-t3';
-import { DUELS } from './duel/duel.js?v=1.2.0-t3';
-import { Car } from './car.js?v=1.2.0-t3';
-import { DriftScore, camRef } from './scoring.js?v=1.2.0-t3';
-import * as G from './garage.js?v=1.2.0-t3';
-import { activeSlot, setActive } from './slots.js?v=1.2.0-t3';
-import { STORE, PREFIX } from './store.js?v=1.2.0-t3';
-import { STARTERS, carById, bodyOf } from './data/cars.js?v=1.2.0-t3';
-import * as S from './duel/slips.js?v=1.2.0-t3';
-import { countRun, tally, emit } from './career.js?v=1.2.0-t3';
-import { buildWorld } from './world.js?v=1.2.0-t3';
-import { GarageRoom, ROOM_AT, ROOM, DISC, TURNTABLE, NAME_BOARD, SHOP_SIGN } from './garageroom.js?v=1.2.0-t3';
-import { signLines } from './playername.js?v=1.2.0-t3';
-import { CarMesh, WET_VP } from './carmesh.js?v=1.2.0-t3';
-import { Surface } from './carsurface.js?v=1.2.0-t3';
-import { Smoke, Skids, Sparks, SpeedLines } from './fx.js?v=1.2.0-t3';
-import { ChaseCam } from './camera.js?v=1.2.0-t3';
-import { Post } from './post.js?v=1.2.0-t3';
-import { Quality } from './quality.js?v=1.2.0-t3';
-import { Input } from './input.js?v=1.2.0-t3';
-import { Sound } from './sound.js?v=1.2.0-t3';
-import { UI } from './ui.js?v=1.2.0-t3';
-import { Hud } from './hud.js?v=1.2.0-t3';
-import { Debug, loadTuning } from './debug.js?v=1.2.0-t3';
-import { appIcon } from './art.js?v=1.2.0-t3';
-import { colour as classColour } from './classbadges.js?v=1.2.0-t3';
-import { Loader, painted } from './loader.js?v=1.2.0-t3';
-import { TipScreen } from './tips.js?v=1.2.0-t3';
-import { stamped } from './levelui.js?v=1.2.0-t3';
-import { view, onFit } from './fit.js?v=1.2.0-t3';
-import { DIAG, installNanView } from './glsafe.js?v=1.2.0-t3';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.2.0-t4';
+import { TUNING, VERSION } from './config.js?v=1.2.0-t4';
+import { installFog, PAL, sunDir } from './look.js?v=1.2.0-t4';
+import { Reflections, LIVE_SIZE, COURSE_SIZE, ROOM_SIZE } from './reflect.js?v=1.2.0-t4';
+import { SHARED as PAINT, setWorldLight } from './carpaint.js?v=1.2.0-t4';
+import { Track } from './track.js?v=1.2.0-t4';
+import { COURSES, courseById } from './courses/index.js?v=1.2.0-t4';
+import { DUELS } from './duel/duel.js?v=1.2.0-t4';
+import { Car } from './car.js?v=1.2.0-t4';
+import { DriftScore, camRef } from './scoring.js?v=1.2.0-t4';
+import * as G from './garage.js?v=1.2.0-t4';
+import { activeSlot, setActive } from './slots.js?v=1.2.0-t4';
+import { STORE, PREFIX } from './store.js?v=1.2.0-t4';
+import { STARTERS, carById, bodyOf } from './data/cars.js?v=1.2.0-t4';
+import * as S from './duel/slips.js?v=1.2.0-t4';
+import { countRun, tally, emit } from './career.js?v=1.2.0-t4';
+import { Achievements } from './ach/live.js?v=1.2.0-t4';
+import { isStock, isTuned } from './ach/engine.js?v=1.2.0-t4';
+import { buildWorld } from './world.js?v=1.2.0-t4';
+import { GarageRoom, ROOM_AT, ROOM, DISC, TURNTABLE, NAME_BOARD, SHOP_SIGN } from './garageroom.js?v=1.2.0-t4';
+import { signLines } from './playername.js?v=1.2.0-t4';
+import { CarMesh, WET_VP } from './carmesh.js?v=1.2.0-t4';
+import { Surface } from './carsurface.js?v=1.2.0-t4';
+import { Smoke, Skids, Sparks, SpeedLines } from './fx.js?v=1.2.0-t4';
+import { ChaseCam } from './camera.js?v=1.2.0-t4';
+import { Post } from './post.js?v=1.2.0-t4';
+import { Quality } from './quality.js?v=1.2.0-t4';
+import { Input } from './input.js?v=1.2.0-t4';
+import { Sound } from './sound.js?v=1.2.0-t4';
+import { UI } from './ui.js?v=1.2.0-t4';
+import { Hud } from './hud.js?v=1.2.0-t4';
+import { Debug, loadTuning } from './debug.js?v=1.2.0-t4';
+import { appIcon } from './art.js?v=1.2.0-t4';
+import { colour as classColour } from './classbadges.js?v=1.2.0-t4';
+import { Loader, painted } from './loader.js?v=1.2.0-t4';
+import { TipScreen } from './tips.js?v=1.2.0-t4';
+import { stamped } from './levelui.js?v=1.2.0-t4';
+import { view, onFit } from './fit.js?v=1.2.0-t4';
+import { DIAG, installNanView } from './glsafe.js?v=1.2.0-t4';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // 11-28 (5): the garage room's stand-in for a road under a car (level), PICK YOUR RIDE's middle place (the cars face
@@ -118,6 +120,7 @@ class Game {
     this.reflect = new Reflections(this.renderer); // 11-26: what the cars reflect (js/reflect.js)
     this.hud = new Hud();
     this.ui = new UI(this);
+    this.ach = new Achievements(this); // 12-01: the hundred achievements (js/ach/)
     this.tipScreen = new TipScreen(this, this.ui.tips); // 11-18 (2): the loading screen a race launches behind
     this.debug = new Debug(this);
     this.fpsEl = document.getElementById('fps'); this.fpsEl.hidden = !this.settings.fps;
@@ -440,7 +443,7 @@ class Game {
     if (this.world && this.world.setZoneColors) this.world.setZoneColors(new THREE.Color(safe ? '#3d8bff' : '#36f2ff'), new THREE.Color(safe ? '#ffb000' : '#ff3fa4'));
     document.documentElement.classList.toggle('cb-safe', safe); this.paletteWorld = this.world;
   }
-  resetProgress() { this.progress = G.resetProgress(); this.refreshCar(); }
+  resetProgress() { this.progress = G.resetProgress(); this.refreshCar(); this.ach.load(); }
   // the garage changed something: rebuild the car's tune and looks, save
   afterGarageChange() { G.saveProgress(this.progress); this.refreshCar(); }
   // 11-28 (ruling 43): a save slot. NEW GAME on an empty one (fresh: a blank career, kept from its pick on) or CONTINUE
@@ -551,7 +554,8 @@ class Game {
     this.straights(true); // 11-30: (a duel turns them off after this)
     this.retune();
     this.state = 'countdown'; this.count = 3.2; this.lastCount = 4; this.quality.hold(2);
-    this.run = { time: 0, progress: 0, lapS: this.car.s, hits: [], wrong: 0, started: performance.now() };
+    this.run = { time: 0, progress: 0, lapS: this.car.s, hits: [], wrong: 0, started: performance.now(), odd: { brushes: 0, tailM: 0, wrongM: 0, parkS: 0, still: 0 } };
+    this.ach.runStarts();
     this.car.nosCharge = 1;
     this.cam.snap(this.car);
     this.hud.show(true); this.showTouch(true); this.input.showNos(this.car.T.car.nos);
@@ -586,7 +590,7 @@ class Game {
     const pay = G.payout(p, { score: total, stars: r.stars, top: r.top, cam: this.score.stats.camPts }, this.course);
     pay.apply(); xp.apply(); p.credits += pay.total; p.earned += pay.total; p.runs++;
     const drove = carById(p.car);
-    countRun(p, { course: this.course, stars: r.stars, top: r.top, score: total, stats: this.score.stats, seconds: this.run.time, metres: this.run.progress * this.track.length, topKmh: (this.run.top || 0) * 3.6, car: drove }); // 12-01 (js/career.js)
+    countRun(p, { course: this.course, stars: r.stars, top: r.top, score: total, stats: this.score.stats, seconds: this.run.time, metres: this.run.progress * this.track.length, topKmh: (this.run.top || 0) * 3.6, car: drove, odd: this.run.odd, cond: G.condition(p), stock: isStock(p), tuned: isTuned(p) }); // 12-01 (js/career.js)
     const best = p.best[this.course.id];
     const newBest = !best || total > best.score;
     // 11-29 (ruling 48): a star or DEGENERATE earned counts on any run, not only on a new best: a best set on an older road or
@@ -729,6 +733,7 @@ class Game {
       const ds = this.track.ds(prevS, this.car.s);
       this.run.progress += ds / this.track.length;
       this.run.wrong = ds < -0.002 && this.car.speed > 3 ? this.run.wrong + H : 0;
+      { const o = this.run.odd, v = this.car.speed; if (o) { if (ds < 0 && v > 3) o.wrongM -= ds; if (this.car.u < -2) o.tailM += v * H; o.still = v < 0.6 ? o.still + H : 0; if (o.still > o.parkS) o.parkS = o.still; } } // 12-01: what the score does not count (achievements)
       if (this.run.wrong > 2.5) { this.hud.pop('Wrong way', 'info'); this.run.wrong = -3; }
       if (this.run.progress >= 1) { this.finish(); return; }
     }
@@ -760,7 +765,7 @@ class Game {
     // (car.js judges each contact). It says so in a small pop, not more than once in 1.2 s along a wall
     // 11-25: "Brushed the wall" (was "Kissed the wall"): the kiss is now its own thing, the flank laid on the wall (below)
     if (e.type === 'graze') {
-      this.grazeFx(e);
+      this.grazeFx(e); if (!coasting && this.run.odd) this.run.odd.brushes++;
       if (!coasting && !(this.time - this.grazeT < 1.2)) { this.hud.pop('Brushed the wall', 'graze'); this.grazeT = this.time; }
     }
     // 11-25 (Evrtek: "it should count as a wall kiss"): felt like a graze; its callout comes with the score's 'kiss'
@@ -782,6 +787,7 @@ class Game {
     // 11-30: on a straight it pays (style, by how many in a row) and fills the window's ring again
     if (e.type === 'switch') { if (e.style) this.hud.swing(e); else this.hud.pop(`Switchback ×${e.mult}`, 'link switch'); this.sound.ui('link'); }
     if (e.type === 'camera') this.speedCamera(e);
+    this.ach.live(e, this.score.stats); // 12-01: the ones that can be earned mid-run
     // 11-25 the wall kiss (scoring.js): the callout, with what it added to the chain; an unpaid one (no chain live, or
     // one too soon after the last) says so no more than once in 1.2 s along a wall, as a graze does
     if (e.type === 'kiss' && (e.points > 0 || !(this.time - this.grazeT < 1.2))) { this.hud.pop(e.points > 0 ? `WALL KISS +${e.points.toLocaleString('en-US')}` : 'WALL KISS', 'kiss'); this.grazeT = this.time; }
@@ -794,7 +800,7 @@ class Game {
     const lit = this.hud.camera({ kmh, points: e.points, slide: e.slide, best }); // 12-01: 0 (a flash inside the last second), 1, or less for reduced motion
     if (lit && this.world.cams) this.world.cams.flash(e.id, lit);
     this.snapT = Math.max(this.snapT || 0, lit); this.framedT = 0.52;
-    this.sound.ui('camera'); emit('camera', { p: this.progress, course: this.course.id, id: e.id, kmh, best });
+    this.sound.ui('camera'); emit('camera', { p: this.progress, course: this.course.id, id: e.id, kmh, best, slide: !!e.slide });
   }
   // 12-01: the car's box on the screen (CSS pixels in the HUD), for the camera's brackets
   carBox() {
@@ -911,14 +917,14 @@ class Game {
 
   // ---------------------------------------------------------------- test hooks (?test): never loaded for players
   async testHooks() {
-    const { Autopilot } = await import('./autopilot.js?v=1.2.0-t3');
+    const { Autopilot } = await import('./autopilot.js?v=1.2.0-t4');
     this.capture = params.has('capture');
     const g = this;
     // 11-28: the tests written before the slots drive one career from the start; with none loaded, their first call loads
     // slot 1 (as CONTINUE would), or starts it (as NEW GAME would) when it is empty, and shows its menu
     const ensure = () => { if (!activeSlot()) { g.useSlot(1, !G.slotInfo(1).filled); if (g.ui.name === 'start') g.toTitle(); } };
     window.__dl = {
-      game: g, version: VERSION,
+      game: g, version: VERSION, ach: g.ach,
       autopilot(on, opt) { g.autopilot = on ? new Autopilot(g.track, opt || {}) : null; },
       start() { g.startRun(); },
       // advance the game by n fixed frames of 1/60 s (capture mode renders each)
