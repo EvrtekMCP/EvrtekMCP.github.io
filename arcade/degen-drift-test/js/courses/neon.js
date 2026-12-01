@@ -1,5 +1,5 @@
 // DRIFTLINE region 4, Neon city: closed street circuits after dark. Square corners between walls, long boulevards.
-import { course } from './route.js?v=1.2.0-t4';
+import { course } from './route.js?v=1.2.0-t5';
 
 export const AFTERGLOW = course({
   id: 'afterglow-boulevard', name: 'AFTERGLOW BOULEVARD', region: 'neon', difficulty: 64, scenery: 'neon',

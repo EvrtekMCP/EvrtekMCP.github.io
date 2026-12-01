@@ -4,41 +4,41 @@
 // never a system font; panels wear the key art's magenta-to-cyan edge; parts are illustrated; cars are drawn from their
 // own bodies; the results screen has its star and DEGENERATE moments; motion stops for reduced-motion. The garage's
 // actions call garage.js exactly as before (its logic is the cars builder's).
-import { VERSION, TEST_BUILD } from './config.js?v=1.2.0-t4';
-import { STORE } from './store.js?v=1.2.0-t4';
-import { CARS, PRIZES, CLASSES, STARTERS, carById, bodyOf } from './data/cars.js?v=1.2.0-t4';
-import { foeById, foeOn } from './data/foes.js?v=1.2.0-t4';
-import { CATEGORIES, COSMETICS, SETUP, SETUP_TABS, category } from './data/upgrades.js?v=1.2.0-t4';
-import { BODIES } from './carbodies.js?v=1.2.0-t4';
-import { REGIONS, COURSES, DIFF_MAX } from './courses/index.js?v=1.2.0-t4';
-import { courseList, pick, mapSvg } from './courses/select.js?v=1.2.0-t4';
-import * as G from './garage.js?v=1.2.0-t4';
-import { ACTIONS, keyName } from './input.js?v=1.2.0-t4';
-import * as ART from './art.js?v=1.2.0-t4';
-import { Tips } from './tips.js?v=1.2.0-t4';
-import { Ghost } from './ghost.js?v=1.2.0-t4';
-import { Duel, record as duelRecord } from './duel/duelui.js?v=1.2.0-t4';
-import { DUELS, duelPay } from './duel/duel.js?v=1.2.0-t4';
-import * as S from './duel/slips.js?v=1.2.0-t4';
-import { SlipsUI, SLIP } from './duel/slipsui.js?v=1.2.0-t4'; // 12-01 (ruling 55): racing for slips
-import { portraitHtml } from './duel/foeart.js?v=1.2.0-t4';
-import { emit, tally } from './career.js?v=1.2.0-t4';
-import { taps } from './loader.js?v=1.2.0-t4';
-import { fsOK, isFs, toggleFs, iphoneHint } from './fit.js?v=1.2.0-t4';
+import { VERSION, TEST_BUILD } from './config.js?v=1.2.0-t5';
+import { STORE } from './store.js?v=1.2.0-t5';
+import { CARS, PRIZES, CLASSES, STARTERS, carById, bodyOf } from './data/cars.js?v=1.2.0-t5';
+import { foeById, foeOn } from './data/foes.js?v=1.2.0-t5';
+import { CATEGORIES, COSMETICS, SETUP, SETUP_TABS, category } from './data/upgrades.js?v=1.2.0-t5';
+import { BODIES } from './carbodies.js?v=1.2.0-t5';
+import { REGIONS, COURSES, DIFF_MAX } from './courses/index.js?v=1.2.0-t5';
+import { courseList, pick, mapSvg } from './courses/select.js?v=1.2.0-t5';
+import * as G from './garage.js?v=1.2.0-t5';
+import { ACTIONS, keyName } from './input.js?v=1.2.0-t5';
+import * as ART from './art.js?v=1.2.0-t5';
+import { Tips } from './tips.js?v=1.2.0-t5';
+import { Ghost } from './ghost.js?v=1.2.0-t5';
+import { Duel, record as duelRecord } from './duel/duelui.js?v=1.2.0-t5';
+import { DUELS, duelPay } from './duel/duel.js?v=1.2.0-t5';
+import * as S from './duel/slips.js?v=1.2.0-t5';
+import { SlipsUI, SLIP } from './duel/slipsui.js?v=1.2.0-t5'; // 12-01 (ruling 55): racing for slips
+import { portraitHtml } from './duel/foeart.js?v=1.2.0-t5';
+import { emit, tally } from './career.js?v=1.2.0-t5';
+import { taps } from './loader.js?v=1.2.0-t5';
+import { fsOK, isFs, toggleFs, iphoneHint } from './fit.js?v=1.2.0-t5';
 // 11-27 (4), the levels: the emblems, the rank badges, the moments and the share button
-import * as EM from './emblems.js?v=1.2.0-t4';
-import { levelRow, rangeBadge, starLock, levelLock, xpBlock, reveal, Moments, levelUpHtml, stampsHtml, slamStamps, stampImg, carBadge, rivalTag, stamped, rank, tierOf, lvHex } from './levelui.js?v=1.2.0-t4';
-import { Share } from './share.js?v=1.2.0-t4';
+import * as EM from './emblems.js?v=1.2.0-t5';
+import { levelRow, rangeBadge, starLock, levelLock, xpBlock, reveal, Moments, levelUpHtml, stampsHtml, slamStamps, stampImg, carBadge, rivalTag, stamped, rank, tierOf, lvHex } from './levelui.js?v=1.2.0-t5';
+import { Share } from './share.js?v=1.2.0-t5';
 // 11-28, the garage build: the class badges (Kalakar's), the four bars
-import * as CB from './classbadges.js?v=1.2.0-t4';
-import { barsHtml } from './statbars.js?v=1.2.0-t4';
-import * as TF from './tunefigs.js?v=1.2.0-t4'; // 11-30: tuning's readout
-import { complete } from './ach/engine.js?v=1.2.0-t4'; // 12-01: the achievements (js/ach/live.js has the rest)
-import { TROPHY } from './ach/live.js?v=1.2.0-t4';
+import * as CB from './classbadges.js?v=1.2.0-t5';
+import { barsHtml } from './statbars.js?v=1.2.0-t5';
+import * as TF from './tunefigs.js?v=1.2.0-t5'; // 11-30: tuning's readout
+import { complete } from './ach/engine.js?v=1.2.0-t5'; // 12-01: the achievements (js/ach/live.js has the rest)
+import { TROPHY } from './ach/live.js?v=1.2.0-t5';
 // 11-28 (ruling 43): three save slots
-import { activeSlot, SLOT_COUNT } from './slots.js?v=1.2.0-t4';
+import { activeSlot, SLOT_COUNT } from './slots.js?v=1.2.0-t5';
 // 11-28 (6): the player's name (the garage's neon sign)
-import { check as checkName, owner, NAME_MAX } from './playername.js?v=1.2.0-t4';
+import { check as checkName, owner, NAME_MAX } from './playername.js?v=1.2.0-t5';
 
 // 11-16 (fit): full screen, where the browser allows it (js/fit.js); the icon shows what a tap will do
 const FS_ICON = ['<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>'];
@@ -414,7 +414,7 @@ export class UI {
     const D = DUELS[c.id]; if (!D || !c.duel) return '';
     const F = foeById(D.foe), car = carById(D.rival), p = this.g.progress, rec = duelRecord()[c.id] || { won: 0, lost: 0 }, o = S.offer(p, D.foe), done = o.kind === 'friendly';
     const win = duelPay(G.payout, p, c, { won: true }, !rec.won).total;
-    return `<div class="duelcard foe" style="--c1:${F.c1};--c2:${F.c2}"><div class="drow">${portraitHtml(F, 'fport')}<div>${ART.title(F.who, 'dwho', 'hot')}<p class="note">${esc(F.card)}</p>
+    return `<div class="duelcard foe" style="--c1:${F.c1};--c2:${F.c2}"><div class="drow">${portraitHtml(F, 'fport')}<div>${SlipsUI.who(F, 'dwho')}<p class="note">${esc(F.card)}</p>
       <div class="dline">${ART.carSide(BODIES[bodyOf(D.rival)], D.paint, 'carside', 'duel-' + D.rival)}<div>${ART.title(car.name, 'dcar')}<div class="meta">${CB.badge(car.type, 13)} RATING ${G.rating({ cars: {}, garage: [], car: car.id }, car.id, false)}${rec.won + rec.lost ? ` &middot; YOU ${rec.won}-${rec.lost}` : ''}</div></div></div></div></div>
       <div class="dstakes">${done ? `${stampImg('slips', 'dtaken')}<span class="num dpay">${EM.xp ? '' : ''}+${fmt(win)}</span>` : `${SLIP(20)}<span class="dfor">${esc(carById(o.car).name)} <b class="num">${fmt(o.value)}</b></span><span class="dvs">V</span><span class="dfor">${esc(car.name)} <b class="num">${fmt(o.prizeValue)}</b></span><span class="dmin ${o.short ? '' : 'ok'}">${o.short ? EM.lock(13) : 'MIN'}<b class="num">${fmt(o.floor)}</b></span>${o.owed.length ? `<span class="dowed">${EM.lock(13)}${o.owed.map((f) => rivalTag(f.id, 24)).join('')}</span>` : ''}`}</div></div>`;
   }
@@ -761,7 +761,7 @@ export class UI {
     for (const o of X.opened) {
       if (o.kind === 'region') this.moments.add({ cls: 'splash', html: `<img src="${stamped(`art/regions/splash-${o.id}.svg`)}" alt="">`, ms: 2800, sound: 'star' });
       const f = o.kind === 'course' && o.id !== 'cloudbreak-crown' && foeOn(o.id); // 12-01: a world's last map: its foe looks up
-      if (f) this.moments.add({ cls: 'foecall', html: `<div class="fcbox" style="--c1:${f.c1};--c2:${f.c2}">${portraitHtml(f, 'fport')}<div>${ART.title(o.name, 'fcc', 'chrome')}${ART.title(f.who, 'fcw', 'hot')}</div>${SLIP(44)}</div>`, ms: 3000, sound: 'degenerate' });
+      if (f) this.moments.add({ cls: 'foecall', html: `<div class="fcbox" style="--c1:${f.c1};--c2:${f.c2}">${portraitHtml(f, 'fport')}<div>${ART.title(o.name, 'fcc', 'chrome')}${SlipsUI.who(f, 'fcw')}</div>${SLIP(44)}</div>`, ms: 3000, sound: 'degenerate' });
       else if (o.kind === 'course') this.moments.add({ cls: 'boss', html: `<img src="${stamped(`art/boss/boss-cloudbreak-crown-${innerWidth * (devicePixelRatio || 1) > 1400 ? 1920 : 1280}.webp`)}" alt="">`, ms: 3200, sound: 'degenerate' });
     }
   }

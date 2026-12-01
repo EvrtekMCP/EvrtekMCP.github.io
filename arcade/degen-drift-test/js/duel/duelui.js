@@ -6,23 +6,23 @@
 // Nothing here changes how either car drives.
 // Day 5: the rival is heard (voice.js: its own engine and tyres, placed by distance, pan and Doppler), leaves skid
 // marks like yours (the same ring, wheels 4-7), and grips as the surface under it says, as your car does.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.0-t4';
-import { TUNING } from '../config.js?v=1.2.0-t4';
-import { Car } from '../car.js?v=1.2.0-t4';
-import { CarMesh } from '../carmesh.js?v=1.2.0-t4';
-import { Surface } from '../carsurface.js?v=1.2.0-t4';
-import { carById, bodyOf } from '../data/cars.js?v=1.2.0-t4';
-import { foeById } from '../data/foes.js?v=1.2.0-t4';
-import * as G from '../garage.js?v=1.2.0-t4';
-import * as S from './slips.js?v=1.2.0-t4';
-import { countDuel, emit, tally } from '../career.js?v=1.2.0-t4';
-import { DUELS, Leg, verdict, suddenDeath, playerLeads, duelPay, carTune, carProgress } from './duel.js?v=1.2.0-t4';
-import { Rival } from './rival.js?v=1.2.0-t4';
-import { RivalVoice } from './voice.js?v=1.2.0-t4';
-import { view } from '../fit.js?v=1.2.0-t4';
-import { stamped } from '../levelui.js?v=1.2.0-t4';
-import { slotKey } from '../slots.js?v=1.2.0-t4';
-import { STORE } from '../store.js?v=1.2.0-t4';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.0-t5';
+import { TUNING } from '../config.js?v=1.2.0-t5';
+import { Car } from '../car.js?v=1.2.0-t5';
+import { CarMesh } from '../carmesh.js?v=1.2.0-t5';
+import { Surface } from '../carsurface.js?v=1.2.0-t5';
+import { carById, bodyOf } from '../data/cars.js?v=1.2.0-t5';
+import { foeById } from '../data/foes.js?v=1.2.0-t5';
+import * as G from '../garage.js?v=1.2.0-t5';
+import * as S from './slips.js?v=1.2.0-t5';
+import { countDuel, emit, tally } from '../career.js?v=1.2.0-t5';
+import { DUELS, Leg, verdict, suddenDeath, playerLeads, duelPay, carTune, carProgress } from './duel.js?v=1.2.0-t5';
+import { Rival } from './rival.js?v=1.2.0-t5';
+import { RivalVoice } from './voice.js?v=1.2.0-t5';
+import { view } from '../fit.js?v=1.2.0-t5';
+import { stamped } from '../levelui.js?v=1.2.0-t5';
+import { slotKey } from '../slots.js?v=1.2.0-t5';
+import { STORE } from '../store.js?v=1.2.0-t5';
 
 const H = 1 / 120;
 // 11-28 (ruling 43): each save slot keeps its own duel record (js/slots.js); with no slot, none

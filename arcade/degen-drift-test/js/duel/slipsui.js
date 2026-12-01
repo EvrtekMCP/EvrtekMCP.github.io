@@ -1,26 +1,33 @@
 // DEGEN DRIFT: racing for slips on screen (12-01, ruling 55). The rules are js/duel/slips.js; the race is js/duel/duelui.js. Here:
 // the table (your car, theirs, what each counts for, hold to race), the foe's intro (a freeze-frame: streaks, the figure
-// slamming in, the name smashing on, one line, its car; under three seconds, a tap sends it off), what happens to the car
+// slamming in, the name landing in two blows, its title, its line shouted on a plate, its car; under three seconds, a tap
+// sends it off; the lettering is js/duel/foetype.js, asked for here and never at boot), what happens to the car
 // after (theirs rolls in, or yours is driven away), the stake a crash left on the table, and the ending. Pictures and numbers;
 // the only sentences are the foe's own lines and the one short warning on a hold button.
-import * as G from '../garage.js?v=1.2.0-t4';
-import * as S from './slips.js?v=1.2.0-t4';
-import * as ART from '../art.js?v=1.2.0-t4';
-import * as EM from '../emblems.js?v=1.2.0-t4';
-import * as CB from '../classbadges.js?v=1.2.0-t4';
-import { BODIES } from '../carbodies.js?v=1.2.0-t4';
-import { CATEGORIES } from '../data/upgrades.js?v=1.2.0-t4';
-import { carById, bodyOf } from '../data/cars.js?v=1.2.0-t4';
-import { foeById } from '../data/foes.js?v=1.2.0-t4';
-import { COURSES, STAR_MAX } from '../courses/index.js?v=1.2.0-t4';
-import { heroHtml, portraitHtml } from './foeart.js?v=1.2.0-t4';
-import { rivalTag, stampImg, rank } from '../levelui.js?v=1.2.0-t4';
-import { emit, tally, count } from '../career.js?v=1.2.0-t4';
+import * as G from '../garage.js?v=1.2.0-t5';
+import * as S from './slips.js?v=1.2.0-t5';
+import * as ART from '../art.js?v=1.2.0-t5';
+import * as EM from '../emblems.js?v=1.2.0-t5';
+import * as CB from '../classbadges.js?v=1.2.0-t5';
+import { BODIES } from '../carbodies.js?v=1.2.0-t5';
+import { CATEGORIES } from '../data/upgrades.js?v=1.2.0-t5';
+import { carById, bodyOf } from '../data/cars.js?v=1.2.0-t5';
+import { foeById } from '../data/foes.js?v=1.2.0-t5';
+import { COURSES, STAR_MAX } from '../courses/index.js?v=1.2.0-t5';
+import { heroHtml, portraitHtml } from './foeart.js?v=1.2.0-t5';
+import { rivalTag, stampImg, rank } from '../levelui.js?v=1.2.0-t5';
+import { emit, tally, count } from '../career.js?v=1.2.0-t5';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 const HOLD_MS = 1100;
+// the foes' lettering (js/duel/foetype.js and its stylesheet): asked for the first time a foe's name is wanted, so a first
+// visit never pays for it. Until it is in, a name stands in the menu's letters and is swapped where it stands
+let FT = null, asking = null;
+export const lettering = () => asking || (asking = import('./foetype.js?v=1.2.0-t5').then((m) => m.ready.then(() => { FT = m; for (const e of document.querySelectorAll('.ftslot')) { const F = foeById(e.dataset.foe); if (F) e.outerHTML = m.compact(F, e.dataset.cls); } return m; })).catch(() => { asking = null; return null; }));
+// a foe's name on one line, in its own lettering (the table, the course card, the call)
+export function foeName(F, cls = '', tone = 'hot') { if (FT) return FT.compact(F, cls); lettering(); return `<span class="ftslot" style="display:contents" data-foe="${F.id}" data-cls="${cls}">${ART.title(F.who, cls, tone)}</span>`; }
 // a pink slip: the sign of the stakes wherever it stands
 export const SLIP = (px = 18, cls = '') => `<svg class="slipic ${cls}" viewBox="0 0 24 24" width="${px}" height="${px}" aria-hidden="true"><g transform="rotate(-9 12 12)"><path d="M5 2h14v20H5z" fill="#ff8ac6" stroke="#2a0a20" stroke-width="1.3"/><path d="M5 2h14v4H5z" fill="#ff3fa4"/><path d="M7.5 9h9M7.5 12h6M7.5 15h9" stroke="#7a1450" stroke-width="1.5"/><path d="M8 19c2-2.4 2.6 1 4-.6s2 .4 4-1" stroke="#2a0a20" stroke-width="1.2" fill="none"/></g></svg>`;
 // one car as the table shows it: from the side in its own paint, its name, class, what it counts for, its rating and its parts
@@ -53,7 +60,7 @@ export class SlipsUI {
     // every car you own, the ones worth the floor to tap, the rest behind their lock; the six still owed before the last foe races
     const strip = p.garage.length < 2 ? '' : `<div class="ststrip">${S.byValue(p).map((id) => { const v = G.carValue(p, id), fit = v >= o.floor; return `<button class="stcar ${id === o.car ? 'cur' : ''} ${fit ? '' : 'short'}" ${fit ? `data-act="stakecar" data-car="${id}" data-foe="${foeId}"` : 'disabled'} aria-label="${esc(carById(id).name)}">${ART.carSide(BODIES[bodyOf(id)], G.looksOf(p, id).paint, 'carside', 'st' + id)}<b class="num">${fit ? '' : EM.lock(11)}${fmt(v)}</b></button>`; }).join('')}</div>`;
     const owed = o.owed.length ? `<div class="stowed">${EM.lock(18)}${o.owed.map((x) => rivalTag(x.id, 44)).join('')}</div>` : '';
-    ui.el.innerHTML = `<div class="stake panel fp" style="--c1:${F.c1};--c2:${F.c2}"><div class="phead2">${portraitHtml(F, 'fport')}<div>${ART.title(F.who, 'stwho', 'hot')}<p class="stline">${esc(F.line)}</p></div>${SLIP(34, 'stslip')}</div>
+    ui.el.innerHTML = `<div class="stake panel fp" style="--c1:${F.c1};--c2:${F.c2}"><div class="phead2">${portraitHtml(F, 'fport')}<div>${foeName(F, 'stwho')}<p class="stline">${esc(F.line)}</p></div>${SLIP(34, 'stslip')}</div>
       <div class="pbody"><div class="sttable">
         ${carCard(p, o.car, true, o.value, 'mine', `${SLIP(15)}<span>YOURS</span>`)}
         <div class="stvs">${ART.title('VS', 'stvst', 'gold2')}</div>
@@ -99,7 +106,7 @@ export class SlipsUI {
     if (how === 'lost') { this.lose('gone', () => g.toTitle()); return; }
     const c = COURSES.find((x) => x.id === F.course);
     ui.clear(); ui.name = 'stake-left'; ui.el.classList.add('dim'); g.backdrop(true, true);
-    ui.el.innerHTML = `<div class="stake left panel fp" style="--c1:${F.c1};--c2:${F.c2}"><div class="phead2">${portraitHtml(F, 'fport')}<div>${ART.title(F.who, 'stwho', 'hot')}<p class="stline">${esc(c.name)}</p></div>${SLIP(34, 'stslip')}</div>
+    ui.el.innerHTML = `<div class="stake left panel fp" style="--c1:${F.c1};--c2:${F.c2}"><div class="phead2">${portraitHtml(F, 'fport')}<div>${foeName(F, 'stwho')}<p class="stline">${esc(c.name)}</p></div>${SLIP(34, 'stslip')}</div>
       <div class="pbody"><div class="sttable one">${carCard(p, s.car, true, s.value, 'mine', `${SLIP(15)}<span>STILL ON THE TABLE</span>`)}</div></div>
       <div class="pfoot"><button class="btn primary" data-act="stake-again">Race it</button><button class="btn hold" data-hold="fold" aria-label="Hold to give up the car"><i></i><span>Hold to hand it over</span></button><button class="btn" data-act="tostart" data-back>Back</button></div></div>`;
     this.bindHold('fold', () => this.lose('quit', () => g.toTitle()));
@@ -144,30 +151,34 @@ export class SlipsUI {
     addEventListener('keydown', key, true);
     this.end = end; return el;
   }
-  hide() { if (this.el) { this.el.remove(); this.el = null; } }
+  hide() { this.wait = null; if (this.el) { this.el.remove(); this.el = null; } }
+  // a moment's words are drawn by the lettering: if it is not in yet, the moment starts when it is (null: it could not be had,
+  // and the moment goes on in the menu's letters)
+  typed(fn) { if (FT) { fn(FT); return; } const w = (this.wait = {}); lettering().then((m) => { if (this.wait !== w) return; this.wait = null; fn(m); }); }
   up() { return !!this.el; }
   sounds(list) { for (const [ms, name] of list) setTimeout(() => { if (this.el) this.g.sound.ui(name); }, still() ? 0 : ms); }
   streaks(F, n = 16) { let s = ''; for (let k = 0; k < n; k++) { const y = (k * 61.8) % 100, w = 18 + (k * 37) % 46, d = (k * 53) % 260; s += `<i style="top:${y.toFixed(1)}%;width:${w}%;height:${2 + (k * 7) % 12}px;background:${k % 3 ? F.c1 : k % 2 ? F.c2 : '#fff'};animation-delay:${d}ms"></i>`; } return `<div class="fstreaks">${s}</div>`; }
-  // the foe's intro: freeze, streaks, the figure slams in past its mark and back, the name smashes on with a shake, its line,
-  // its car. 2.8 s
+  // the foe's intro: freeze, streaks, the figure slams in past its mark and back, the name lands in two blows (one flash, a
+  // shake, the car skidding in under it), its title punches in, its line is stamped on. 2.8 s (css/foecards.css has the beats)
   intro(F, then) {
-    const C = F.car;
-    this.show(`${this.streaks(F)}<div class="ffig">${heroHtml(F, 'fhero')}</div>
-      <div class="fwords"><div class="fname">${F.who.split(' ').length > 2 ? [F.who.split(' ').slice(0, 2).join(' '), F.who.split(' ').slice(2).join(' ')].map((w) => ART.title(w, 'fnm', 'gold')).join('') : F.who.split(' ').map((w) => ART.title(w, 'fnm', 'gold')).join('')}</div>
-        <p class="fline">${esc(F.line)}</p>
-        <div class="fcar">${ART.carSide(BODIES[C.body], C.look.paint, 'carside', 'in' + F.id)}<div>${ART.title(C.name, 'fcn')}${CB.badge(carById(C.id).type, 14)}</div></div></div>${rivalTag(F.id, 64, 'fcrew')}<div class="fwhite"></div>`,
-    'fintro' + (F.boss ? ' boss' : ''), still() ? 2200 : 2800, then, `--c1:${F.c1};--c2:${F.c2}`);
-    this.sounds([[0, 'zone'], [330, 'link'], [820, F.boss ? 'degenerate' : 'bank'], [1500, 'sweet']]);
+    const C = F.car, car = ART.carSide(BODIES[C.body], C.look.paint, 'carside', 'in' + F.id), badge = CB.badge(carById(C.id).type, 14);
+    this.typed((T) => {
+      const words = T ? T.intro(F, { car, carName: C.name, badge }) : `<div class="fwords"><div class="fname">${F.who.split(' ').map((w) => ART.title(w, 'fnm', 'gold')).join('')}</div><p class="fline">${esc(F.line)}</p><div class="fcar">${car}<div>${ART.title(C.name, 'fcn')}${badge}</div></div></div>`;
+      this.show(`${this.streaks(F)}<div class="ffig">${heroHtml(F, 'fhero')}</div>${words}${rivalTag(F.id, 64, 'fcrew')}<div class="fwhite"></div>`, 'fintro' + (F.boss ? ' boss' : ''), still() ? 2200 : 2800, then, `--c1:${F.c1};--c2:${F.c2}`);
+      this.sounds([[0, 'zone'], [330, 'link'], [820, F.boss ? 'degenerate' : 'bank'], [1500, 'sweet']]);
+    });
   }
   // what happens to the car. won: the slip changes hands and theirs rolls in; lost: yours is driven away
   outro(how, r, then) {
     const F = r.foe, won = how === 'won', id = won ? r.car : r.car, c = carById(id), lk = won ? c.look : r.look;
-    this.show(`${this.streaks(F, 9)}<div class="ffig">${heroHtml(F, 'fhero')}</div>
-      <div class="fwords"><div class="fname small">${ART.title(won ? 'SLIP TAKEN' : 'SLIP LOST', 'fnm', won ? 'gold' : 'grey')}</div><p class="fline">${esc(won ? F.out.lost : F.out.won)}</p></div>
-      <div class="froad"><div class="fcarrun">${ART.carSide(BODIES[bodyOf(id)], lk.paint, 'carside', 'out' + id)}</div><div class="fslip">${SLIP(58)}</div></div>
-      <div class="fcarname">${ART.title(c.name, 'fcn', won ? 'gold2' : 'grey')}<span class="num">${won ? '+' : '−'}${fmt(won ? S.prizeValue(F) : r.value)}</span></div>`,
-    'foutro ' + how, still() ? 2600 : 3400, then, `--c1:${F.c1};--c2:${F.c2}`);
-    this.sounds(won ? [[0, 'link'], [700, 'bank'], [1300, 'levelup']] : [[0, 'wipe'], [900, 'wipe']]);
+    this.typed((T) => {
+      const line = won ? F.out.lost : F.out.won, words = T ? T.outro(won, F, line) : `<div class="fwords"><div class="fname small">${ART.title(won ? 'SLIP TAKEN' : 'SLIP LOST', 'fnm', won ? 'gold' : 'grey')}</div><p class="fline">${esc(line)}</p></div>`;
+      this.show(`${this.streaks(F, 9)}<div class="ffig">${heroHtml(F, 'fhero')}</div>${words}
+        <div class="froad"><div class="fcarrun">${ART.carSide(BODIES[bodyOf(id)], lk.paint, 'carside', 'out' + id)}</div><div class="fslip">${SLIP(58)}</div></div>
+        <div class="fcarname">${T ? T.tag(c.name, F) : ART.title(c.name, 'fcn', won ? 'gold2' : 'grey')}<span class="num">${won ? '+' : '−'}${fmt(won ? S.prizeValue(F) : r.value)}</span></div>`,
+      'foutro ' + how, still() ? 2600 : 3400, then, `--c1:${F.c1};--c2:${F.c2}`);
+      this.sounds(won ? [[0, 'link'], [700, 'bank'], [1300, 'levelup']] : [[0, 'wipe'], [900, 'wipe']]);
+    });
   }
   // the ending: the game won. A short roll: the badge, the numbers of the career, the names
   ending(then) {
@@ -180,6 +191,8 @@ export class SlipsUI {
     this.sounds([[0, 'degenerate'], [1400, 'star'], [2600, 'levelup']]);
   }
   // the crown beside a name that has won the game (the title, a slot's card)
+  // a foe's name in its own lettering, for the screens outside this file (ui.js: the course card, the call)
+  static who(F, cls) { return foeName(F, cls); }
   static crown(px = 22) { return `<svg class="crown" viewBox="0 0 24 24" width="${px}" height="${px}" role="img" aria-label="Game won"><path d="M3 18L2 6l6 5 4-8 4 8 6-5-1 12z" fill="url(#gGold)" stroke="#2a0a20" stroke-width="1.2" stroke-linejoin="round"/><path d="M3 20h18v2.4H3z" fill="url(#gGold)"/></svg>`; }
 }
 void rank; void tally;

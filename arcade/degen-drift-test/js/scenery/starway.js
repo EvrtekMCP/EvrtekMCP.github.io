@@ -3,11 +3,11 @@
 // aurora hangs overhead with a great moon under it, needles and pads float off the road, and a long way down the storm
 // rolls over itself with lightning inside. No ground: the terrain says it floats (world.js leaves the land, the piers and the
 // rivers out), and the road may pass over itself.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.0-t4';
-import { colorGeom, mergeGeoms, stripMaterial } from '../world.js?v=1.2.0-t4';
-import { SAFE } from '../glsafe.js?v=1.2.0-t4';
-import * as K from './kit.js?v=1.2.0-t4';
-import * as D from './detail.js?v=1.2.0-t4';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.0-t5';
+import { colorGeom, mergeGeoms, stripMaterial } from '../world.js?v=1.2.0-t5';
+import { SAFE } from '../glsafe.js?v=1.2.0-t5';
+import * as K from './kit.js?v=1.2.0-t5';
+import * as D from './detail.js?v=1.2.0-t5';
 
 const C = (h) => new THREE.Color(h);
 const CYAN = C('#4af4ff'), PINK = C('#ff4ab0'), MINT = C('#5affc8'), GOLD = C('#ffd36a');

@@ -1,7 +1,7 @@
 // DEGEN DRIFT: what stands on a car and in it (11-28 (9), ruling 47): the exhausts, the diffuser and the splitter, the wing,
 // the mirrors, the scoop, and the cabin's inside (seats, dash, wheel), seen through the glass. The numbers are carbodies.js's.
-import { clamp, lerp, add3, unit, cross } from './cargeo.js?v=1.2.0-t4';
-import { BLACK, DEEP, SLAT, METAL, rgb } from './cardetails.js?v=1.2.0-t4';
+import { clamp, lerp, add3, unit, cross } from './cargeo.js?v=1.2.0-t5';
+import { BLACK, DEEP, SLAT, METAL, rgb } from './cardetails.js?v=1.2.0-t5';
 
 // a closed section swept along: rows of points; its two ends closed flat
 function caps(G, rows, col, refA, refB) {

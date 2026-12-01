@@ -3,14 +3,14 @@
 // signs by pictogram). Every static piece is stamped into ONE mesh with its light baked (one draw however many there
 // are); what moves (cable cars, a train) is a second, small instanced draw. Nothing stands on the road: every piece
 // asks ctx.clear first, and everything is recorded in ctx.placed for the audit.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.0-t4';
-import * as KIT from './alpinekit.js?v=1.2.0-t4';
-import * as ART from './alpineart.js?v=1.2.0-t4';
-import * as Rock from './alpinerock.js?v=1.2.0-t4';
-import * as Air from './alpineair.js?v=1.2.0-t4';
-import * as D from './detail.js?v=1.2.0-t4';
-import * as P from './props.js?v=1.2.0-t4';
-import { BIOME } from './alpine.js?v=1.2.0-t4';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.0-t5';
+import * as KIT from './alpinekit.js?v=1.2.0-t5';
+import * as ART from './alpineart.js?v=1.2.0-t5';
+import * as Rock from './alpinerock.js?v=1.2.0-t5';
+import * as Air from './alpineair.js?v=1.2.0-t5';
+import * as D from './detail.js?v=1.2.0-t5';
+import * as P from './props.js?v=1.2.0-t5';
+import { BIOME } from './alpine.js?v=1.2.0-t5';
 
 // ---------------------------------------------------------------- stamping pieces into one lit mesh
 class Stamp {
