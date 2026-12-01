@@ -1,7 +1,7 @@
 // DRIFTLINE: every tuning number in one place. The hidden debug panel (F9, or ?debug) edits these live and can copy
 // the result back out as JSON; nothing else in the game hard-codes a feel number.
 // Units: metres, seconds, kilograms, newtons, radians unless the name says otherwise (Deg, Kmh).
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
 // 11-21 (Evrtek: "an on screen notice of what test version we're looking at"): the test build's number, shown with the
 // version on the title and in the pause menu (js/ui.js testLabel()). From test v18 the version's last number IS the test
 // number (v19 = 0.1.19). `node tools/release.mjs --bump X.Y.Z` sets both: 0.x.N gives N, 1.0.0 and on give null (no
@@ -180,6 +180,27 @@ export const TUNING = {
     switchStep: 1,           // Evrtek 11-18: +1, not +2. A switchback (one way, then the other, each held switchHoldM) adds this
     multCap: 10,             // 11-18: was 6
     wallWipe: 1.0,           // share of the unbanked points a wall takes (1 = all of it, and the multiplier)
+    // 11-30 (ruling 52, Evrtek: "we need more to do on straight aways"): each straight is a choice. SPEED CAMERAS (track.js
+    // findCameras places them, scoring.js pays, courses/*.js cams holds each one's own speed): the speed at the painted line
+    // pays, banked at once, once a run. With cams 0 there are none (and the lines want tools/starlines.mjs --write again)
+    cams: 1,                 // 1 = on; 0 = no cameras (nothing in the world, no points)
+    camMinGap: 95,           // m: a straight between two zones this long or longer gets a camera...
+    camLaunchGap: 120,       // ...and the first straight off the grid from this long
+    camMost: 3,              // cameras a course at most (its longest straights)
+    camBrake: 10.5,          // m/s^2: a camera stands where a quick car braking this hard (about flat on the pedal) must start
+    camLine: 60,             // m before the finish line, for a camera on the straight that ends at it
+    camShare: 0.10,          // a course's cameras together, each passed at its own speed, pay this share of its DEGENERATE line
+    camFloor: 0.4,           // under this share of a camera's own speed it pays nothing...
+    camCurve: 2.6,           // ...and from there its points rise as this power of the way to it (the last 10 km/h matter most)
+    camTop: 1.6,             // at most this many times its points (a car faster than the course's own)
+    camSlide: 0.3,           // passed at a drift angle (minAngleDeg): this much more on top
+    // SWITCHBACKS ON A STRAIGHT: outside the zones each switchback (the same rule: each way held switchHoldM) also pays style
+    // points into the live chain and refills the link window; with no chain live it starts one. New road only, and fast
+    swings: 1,               // 1 = on; 0 = the rule of 1.0.0 (+1 while a chain is live, and nothing else)
+    swingPoints: 20,         // points for the first of a run of them, twice that for the second in a row, and so on...
+    swingRowMax: 5,          // ...up to this many times (then each pays that), times the speed and angle factors a zone pays by
+    swingKmh: 60,            // under this speed one pays nothing and refills nothing
+    swingGapM: 18,           // m of new road (further along than the car has been this run) since the last one paid
     // the star lines live with each course (courses/*.js: stars and degenerate); the top tier's name is his word
     topTierName: 'DEGENERATE',
   },
@@ -201,6 +222,7 @@ export const TUNING = {
   economy: {
     entryPay: 420,           // every finished run pays this, however it went (times the course's pay factor)
     perPoint: 0.024,         // credits per point scored (11-18: was 0.05; the new multiplier doubles scores and lines)
+    perCamPoint: 0.008,      // 11-30: and per point a speed camera paid (a third: the straights were always driven; the money stays about 1.0.0's)
     starPay: [0, 350, 770, 1260], // by stars earned (0..3)
     degeneratePay: 2200,     // on top, for a Degenerate run
     firstClearPay: 1000,     // the first time a course is finished
@@ -376,6 +398,9 @@ export const RANGES = {
   'scoring.holdM': [5, 60, 1], 'scoring.holdStep': [0, 3, 0.25], 'scoring.holdGrace': [0, 0.6, 0.05],
   'scoring.switchHoldM': [3, 30, 0.5], 'scoring.switchStep': [0, 4, 0.25],
   'scoring.wallWipe': [0, 1, 0.05],
+  // 11-30 (ruling 52): the straights (where a camera stands is read when a road is made: camMinGap to camLine on the next course)
+  'scoring.cams': [0, 1, 1], 'scoring.camShare': [0, 0.3, 0.01], 'scoring.camFloor': [0, 0.9, 0.05], 'scoring.camCurve': [1, 6, 0.1], 'scoring.camTop': [1, 3, 0.1], 'scoring.camSlide': [0, 1, 0.05],
+  'scoring.swings': [0, 1, 1], 'scoring.swingPoints': [0, 300, 5], 'scoring.swingRowMax': [1, 10, 1], 'scoring.swingKmh': [40, 120, 5], 'scoring.swingGapM': [0, 60, 1],
   'camera.velocityBlend': [0, 1, 0.01], 'camera.fov': [40, 90, 1], 'camera.fovKick': [0, 30, 1],
   'reflect.coat': [0, 2, 0.05], 'reflect.rough': [0, 1, 0.01],
   'progression.unlockAll': [0, 1, 1], 'progression.underMax': [0, 2, 0.05], 'progression.overFloor': [0, 1, 0.05], // 11-27 (4)

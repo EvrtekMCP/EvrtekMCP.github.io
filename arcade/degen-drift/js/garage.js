@@ -2,13 +2,14 @@
 // what it is worth on a course (the ability rating against the course's difficulty), what a run pays, what repairs
 // cost, and the saved progress. Pure JS: the economy simulator (tools/economy.mjs) uses it too.
 // No pay-to-win: credits come from play only, and nothing is ever sold.
-import { TUNING } from './config.js?v=1.0.0';
-import { CARS, STARTERS, carById } from './data/cars.js?v=1.0.0';
-import * as ST from './stats.js?v=1.0.0';
-import { CATEGORIES, COSMETICS, SETUP, category, cosmetic } from './data/upgrades.js?v=1.0.0';
-import { COURSES } from './courses/index.js?v=1.0.0';
-import { SLOT_COUNT, META, activeSlot, slotKey, slotKeys, LEGACY } from './slots.js?v=1.0.0';
-import { valid as validName, check as checkName } from './playername.js?v=1.0.0';
+import { TUNING } from './config.js?v=1.1.0';
+import { CARS, STARTERS, carById } from './data/cars.js?v=1.1.0';
+import * as ST from './stats.js?v=1.1.0';
+import { CATEGORIES, COSMETICS, SETUP, category, cosmetic } from './data/upgrades.js?v=1.1.0';
+import { COURSES } from './courses/index.js?v=1.1.0';
+import { SLOT_COUNT, META, activeSlot, slotKey, slotKeys, LEGACY } from './slots.js?v=1.1.0';
+import { STORE } from './store.js?v=1.1.0';
+import { valid as validName, check as checkName } from './playername.js?v=1.1.0';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const PARTS = ['engine', 'fl', 'fr', 'rl', 'rr', 'body'];
@@ -131,7 +132,7 @@ export function nextUnlock(p, L = levelOf(p)) {
 }
 
 // ---- 11-28, PICK YOUR RIDE (MCP projects/driftline-garage.md section 2): a new profile picks one of the three starters,
-// free, before its first race; the other two stay in the showroom at level 1 for their starter price. A save that has
+// free, before its first race; the other two stay in the car shop at level 1 for their starter price. A save that has
 // played (every save from before 11-28: the v4 -> v5 migration) has picked already.
 export const needsPick = (p) => !p.picked;
 export function pickStarter(p, id) {
@@ -156,7 +157,7 @@ export function buyCar(p, id) {
   const c = carById(id); if (!c || c.id !== id || ownsCar(p, id) || p.credits < c.price || carLocked(p, id)) return false;
   p.credits -= c.price; p.garage.push(id); carState(p, id); p.car = id; return true;
 }
-// Evrtek 11-25: sell any car but the one being driven, never the last; it returns a share of the car's price and a
+// Evrtek 11-25: sell any car but the last; it returns a share of the car's price and a
 // smaller share of what its parts and looks cost (economy.resaleCar / resaleParts). Bought again later, it starts stock.
 export function partsSpent(p, id) {
   const st = p.cars[id]; if (!st) return 0; let s = 0;
@@ -165,10 +166,15 @@ export function partsSpent(p, id) {
   return s;
 }
 export function saleValue(p, id) { const E = TUNING.economy, c = carById(id); return Math.round((c.price * E.resaleCar + partsSpent(p, id) * E.resaleParts) / 50) * 50; }
-export function canSell(p, id) { return ownsCar(p, id) && p.car !== id && p.garage.length > 1; }
+// 11-30 (ruling 53, the car shop): the car you drive can be sold too, never the last; you then drive the best of the rest
+export function canSell(p, id) { return ownsCar(p, id) && p.garage.length > 1; }
+export function nextDrive(p, id) {
+  if (p.car !== id) return p.car;
+  return p.garage.filter((x) => x !== id).reduce((a, x) => (a && rating(p, a, false) >= rating(p, x, false) ? a : x), null);
+}
 export function sellCar(p, id) {
   if (!canSell(p, id)) return false;
-  p.credits += saleValue(p, id); p.garage = p.garage.filter((x) => x !== id); delete p.cars[id]; return true;
+  p.credits += saleValue(p, id); p.car = nextDrive(p, id); p.garage = p.garage.filter((x) => x !== id); delete p.cars[id]; return true;
 }
 export function switchCar(p, id) { if (!ownsCar(p, id)) return false; p.car = id; carState(p, id); return true; }
 
@@ -211,6 +217,51 @@ export function soundHints(p) {
   return out;
 }
 
+// ---- tuning (data/upgrades.js SETUP)
+// the part a slider needs on this car: [category, level], the best the car can fit where it cannot fit that level; null
+// when none is needed (or none fits)
+export function setupNeed(carId, k) { if (!k.need) return null; const n = Math.min(k.need[1], maxLevel(carId, k.need[0])); return n > 0 ? [k.need[0], n] : null; }
+export function setupOpen(st, carId, k) { const n = setupNeed(carId, k); return !n || (st.levels[n[0]] || 0) >= n[1] || (!!k.old && (st.levels.suspension || 0) >= 2); }
+// how far a slider goes: 0 locked, half without adjustable coilovers (wide), 1
+export function setupRange(st, carId, k) { return !setupOpen(st, carId, k) ? 0 : k.wide && (st.levels.suspension || 0) < 2 ? 0.5 : 1; }
+// the sliders on a tune. All in the middle changes nothing, to the last bit (tools/setup.mjs). Each trades one thing for
+// another; the ranges are set so the best whole setup is worth a few percent (tools/setup.mjs --search)
+function applySetup(T, carId, st) {
+  const u = {}, set = st.setup || {}; let any = false;
+  for (const k of SETUP) { const r = setupRange(st, carId, k); u[k.id] = clamp(set[k.id] || 0, -r, r); if (u[k.id]) any = true; }
+  if (!any) return;
+  const C = T.car, Ti = T.tires, S = T.steer, A = T.assist;
+  const up = (v) => Math.max(0, v), dn = (v) => Math.max(0, -v);
+  // tires: soft grips more and rolls heavier; hard answers the wheel sooner, rolls freer and lets go sooner
+  Ti.muFront -= 0.016 * u.pf; Ti.peakFrontDeg -= 0.35 * u.pf; C.rolling -= 1.6 * u.pf; C.topSpeedKmh *= 1 + 0.004 * u.pf;
+  Ti.muRear -= 0.014 * u.pr; Ti.peakRearDeg -= 0.35 * u.pr; C.rolling -= 1.6 * u.pr; C.topSpeedKmh *= 1 + 0.004 * u.pr;
+  // camber: the fronts' bite once sliding, out of their grip standing up straight (braking); toe out: a sharper nose that
+  // wanders and scrubs
+  Ti.driftFront += 0.05 * u.camber; Ti.muFront -= 0.014 * u.camber;
+  Ti.peakFrontDeg -= 0.35 * u.toe; A.yawDamping *= 1 - 0.08 * u.toe; C.rolling += 0.9 * u.toe;
+  // springs: stiff answers sooner and swings sooner; soft squats, so it drives off the line and out of a slide better
+  C.transferScale *= 1 - 0.1 * u.springs; A.yawDamping *= 1 - 0.07 * u.springs; Ti.peakFrontDeg -= 0.25 * u.springs; Ti.peakRearDeg -= 0.25 * u.springs;
+  // the anti-roll bars: loose turns in and breaks away sooner, planted drives
+  Ti.muRear -= 0.015 * u.balance; Ti.muFront += 0.01 * u.balance;
+  // steering: more lock turns the wheels further for the same thumb, quicker in and twitchier on a straight; held keeps the
+  // slide for you and turns in later
+  S.lockDeg += 4 * u.lock; S.counterMaxDeg += 3 * u.lock; S.maxDeg += 2 * u.lock; S.highSpeedDeg += 0.35 * u.lock;
+  A.driftHold *= 1 + 0.06 * u.assist; S.counterAssist = clamp(S.counterAssist + 0.025 * u.assist, 0, 1);
+  // brakes: to the rear frees the fronts to steer under the pedal, to the front keeps the rears rolling; pressure stops
+  // shorter, less of it steers while it stops
+  C.brakeFront = clamp(C.brakeFront + 0.06 * u.bias, 0.45, 0.75); C.brakeForce *= 1 + 0.12 * u.press;
+  C.brakeCapF = 1 - 0.03 * dn(u.bias) - 0.03 * dn(u.press); C.brakeCapR = 0.92 - 0.17 * up(u.bias) + 0.04 * dn(u.bias) + 0.04 * u.press;
+  // aero: load with the speed squared on its axle (less of it lifts a little), paid for in drag and top speed
+  C.downF = 0.14 * up(u.df) - 0.1 * dn(u.df); C.downR = 0.16 * up(u.dr) - 0.05 * dn(u.dr);
+  C.drag *= 1 + 0.06 * u.df + 0.08 * u.dr; C.topSpeedKmh *= 1 - 0.01 * u.df - 0.015 * u.dr;
+  // the diff: locked on the gas drives both rears into a bigger angle, steadier, and pushes the nose; locked off it holds the angle
+  Ti.peakSlipRatio -= 0.008 * u.accel; A.holdThrottleDeg += 2 * u.accel; A.driftHold *= 1 + 0.04 * u.accel; Ti.slideRear += 0.008 * u.accel; A.yawDamping *= 1 + 0.06 * u.accel; Ti.muFront -= 0.008 * u.accel;
+  A.holdBaseDeg += 1.2 * u.decel;
+  // gearing: short pulls harder, most of all out of a slow moment in a slide; long reaches a higher top speed
+  C.finalDrive *= 1 + 0.04 * u.gearing; C.maxDrive *= 1 + 0.05 * u.gearing; C.powerKW *= 1 + 0.02 * u.gearing; C.topSpeedKmh *= 1 - 0.03 * u.gearing;
+  A.driftDrive *= 1 + 0.1 * u.gearing; A.driftDriveCap *= 1 + 0.1 * u.gearing;
+}
+
 // The car the next run drives: base tuning, then the car's own numbers, then fitted levels, then damage. The debug
 // panel edits the base (TUNING); this is rebuilt from it at every start and after every hit.
 export function deriveTune(p) {
@@ -238,15 +289,7 @@ export function deriveTune(p) {
   const kind = car.induction ? car.induction.kind : 'turbo';
   T.car.turbo = !!T.car.turbo || (fx.boost > 0 && kind === 'turbo'); // a turbo spools; a supercharger is there at once
   T.car.super = fx.boost > 0 && kind === 'super';
-  // the setup sheet (adjustable coilovers): each slider -1..1
-  if (st.levels.suspension >= 2 && st.setup) {
-    const u = st.setup, c = (v) => clamp(v || 0, -1, 1);
-    T.tires.muRear -= 0.035 * c(u.balance); T.tires.muFront += 0.015 * c(u.balance);
-    T.assist.driftHold *= 1 + 0.35 * c(u.assist); T.steer.counterAssist = clamp(T.steer.counterAssist + 0.08 * c(u.assist), 0, 1);
-    T.steer.lockDeg += 4 * c(u.lock); T.steer.counterMaxDeg += 3 * c(u.lock);
-    T.car.brakeFront = clamp(T.car.brakeFront + 0.06 * c(u.bias), 0.45, 0.75);
-    T.car.finalDrive *= 1 + 0.12 * c(u.gearing); T.car.maxDrive *= 1 + 0.08 * c(u.gearing); T.car.topSpeedKmh *= 1 - 0.06 * c(u.gearing);
-  }
+  applySetup(T, p.car, st);
   T.car.nos = fx.nosSeconds > 0; T.nos.seconds = fx.nosSeconds || T.nos.seconds;
   return T;
 }
@@ -282,7 +325,8 @@ export function payout(p, result, course) {
   const E = TUNING.economy, f = (1 + course.difficulty * E.payPerDifficulty) * payBoost(course.difficulty), lines = [];
   const first = (p.firsts[course.id] ||= { clear: false, stars: 0, top: false });
   lines.push(['Entry', E.entryPay * f]);
-  lines.push(['Points', result.score * E.perPoint * f]);
+  const cam = Math.min(result.cam || 0, result.score); // 11-30: of it, what the speed cameras paid
+  lines.push(['Points', ((result.score - cam) * E.perPoint + cam * (E.perCamPoint ?? E.perPoint)) * f]);
   if (result.stars > 0) lines.push([result.stars === 1 ? '1 star' : result.stars + ' stars', E.starPay[result.stars] * f]);
   if (result.top) lines.push([TUNING.scoring.topTierName, E.degeneratePay * f]);
   if (!first.clear) lines.push(['First clear', E.firstClearPay * f]);
@@ -340,7 +384,7 @@ export function oldXp(s, duelsWon = []) {
   for (const id of duelsWon) { const c = COURSES.find((x) => x.id === id); if (c) xp += P.firstDuelWin * courseXp(c); }
   return Math.round(xp);
 }
-const duelsWonSaved = () => { try { const r = JSON.parse(localStorage.getItem(LEGACY.duels) || '{}'); return Object.keys(r).filter((k) => r[k] && r[k].won > 0); } catch (e) { return []; } };
+const duelsWonSaved = () => { try { const r = JSON.parse(STORE.getItem(LEGACY.duels) || '{}'); return Object.keys(r).filter((k) => r[k] && r[k].won > 0); } catch (e) { return []; } };
 const KEY = LEGACY.progress;                 // v3 to v5: the one career's key (since v6 each slot has its own: js/slots.js)
 const OLD_KEYS = LEGACY.old;
 const BACKUP = 'driftline.progress.backup';  // the last save found old, broken, erased or deleted, kept aside
@@ -358,7 +402,7 @@ const MIGRATE = {
   // time it was last played (a slot card shows it); one from before has none, so it reads as played the day it moved
   5: (s) => { if (!s.last) s.last = Date.now(); s.v = 6; return s; },
 };
-const LS = () => { try { return localStorage; } catch (e) { return null; } };
+const LS = () => { try { return globalThis.localStorage ? STORE : null; } catch (e) { return null; } };
 function readSaved(keys = [KEY, ...OLD_KEYS]) {
   const ls = LS(); if (!ls) return null;
   for (const k of keys) { const raw = ls.getItem(k); if (raw == null) continue; try { return { key: k, raw, s: JSON.parse(raw) }; } catch (e) { try { ls.setItem(BACKUP, raw); } catch (e2) { /* full */ } return null; } }
@@ -380,6 +424,7 @@ export function migrate(s) {
   if (!out.garage.includes(out.car)) out.car = out.garage[0];
   if (!isFinite(out.credits) || out.credits < 0) out.credits = 0;
   if (!isFinite(out.xp) || out.xp < 0) out.xp = 0;
+  if (!out.cams || typeof out.cams !== 'object') out.cams = {}; // 11-30: none before
   out.name = validName(out.name); // 11-28 (6): none before (null), and one that breaks the rules is dropped, never shown
   return out;
 }
@@ -388,14 +433,24 @@ export function migrate(s) {
 export function loadSlot(n) {
   const k = slotKey('progress', n), found = k && readSaved([k]); if (!found) return null;
   const out = migrate(JSON.parse(JSON.stringify(found.s)));
-  if (!out) { try { localStorage.setItem(BACKUP, found.raw); } catch (e) { /* full */ } return null; }
-  if ((found.s && found.s.v) !== SAVE_VERSION) { try { localStorage.setItem(BACKUP, found.raw); localStorage.setItem(k, JSON.stringify(out)); } catch (e) { /* not saved; play on */ } }
+  if (!out) { try { STORE.setItem(BACKUP, found.raw); } catch (e) { /* full */ } return null; }
+  if ((found.s && found.s.v) !== SAVE_VERSION) { try { STORE.setItem(BACKUP, found.raw); STORE.setItem(k, JSON.stringify(out)); } catch (e) { /* not saved; play on */ } }
   return out;
+}
+// ---- 11-30 (ruling 52): the best speed at each of a course's cameras, in the career: cams[course] = { r: its road, k: [km/h] }.
+// A course whose road has changed (road, as a ghost reads it) starts its cameras afresh. A save of 1.0.0 has none; 1.0.0
+// opening this one keeps them as it keeps every field it does not know
+export const camBests = (p, c) => { const b = p.cams && p.cams[c.id]; return b && b.r === (c.road || 1) && Array.isArray(b.k) ? b.k : []; };
+// a pass at kmh: returns the best before it (0: the first pass), and keeps the better one
+export function keepCam(p, c, id, kmh) {
+  const k = camBests(p, c).slice(), was = k[id] || 0, v = Math.round(kmh);
+  if (v > was) { for (let i = 0; i < id; i++) k[i] = k[i] || 0; k[id] = v; (p.cams ||= {})[c.id] = { r: c.road || 1, k }; }
+  return was;
 }
 // the active slot's career (a new one when it holds none)
 export const loadProgress = (n = activeSlot()) => loadSlot(n) || newProgress();
 // kept in the active slot, stamped with the time (the card's "last played"); with no slot active nothing is kept
-export function saveProgress(p) { const k = slotKey('progress'); if (!k) return; try { p.v = SAVE_VERSION; p.last = Date.now(); localStorage.setItem(k, JSON.stringify(p)); } catch (e) { /* not saved; play on */ } }
+export function saveProgress(p) { const k = slotKey('progress'); if (!k) return; try { p.v = SAVE_VERSION; p.last = Date.now(); STORE.setItem(k, JSON.stringify(p)); } catch (e) { /* not saved; play on */ } }
 // a slot is filled once its career has picked its ride (a slot left at PICK YOUR RIDE, or erased, reads EMPTY)
 export function slotInfo(n) {
   const p = loadSlot(n);

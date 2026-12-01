@@ -3,9 +3,10 @@
 // translucent cyan car driving your best line beside you, at the same moment of the lap. Settings can turn it off.
 // Two draws (a see-through body and its edges), no physics, nothing to collide with. Fed by the HUD every frame of a
 // run and told the result by the results screen, so main.js knows nothing of it.
-import * as THREE from '../vendor/three/three.module.min.js?v=1.0.0';
-import { BODIES, outlineOf } from './carbodies.js?v=1.0.0';
-import { slotKey } from './slots.js?v=1.0.0';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.1.0';
+import { BODIES, outlineOf } from './carbodies.js?v=1.1.0';
+import { slotKey } from './slots.js?v=1.1.0';
+import { STORE } from './store.js?v=1.1.0';
 
 const KEY = (id) => slotKey('ghost.' + id); // 11-28 (ruling 43): each save slot keeps its own ghosts (js/slots.js); null with no slot
 const DT = 0.1, TAU = Math.PI * 2;
@@ -15,7 +16,7 @@ function decode(str) { const s = atob(str), b = new Uint8Array(s.length); for (l
 // when it says nothing); a ghost of another road is not shown (it would drive through the walls) and gives way to the first
 // run of 2 s or more on the road as it is
 const roadOf = (c) => c.road || 1;
-function load(c) { try { const k = KEY(c.id), j = k && JSON.parse(localStorage.getItem(k) || 'null'); return j && j.v === 1 && (j.road || 1) === roadOf(c) ? { score: j.score, d: decode(j.d), ox: j.ox, oz: j.oz, oy: j.oy, car: j.car || 'kestrel' } : null; } catch (e) { return null; } }
+function load(c) { try { const k = KEY(c.id), j = k && JSON.parse(STORE.getItem(k) || 'null'); return j && j.v === 1 && (j.road || 1) === roadOf(c) ? { score: j.score, d: decode(j.d), ox: j.ox, oz: j.oz, oy: j.oy, car: j.car || 'kestrel' } : null; } catch (e) { return null; } }
 
 export class Ghost {
   constructor(game) {
@@ -81,7 +82,7 @@ export class Ghost {
   end(result) {
     const c = this.g.course, keep = result && (result.newBest || (roadOf(c) > 1 && ((b) => !b || result.score > b.score)(load(c))));
     if (!keep || !this.rec || this.rec.length < 4 * 20 || this.course !== this.g.course.id) return false;
-    try { if (!KEY(this.course)) return false; localStorage.setItem(KEY(this.course), JSON.stringify({ v: 1, road: roadOf(c), car: this.g.progress.car, score: result.score, ox: this.ox, oz: this.oz, oy: this.oy, d: encode(this.rec) })); } catch (e) { return false; }
+    try { if (!KEY(this.course)) return false; STORE.setItem(KEY(this.course), JSON.stringify({ v: 1, road: roadOf(c), car: this.g.progress.car, score: result.score, ox: this.ox, oz: this.oz, oy: this.oy, d: encode(this.rec) })); } catch (e) { return false; }
     return true;
   }
   visible(on) { if (!on) this.mesh.visible = false; }

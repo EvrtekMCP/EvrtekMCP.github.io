@@ -10,10 +10,10 @@
 //     behind on points; that leg alone decides.
 //   - The rival is a car like yours (same physics, its own tune and parts) driven by rival.js: real lines, drifts in
 //     the zones, and the odd mistake you can pounce on. It never gets help from the physics.
-import { TUNING } from '../config.js?v=1.0.0';
-import { Steps, speedFactor, angleFactor } from '../scoring.js?v=1.0.0';
-import * as G from '../garage.js?v=1.0.0';
-import { CATEGORIES } from '../data/upgrades.js?v=1.0.0';
+import { TUNING } from '../config.js?v=1.1.0';
+import { Steps, speedFactor, angleFactor } from '../scoring.js?v=1.1.0';
+import * as G from '../garage.js?v=1.1.0';
+import { CATEGORIES } from '../data/upgrades.js?v=1.1.0';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const DEG = 180 / Math.PI;
@@ -220,7 +220,7 @@ export const playerLeads = (legNo, legs) => (legNo === 1 ? true : legNo === 2 ? 
 export const DUEL_PAY = { win: 1.6, lose: 0.8, outright: 0.2, firstWin: 1.0 };
 export function duelPay(payout, progress, course, outcome, firstWin) {
   const p = JSON.parse(JSON.stringify(progress)); p.firsts[course.id] = { clear: true, stars: 3, top: true };
-  const decent = Math.round((course.stars[0] + course.stars[1]) / 2);
+  const decent = Math.round((course.stars[0] + course.stars[1]) / 2 - (TUNING.scoring.cams > 0 ? 0.55 * TUNING.scoring.camShare * course.degenerate : 0)); // (11-30: less what those lines ask of the speed cameras: a duel has none, and pays what it did)
   const base = payout(p, { score: decent, stars: 1, top: false }, course).total;
   const lines = [['Duel entry', base * (outcome.won ? DUEL_PAY.win : DUEL_PAY.lose)]];
   if (outcome.won && outcome.outright) lines.push(['Outright', base * DUEL_PAY.outright]);

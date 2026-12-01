@@ -13,10 +13,11 @@
 // starts the basics over. The phone's three show only on a phone.
 // Each tip is one short line, as a person would say it, and a small looping picture of the move in the interface's
 // colours (the colour-safe palette recolours the zones, as on the road, css .ldemo .zb/.zs); still for reduced motion.
-import * as ART from './art.js?v=1.0.0';
-import { keyName } from './input.js?v=1.0.0';
-import { VERSION } from './config.js?v=1.0.0';
-import { slotKey } from './slots.js?v=1.0.0';
+import * as ART from './art.js?v=1.1.0';
+import { keyName } from './input.js?v=1.1.0';
+import { VERSION } from './config.js?v=1.1.0';
+import { slotKey } from './slots.js?v=1.1.0';
+import { STORE } from './store.js?v=1.1.0';
 
 // 11-27 (5): Kalakar's tip pictures (art/tips/<id>.svg, 320x200, the slot's 8:5): fetched when a tip shows (not at
 // boot: they would cost the first visit 290 KB) and inlined in place of the drawn picture as soon as they arrive, so the
@@ -33,8 +34,8 @@ const GUARD_MS = 350;        // a tap this soon after it appears is the launch's
 const OLD = 'driftline.tips.v1', RECENT = 4; // 11-28 (ruling 43): kept per save slot (js/slots.js); with no slot, nothing is kept
 export const BASICS = ['start', 'zone', 'sweet', 'hold', 'switch'];
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
-const read = () => { try { const k = slotKey('tips'); const v = k && JSON.parse(localStorage.getItem(k) || 'null'); if (v && typeof v.seq === 'number' && Array.isArray(v.recent)) return v; } catch (e) { /* none kept */ } return { seq: 0, recent: [] }; };
-const write = (s) => { try { const k = slotKey('tips'); if (k) localStorage.setItem(k, JSON.stringify(s)); } catch (e) { /* not kept */ } };
+const read = () => { try { const k = slotKey('tips'); const v = k && JSON.parse(STORE.getItem(k) || 'null'); if (v && typeof v.seq === 'number' && Array.isArray(v.recent)) return v; } catch (e) { /* none kept */ } return { seq: 0, recent: [] }; };
+const write = (s) => { try { const k = slotKey('tips'); if (k) STORE.setItem(k, JSON.stringify(s)); } catch (e) { /* not kept */ } };
 
 // ---------------------------------------------------------------- the pictures (160 x 100)
 const LOOP = 'repeatCount="indefinite"';
@@ -132,6 +133,24 @@ const DEMO = {
     return road(R) + band('M-12 22 C 40 22 40 80 80 80', 18) + band('M80 80 C 120 80 120 22 172 22', 18)
       + car(R, D, { slip: 28, spin: ['28;28;-28;-28;28;28', '0;0.22;0.3;0.72;0.8;1'], at: [80, 80, 0] })
       + badge(80, 46, ring('#ff3fa4'), nums, 1.1, [0.3, 0.8].map((a) => kick(D, a, 1.45)).join('')) + plus;
+  },
+  // 11-30: flat out down a straight, under the gantry, over the line: the flash, the number, the points
+  camera() {
+    const D = 2.8, x = 108, at = 0.56, cyan = '#36f2ff';
+    const dashes = [0, 1, 2, 3, 4].map((i) => `<rect x="${x - 3}" y="${52 + i * 8}" width="6" height="8" fill="${i % 2 ? cyan : '#fff'}"/>`).join('');
+    const gantry = `<path d="M${x} 46 V98" stroke="#3b3160" stroke-width="4"/><path d="M${x - 2.6} 47 V97" stroke="${cyan}" stroke-width="1.4"/><path d="M${x + 2.6} 47 V97" stroke="#ff3fa4" stroke-width="1.4"/><rect x="${x - 5}" y="42" width="10" height="7" rx="1.6" fill="#d8b02c"/><rect x="${x - 5}" y="93" width="10" height="7" rx="1.6" fill="#d8b02c"/>`;
+    const flash = seen(D, at, at + 0.07, `<circle cx="${x}" cy="45" r="11" fill="#fff" opacity="0.85"/><circle cx="${x}" cy="97" r="11" fill="#fff" opacity="0.85"/><rect width="160" height="100" fill="#fff" opacity="0.18"/>`);
+    return road('M-12 72 H172', 40) + dashes + car('M-24 72 H 200', D, { slip: 0, smoke: '', at: [x, 72, 0] }) + gantry + flash
+      + seen(D, at, 1, txt(10, 26, '167', 22, '#fff') + txt(51, 26, 'KM/H', 8, cyan) + txt(84, 26, '+4,200', 15, '#5dffb0'), true);
+  },
+  // 11-30: a straight swung left and right, the chain alive: each one adds, and the window's ring fills again
+  swing() {
+    const R = 'M-12 56 C 4 56 10 46 26 46 S 48 66 64 66 S 86 46 102 46 S 126 62 144 60 S 168 56 176 56', D = 3.6, amber = '#ffb347', hits = [0.34, 0.56, 0.78];
+    const fill = still() ? '' : `<animate attributeName="stroke-dashoffset" values="20;62;0;44;0;44;0;20" keyTimes="0;0.33;0.34;0.55;0.56;0.77;0.78;1" dur="${D}s" ${LOOP}/>`;
+    const nums = series(D, [['×3', 0, 0.34], ['×4', 0.34, 0.56], ['×5', 0.56, 0.78], ['×6', 0.78, 1]], (s) => mult(s, amber, 11));
+    const pops = hits.map((a, i) => seen(D, a, a + 0.18, txt(96, 24, '+' + [20, 40, 60][i], 13 + i * 2, ['#ff3fa4', '#ff7a3c', '#ffe08a'][i]))).join('');
+    return road('M-12 56 H172', 44) + car(R, D, { slip: 0, spin: ['-26;-26;26;26;-26;-26;26', '0;0.16;0.28;0.42;0.54;0.66;0.78'], at: [64, 64, 20] })
+      + badge(24, 18, ring(amber, fill, still() ? 0 : 20), nums, 1, hits.map((a) => kick(D, a, 1.4)).join('')) + pops;
   },
   // still sliding as one zone ends, into the next before the ring runs out: the multiplier climbs
   link() {
@@ -240,6 +259,9 @@ export const TIPS = [
   { id: 'hold', title: 'HOLD ANGLE', text: (c) => `Park it on ${c.pink}. Stack the +1s.` }, // 11-28: holds count metres now, not seconds
   { id: 'switch', title: 'TRANSITIONS', text: () => 'Flick it the other way. +1.' },
   { id: 'link', title: 'CHAIN IT', text: () => 'Never straighten up. Straight is for cowards.' },
+  // 11-30 (ruling 52), the straights (drawn: no picture of Kalakar's yet, so none is fetched)
+  { id: 'camera', drawn: true, title: 'SPEED CAMERAS', text: () => 'Pin it. Say cheese.' },
+  { id: 'swing', drawn: true, title: 'SWING THE STRAIGHTS', text: () => 'Left, right, left. Keep it alive.' },
   { id: 'outside', title: 'PROXIMITY', text: () => 'Kiss the wall. Don\'t marry it.' },
   { id: 'cap', title: '×10 IS THE CEILING', text: () => 'Bank it or burn it.' },
   { id: 'damage', title: 'DENTS COST YOU', text: () => 'Dents eat speed. Garage it.' },
@@ -256,7 +278,7 @@ const byId = (id) => TIPS.find((t) => t.id === id);
 export class Tips {
   constructor(game) {
     this.g = game; this.s = read(); this.rand = Math.random;
-    try { localStorage.removeItem(OLD); } catch (e) { /* nothing kept */ } // 11-17's three cards are gone
+    try { STORE.removeItem(OLD); } catch (e) { /* nothing kept */ } // 11-17's three cards are gone
   }
   load() { this.s = read(); } // 11-28: the active slot's (main.js, as a slot is loaded)
   pool() { const touch = this.g.input.touch; return TIPS.filter((t) => !t.phone || touch); }
@@ -304,7 +326,7 @@ export class TipScreen {
     this.shown = this.tips.next(); this.up = true; this.ready = false; this.want = null; this.how = null;
     this.el.innerHTML = this.tips.html(this.shown);
     { const id = this.shown.tip.id === 'start' && !this.g.input.touch ? 'start-key' : this.shown.tip.id, el = this.el;
-      tipArt(id).then((svg) => { const slot = el.querySelector('.ldemo'); if (!svg || !slot || !el.contains(slot)) return;
+      (this.shown.tip.drawn ? Promise.resolve(null) : tipArt(id)).then((svg) => { const slot = el.querySelector('.ldemo'); if (!svg || !slot || !el.contains(slot)) return;
         const t = document.createElement('template'); t.innerHTML = still() ? svg.replace(/<animate[^>]*\/>/g, '') : svg;
         const art = t.content.querySelector('svg'); if (!art) return; art.setAttribute('class', 'ldemo art'); art.setAttribute('aria-hidden', 'true'); slot.replaceWith(art); });
       const nx = this.tips.peek && this.tips.peek(); if (nx) tipArt(nx); }

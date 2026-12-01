@@ -6,24 +6,25 @@
 // Nothing here changes how either car drives.
 // Day 5: the rival is heard (voice.js: its own engine and tyres, placed by distance, pan and Doppler), leaves skid
 // marks like yours (the same ring, wheels 4-7), and grips as the surface under it says, as your car does.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.0.0';
-import { TUNING } from '../config.js?v=1.0.0';
-import { Car } from '../car.js?v=1.0.0';
-import { CarMesh } from '../carmesh.js?v=1.0.0';
-import { Surface } from '../carsurface.js?v=1.0.0';
-import { carById } from '../data/cars.js?v=1.0.0';
-import * as G from '../garage.js?v=1.0.0';
-import { DUELS, Leg, verdict, suddenDeath, playerLeads, duelPay, carTune, carProgress } from './duel.js?v=1.0.0';
-import { Rival } from './rival.js?v=1.0.0';
-import { RivalVoice } from './voice.js?v=1.0.0';
-import { view } from '../fit.js?v=1.0.0';
-import { stamped } from '../levelui.js?v=1.0.0';
-import { slotKey } from '../slots.js?v=1.0.0';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.1.0';
+import { TUNING } from '../config.js?v=1.1.0';
+import { Car } from '../car.js?v=1.1.0';
+import { CarMesh } from '../carmesh.js?v=1.1.0';
+import { Surface } from '../carsurface.js?v=1.1.0';
+import { carById } from '../data/cars.js?v=1.1.0';
+import * as G from '../garage.js?v=1.1.0';
+import { DUELS, Leg, verdict, suddenDeath, playerLeads, duelPay, carTune, carProgress } from './duel.js?v=1.1.0';
+import { Rival } from './rival.js?v=1.1.0';
+import { RivalVoice } from './voice.js?v=1.1.0';
+import { view } from '../fit.js?v=1.1.0';
+import { stamped } from '../levelui.js?v=1.1.0';
+import { slotKey } from '../slots.js?v=1.1.0';
+import { STORE } from '../store.js?v=1.1.0';
 
 const H = 1 / 120;
 // 11-28 (ruling 43): each save slot keeps its own duel record (js/slots.js); with no slot, none
-export const record = () => { try { const k = slotKey('duels'); return (k && JSON.parse(localStorage.getItem(k) || '{}')) || {}; } catch (e) { return {}; } };
-const keep = (r) => { try { const k = slotKey('duels'); if (k) localStorage.setItem(k, JSON.stringify(r)); } catch (e) { /* not kept */ } };
+export const record = () => { try { const k = slotKey('duels'); return (k && JSON.parse(STORE.getItem(k) || '{}')) || {}; } catch (e) { return {}; } };
+const keep = (r) => { try { const k = slotKey('duels'); if (k) STORE.setItem(k, JSON.stringify(r)); } catch (e) { /* not kept */ } };
 const fmtS = (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1) + ' s';
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -54,6 +55,7 @@ export class Duel {
     const g = this.g, c = g.course, cfg = this.cfg(), lead = playerLeads(this.legNo, this.legs);
     this.coasting = false;
     g.startRun();
+    g.straights(false); // 11-30: no cameras and no paid switchbacks in a duel (its own meter scores it, as before)
     this.prepare();
     if (!this.surf || this.surf.track !== g.track) this.surf = new Surface(g.track);
     this.mesh.group.visible = true;

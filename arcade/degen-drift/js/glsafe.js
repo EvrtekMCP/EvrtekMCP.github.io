@@ -10,12 +10,13 @@
 //   number: it is the GPU or the browser (then the 'MSAA' switch, below, is the next thing to try).
 //   MSAA off (the five-tap panel's 'MSAA', or ?aa=0): the game starts without multisampling (as phones did before 0.1.22),
 //   to tell a multisampling fault from anything else. Both are kept in this browser and take effect on the next start.
+import { STORE } from './store.js?v=1.1.0';
 const KEY = 'driftline.diag.v1';
 const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
-function load() { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }
+function load() { try { return JSON.parse(STORE.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }
 const saved = load();
 export const DIAG = { nan: q.getAll('debug').includes('nan') || !!saved.nan, aa: q.get('aa') === '0' ? false : saved.aa !== false };
-export function setDiag(k, v) { const s = load(); s[k] = v; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* not kept */ } }
+export function setDiag(k, v) { const s = load(); s[k] = v; try { STORE.setItem(KEY, JSON.stringify(s)); } catch (e) { /* not kept */ } }
 
 export const SAFE = `
 #ifndef DD_SAFE_GLSL

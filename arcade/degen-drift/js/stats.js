@@ -17,7 +17,7 @@
 //                 parts add (car.js): HANDLING shows the speed a drift carries; ACCELERATION, the power, shows its regain
 // Each bar is a share of ONE fixed scale for the whole game (SCALE): a stock starter sits about a third full, a fully built
 // top car nearly fills it. Pure JS, no DOM: the game, the economy sim and the tests share it.
-import { Car } from './car.js?v=1.0.0';
+import { Car } from './car.js?v=1.1.0';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -100,7 +100,9 @@ export const HANDLING = {
 export function gripLimit(T, kmh = 70) {
   const C = T.car, Ti = T.tires, u = kmh / 3.6, g = 9.81, L = C.wheelbase, b = L * C.frontWeight, a = L - b;
   const Fzr = C.mass * g * a / L, drag = C.drag * u * u + C.rolling * u, room = Math.sqrt(Math.max(0, 1 - (drag / (Ti.muRear * Fzr)) ** 2));
-  return Math.min(Ti.muFront, Ti.muRear * room);
+  // 11-30: the downforce's share at this speed, each axle's
+  const kf = 1 + (C.downF || 0) * u * u / (C.mass * g * b / L), kr = 1 + (C.downR || 0) * u * u / Fzr;
+  return Math.min(Ti.muFront * kf, Ti.muRear * room * kr);
 }
 export function cornering(T) {
   const C = T.car, Ti = T.tires, S = T.steer, A = T.assist, H = HANDLING;

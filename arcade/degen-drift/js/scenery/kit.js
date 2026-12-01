@@ -2,8 +2,12 @@
 // light baked per instance (the sky, the sun and the lamps where it stands); every texture drawn on a small canvas at
 // load. Buildings draw their windows in the shader from their own position, so a whole city is one draw and no image.
 // Everything placed is recorded in ctx.placed for the audit (nothing on the road, nothing floating).
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.0.0';
-import { colorGeom, mergeGeoms } from '../world.js?v=1.0.0';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.1.0';
+import { colorGeom, mergeGeoms } from '../world.js?v=1.1.0';
+import { facadeMaterial } from './city.js?v=1.1.0';
+import { photoSet } from './phototex.js?v=1.1.0';
+// 12-01: the facades' photo slots, in the shader's order (city.js): brick, render, concrete, old stone, factory wall, layered concrete
+const FACADE_PHOTOS = ['red_brick_03', 'beige_wall_001', 'concrete_wall_003', 'medieval_blocks_03', 'factory_wall', 'concrete_layers_02'];
 
 const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), eu = new THREE.Euler(), v3 = new THREE.Vector3(), sc = new THREE.Vector3();
 function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
@@ -88,63 +92,37 @@ export function boxes(ctx, items, { name = 'boxes', k = 1, geo = null } = {}) {
 }
 
 // ---------------------------------------------------------------- buildings: boxes whose windows the shader draws
-// items: [x, z, w, h, d, rotY, body THREE.Color, lit share 0..1]; opts: window size, colours, roof neon
-export function buildings(ctx, items, { name = 'buildings', floor = 3.4, bay = 2.8, warm = '#ffc27a', cool = '#8ff0ff', pink = '#ff5fb0', dark = 0.08 } = {}) {
+// items: [x, z, w, h, d, rotY, body THREE.Color, lit share 0..1, extra?]; opts: window size, colours
+// extra (11-30): { y (the base's height; default the ground), win [bay, floor, width share, height share], shop (the face
+// that carries a shopfront: 0 +x, 1 -x, 2 +z, 3 -z; -2 an upper tier, windows from its foot), accent THREE.Color }
+// 11-30 (ruling 54, the flicker): the shader is city.js's facadeMaterial, every edge filtered, each window's light an
+// exact number of its own. detail 0 draws 0.1.21's flat windows; fit false keeps 0.1.21's grid.
+export function buildings(ctx, items, { name = 'buildings', floor = 3.4, bay = 2.8, warm = '#ffc27a', cool = '#8ff0ff', pink = '#ff5fb0', dark = 0.08, detail = 0, fit = false, hues = [0.03, 0.1] } = {}) {
   if (!items.length) return null;
   const g = new THREE.BoxGeometry(1, 1, 1); g.translate(0, 0.5, 0);
-  const aLit = new Float32Array(items.length), aSeed = new Float32Array(items.length);
-  const mat = new THREE.MeshBasicMaterial({ vertexColors: false });
-  const C = (h) => new THREE.Color(h);
-  const wc = C(warm), cc = C(cool), pc = C(pink);
-  const sunv = ctx.sun;
-  mat.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aLit; attribute float aSeed; varying vec3 vLocal; varying vec3 vScale; varying vec3 vN; varying float vLit; varying float vSeed;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vLit = aLit; vSeed = aSeed;
-        vec3 sx = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
-        vScale = sx; vLocal = position * sx; vN = normal;`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-        varying vec3 vLocal; varying vec3 vScale; varying vec3 vN; varying float vLit; varying float vSeed;
-        float hb(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }`)
-      .replace('#include <color_fragment>', `#include <color_fragment>
-        {
-          vec3 an = abs(vN);
-          float side = an.y > 0.5 ? 0.0 : 1.0;
-          // face shade: the sun side brighter, the roof dark
-          float sh = an.y > 0.5 ? 0.55 : 0.6 + 0.4 * max(0.0, dot(normalize(vec3(vN.x, 0.0, vN.z)), normalize(vec3(${sunv.x.toFixed(3)}, 0.0, ${sunv.z.toFixed(3)}))));
-          diffuseColor.rgb *= sh;
-          if (side > 0.5) {
-            float u = an.x > 0.5 ? vLocal.z : vLocal.x;
-            vec2 cell = vec2(floor(u / ${bay.toFixed(2)}), floor(vLocal.y / ${floor.toFixed(2)}));
-            vec2 f = vec2(fract(u / ${bay.toFixed(2)}), fract(vLocal.y / ${floor.toFixed(2)}));
-            float win = step(0.18, f.x) * step(f.x, 0.82) * step(0.28, f.y) * step(f.y, 0.78) * step(2.5, vLocal.y) * step(vLocal.y, vScale.y - 1.2);
-            float r = hb(vec3(cell, vSeed + (an.x > 0.5 ? 7.0 : 0.0) + sign(vN.x + vN.z)));
-            float on = step(1.0 - vLit, r);
-            vec3 wcol = r > 0.97 ? ${`vec3(${pc.r.toFixed(3)}, ${pc.g.toFixed(3)}, ${pc.b.toFixed(3)})`} : r > 0.9 ? ${`vec3(${cc.r.toFixed(3)}, ${cc.g.toFixed(3)}, ${cc.b.toFixed(3)})`} : ${`vec3(${wc.r.toFixed(3)}, ${wc.g.toFixed(3)}, ${wc.b.toFixed(3)})`};
-            diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(${dark.toFixed(3)}), wcol * (0.75 + 0.5 * hb(vec3(cell, 3.0))), on), win);
-            // a slab line every floor
-            diffuseColor.rgb *= 1.0 - 0.25 * (1.0 - step(0.06, f.y));
-          }
-        }`);
-  };
-  const im = new THREE.InstancedMesh(g, mat, items.length);
+  const n = items.length, aLit = new Float32Array(n), aSeed = new Float32Array(n), aWin = new Float32Array(n * 4), aShop = new Float32Array(n * 4);
+  const mat = facadeMaterial({ photo: fit && detail > 0 && ctx.tier >= 1 ? FACADE_PHOTOS.map((nm) => photoSet(nm, { tier: ctx.tier })) : null, grain: ctx.grain, hues, dark, warm, cool, pink, detail, fit, sun: ctx.sun, uDetail: (ctx.uCityDetail ||= { value: 1 }) });
+  const im = new THREE.InstancedMesh(g, mat, n);
   const c = new THREE.Color(), L = [0, 0, 0];
   items.forEach((t, k) => {
-    const [x, z, w, h, d, ry, col, lit] = t, rad = Math.hypot(w, d) / 2, y = ctx.ground(x, z, rad) - 0.4;
-    eu.set(0, ry, 0); qq.setFromEuler(eu); m4.compose(v3.set(x, y, z), qq, sc.set(w, h + 0.4, d)); im.setMatrixAt(k, m4);
+    const [x, z, w, h, d, ry, col, lit, ex = {}] = t, rad = Math.hypot(w, d) / 2, y = ex.y ?? ctx.ground(x, z, rad) - 0.4, sink = ex.y === undefined ? 0.4 : 0;
+    eu.set(0, ry, 0); qq.setFromEuler(eu); m4.compose(v3.set(x, y, z), qq, sc.set(w, h + sink, d)); im.setMatrixAt(k, m4);
     ctx.light(x, y + 4, z, 0, 0.4, 0, L);
     c.setRGB(col.r * (0.5 + L[0]), col.g * (0.5 + L[1]), col.b * (0.5 + L[2])); im.setColorAt(k, c);
-    aLit[k] = lit; aSeed[k] = k * 1.37 + 0.5;
-    ctx.placed.push({ x, z, r: rad, y0: y, what: name });
+    aLit[k] = lit + 10 * (ex.mat || 0); aSeed[k] = k * 1.37 + 0.5; // (mat, round 2: 1 brick, 2 panels or render, 3 glass, 4 stained concrete, 5 old stone, 6 factory wall, 7 layered concrete; 0 by the building's number)
+    aWin.set(ex.win || [bay, floor, 0.64, 0.5], k * 4);
+    aShop.set([ex.shop ?? -1, ...(ex.accent ? [ex.accent.r, ex.accent.g, ex.accent.b] : [1, 1, 1])], k * 4);
+    ctx.placed.push({ x, z, r: rad, y0: y, what: name, hangs: ex.y !== undefined });
   });
-  g.setAttribute('aLit', new THREE.InstancedBufferAttribute(aLit, 1)); g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(aSeed, 1));
+  for (const [nm, arr, sz] of [['aLit', aLit, 1], ['aSeed', aSeed, 1], ['aWin', aWin, 4], ['aShop', aShop, 4]]) g.setAttribute(nm, new THREE.InstancedBufferAttribute(arr, sz));
   im.name = name; ctx.root.add(im);
   return im;
 }
 
 // ---------------------------------------------------------------- neon signs: glowing pictograms (no words), additive
 // items: [x, y, z, rotY, w, h, glyph 0..7, color THREE.Color]
-export function signs(ctx, items, { name = 'signs' } = {}) {
+// breathe (11-30 round 2): each sign swells and settles slowly, on its own beat (between 0.8 and 1 of its light)
+export function signs(ctx, items, { name = 'signs', breathe = false } = {}) {
   if (!items.length) return null;
   const atlas = signAtlas(ctx);
   const g = new THREE.PlaneGeometry(1, 1);
@@ -153,6 +131,11 @@ export function signs(ctx, items, { name = 'signs' } = {}) {
   mat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aGlyph;')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv = (uv + vec2(mod(aGlyph, 4.0), 1.0 - floor(aGlyph / 4.0))) * vec2(0.25, 0.5);\n#endif');
+    if (breathe) {
+      sh.uniforms.ddTime = ctx.uTime;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float ddTime; varying float vSwell;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSwell = 0.9 + 0.1 * sin(ddTime * (0.7 + fract(instanceMatrix[3].x * 0.37) * 0.6) + instanceMatrix[3].z * 0.61);');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vSwell;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= vSwell;');
+    }
   };
   const im = new THREE.InstancedMesh(g, mat, items.length);
   items.forEach((t, k) => {

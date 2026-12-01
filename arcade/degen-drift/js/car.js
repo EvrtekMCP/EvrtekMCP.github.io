@@ -4,7 +4,7 @@
 // three assists: the counter-steer (front wheels follow the slide), the drift hold (keeps the angle where the player
 // asks for it) and the spin guard. Every number comes from the tune (config.js TUNING with the garage's parts and the
 // car's damage applied: garage.js deriveTune). Pure JS: the browser and the Node simulator share it.
-import { TUNING } from './config.js?v=1.0.0';
+import { TUNING } from './config.js?v=1.1.0';
 
 const DEG = Math.PI / 180, G = 9.81;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -217,8 +217,9 @@ export class Car {
 
     // ---- weight transfer: the longitudinal acceleration of the last step loads one axle and unloads the other
     const shift = C.transferScale * m * this.ax * C.cgHeight / L;
-    const Fzf = Math.max(m * G * 0.12, m * G * b / L - shift);
-    const Fzr = Math.max(m * G * 0.12, m * G * a / L + shift);
+    // 11-30 (tuning, garage.js applySetup): downforce on each axle, N per (m/s)^2 (none on a car as it comes)
+    const Fzf = Math.max(m * G * 0.12, m * G * b / L - shift + (C.downF || 0) * u * u);
+    const Fzr = Math.max(m * G * 0.12, m * G * a / L + shift + (C.downR || 0) * u * u);
     this.loadF = Fzf / (Fzf + Fzr);
 
     const vmin = 2.0;
@@ -239,7 +240,7 @@ export class Car {
     const surf = this.surfGrip ?? 1; // the surface under the wheels (js/carsurface.js): aprons and shoulders grip less
     const capF = T.muFront * Fzf * surf * dgF;
     let fLat = -capF * tire(alphaF, T.peakFrontDeg * DEG, T.slideFront, T.falloffDeg * DEG);
-    const fLon = -Math.sign(flon) * Math.min(brake * C.brakeForce * C.brakeFront, capF) * clamp(Math.abs(flon) * 2, 0, 1);
+    const fLon = -Math.sign(flon) * Math.min(brake * C.brakeForce * C.brakeFront, capF * (C.brakeCapF ?? 1)) * clamp(Math.abs(flon) * 2, 0, 1); // (brakeCapF: 11-30, tuning)
     const fRoom = Math.sqrt(Math.max(0, capF * capF - fLon * fLon));
     fLat = clamp(fLat, -fRoom, fRoom);
     const Fxf = fLon * cd - fLat * sd, Fyf = fLon * sd + fLat * cd;
@@ -270,7 +271,7 @@ export class Car {
       // tire's force follows the combined slip (wheelspin along, slide across), pointed against it. The harder they
       // spin, the less of the grip pushes sideways; the further the tail slides, the more of it swings back to
       // sideways. The engine's force falls as the wheels spin up (its power is spent at the wheel's speed).
-      const brakeR = Math.min(brake * C.brakeForce * (1 - C.brakeFront), capR * 0.92); // no rear lock-up on the pedal
+      const brakeR = Math.min(brake * C.brakeForce * (1 - C.brakeFront), capR * (C.brakeCapR ?? 0.92)); // no rear lock-up on the pedal (brakeCapR: 11-30, tuning)
       const pw = C.powerKW * 1000 * powerMul, lim = u > top ? 0 : 1 - sstep(top * 0.94, top, u) * 0.85;
       const maxD = C.maxDrive * Math.min(powerMul, 1.6);
       const demandAt = (ws) => throttle * Math.min(maxD, pw / Math.max(ws, 1)) * lim - brakeR;

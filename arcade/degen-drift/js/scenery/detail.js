@@ -11,8 +11,8 @@
 //   beams    searchlights sweeping the neon city's sky.
 // Every layer registers under a five-tap panel switch (TUNING.world: road, sky, water, kit, motion, pools) and asks to be
 // left out of the cars' reflection cube (ctx.noReflect), so the cube passes stay as cheap as 0.1.21's.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.0.0';
-import { SAFE } from '../glsafe.js?v=1.0.0';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.1.0';
+import { SAFE } from '../glsafe.js?v=1.1.0';
 
 const m4 = new THREE.Matrix4(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), eu = new THREE.Euler(), v3 = new THREE.Vector3(), sc = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), nv = new THREE.Vector3();
 export function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -130,10 +130,10 @@ export function drift(ctx, { kind = 'paper', count = 160, box = [70, 2.4, 70], l
   const R = rng(91), n = Math.round(count), aB = new Float32Array(n * 4), aCol = new Float32Array(n * 3);
   for (let k = 0; k < n; k++) { aB.set([R(), R(), R(), R()], k * 4); aCol.set(colors[Math.floor(R() * colors.length)], k * 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('aB', new THREE.BufferAttribute(aB, 4)); g.setAttribute('aCol', new THREE.BufferAttribute(aCol, 3));
-  const shape = { paper: 'vec2 r = abs(q) / vec2(0.42, 0.26); float a = step(max(r.x, r.y), 1.0);', leaf: 'vec2 r = q / vec2(0.45, 0.22); float a = 1.0 - smoothstep(0.8, 1.0, dot(r, r));', dust: 'float a = exp(-dot(q, q) * 14.0);', snow: 'vec2 r = q / vec2(0.5, 0.12); float a = exp(-dot(r, r) * 2.5);' }[kind];
+  const shape = { paper: 'vec2 r = abs(q) / vec2(0.42, 0.26); float a = step(max(r.x, r.y), 1.0);', leaf: 'vec2 r = q / vec2(0.45, 0.22); float a = 1.0 - smoothstep(0.8, 1.0, dot(r, r));', dust: 'float a = exp(-dot(q, q) * 14.0);', snow: 'vec2 r = q / vec2(0.5, 0.12); float a = exp(-dot(r, r) * 2.5);', rain: 'vec2 r = q / vec2(0.05, 0.5); float a = exp(-dot(r, r) * 2.5) * 0.5;' }[kind]; // (rain, 11-30 round 2: thin streaks falling)
   const mat = new THREE.ShaderMaterial({
     uniforms: Object.assign(fogU(), { time: ctx.uTime, scale: { value: 1 }, floorY: ctx.uFloor, tint: { value: new THREE.Vector3(...tint) } }), fog: true, transparent: true, depthWrite: false,
-    blending: kind === 'dust' || kind === 'snow' ? THREE.AdditiveBlending : THREE.NormalBlending,
+    blending: (kind === 'dust' || kind === 'snow' || kind === 'rain') ? THREE.AdditiveBlending : THREE.NormalBlending,
     vertexShader: `attribute vec4 aB; attribute vec3 aCol; uniform float time; uniform float scale; uniform float floorY; varying vec3 vCol; varying float vRot; varying float vA;
       #include <fog_pars_vertex>
       const vec3 BOX = vec3(${box.map((x) => x.toFixed(1)).join(', ')}); const vec3 WIND = vec3(${wind.map((x) => x.toFixed(2)).join(', ')});
@@ -152,10 +152,10 @@ export function drift(ctx, { kind = 'paper', count = 160, box = [70, 2.4, 70], l
       #include <fog_pars_fragment>
       void main() {
         ${FOG_F}
-        vec2 q = gl_PointCoord - 0.5; float cs = cos(vRot), sn = sin(vRot); ${kind === 'snow' || kind === 'dust' ? '' : 'q = vec2(q.x * cs - q.y * sn, q.x * sn + q.y * cs * (0.35 + 0.65 * abs(sin(vRot * 0.7))));'}
+        vec2 q = gl_PointCoord - 0.5; float cs = cos(vRot), sn = sin(vRot); ${(kind === 'snow' || kind === 'dust' || kind === 'rain') ? '' : 'q = vec2(q.x * cs - q.y * sn, q.x * sn + q.y * cs * (0.35 + 0.65 * abs(sin(vRot * 0.7))));'}
         ${shape} a = ddSafe(a * vA); if (a < 0.02) discard;
         vec3 c = vCol * tint;
-        ${kind === 'dust' || kind === 'snow' ? 'gl_FragColor = vec4(c * a * (1.0 - fogF), 1.0);' : 'gl_FragColor = vec4(mix(c, fogColor, fogF), a * 0.9);'}
+        ${(kind === 'dust' || kind === 'snow' || kind === 'rain') ? 'gl_FragColor = vec4(c * a * (1.0 - fogF), 1.0);' : 'gl_FragColor = vec4(mix(c, fogColor, fogF), a * 0.9);'}
       }`,
   });
   const pts = new THREE.Points(g, mat); pts.frustumCulled = false; pts.name = name; pts.renderOrder = 4;
@@ -266,7 +266,7 @@ export function racingLine(track) {
 // ---------------------------------------------------------------- the kit, placed (props.js makes the pieces)
 // The piece's light baked per vertex (the sky and the low sun on each face, the warm and the cool side, darker toward
 // its foot) and per instance (the lamps where it stands; tint paints it). One draw a piece.
-// items: [x, z, rotY, scale, tint THREE.Color|null, y? (default: on the lowest ground under it)]
+// items: [x, z, rotY, scale, tint THREE.Color|null, y? (default: on the lowest ground under it), stretch along its x? (11-30)]
 function shade(ctx, geo, aoH) {
   const g = geo.clone(), nm = g.attributes.normal, p = g.attributes.position, c = g.attributes.color, e = g.attributes.emit, out = new Float32Array(p.count * 3), amb = [0, 0, 0];
   for (let i = 0; i < p.count; i++) {
@@ -283,8 +283,8 @@ export function place(ctx, name, geo, items, { layer = 'kit', sink = 0.04, aoH =
   const im = new THREE.InstancedMesh(shade(ctx, geo, aoH), new THREE.MeshBasicMaterial({ vertexColors: true }), items.length);
   const c = new THREE.Color(), L = [0, 0, 0];
   items.forEach((t, k) => {
-    const [x, z, ry = 0, s = 1, tint = null, yy] = t, y = yy ?? ctx.ground(x, z, r * s) - sink;
-    eu.set(0, ry, 0); qa.setFromEuler(eu); m4.compose(v3.set(x, y, z), qa, sc.set(s, s, s)); im.setMatrixAt(k, m4);
+    const [x, z, ry = 0, s = 1, tint = null, yy, sx = 1] = t, y = yy ?? ctx.ground(x, z, r * s) - sink;
+    eu.set(0, ry, 0); qa.setFromEuler(eu); m4.compose(v3.set(x, y, z), qa, sc.set(s * sx, s, s)); im.setMatrixAt(k, m4);
     ctx.lampsAt(x, y + 1, z, 0, 0.4, 0, L); const tr = tint ? tint.r : 1, tg = tint ? tint.g : 1, tb = tint ? tint.b : 1;
     c.setRGB(tr * (1 + L[0] * lamp), tg * (1 + L[1] * lamp), tb * (1 + L[2] * lamp)); im.setColorAt(k, c);
     if (audit) ctx.placed.push({ x, z, r: r * s, y0: y, what: name, w: w * s, d: d * s, ry, hangs: yy !== undefined });
@@ -425,3 +425,157 @@ export function betterPines(ctx, names, art) {
 function p0size(nm) { return nm === 'uv' ? 2 : 3; }
 // a simple hash of a course's id (each course's own dice under Full)
 export function idSeed(id) { let h = 2166136261; for (let i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+
+// ================================================================ 11-30 (ruling 54): light in the air, cables, a skyline
+// ---------------------------------------------------------------- cones: the lamps' light made visible in damp air
+// items: [x, y (the lamp's head), z, radius at the ground, height, [r,g,b]]. One instanced draw, added to the picture:
+// brightest looking through the cone's middle, fading down from the head, gone where it meets the ground and close to
+// the eye (driving through one is never a flash). k: strength.
+export function cones(ctx, items, { name = 'light-cones', k = 0.15 } = {}) {
+  if (!items.length) return null;
+  const g = new THREE.CylinderGeometry(0.05, 1, 1, 14, 1, true); g.translate(0, -0.5, 0);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, time: ctx.uTime }), fog: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, // (the near wall only: half the pixels of both, and from inside a cone there is nothing to draw)
+    vertexShader: `varying float vY; varying vec3 vN; varying vec3 vW; varying vec3 vC;
+      #include <fog_pars_vertex>
+      void main() {
+        vec3 s = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+        vY = -position.y; vC = instanceColor; vN = normalize(normal / s);
+        vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.0); vW = wp.xyz;
+        vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: `uniform sampler2D grain; uniform float time; varying float vY; varying vec3 vN; varying vec3 vW; varying vec3 vC;${SAFE}
+      #include <fog_pars_fragment>
+      void main() {
+        ${FOG_F}
+        vec3 V = cameraPosition - vW; float d = length(V), f = abs(dot(normalize(vN), V / max(d, 1e-3)));
+        float haze = 0.7 + 0.6 * texture2D(grain, vW.xz * 0.045 + vec2(time * 0.012, vW.y * 0.06 - time * 0.02)).g;
+        float a = pow(f, 1.7) * (1.0 - 0.72 * vY) * smoothstep(0.0, 0.06, vY) * (1.0 - smoothstep(0.82, 1.0, vY)) * smoothstep(2.5, 11.0, d) * haze * (1.0 - fogF) * ${k.toFixed(3)};
+        gl_FragColor = vec4(ddSafe(vC * a), 1.0);
+      }`,
+  });
+  const im = new THREE.InstancedMesh(g, mat, items.length), c = new THREE.Color();
+  items.forEach(([x, y, z, r, h, col], i) => { qa.identity(); m4.compose(v3.set(x, y, z), qa, sc.set(r, h, r)); im.setMatrixAt(i, m4); im.setColorAt(i, c.setRGB(col[0], col[1], col[2])); });
+  im.name = name; im.renderOrder = 3;
+  return add(ctx, im, 'pools');
+}
+
+// ---------------------------------------------------------------- cables: wires strung between two points, sagging
+// spans: [ax, ay, az, bx, by, bz, sag]. One draw: each a ribbon that turns to face the eye and is never thinner than a
+// pixel and a bit on the screen (it fades instead: a far wire is a faint steady line, not a row of dots that come and go).
+export function cables(ctx, spans, { name = 'cables', width = 0.035, color = '#0a0810', seg = 10 } = {}) {
+  if (!spans.length) return null;
+  const pos = [], tan = [], side = [], idx = [];
+  for (const [ax, ay, az, bx, by, bz, sag] of spans) {
+    const base = pos.length / 3, P = (t) => [ax + (bx - ax) * t, ay + (by - ay) * t - Math.sin(t * Math.PI) * sag, az + (bz - az) * t];
+    for (let k = 0; k <= seg; k++) { const p = P(k / seg), a = P(Math.max(0, (k - 0.5) / seg)), b = P(Math.min(1, (k + 0.5) / seg)); for (const s of [-1, 1]) { pos.push(...p); tan.push(b[0] - a[0], b[1] - a[1], b[2] - a[2]); side.push(s); } }
+    for (let k = 0; k < seg; k++) { const q = base + k * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aTan', new THREE.Float32BufferAttribute(tan, 3)); g.setAttribute('aSide', new THREE.Float32BufferAttribute(side, 1)); g.setIndex(idx);
+  const c = new THREE.Color(color);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: Object.assign(fogU(), { uPx: ctx.uPx }), fog: true, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    vertexShader: `attribute vec3 aTan; attribute float aSide; uniform float uPx; varying float vA;
+      #include <fog_pars_vertex>
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0); vec3 V = cameraPosition - wp.xyz; float d = length(V);
+        float need = 0.65 * uPx * d, hw = max(${(width / 2).toFixed(4)}, need); vA = ${(width / 2).toFixed(4)} / hw;
+        wp.xyz += normalize(cross(aTan, V) + vec3(0.0, 1e-5, 0.0)) * aSide * hw;
+        vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: `varying float vA;
+      #include <fog_pars_fragment>
+      void main() { gl_FragColor = vec4(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)}, vA);
+        #include <fog_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  const mesh = new THREE.Mesh(g, mat); mesh.name = name; mesh.frustumCulled = false; mesh.renderOrder = 1;
+  return add(ctx, mesh, 'kit');
+}
+
+// ---------------------------------------------------------------- skyline: a far city painted once, its windows lit
+// A ring of towers drawn on a canvas (silhouettes sunk in the haze, rows of tiny lit windows, a few masts) and wrapped
+// round the course at r, behind everything that stands. Mipmapped, so its windows are a steady glow at any size.
+export function skyline(ctx, { r = 1500, base = -10, height = 250, rep = 5, seed = 17, body = '#150a26', haze = '#3a1450', lights = ['#ffc27a', '#8ff0ff', '#ff5fb0'], lit = 0.3, name = 'skyline' } = {}) {
+  const W = 1024, H = 256, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), R = rng(seed);
+  for (let pass = 0; pass < 2; pass++) { // a farther row, paler, then a nearer one
+    for (let x = 0; x < W;) {
+      const w = 10 + Math.floor(R() * 26), tall = R() < 0.3, h = Math.floor((tall ? 90 + R() * 130 : 30 + R() * 70) * (pass ? 0.72 : 1));
+      const grd = g.createLinearGradient(0, H - h, 0, H); grd.addColorStop(0, pass ? body : haze); grd.addColorStop(1, haze); g.fillStyle = grd; g.globalAlpha = pass ? 1 : 0.8;
+      g.fillRect(x, H - h, w, h); if (tall && R() < 0.5) g.fillRect(x + (w >> 1) - 1, H - h - 14 - R() * 16, 2, 30);
+      if (tall && R() < 0.6) { const s = 3 + Math.floor(R() * 5); g.fillRect(x + s, H - h - 6 - R() * 8, w - 2 * s, 14); }
+      g.globalAlpha = 1;
+      for (let wy = H - h + 3; wy < H - 4; wy += 4) for (let wx = x + 2; wx < x + w - 2; wx += 3) { if (R() > lit * (pass ? 1 : 0.6)) continue; g.fillStyle = lights[R() < 0.72 ? 0 : R() < 0.6 ? 1 : 2]; g.globalAlpha = 0.5 + R() * 0.5; g.fillRect(wx, wy, 2, 2); }
+      g.globalAlpha = 1; x += w + (R() < 0.2 ? Math.floor(R() * 8) : 0);
+    }
+  }
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.RepeatWrapping; tex.anisotropy = 4; ctx.disposables.push(tex);
+  const geo = new THREE.CylinderGeometry(r, r, height, 96, 1, true); geo.translate(0, base + height / 2, 0);
+  const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * rep);
+  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, fog: false, side: THREE.BackSide }));
+  mesh.position.set(ctx.bbox.cx, 0, ctx.bbox.cz); mesh.name = name; mesh.renderOrder = -1; mesh.frustumCulled = false; mesh.userData.mirror = 1;
+  ctx.root.add(mesh); (ctx.layers.sky ||= []).push(mesh);
+  return mesh;
+}
+
+// ================================================================ 11-30 round 2: things that move far off, and air with colour in it
+// ---------------------------------------------------------------- traffic: lights that travel
+// lines: [ax, ay, az, bx, by, bz, speed (m/s), [r,g,b], size, phase 0..1]. One Points draw: each light runs its line
+// from a to b and starts again, fading in and out at the ends; never under 3 px (as the glows: it cannot twinkle).
+// For headlights down the side streets, tail lights going the other way, drones and aircraft overhead.
+export function traffic(ctx, lines, { name = 'traffic' } = {}) {
+  if (!lines.length) return null;
+  const n = lines.length, a = new Float32Array(n * 3), b = new Float32Array(n * 3), c = new Float32Array(n * 3), k = new Float32Array(n * 3);
+  lines.forEach((L, i) => { a.set([L[0], L[1], L[2]], i * 3); b.set([L[3], L[4], L[5]], i * 3); c.set(L[7], i * 3); k.set([L[6] / Math.max(1, Math.hypot(L[3] - L[0], L[4] - L[1], L[5] - L[2])), L[8], L[9]], i * 3); });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.setAttribute('aB', new THREE.BufferAttribute(b, 3)); g.setAttribute('aC', new THREE.BufferAttribute(c, 3)); g.setAttribute('aK', new THREE.BufferAttribute(k, 3));
+  const mat = new THREE.ShaderMaterial({
+    uniforms: Object.assign(fogU(), { time: ctx.uTime, scale: { value: 1 } }), fog: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute vec3 aB; attribute vec3 aC; attribute vec3 aK; uniform float time; uniform float scale; varying vec3 vC;
+      #include <fog_pars_vertex>
+      void main() {
+        float t = fract(time * aK.x + aK.z); vec3 p = mix(position, aB, t);
+        vec4 mvPosition = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mvPosition;
+        float ps = aK.y * 260.0 * scale / max(-mvPosition.z, 0.1), pk = max(ps, 1.5) / 3.0;
+        vC = aC * smoothstep(0.0, 0.06, t) * (1.0 - smoothstep(0.94, 1.0, t)) * min(1.0, pk * pk); gl_PointSize = clamp(ps, 3.0, 90.0 * scale);
+        #include <fog_vertex>
+      }`,
+    fragmentShader: `varying vec3 vC;${SAFE}
+      #include <fog_pars_fragment>
+      void main() {
+        ${FOG_F}
+        vec2 q = gl_PointCoord - 0.5; float d = dot(q, q) * 4.0, a = (exp(-d * 6.0) + 0.3 * exp(-d * 2.2)) * (1.0 - smoothstep(0.55, 1.0, d)); if (a < 0.003) discard;
+        gl_FragColor = vec4(ddSafe(vC * a * (1.0 - fogF * 0.85)), 1.0); }`,
+  });
+  const pts = new THREE.Points(g, mat); pts.frustumCulled = false; pts.name = name; pts.renderOrder = 3; ctx.scaled.push(mat);
+  return add(ctx, pts, 'motion');
+}
+
+// ---------------------------------------------------------------- haze: coloured air hanging between the buildings
+// items: [x, y, z, size (metres across), [r,g,b], strength]. One instanced draw of soft discs that face the eye, added
+// to the picture; each fades as the eye comes near (driving into one is never a wall of colour) and into the fog.
+export function haze(ctx, items, { name = 'haze' } = {}) {
+  if (!items.length) return null;
+  const g = new THREE.PlaneGeometry(1, 1), n = items.length, aP = new Float32Array(n * 4), aC = new Float32Array(n * 4);
+  items.forEach(([x, y, z, s, c, k], i) => { aP.set([x, y, z, s], i * 4); aC.set([c[0], c[1], c[2], k], i * 4); });
+  const ig = new THREE.InstancedBufferGeometry(); ig.index = g.index; ig.setAttribute('position', g.attributes.position); ig.setAttribute('aP', new THREE.InstancedBufferAttribute(aP, 4)); ig.setAttribute('aC', new THREE.InstancedBufferAttribute(aC, 4)); ig.instanceCount = n;
+  const mat = new THREE.ShaderMaterial({
+    uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, time: ctx.uTime }), fog: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute vec4 aP; attribute vec4 aC; varying vec2 vQ; varying vec4 vC; varying float vD;
+      #include <fog_pars_vertex>
+      void main() { vQ = position.xy * 2.0; vC = aC; vec4 mvPosition = viewMatrix * vec4(aP.xyz, 1.0); vD = -mvPosition.z; mvPosition.xy += position.xy * aP.w; gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: `uniform sampler2D grain; uniform float time; varying vec2 vQ; varying vec4 vC; varying float vD;${SAFE}
+      #include <fog_pars_fragment>
+      void main() {
+        ${FOG_F}
+        float r = dot(vQ, vQ), a = exp(-r * 3.4) * (1.0 - smoothstep(0.7, 1.0, r)) * (0.75 + 0.5 * texture2D(grain, vQ * 0.11 + vec2(time * 0.006, vC.r)).g);
+        a *= vC.a * smoothstep(14.0, 60.0, vD) * (1.0 - fogF * 0.7);
+        gl_FragColor = vec4(ddSafe(vC.rgb * a), 1.0); }`,
+  });
+  const mesh = new THREE.Mesh(ig, mat); mesh.frustumCulled = false; mesh.name = name; mesh.renderOrder = 3;
+  return add(ctx, mesh, 'sky');
+}

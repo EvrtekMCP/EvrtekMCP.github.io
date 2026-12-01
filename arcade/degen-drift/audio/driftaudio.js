@@ -14,7 +14,7 @@
 // the gearbox clunk, interface sounds and fanfares are ElevenLabs recordings (audio/sfx). The music is whole
 // ElevenLabs takes, streamed in bar-line chunks after the game starts (audio/music), never at load.
 // Formats: Ogg Opus where the browser plays it, AAC in .mp4 otherwise (Safari). Every URL carries ?v=<version>: the
-// game's stamp when it imports this module stamped (driftaudio.js?v=1.0.0), or opts.version.
+// game's stamp when it imports this module stamped (driftaudio.js?v=1.1.0), or opts.version.
 //
 // THE GAME'S ADAPTER (js/sound.js) uses the module-level functions at the bottom instead: init({ context }) once, then
 // setEngine(preset, hints), setRPM(rpm, redline), setThrottle(t), setSlip(share 0..1), setSpeed(m/s), impact(kind,
@@ -88,6 +88,7 @@ const UI = {
   click: ['ui-click-1', 'ui-click-2'], back: ['ui-click-2'], purchase: ['ui-purchase'], upgrade: ['ui-upgrade'],
   zone: ['ui-zone'], sweet: ['ui-sweet'], link: ['ui-link'], bank: ['ui-bank'], lost: ['ui-lost'],
   star: ['fanfare-star'], degenerate: ['fanfare-degenerate'], count: ['voice-3', 'voice-2', 'voice-1'], go: ['voice-go'], // 11-28: Adam's voice count (tools/sound/countdown-1128.mjs)
+  camera: ['ui-bank'], // 11-30: a speed camera's flash. No shutter among the takes: the bank chime (points banked) stands in until one is made
   levelup: ['fanfare-levelup'], // 11-27: the level-up sting (tools/sound/levelup-1127.mjs: four Eleven takes, the neon swell shipped)
 };
 const UI_ALIAS = { wipe: 'lost', buy: 'purchase', select: 'click', hover: 'click' };
@@ -95,7 +96,7 @@ const UI_ALIAS = { wipe: 'lost', buy: 'purchase', select: 'click', hover: 'click
 // pool deals every track once before any repeats. A manifest without pools falls back to the 0.1.0 loops.
 const MUSIC_ALIAS = { title: 'menu' };
 const OLD_POOLS = { menu: ['garage'], race: ['race1', 'race2'], boss: ['race1', 'race2'] };
-const UI_GAIN = { click: 0.45, back: 0.4, purchase: 0.7, upgrade: 0.75, zone: 0.55, sweet: 0.6, link: 0.6, bank: 0.7, lost: 0.7, star: 0.85, degenerate: 0.9, levelup: 0.9, count: 0.8, go: 0.85 };
+const UI_GAIN = { click: 0.45, back: 0.4, purchase: 0.7, upgrade: 0.75, zone: 0.55, sweet: 0.6, link: 0.6, bank: 0.7, camera: 0.7, lost: 0.7, star: 0.85, degenerate: 0.9, levelup: 0.9, count: 0.8, go: 0.85 };
 // 11-21 (the launch hum, measured: tools/sound/launch-1121.mjs): the GO take is one held tone, 370 Hz with every
 // harmonic, flat for 0.65 s, and it began exactly as the car could move: at 0.7 it was the loudest thing at the start,
 // 8-14 dB over the car (12-23 dB through a phone's speaker), in the engine's own register. It now plays as long as a
@@ -112,7 +113,8 @@ const IMPACT_ALIAS = { light: 'scrape', graze: 'scrape', side: 'swipe', hard: 'c
 const LINK_STEPS = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24]; // a major pentatonic climb, one step per link
 const VOLUMES = { master: 0.9, music: 0.55, sfx: 0.9, ui: 0.8 };
 const MIX = { engine: 0.85, tyres: 0.8, impacts: 0.9, nos: 0.6, shift: 0.35 };
-const STORE = 'driftline.audio.v1';
+// (11-30: at a private test build's address, the test's own key: js/store.js says why; the module stands alone, so it looks for itself)
+const STORE = (typeof location !== 'undefined' && /\/degen-drift-test(\/|$)/.test(location.pathname || '') ? 'ddtest:' : '') + 'driftline.audio.v1';
 
 export function createDriftAudio(opts = {}) {
   const base = opts.base || new URL('./', import.meta.url).href;

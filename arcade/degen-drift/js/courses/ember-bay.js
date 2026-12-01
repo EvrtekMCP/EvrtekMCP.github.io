@@ -6,7 +6,7 @@
 // the same order. The hairpin opened from 24 m to 36, the S from 42-48 m to 50 with room between its three bends, the last
 // corner from 47 m to 53, up to 5 m of runoff outside the bends (there was none), and real straights between the corners:
 // its eight zones were two x10 chains (1,267 m of zones, most 2-35 m apart; a clean lap 253,000). Now only the S links.
-import { course } from './route.js?v=1.0.0';
+import { course } from './route.js?v=1.1.0';
 
 export const EMBER_BAY = course({
   id: 'ember-bay', name: 'EMBER BAY PASS', region: 'harbour', difficulty: 21,
@@ -17,7 +17,7 @@ export const EMBER_BAY = course({
   route: 'w6.6 o5 S440* L70:48 k1 L70:48 g4.5 S142 L62:84 S90 R54:96 S94 g2 L38:168 g-5 S86 R60:50 S22 L60:44 S22 R60:66 S92 L74:90 g-3 S110* k0 L60:90',
   startOffset: 381, // the first corner 104 m off the line (ruling 25: makeable flat out)
   zones: { padIn: 8, padOut: 12, minLen: 34, zoneHalf: 3.2, sweetHalf: 1.25 },
-  stars: [10000, 31000, 60000], degenerate: 114000, // tools/starlines.mjs (the clean lap in a stock starter and in the level build); his play retunes them
+  stars: [16000, 39000, 68000], degenerate: 123000, cams: [124, 177], // tools/starlines.mjs (the clean lap in a stock starter and in the level build); his play retunes them
   // the sun sits low over the sea, a little west: the harbour straight drives into it
   sun: [-0.62, 0.105, -0.78],
   seaLevel: -1.6,

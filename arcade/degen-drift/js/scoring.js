@@ -18,8 +18,19 @@
 //     was half a second), is a step. A flick held less than that counts for nothing and breaks nothing. It works
 //     anywhere the chain is live: inside one bend, through an S, between zones in the link window.
 //   The link stays as it was (a step, and the window that carries the chain from zone to zone). The cap is higher.
+// 11-30 (ruling 52, Evrtek: "we need more to do on straight aways. either points for style of doing switch backs, or bonuses
+// for a top speeds being achieved"), both, so each straight is a choice (config.js: cams, swings; each can be off alone,
+// and with both off this is 1.0.0's scoring to the last digit: tools/test/straights.mjs):
+//   - SPEED CAMERAS (track.js findCameras): the speed as the car crosses the painted line, forward, once a run, pays at
+//     once into the total (camPoints below: steep near the top), and camSlide more for crossing it at a drift angle. The
+//     chain is not touched, and a wall afterwards cannot take it;
+//   - a SWITCHBACK ON A STRAIGHT (outside the zones' road) also pays style points into the chain, more for each in a row,
+//     and refills the link window, so a good driver carries one chain down the straight to the next zone; with no chain
+//     live it starts one. Only over swingKmh, and only on new road: further along than the car has been this run and
+//     swingGapM past the last one paid, so weaving in place, circling, backing up and riding a stretch again pay nothing.
+//     A chain begun on a straight takes the +1s only once a zone has fed it, so weaving the straights alone is worth little.
 // Pure JS; every number lives in TUNING.scoring.
-import { TUNING } from './config.js?v=1.0.0';
+import { TUNING } from './config.js?v=1.1.0';
 
 const DEG = 180 / Math.PI;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -52,8 +63,19 @@ export class Steps {
 export const speedFactor = (kmh) => clamp(kmh / TUNING.scoring.speedRefKmh, 0, TUNING.scoring.speedFactorMax);
 export function angleFactor(angle) { const Sc = TUNING.scoring; return 1 - Sc.angleWeight + 2 * Sc.angleWeight * clamp((angle - Sc.minAngleDeg) / (Sc.angleIdealDeg - Sc.minAngleDeg), 0, 1); }
 
+// 11-30 (ruling 52): what a camera pays at a speed. ref: the camera's own speed (a clean fast lap in the course's level build:
+// courses/*.js cams), full: its points there. Nothing under camFloor of it, then the way to it to the power camCurve (the
+// last 10 km/h matter most), up to camTop times; in tens
+export function camPoints(kmh, ref, full) {
+  const Sc = TUNING.scoring, f = clamp((kmh / ref - Sc.camFloor) / (1 - Sc.camFloor), 0, 9);
+  return Math.round(full * Math.min(Sc.camTop, Math.pow(f, Sc.camCurve)) / 10) * 10;
+}
+// a camera's own speed and its points there: the course's cams (km/h, one each, in the order the run meets them) and its share
+export const camRef = (track, id) => (track.course.cams && track.course.cams[id]) || 120;
+export const camFull = (track) => TUNING.scoring.camShare * (track.course.degenerate || 0) / Math.max(1, (track.cameras || []).length);
+
 export class DriftScore {
-  constructor(track) { this.track = track; this.events = []; this.steps = new Steps(); this.reset(); }
+  constructor(track) { this.track = track; this.events = []; this.steps = new Steps(); this.straights = true; this.reset(); } // straights: cameras and paid switchbacks (a duel has neither)
   reset() {
     this.total = 0;          // banked
     this.acc = 0;            // the live chain, before the multiplier
@@ -67,7 +89,10 @@ export class DriftScore {
     this.steps.reset(); this.holdFrac = 0;
     this.events.length = 0;
     this.kissSeen = null; this.kissT = 9; // 11-25: the car's kiss count last seen; s since a kiss was paid
-    this.stats = { chains: 0, bestChain: 0, links: 0, holds: 0, switches: 0, maxMult: 1, walls: 0, wiped: 0, zoneTime: 0, sweetTime: 0, driftTime: 0, maxAngle: 0, kisses: 0, kissPaid: 0 };
+    // 11-30: the road covered since the run began (m, less what was backed over), the furthest of it, where the last paid
+    // switchback was, the most slide since it, how many in a row; the cameras taken
+    this.sWas = null; this.along = 0; this.far = 0; this.back = 0; this.swingAt = -1e9; this.swingPeak = 0; this.row = 0; this.camSeen = new Set();
+    this.stats = { chains: 0, bestChain: 0, links: 0, holds: 0, switches: 0, maxMult: 1, walls: 0, wiped: 0, zoneTime: 0, sweetTime: 0, driftTime: 0, maxAngle: 0, kisses: 0, kissPaid: 0, swings: 0, swingPts: 0, cams: 0, camPts: 0, camBest: 0 };
   }
   get chainValue() { return Math.round(this.acc * this.mult); }
   // a step up the multiplier (to the cap); the event says what earned it and what it added (0 at the cap)
@@ -98,6 +123,9 @@ export class DriftScore {
       this.events.push({ type: 'kiss', points: paid, mult: this.mult });
     }
 
+    // 11-30: the road covered, and the cameras' lines
+    const road = this.straights && (Sc.cams > 0 || Sc.swings > 0);
+    if (road) this.cover(car, kmh, sliding);
     // where the car sits against the zone bands
     const zn = tr.zoneAt(car.s);
     let inZone = false, sweet = false, off = 0;
@@ -112,6 +140,7 @@ export class DriftScore {
     const touching = TUNING.wall.grazes > 0 && car.contact > 0; // 11-19: on the wall this step (a graze, or a hit)
     const fast = kmh >= Sc.minSpeedKmh; // 11-28: under the minimum speed nothing pays (not even in the drop grace)
     if (inZone && this.drifting) {
+      this.row = 0; // 11-30: a run of switchbacks is one straight's
       if (this.zoneId !== zn.id) {
         // into a zone: a new zone inside an open window links the chain
         if (this.acc > 0 && this.lastZoneId !== zn.id && (this.linkOpen || this.lastZoneId >= 0)) {
@@ -133,15 +162,51 @@ export class DriftScore {
     // 11-18: holds and switchbacks, counted while there is a chain for them to multiply
     const st = this.steps;
     st.tick(dt, car, sliding, inZone && this.drifting && sweet && !touching && fast);
-    if (this.acc > 0) {
+    const live = this.acc > 0;
+    if (live) {
       if (st.hold) { this.stats.holds++; this.raise('hold', Sc.holdStep); }
-      if (st.swap) { this.stats.switches++; this.raise('switch', Sc.switchStep); }
+      if (st.swap && this.lastZoneId >= 0) { this.stats.switches++; this.raise('switch', Sc.switchStep); } // (11-30: a chain no zone has fed yet, one begun on a straight, takes no step for it)
+    }
+    if (road && Sc.swings > 0) {
+      if (st.swap) { if (!zn) this.swing(kmh, live); this.swingPeak = 0; }
+      if (sliding) this.swingPeak = Math.max(this.swingPeak, angle); // the way it is being held now
     }
     this.holdFrac = this.acc > 0 ? clamp(st.holdM / Sc.holdM, 0, 1) : 0;
     if (this.linkOpen) {
       this.linkT -= dt;
       if (this.linkT <= 0) { this.linkT = 0; this.linkOpen = false; this.bank('window'); }
     }
+  }
+
+  // 11-30: how far along the road the car is, and a camera's line crossed forward
+  cover(car, kmh, sliding) {
+    const Sc = TUNING.scoring, tr = this.track, was = this.sWas;
+    this.sWas = car.s;
+    if (was === null) return;
+    const ds = tr.ds(was, car.s);
+    if (Math.abs(ds) > 12) return; // put back on the road (R), not driven
+    this.along += ds; this.far = Math.max(this.far, this.along); this.back = Math.min(this.back, this.along);
+    if (Sc.cams > 0 && ds > 0) for (const c of tr.cameras || []) {
+      const d = tr.ds(was, c.s); // to the line from where the car was
+      if (d <= 0 || d > ds || this.camSeen.has(c.id)) continue;
+      this.camSeen.add(c.id);
+      if (c.launch && this.back < -6) continue; // backed up off the grid for a longer run at it: not taken
+      const ref = camRef(tr, c.id), base = camPoints(kmh, ref, camFull(tr)), slide = sliding && base > 0, points = slide ? Math.round(base * (1 + Sc.camSlide) / 10) * 10 : base;
+      this.total += points; this.stats.cams++; this.stats.camPts += points; this.stats.camBest = Math.max(this.stats.camBest, kmh);
+      this.events.push({ type: 'camera', id: c.id, kmh, points, slide, ref });
+    }
+  }
+  // 11-30: a switchback on a straight. The +1 a live chain takes for it is 1.0.0's (raise, above); on new road and fast
+  // enough it pays style points and refills the window, or starts a chain (the +1 waits for a zone to feed that one)
+  swing(kmh, live) {
+    const Sc = TUNING.scoring;
+    if (kmh < Sc.swingKmh || this.along < this.far - 1 || this.along < this.swingAt + Sc.swingGapM) return;
+    this.swingAt = this.along; this.row++;
+    const pts = Sc.swingPoints * Math.min(this.row, Sc.swingRowMax) * speedFactor(kmh) * angleFactor(this.swingPeak);
+    this.acc += pts; this.linkOpen = true; this.linkT = Sc.linkWindow;
+    this.stats.swings++; this.stats.swingPts += pts;
+    if (this.lastZoneId < 0) this.events.push({ type: 'switch', mult: this.mult, add: 0, start: !live });
+    Object.assign(this.events[this.events.length - 1], { style: Math.round(pts), row: this.row });
   }
 
   bank(why) {
@@ -151,7 +216,7 @@ export class DriftScore {
       this.events.push({ type: 'bank', value: v, mult: this.mult, why });
     }
     this.acc = 0; this.mult = 1; this.linkOpen = false; this.linkT = 0; this.zoneId = -1; this.lastZoneId = -1;
-    this.steps.reset(); this.holdFrac = 0; // a new chain counts its holds and switchbacks afresh
+    this.steps.reset(); this.holdFrac = 0; this.row = 0; // a new chain counts its holds and switchbacks afresh
   }
 
   // a wall hit (or a reset): the unbanked chain is lost (a graze never calls this)
@@ -161,7 +226,7 @@ export class DriftScore {
     const lost = Math.round(this.acc * this.mult * Sc.wallWipe);
     if (lost > 0) this.stats.wiped += lost;
     this.events.push({ type: 'wipe', lost, why });
-    if (Sc.wallWipe >= 1) { this.acc = 0; this.mult = 1; this.linkOpen = false; this.linkT = 0; this.zoneId = -1; this.lastZoneId = -1; this.steps.reset(); this.holdFrac = 0; }
+    if (Sc.wallWipe >= 1) { this.acc = 0; this.mult = 1; this.linkOpen = false; this.linkT = 0; this.zoneId = -1; this.lastZoneId = -1; this.steps.reset(); this.holdFrac = 0; this.row = 0; }
     else this.acc *= 1 - Sc.wallWipe;
   }
 

@@ -1,13 +1,14 @@
 // DEGEN DRIFT: the hidden tuning panel (five taps on the version line on the title; nothing else opens it). Every number in
 // config.js TUNING gets a slider; changes apply live, are kept in this browser, and "Copy" puts the changed numbers on
 // the clipboard as JSON, ready to paste back into config.js. Telemetry runs along the top.
-import { TUNING, RANGES, DEFAULTS, getPath, setPath, diffFromDefaults, applyOverrides } from './config.js?v=1.0.0';
-import { DIAG, setDiag } from './glsafe.js?v=1.0.0';
+import { TUNING, RANGES, DEFAULTS, getPath, setPath, diffFromDefaults, applyOverrides } from './config.js?v=1.1.0';
+import { DIAG, setDiag } from './glsafe.js?v=1.1.0';
+import { STORE } from './store.js?v=1.1.0';
 
 const KEY = 'driftline.tuning.v1';
 const GROUPS = ['car', 'tires', 'steer', 'assist', 'wall', 'scoring', 'damage', 'nos', 'turbo', 'gearbox', 'camera', 'fx', 'economy', 'progression', 'reflect', 'world', 'sound']; // 11-26 (3): sound, New+'s layer switches and levels; 11-27 (4): progression (the levels)
 
-export function loadTuning() { try { applyOverrides(JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* none */ } }
+export function loadTuning() { try { applyOverrides(JSON.parse(STORE.getItem(KEY) || '{}')); } catch (e) { /* none */ } }
 
 export class Debug {
   constructor(game) {
@@ -42,7 +43,7 @@ export class Debug {
     });
 
   }
-  save() { try { localStorage.setItem(KEY, JSON.stringify(diffFromDefaults())); } catch (e) { /* not kept */ } }
+  save() { try { STORE.setItem(KEY, JSON.stringify(diffFromDefaults())); } catch (e) { /* not kept */ } }
   resetAll() { for (const g of GROUPS) Object.assign(TUNING[g], JSON.parse(JSON.stringify(DEFAULTS[g]))); this.save(); this.g.retune(); this.render(); }
   toggle(on = !this.open) { this.open = on; this.el.hidden = !on; if (on) this.render(); }
   render() {

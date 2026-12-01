@@ -7,6 +7,7 @@
 // lane keeps its width; the walls step out. Internally the centre line the car, the walls and the zones use (x, z,
 // half) is the lane's centre pushed toward the outside by half the runoff, and laneOff / laneHalf say where the
 // painted lane sits on it. With no runoff the two are the same line.
+import { TUNING } from './config.js?v=1.1.0';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const smooth = (t) => t * t * (3 - 2 * t);
@@ -101,6 +102,7 @@ export class Track {
     this.tx = tx; this.tz = tz; this.psi = psi; this.curv = curv; this.curvSmooth = cs; this.grade = grade;
     this._q = { i: 0, s: 0, lat: 0, f: 0, d2: 0 };
     this.zones = this.findZones(course.zones || {});
+    this.cameras = this.findCameras(course.camAt); // 11-30 (ruling 52)
   }
 
   wrapI(i) { const n = this.n; return ((i % n) + n) % n; }
@@ -175,6 +177,40 @@ export class Track {
     const zh = opt.zoneHalf || 3.0, sh = opt.sweetHalf || 1.15, eg = opt.edgeGap || EDGE_GAP;
     zones.forEach((zn, k) => { zn.id = k; zn.zoneHalf = zh * (zn.hairpin ? 1.15 : 1); zn.sweetHalf = sh * (zn.hairpin ? 1.15 : 1); zn.edgeGap = eg; });
     return zones;
+  }
+  // 11-30 (ruling 52) the speed cameras: one shortly before the next corner on each real straight (a gap between zones),
+  // the longest camMost of them, in the order the run meets them. Where exactly: the spot a car as quick as the course's own
+  // (a power by the course's difficulty, out of the last corner as fast as it allows) must be braking at camBrake to make
+  // the next corner, so flat out to the line can still be made, and a car that brakes earlier has the easier corner and
+  // the smaller number. The road of a run is cut at the start line: the straight off the grid (launch) wants camLaunchGap,
+  // the one that ends at the line has its camera camLine before it. A course with no straight long enough has one on its
+  // longest. Pure: from the road and the numbers alone, so the game and the Node tools agree (course.camAt: places by hand, m)
+  findCameras(at = null) {
+    const Sc = TUNING.scoring, L = this.length, Z = this.zones, g = 9.81, cuts = [];
+    if (!Z.length) return [];
+    for (let k = 0; k < Z.length; k++) {
+      const a = Z[k], b = Z[(k + 1) % Z.length], s0 = this.wrapS(a.s0 + a.len), len = this.wrapS(b.s0 - s0), toLine = L - s0;
+      if (len > L - 50) continue; // the zones touch
+      if (toLine < len && toLine > 1) { cuts.push({ s0, len: toLine, from: a, to: null, launch: false }, { s0: 0, len: len - toLine, from: a, to: b, launch: true }); } // across the line: two
+      else { const launch = s0 < 40 || toLine <= 1; cuts.push({ s0: toLine <= 1 ? 0 : s0, len, from: a, to: b, launch }); }
+    }
+    const real = cuts.filter((c) => c.len >= (c.launch ? Sc.camLaunchGap : Sc.camMinGap)).sort((x, y) => y.len - x.len).slice(0, Sc.camMost);
+    if (!real.length) { const best = cuts.slice().sort((x, y) => y.len - x.len)[0]; if (best) real.push(best); }
+    const power = 110 + 1.25 * (this.course.difficulty || 20); // W a kg: what a car of the course's level range puts down
+    const bend = (z) => { const R = 1 / Math.max(z.peak, 1e-3); return clamp(Math.sqrt(0.92 * g * R) * (R < 40 ? 0.88 : 1.02), 11, 44); }; // the speed a slide goes in at (rival.js)
+    const kindAt = (x) => this.kind[Math.floor(this.wrapS(x) / this.step) % this.n];
+    const place = (c) => {
+      if (!c.to) return c.s0 + c.len - Sc.camLine;
+      const vc = bend(c.to); let v = c.launch ? 2 : bend(c.from), d = 0;
+      for (; d < c.len; d++) { if (v * v > vc * vc + 2 * Sc.camBrake * (c.len - d)) break; v = Math.max(1, v + (Math.min(7, power / Math.max(v, 1)) - 3.4e-4 * v * v) / v); }
+      let s = c.s0 + c.len - clamp(c.len - d, 20, 130);
+      // never astride a tunnel's mouth or a bridge's end: back along the straight to where the road is one kind 6 m either way
+      const clean = (x) => { const q = kindAt(x); return kindAt(x - 6) === q && kindAt(x + 6) === q; };
+      for (let k = 0; k < 60 && !clean(s) && s - 1 > c.s0 + 20; k++) s -= 1;
+      return s;
+    };
+    const list = at ? at.map((s) => ({ s, c: cuts.find((c) => this.wrapS(s - c.s0) <= c.len) || { s0: s, len: 0, to: null, launch: false } })) : real.map((c) => ({ s: place(c), c }));
+    return list.sort((x, y) => x.s - y.s).map(({ c, s }, id) => ({ id, s: this.wrapS(s), from: this.wrapS(c.s0), len: c.len, launch: c.launch, line: !c.to, zone: c.to ? c.to.id : -1, kind: kindAt(s) }));
   }
   // where along a zone s sits: 0..1, or -1 if outside it
   zoneT(zn, s) { const d = this.ds(zn.s0, s); if (d < 0 || d > zn.len) return -1; return d / zn.len; }
