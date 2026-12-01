@@ -4,14 +4,14 @@
 //   level, an arrow for bonus or little), the lock (the padlock, the number it needs, a bar of how close), the XP count on
 //   a results screen with a chip for each thing that moved it, and the moments: the level-up (the burst, the badge, what
 //   opened), a region's splash, the boss's title card. The art is Kalakar's (js/emblems.js, js/ranks.js, art/...).
-import { VERSION } from './config.js?v=1.1.0-t3';
-import * as G from './garage.js?v=1.1.0-t3';
-import * as EM from './emblems.js?v=1.1.0-t3';
-import * as ART from './art.js?v=1.1.0-t3';
-import { rank, tierOf, toneOf } from './ranks.js?v=1.1.0-t3';
-import { REGIONS } from './courses/index.js?v=1.1.0-t3';
-import { carById } from './data/cars.js?v=1.1.0-t3';
-import * as CB from './classbadges.js?v=1.1.0-t3';
+import { VERSION } from './config.js?v=1.1.0-t4';
+import * as G from './garage.js?v=1.1.0-t4';
+import * as EM from './emblems.js?v=1.1.0-t4';
+import * as ART from './art.js?v=1.1.0-t4';
+import { rank, tierOf, toneOf } from './ranks.js?v=1.1.0-t4';
+import { REGIONS } from './courses/index.js?v=1.1.0-t4';
+import { carById } from './data/cars.js?v=1.1.0-t4';
+import * as CB from './classbadges.js?v=1.1.0-t4';
 
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 export const stamped = (p) => `${p}?v=${VERSION}`;

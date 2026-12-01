@@ -12,8 +12,8 @@
 // PRE.fn is the world's own pass before the picture (planar.js: the mirror the wet road reads), run on every tier.
 // AUTO's way up to ULTRA starts here: while quality.js asks (QSTATE.probe) the frames that show the world are timed
 // on the GPU (EXT_disjoint_timer_query_webgl2, where the browser has it), and if the median leaves room it is told.
-import * as THREE from '../vendor/three/three.module.min.js?v=1.1.0-t3';
-import { QSTATE } from './quality.js?v=1.1.0-t3';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.1.0-t4';
+import { QSTATE } from './quality.js?v=1.1.0-t4';
 
 export const PRE = { fn: null };
 // ULTRA costs HIGH times its share of pixels over HIGH's (QSTATE.ultraX, up to 4; measured less: the passes that do
@@ -152,9 +152,10 @@ export class Post {
     const C = this.mCombine.uniforms;
     if (!world) { // not the world (the garage room): the pass as it was
       const B = this.mBrightL.uniforms, L = this.mBlurL.uniforms;
-      B.tex.value = this.rt.texture; B.texel.value.set(1 / this.w, 1 / this.h); this.pass(this.mBrightL, this.qa);
-      L.tex.value = this.qa.texture; L.dir.value.set(1 / this.qa.width, 0); this.pass(this.mBlurL, this.qb);
-      L.tex.value = this.qb.texture; L.dir.value.set(0, 1 / this.qa.height); this.pass(this.mBlurL, this.qa);
+      const ss = Math.max(1, r.getPixelRatio() / Math.min(window.devicePixelRatio || 1, 2)); // round 2: the picture is drawn finer now; the glow keeps its size on the screen
+      B.tex.value = this.rt.texture; B.texel.value.set(ss / this.w, ss / this.h); this.pass(this.mBrightL, this.qa);
+      L.tex.value = this.qa.texture; L.dir.value.set(ss / this.qa.width, 0); this.pass(this.mBlurL, this.qb);
+      L.tex.value = this.qb.texture; L.dir.value.set(0, ss / this.qa.height); this.pass(this.mBlurL, this.qa);
       C.scene.value = this.rt.texture; C.bloom.value = this.qa.texture; C.tAO.value = this.rt.texture; C.aoK.value = 0; C.strength.value = 0.7; C.flash.value = flash;
       this.pass(this.mCombine, null);
       return;

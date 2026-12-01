@@ -1,8 +1,8 @@
 // DEGEN DRIFT: tuning's readout (11-30, ruling 53): what a setup does, in figures a stopwatch would give. Each is driven in
 // js/car.js itself on an endless flat lot (as js/stats.js's are), a few ms each, worked out as a slider moves (ui.js
 // tuneReads). Pure JS: tools/setup.mjs measures the sliders with them too.
-import { Car } from './car.js?v=1.1.0-t3';
-import * as ST from './stats.js?v=1.1.0-t3';
+import { Car } from './car.js?v=1.1.0-t4';
+import * as ST from './stats.js?v=1.1.0-t4';
 
 const H = 1 / 120, DEG = 180 / Math.PI;
 const FLAT = { closest: () => ({ i: 0, f: 0, s: 0, lat: 0 }), heightAt: () => 0, halfAt: () => 1e6, point: (s, l, o = [0, 0, 0]) => { o[0] = 0; o[1] = 0; o[2] = 0; return o; }, headingAt: () => 0, psi: [0], tx: [0], tz: [1], grade: [0], zones: [], ds: (a, b) => b - a };

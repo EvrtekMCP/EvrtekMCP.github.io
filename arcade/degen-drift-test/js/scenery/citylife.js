@@ -11,10 +11,10 @@
 //   street(ctx, o)                parked cars in the lots, planters and telephone boxes on the pavement
 //   festoons(ctx, o)              cables of small lights strung across the road between the lamp posts
 //   lampCones(ctx, o)             each lamp's light in the air
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.1.0-t3';
-import * as K from './kit.js?v=1.1.0-t3';
-import * as D from './detail.js?v=1.1.0-t3';
-import * as P from './props.js?v=1.1.0-t3';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.1.0-t4';
+import * as K from './kit.js?v=1.1.0-t4';
+import * as D from './detail.js?v=1.1.0-t4';
+import * as P from './props.js?v=1.1.0-t4';
 
 const m4 = new THREE.Matrix4(), pp = new THREE.Vector3(), qq = new THREE.Quaternion(), ss = new THREE.Vector3();
 // a face: 0 +x, 1 -x, 2 +z, 3 -z: [its normal x, z, the turn that faces a piece out of it]
@@ -35,7 +35,7 @@ export function towers(ctx, mesh, items) {
   const out = [], T = ctx.track;
   for (let k = 0; k < mesh.count; k++) {
     mesh.getMatrixAt(k, m4); m4.decompose(pp, qq, ss);
-    const it = items[k], e = ctx.edge(pp.x, pp.z); let face = -1;
+    const it = items[k], e = ss.x < 0.5 ? 1e9 : ctx.edge(pp.x, pp.z); let face = -1; // (a tower taken down for the railway, citytypes.js clearLine: out of reach of everything below)
     if (e < 60) { const nr = ctx.nearRoad(pp.x, pp.z, 3); if (nr) { const dx = T.x[nr.i] - pp.x, dz = T.z[nr.i] - pp.z; face = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 0 : 1) : (dz > 0 ? 2 : 3); } }
     out.push({ k, x: pp.x, z: pp.z, yb: pp.y, w: ss.x, d: ss.z, H: ss.y, e, face, win: (it[8] && it[8].win) || [2.6, 3.6, 0.64, 0.5], col: it[6], lit: it[7], shop: -1, top: null });
   }
@@ -192,10 +192,10 @@ export function street(ctx, { R, free, cars = 12, planters = 22, boxes = 6, tint
 }
 
 // cables of small lights across the road, from a lamp post to the one facing it (every `every`-th pair), well over the cars
-export function festoons(ctx, { every = 3, colors = [], sag = 0.9, n = 9 } = {}) {
+export function festoons(ctx, { every = 3, colors = [], sag = 0.9, n = 9, avoid = [] } = {}) {
   const M = ctx.mounts.filter((m) => (m.style || 'arm') === 'arm'), spans = [];
   for (let k = 0; k + 1 < M.length; k += 2 * every) {
-    const a = M[k], b = M[k + 1]; if (Math.hypot(a.x - b.x, a.z - b.z) > 22) continue;
+    const a = M[k], b = M[k + 1]; if (Math.hypot(a.x - b.x, a.z - b.z) > 22 || avoid.some((q) => Math.hypot(q.x - a.x, q.z - a.z) < 40)) continue; // (round 2: none near a speed camera's gantry)
     const ya = a.y + 7.75, yb = b.y + 7.75; spans.push([a.x, ya, a.z, b.x, yb, b.z, sag]);
     for (let j = 1; j < n; j++) { const t = j / n, c = colors[(j + k) % colors.length]; ctx.glow(a.x + (b.x - a.x) * t, ya + (yb - ya) * t - Math.sin(t * Math.PI) * sag - 0.14, a.z + (b.z - a.z) * t, c, 0.95); }
   }

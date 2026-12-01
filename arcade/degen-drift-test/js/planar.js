@@ -2,14 +2,14 @@
 // is drawn the world is drawn once more from the eye's mirror image under the road's plane, into a small target the
 // road's shader reads wherever it is wet (world.js). What goes into it is the world's own choice per object
 // (userData.mirror): 1 the things that glow (towers, signs, lamps, the sky) on every tier that has it, 2 the rest of
-// the standing world on high and up. Never the car, the road, the land or anything lying on them.
+// the standing world on high and up, and there the car too (round 2). Never the road, the land or what lies on them.
 //   medium: a quarter of the picture's width and height, the lights only (a phone's GPU hardly notices);
 //   high:   half; ultra: half of its larger picture. The levels of blur are the target's own mipmaps.
 // The clip plane is the road's plane (the projection's near plane laid on it), so nothing under the road shows.
 // Below the high tier the screen takes sRGB and a target takes linear light, which is another program for the same
 // material; flipping one material between the two every frame costs a program look-up each time (reflect.js found it),
 // so there every mirrored material has a twin of its own (the same shader, the very same uniforms).
-import * as THREE from '../vendor/three/three.module.min.js?v=1.1.0-t3';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.1.0-t4';
 
 const N = new THREE.Vector3(0, 1, 0), P0 = new THREE.Vector3(), view = new THREE.Vector3(), look = new THREE.Vector3(), tgt = new THREE.Vector3(), cw = new THREE.Vector3(), rot = new THREE.Matrix4();
 const plane = new THREE.Plane(), clip = new THREE.Vector4(), q = new THREE.Vector4(), size = new THREE.Vector2();
@@ -53,7 +53,7 @@ export class Planar {
     pm[2] = clip.x; pm[6] = clip.y; pm[10] = clip.z + 1; pm[14] = clip.w;
     // only what the world marked for the mirror
     const vis = this.vis, sw = this.sw; vis.length = 0; sw.length = 0;
-    for (const o of scene.children) if (o !== root && o.visible) { vis.push(o); o.visible = false; }
+    for (const o of scene.children) if (o !== root && o.visible && !(o.userData.mirror && o.userData.mirror <= level)) { vis.push(o); o.visible = false; } // (round 2: the car is marked 2)
     for (const o of root.children) {
       if (!o.visible) continue;
       if ((o.userData.mirror || 0) === 0 || o.userData.mirror > level) { vis.push(o); o.visible = false; continue; }

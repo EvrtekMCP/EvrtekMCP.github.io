@@ -32,14 +32,19 @@ export class Quality {
   get particles() { return [180, 360, 600][this.tier]; }
   get skids() { return [900, 1800, 3000][this.tier]; }
   get name() { return this.ultra ? 'ULTRA' : ['LOW', 'MEDIUM', 'HIGH'][this.tier]; }
-  sync() { QSTATE.tier = this.tier; QSTATE.ultra = this.ultra; { const h = Math.min(window.devicePixelRatio || 1, 2), u = this.ultraRatio(); QSTATE.ultraX = (u / h) * (u / h); } QSTATE.probe = this.choice === 'auto' && !this.touch && this.tier === 2 && !this.ultra && !this.noUltra && !this.fixedScale; }
+  sync() { QSTATE.tier = this.tier; QSTATE.ultra = this.ultra; { const h = this.ss(1.5, 9.2e6), u = this.ultraRatio(); QSTATE.ultraX = (u / h) * (u / h); } QSTATE.probe = this.choice === 'auto' && !this.touch && this.tier === 2 && !this.ultra && !this.noUltra && !this.fixedScale; }
   // ULTRA: twice the display's pixels each way where that stays under about nine million pixels (a 1080p window is
   // drawn at 4K, a 1440p one at about one and a half times; a 4K screen is nine million already: there ULTRA keeps
   // the display's own and spends on the finer passes only). Never under what HIGH draws.
-  ultraRatio() { const d = window.devicePixelRatio || 1, cap = Math.sqrt(9.2e6 / Math.max(1, window.innerWidth * window.innerHeight)); return Math.max(Math.min(d, 2), Math.min(d * 2, 2, cap)); }
-  maxRatio() { return this.ultra ? this.ultraRatio() : [1, 2, 2][this.tier]; }
-  floor() { return this.tier >= 1 ? 0.75 : 0.6; }
-  pixelRatio() { return (this.ultra ? this.maxRatio() : Math.min(window.devicePixelRatio || 1, this.maxRatio())) * this.scale; }
+  // 11-30 round 2 (Evrtek: work the GPU): HIGH too is drawn finer than the display, half again each way (a 1440p
+  // window at 4K; about nine million pixels at the most), ULTRA up to twice (about eleven and a half million: a 1080p window at 4K, a 1440p one at 1.77x). A display that is
+  // already fine (pixel ratio 2 and up) is drawn as before. HIGH may give more of it back when frames run slow (to
+  // 60%, which is about the display's own pixels) before AUTO leaves the tier.
+  ss(mult, capPx) { const d = window.devicePixelRatio || 1, cap = Math.sqrt(capPx / Math.max(1, window.innerWidth * window.innerHeight)); return Math.max(Math.min(d, 2), Math.min(d * mult, 2, cap)); }
+  ultraRatio() { return this.ss(2, 11.5e6); } // (11.5 million, not 15: at 5120x2880 two laps of four read 11.7 and 12.4 ms on a shared RTX 3070, over ULTRA's 11; this is 0.77 of those pixels)
+  maxRatio() { return this.ultra ? this.ultraRatio() : this.tier === 2 ? this.ss(1.5, 9.2e6) : [1, 2][this.tier]; }
+  floor() { return this.ultra ? 0.75 : this.tier === 2 ? 0.6 : this.tier === 1 ? 0.75 : 0.6; }
+  pixelRatio() { return (this.tier === 2 ? this.maxRatio() : Math.min(window.devicePixelRatio || 1, this.maxRatio())) * this.scale; }
   set(choice) {
     this.choice = choice;
     const t = choice === 'auto' ? (this.touch ? 1 : 2) : { low: 0, med: 1, high: 2, ultra: 2 }[choice];

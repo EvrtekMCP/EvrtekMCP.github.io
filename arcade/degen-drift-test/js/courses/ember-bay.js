@@ -6,7 +6,7 @@
 // the same order. The hairpin opened from 24 m to 36, the S from 42-48 m to 50 with room between its three bends, the last
 // corner from 47 m to 53, up to 5 m of runoff outside the bends (there was none), and real straights between the corners:
 // its eight zones were two x10 chains (1,267 m of zones, most 2-35 m apart; a clean lap 253,000). Now only the S links.
-import { course } from './route.js?v=1.1.0-t3';
+import { course } from './route.js?v=1.1.0-t4';
 
 export const EMBER_BAY = course({
   id: 'ember-bay', name: 'EMBER BAY PASS', region: 'harbour', difficulty: 21,

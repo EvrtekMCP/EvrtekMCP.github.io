@@ -4,7 +4,7 @@
 // copy (detail.js place()); tools/kitglb.mjs exports each one to art/models/dd-kit-<id>.glb for the Asset Console
 // (every 3D asset is a studio asset). Pure geometry: nothing here touches the page, so Node can build them too.
 // Moving pieces return { base, moving, pivot }: the moving part turns about the pivot in the world's frame loop.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.1.0-t3';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.1.0-t4';
 
 const col = new THREE.Color();
 // one coloured part: any three.js geometry, moved and turned into place, painted one colour (sRGB hex), emit 0..1
@@ -247,6 +247,39 @@ export function signFrame() {
   return merge(P);
 }
 
+// ---------------------------------------------------------------- 11-30 round 2: a city with people and streets in it
+// one floor of a fire escape: a landing, its solid rail, the flight down to the one below (back to the wall at z = 0)
+export function fireEscape() {
+  const D = '#1c1a22', R = '#2c2a36';
+  return merge([box(2.8, 0.1, 1.0, D, { z: 0.52 }), box(2.8, 0.9, 0.06, R, { y: 0.5, z: 1.0 }), box(0.06, 0.9, 1.0, R, { x: -1.37, y: 0.5, z: 0.52 }), box(0.06, 0.9, 1.0, R, { x: 1.37, y: 0.5, z: 0.52 }), box(3.9, 0.1, 0.62, D, { rz: -0.91, x: 0.15, y: -1.55, z: 0.6 })]);
+}
+// someone standing (the instance colour is their coat): 1.7 m
+export function person() {
+  return merge([part(new THREE.CylinderGeometry(0.15, 0.2, 1.3, 6), '#d8d8e0', { y: 0.72 }), part(new THREE.SphereGeometry(0.13, 6, 5), '#caa890', { y: 1.55 }), box(0.34, 0.5, 0.2, '#1a1a22', { y: 0.28 })]);
+}
+// a street tree: solid crowns (no cards to shimmer)
+export function tree() {
+  return merge([cyl(0.12, 0.17, 2.4, 6, '#2a1c1a', { y: 1.2 }), part(new THREE.IcosahedronGeometry(1.55, 0), '#3a9a78', { y: 3.4 }), part(new THREE.IcosahedronGeometry(1.1, 0), '#4ab088', { x: 0.7, y: 4.3, z: 0.2 }), part(new THREE.IcosahedronGeometry(0.95, 0), '#2e8266', { x: -0.8, y: 3.0, z: -0.4 })]);
+}
+// a bus shelter: a roof, a back, a bench, a lit panel at one end (the instance colour tints the panel), facing +z
+export function shelter() {
+  const F = '#22222c';
+  return merge([box(3.8, 0.1, 1.6, F, { y: 2.5 }), box(3.8, 1.9, 0.06, '#1c2634', { y: 1.35, z: -0.72 }), box(2.3, 0.08, 0.42, '#3a3a46', { y: 0.5, z: -0.42 }), box(0.1, 2.5, 0.1, F, { x: -1.8, y: 1.25, z: 0.7 }), box(0.14, 1.9, 1.3, '#f4f4ff', { x: 1.84, y: 1.3, emit: 0.85 })]);
+}
+// a market stall or a newsstand: a counter, an awning (tinted), its lit front
+export function stall() {
+  const g = new THREE.BoxGeometry(2.9, 0.07, 1.9); g.rotateX(0.2);
+  return merge([box(2.5, 1.0, 1.2, '#3a2c2a', { y: 0.5 }), part(g, '#e8e2ea', { y: 2.35, z: 0.3 }), box(2.3, 0.45, 0.06, '#fff0d0', { y: 1.8, z: 0.62, emit: 0.9 }), box(0.08, 2.3, 0.08, '#22222c', { x: -1.3, y: 1.15, z: 1.0 }), box(0.08, 2.3, 0.08, '#22222c', { x: 1.3, y: 1.15, z: 1.0 }), box(2.4, 0.9, 0.06, '#5a4a40', { y: 1.5, z: -0.58 })]);
+}
+// a traffic signal on its arm (green lit, steady), facing +z
+export function signal() {
+  return merge([cyl(0.09, 0.12, 5.3, 6, '#1e1e26', { y: 2.65 }), box(2.7, 0.11, 0.11, '#1e1e26', { x: 1.3, y: 5.2 }), box(0.36, 1.0, 0.3, '#121216', { x: 2.55, y: 4.8 }), box(0.2, 0.2, 0.04, '#5a1010', { x: 2.55, y: 5.12, z: 0.16 }), box(0.2, 0.2, 0.04, '#5a4410', { x: 2.55, y: 4.8, z: 0.16 }), box(0.2, 0.2, 0.04, '#40ff90', { x: 2.55, y: 4.48, z: 0.16, emit: 1 })]);
+}
+// a side street's lamp post: a plain post, a lit head
+export function lightPost() {
+  return merge([cyl(0.1, 0.14, 6.2, 6, '#1e1e26', { y: 3.1 }), box(0.55, 0.14, 0.55, '#fff2d8', { y: 6.25, emit: 1 })]);
+}
+
 // ---------------------------------------------------------------- shared
 // a road sign's post and the back of its board (the face is a picture drawn on the board in the world: detail.js)
 export function signPost(h = 2.3) {
@@ -274,4 +307,7 @@ export const KIT = {
   'dd-kit-parked-car': ['Parked car', () => parkedCar(0)], 'dd-kit-planter': ['Planter', planter], 'dd-kit-ac-unit': ['Air conditioner (wall)', acUnit], 'dd-kit-roof-unit': ['Rooftop plant', roofUnit],
   'dd-kit-water-tank': ['Rooftop water tank', waterTank], 'dd-kit-bulkhead': ['Stair bulkhead', bulkhead], 'dd-kit-aerial': ['Aerial mast', () => aerial()], 'dd-kit-balcony': ['Balcony', () => balcony()],
   'dd-kit-awning': ['Awning', awning], 'dd-kit-blade-sign': ['Blade sign box', bladeSign], 'dd-kit-phone-box': ['Telephone box', phoneBox], 'dd-kit-sign-frame': ['Rooftop sign frame', signFrame],
+  // 11-30 round 2
+  'dd-kit-fire-escape': ['Fire escape (one floor)', fireEscape], 'dd-kit-person': ['Person standing', person], 'dd-kit-tree': ['Street tree', tree], 'dd-kit-shelter': ['Bus shelter', shelter],
+  'dd-kit-stall': ['Market stall', stall], 'dd-kit-signal': ['Traffic signal', signal], 'dd-kit-light-post': ['Side-street lamp post', lightPost],
 };
