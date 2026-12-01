@@ -2,13 +2,13 @@
   "name": "DEGEN DRIFT TEST",
   "short_name": "DRIFT TEST",
   "description": "Grip is for quitters. A drift game from REIMERTEK STUDIOS.",
-  "start_url": "./index.html?v=1.1.0-t4",
+  "start_url": "./index.html?v=1.2.0-t1",
   "display": "fullscreen",
   "orientation": "landscape",
   "background_color": "#0b0618",
   "theme_color": "#0b0618",
   "icons": [
-    { "src": "icon-180.png?v=1.1.0-t4", "sizes": "180x180", "type": "image/png" },
-    { "src": "icon-512.png?v=1.1.0-t4", "sizes": "512x512", "type": "image/png" }
+    { "src": "icon-180.png?v=1.2.0-t1", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-512.png?v=1.2.0-t1", "sizes": "512x512", "type": "image/png" }
   ]
 }

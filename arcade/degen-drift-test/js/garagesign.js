@@ -7,8 +7,8 @@
 // the board and the wall (a canvas drawn from the same strokes, blurred, additive: the low and medium tiers have no
 // bloom), and the segments the room's floor sheen mirrors (garageroom.js adds them to its own). The board itself is part
 // of the room's lit props (garageroom.js); this module only knows the board's face: its middle, width and height.
-import * as THREE from '../vendor/three/three.module.min.js?v=1.1.0-t4';
-import { letters } from './art.js?v=1.1.0-t4';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.2.0-t1';
+import { letters } from './art.js?v=1.2.0-t1';
 
 const SKEW = Math.tan(12 * Math.PI / 180); // the wordmark's lean (art.js title(): skewX(-12))
 export const SIGN = {

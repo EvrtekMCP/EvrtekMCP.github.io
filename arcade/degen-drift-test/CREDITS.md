@@ -24,6 +24,8 @@ Dirigent planned the full game, the cars and the economy. Indaga researched what
 - the six cars added on 2026-11-28, TENGU, BRAWLER, MAULER, WARLORD, STAHL and KAISER, designed and modelled in code, and their side badges, stand-ins drawn with Kalakar's own car-badge code until she redraws them;
 - the fifteen courses, their five regions and the scenery, with the roadside kit (the cranes, forklifts, pumpjacks, windpumps and the rest).
 
+**Photo textures:** eighteen sets (brick, stone, plaster, concrete, iron, asphalt, rock, cliff, bark, forest floor, leaves, gravel, snow) from **Poly Haven** (polyhaven.com), CC0, resized.
+
 **Levels art:** drawn in code by **Kalakar** (REIMERTEK STUDIOS), 2026-11-27, approved by Dirigent for Evrtek: the emblems (XP, level, under- and over-level, in range, star, DEGENERATE, first clear, lock, new car, new part, level-up and its burst, share), the eleven rank badges, the five region crests and their unlock splashes, the six car badges (lit and locked), the three rival crew tags, the results stamps, CLOUDBREAK CROWN's title card and the share card art. Her sources are in `art/incoming/kalakar-emblems-1127/` and `art/incoming/kalakar-art-1127/`; the rank badges are drawn by her code, ported into `js/ranks.js`.
 
 **Class art:** drawn in code by **Kalakar** (REIMERTEK STUDIOS), 2026-11-28: the TUNER, MUSCLE and EURO class badges and chips (drawn by `js/classbadges.js`) and the PICK YOUR RIDE header. Her sources are in `art/incoming/kalakar-classes-1128/`.

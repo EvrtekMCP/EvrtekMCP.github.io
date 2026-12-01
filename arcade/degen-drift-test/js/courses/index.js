@@ -2,12 +2,12 @@
 // route.js), zone settings, a scenery preset (js/scenery/<region>.js, all five loaded with the game since 11-16), a
 // difficulty out of 100, star lines and the Degenerate line. Fifteen courses in five regions of three, difficulty
 // rising 10 to 95 (MCP projects/driftline-design.md). Three carry a second grid slot for the duels (duel.grid).
-import { EMBER_BAY } from './ember-bay.js?v=1.1.0-t4';
-import { DRYDOCK, SALT_PIER } from './harbour.js?v=1.1.0-t4';
-import { RED_MESA, DUST_DEVIL, SCORPION } from './canyon.js?v=1.1.0-t4';
-import { PINE_HOLLOW, CEDAR, WIDOWMAKER } from './mountain.js?v=1.1.0-t4';
-import { AFTERGLOW, CHROME, MIDNIGHT } from './neon.js?v=1.1.0-t4';
-import { FROSTLINE, SKYLINE, CLOUDBREAK } from './summit.js?v=1.1.0-t4';
+import { EMBER_BAY } from './ember-bay.js?v=1.2.0-t1';
+import { DRYDOCK, SALT_PIER } from './harbour.js?v=1.2.0-t1';
+import { RED_MESA, DUST_DEVIL, SCORPION } from './canyon.js?v=1.2.0-t1';
+import { PINE_HOLLOW, CEDAR, WIDOWMAKER } from './mountain.js?v=1.2.0-t1';
+import { AFTERGLOW, CHROME, MIDNIGHT } from './neon.js?v=1.2.0-t1';
+import { FROSTLINE, SKYLINE, CLOUDBREAK } from './summit.js?v=1.2.0-t1';
 
 export const REGIONS = [
   { id: 'harbour', name: 'Harbour', blurb: 'Dockside loops, after the forklifts go home.' },

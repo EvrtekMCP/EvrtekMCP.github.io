@@ -15,26 +15,26 @@
 // cloud lit from the sun's side and rays, hazier far ranges, the sun's path and the lamps' streaks on the water, the
 // new roadside kit, contact shadows and light pools, and things that move (litter, steam, flags, flicker, machines).
 // Each Full layer answers a five-tap panel switch (TUNING.world), read in update().
-import * as THREE from '../vendor/three/three.module.min.js?v=1.1.0-t4';
-import { PAL, sunDir, lampGrid, lampsAt, ambient, setLook, setDetail } from './look.js?v=1.1.0-t4';
-import { TUNING } from './config.js?v=1.1.0-t4';
-import * as D from './scenery/detail.js?v=1.1.0-t4';
-import * as TX from './textures.js?v=1.1.0-t4';
-import { SAFE } from './glsafe.js?v=1.1.0-t4';
-import { speedCams } from './speedcams.js?v=1.1.0-t4';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.2.0-t1';
+import { PAL, sunDir, lampGrid, lampsAt, ambient, setLook, setDetail } from './look.js?v=1.2.0-t1';
+import { TUNING } from './config.js?v=1.2.0-t1';
+import * as D from './scenery/detail.js?v=1.2.0-t1';
+import * as TX from './textures.js?v=1.2.0-t1';
+import { SAFE } from './glsafe.js?v=1.2.0-t1';
+import { speedCams } from './speedcams.js?v=1.2.0-t1';
 // 11-30 (ruling 54): the filtered edges every painted thing shares, the tier as it stands now, the world's own pass
 // before the picture and the mirror a wet road reads
-import { FILTER_GLSL } from './scenery/city.js?v=1.1.0-t4';
-import { QSTATE } from './quality.js?v=1.1.0-t4';
-import { PRE } from './post.js?v=1.1.0-t4';
-import { Planar } from './planar.js?v=1.1.0-t4';
-import { photoSet } from './scenery/phototex.js?v=1.1.0-t4';
+import { FILTER_GLSL } from './scenery/city.js?v=1.2.0-t1';
+import { QSTATE } from './quality.js?v=1.2.0-t1';
+import { PRE } from './post.js?v=1.2.0-t1';
+import { Planar } from './planar.js?v=1.2.0-t1';
+import { photoSet } from './scenery/phototex.js?v=1.2.0-t1';
 // the regions' files import a few helpers from this one (a cycle that is safe: they touch them only inside functions)
-import * as harbour from './scenery/harbour.js?v=1.1.0-t4';
-import * as canyon from './scenery/canyon.js?v=1.1.0-t4';
-import * as mountain from './scenery/mountain.js?v=1.1.0-t4';
-import * as neon from './scenery/neon.js?v=1.1.0-t4';
-import * as summit from './scenery/summit.js?v=1.1.0-t4';
+import * as harbour from './scenery/harbour.js?v=1.2.0-t1';
+import * as canyon from './scenery/canyon.js?v=1.2.0-t1';
+import * as mountain from './scenery/mountain.js?v=1.2.0-t1';
+import * as neon from './scenery/neon.js?v=1.2.0-t1';
+import * as summit from './scenery/summit.js?v=1.2.0-t1';
 const SCENERY = { harbour, canyon, mountain, neon, summit };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -75,7 +75,7 @@ export async function buildWorld(track, course, tier, step = null, detail = 'ful
   const S = SCENERY[course.scenery || course.region];
   if (!S) throw new Error('no scenery for ' + (course.scenery || course.region));
   const at = step || (() => null);
-  const look = S.look(course);
+  const look = S.look(course, { tier, detail }); // (the tier and the detail: a region may give a course its own look where it builds more)
   setLook(look);
   const FULL = detail !== 'classic'; // 11-26: Classic = 0.1.21's world, made by exactly the code it was made by
   setDetail(FULL);
@@ -195,7 +195,7 @@ export async function buildWorld(track, course, tier, step = null, detail = 'ful
       const w = track.half[nr.i] + 4.5, yr = track.y[nr.i] - 0.6;
       h = nr.d < w ? yr : yr + (h - yr) * sstep(w, w + blend, nr.d);
     }
-    if (gorges.length) { const g = gorgeAt(x, z); if (g < h && (!nr || track.kind[nr.i] === 3 || nr.d - track.half[nr.i] > 14)) h = g; }
+    if (gorges.length) { let g = gorgeAt(x, z); if (T.gorgeCut) g = T.gorgeCut(g, x, z, h, gorges); if (g < h && (!nr || track.kind[nr.i] === 3 || nr.d - track.half[nr.i] > 14)) h = g; }
     H[k] = h; EDGE[k] = e;
   }
   // no ground over the road: every cell the road (and its walls) crosses is held under the road's surface
@@ -248,7 +248,8 @@ export async function buildWorld(track, course, tier, step = null, detail = 'ful
     const detail = TX.grain(128, 21); disposables.push(detail);
     const m = new THREE.MeshBasicMaterial({ vertexColors: true, map: detail });
     m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'vec4 dt = texture2D( map, vMapUv ); diffuseColor.rgb *= 0.78 + 0.5 * dt.r * dt.g + 0.12;'); };
-    const mesh = new THREE.Mesh(g, m); mesh.name = 'terrain'; root.add(mesh);
+    // 12-01: a region may dress the land in its own material (alpine.js: rock, strata, snow, forest floor per pixel)
+    const mesh = new THREE.Mesh(g, (FULL && T.material && T.material(ctx, g)) || m); mesh.name = 'terrain'; root.add(mesh);
   }
 
   await at(0.52, 'the road');

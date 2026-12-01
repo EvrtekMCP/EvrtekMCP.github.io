@@ -6,20 +6,20 @@
 // Nothing here changes how either car drives.
 // Day 5: the rival is heard (voice.js: its own engine and tyres, placed by distance, pan and Doppler), leaves skid
 // marks like yours (the same ring, wheels 4-7), and grips as the surface under it says, as your car does.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.1.0-t4';
-import { TUNING } from '../config.js?v=1.1.0-t4';
-import { Car } from '../car.js?v=1.1.0-t4';
-import { CarMesh } from '../carmesh.js?v=1.1.0-t4';
-import { Surface } from '../carsurface.js?v=1.1.0-t4';
-import { carById } from '../data/cars.js?v=1.1.0-t4';
-import * as G from '../garage.js?v=1.1.0-t4';
-import { DUELS, Leg, verdict, suddenDeath, playerLeads, duelPay, carTune, carProgress } from './duel.js?v=1.1.0-t4';
-import { Rival } from './rival.js?v=1.1.0-t4';
-import { RivalVoice } from './voice.js?v=1.1.0-t4';
-import { view } from '../fit.js?v=1.1.0-t4';
-import { stamped } from '../levelui.js?v=1.1.0-t4';
-import { slotKey } from '../slots.js?v=1.1.0-t4';
-import { STORE } from '../store.js?v=1.1.0-t4';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.0-t1';
+import { TUNING } from '../config.js?v=1.2.0-t1';
+import { Car } from '../car.js?v=1.2.0-t1';
+import { CarMesh } from '../carmesh.js?v=1.2.0-t1';
+import { Surface } from '../carsurface.js?v=1.2.0-t1';
+import { carById } from '../data/cars.js?v=1.2.0-t1';
+import * as G from '../garage.js?v=1.2.0-t1';
+import { DUELS, Leg, verdict, suddenDeath, playerLeads, duelPay, carTune, carProgress } from './duel.js?v=1.2.0-t1';
+import { Rival } from './rival.js?v=1.2.0-t1';
+import { RivalVoice } from './voice.js?v=1.2.0-t1';
+import { view } from '../fit.js?v=1.2.0-t1';
+import { stamped } from '../levelui.js?v=1.2.0-t1';
+import { slotKey } from '../slots.js?v=1.2.0-t1';
+import { STORE } from '../store.js?v=1.2.0-t1';
 
 const H = 1 / 120;
 // 11-28 (ruling 43): each save slot keeps its own duel record (js/slots.js); with no slot, none
