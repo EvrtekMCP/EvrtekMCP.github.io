@@ -7,9 +7,9 @@
 //              sits (higher = more). A gauge beside it shows the value it is reading and which of the three it uses.
 //   buttons  - plain GAS and BRAKE.
 // Steering on a phone: a floating stick under the left thumb, or tilt (the phone turned like a wheel).
-import { view } from './fit.js?v=1.1.0-t1';
-import { TUNING } from './config.js?v=1.1.0-t1';
-import { shapeStick } from './stick.js?v=1.1.0-t1';
+import { view } from './fit.js?v=1.1.0-t2';
+import { TUNING } from './config.js?v=1.1.0-t2';
+import { shapeStick } from './stick.js?v=1.1.0-t2';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // Day 4: every keyboard action can be moved (Settings > Keys); the arrows, E, P and Shift always work as well.
 export const ACTIONS = [
@@ -36,6 +36,8 @@ export class Input {
       // 11-28 (6): typing in a text box (the player's name) is typing: no key drives, pauses or flips the readout, and none
       // is held back from the box; only Esc still means Back
       if (e.target && e.target.closest && e.target.closest('input[type="text"], textarea')) { if (k === 'Escape') this.edges.add(k); return; }
+      // 11-30: the arrows move a slider that has the keyboard's focus (Tuning, the volumes)
+      if (e.target && e.target.closest && e.target.closest('input[type="range"]') && /^Arrow/.test(k)) return;
       if (this.capturing) { e.preventDefault(); const done = this.capturing; this.capturing = null; done(k === 'Escape' ? null : k); return; }
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(k) || this.mapped().has(k)) e.preventDefault();
       this.keys.add(k); this.edges.add(k);

@@ -24,7 +24,7 @@ export const CATEGORIES = [
   ] },
   { id: 'suspension', name: 'Suspension', art: 'coilover', band: 'mid', levels: [
     { name: 'Coilovers', price: 4800, blurb: 'Lower and stiffer. Turns in sharper and holds more speed through a slide.', fx: { cgHeight: -0.05, transferScale: -0.12, muFront: 0.02, drift: 0.03 } },
-    { name: 'Adjustable coilovers', price: 8200, blurb: 'Lower again, and it opens the setup sheet so you can tune how loose the car feels.', fx: { cgHeight: -0.03, muFront: 0.01, drift: 0.01 } },
+    { name: 'Adjustable coilovers', price: 8200, blurb: 'Lower again. Twice the range on springs and anti-roll in Tuning, and it opens steering and gearing too.', fx: { cgHeight: -0.03, muFront: 0.01, drift: 0.01 } },
   ] },
   { id: 'diff', name: 'Differential', art: 'diff', band: 'mid', levels: [
     { name: '1.5-way LSD', price: 4200, blurb: 'Locks the rear wheels together under power. Easier to start a drift and keep it going.', fx: { driftHold: 0.08, peakSlipRatio: -0.015, drift: 0.04 } },
@@ -94,14 +94,31 @@ export const COSMETICS = [
     { id: 'pink', name: 'Pink', price: 1200, value: '#ff3fa4' },
   ] },
 ];
-// The setup sheet (unlocked by adjustable coilovers): five sliders, each -1..1, kept per car. What each one does is in
-// garage.js deriveTune.
+// Tuning (11-30, ruling 53; Evrtek: "tuning should include brake bias, downforce, and any other common adjustments that
+// might be made to gain that little extra edge"): each slider -1..1, kept per car, 0 the car as it comes. What each one
+// does is in garage.js applySetup; every one is a trade, never best at one end (tools/setup.mjs measures them all).
+//   need: the part that opens it [category, level] (the best the car can fit, where it cannot fit that one); none: open
+//   from the start. old: one of 1.0.0's five, which adjustable coilovers open too. wide: the whole range takes
+//   adjustable coilovers, half of it without them.
+export const SETUP_TABS = [
+  { id: 'tires', name: 'Tires' }, { id: 'chassis', name: 'Chassis' }, { id: 'brakes', name: 'Brakes' }, { id: 'aero', name: 'Aero' }, { id: 'drive', name: 'Drive' },
+];
 export const SETUP = [
-  { id: 'balance', name: 'Grip balance', lo: 'Planted', hi: 'Loose', blurb: 'Loose lets the rear go sooner. Planted grips until you make it slide.' },
-  { id: 'assist', name: 'Slide help', lo: 'Raw', hi: 'Held', blurb: 'Held helps keep your angle steady. Raw leaves it all to you.' },
-  { id: 'lock', name: 'Steering lock', lo: 'Less', hi: 'More', blurb: 'More lock lets you run bigger angles.' },
-  { id: 'bias', name: 'Brake bias', lo: 'Rear', hi: 'Front', blurb: 'Toward the rear, a tap of the brake swings the tail out.' },
-  { id: 'gearing', name: 'Gearing', lo: 'Long', hi: 'Short', blurb: 'Short gears pull harder. Long gears reach a higher top speed.' },
+  { id: 'pf', tab: 'tires', name: 'Front pressure', lo: 'Soft', hi: 'Hard' },
+  { id: 'pr', tab: 'tires', name: 'Rear pressure', lo: 'Soft', hi: 'Hard' },
+  { id: 'camber', tab: 'tires', name: 'Front camber', lo: 'Less', hi: 'More', need: ['suspension', 1] },
+  { id: 'toe', tab: 'tires', name: 'Front toe', lo: 'In', hi: 'Out', need: ['suspension', 1] },
+  { id: 'springs', tab: 'chassis', name: 'Springs', lo: 'Soft', hi: 'Stiff', need: ['suspension', 1], wide: true },
+  { id: 'balance', tab: 'chassis', name: 'Anti-roll', lo: 'Planted', hi: 'Loose', need: ['suspension', 1], wide: true, old: true },
+  { id: 'lock', tab: 'chassis', name: 'Steering lock', lo: 'Less', hi: 'More', need: ['angle', 1], old: true },
+  { id: 'assist', tab: 'chassis', name: 'Slide help', lo: 'Raw', hi: 'Held', need: ['angle', 1], old: true },
+  { id: 'bias', tab: 'brakes', name: 'Brake bias', lo: 'Rear', hi: 'Front', old: true },
+  { id: 'press', tab: 'brakes', name: 'Brake pressure', lo: 'Less', hi: 'More', need: ['brakes', 1] },
+  { id: 'df', tab: 'aero', name: 'Front downforce', lo: 'Less', hi: 'More' },
+  { id: 'dr', tab: 'aero', name: 'Rear downforce', lo: 'Less', hi: 'More' },
+  { id: 'accel', tab: 'drive', name: 'Diff on gas', lo: 'Open', hi: 'Locked', need: ['diff', 1] },
+  { id: 'decel', tab: 'drive', name: 'Diff off gas', lo: 'Open', hi: 'Locked', need: ['diff', 1] },
+  { id: 'gearing', tab: 'drive', name: 'Gearing', lo: 'Long', hi: 'Short', need: ['transmission', 2], old: true },
 ];
 export const category = (id) => CATEGORIES.find((c) => c.id === id);
 export const cosmetic = (id) => COSMETICS.find((c) => c.id === id);

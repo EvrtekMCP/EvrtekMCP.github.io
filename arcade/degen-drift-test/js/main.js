@@ -2,41 +2,41 @@
 // countdown, run, pause, results), steps the car at a fixed 120 Hz, feeds the scoring, the effects, the sound and the
 // HUD, and renders. The car list is an array of drivers so a rival car (downhill duels) can join later: each driver is
 // a car, its mesh and where its inputs come from; 0.1.0 has the player alone.
-import * as THREE from '../vendor/three/three.module.min.js?v=1.1.0-t1';
-import { TUNING, VERSION } from './config.js?v=1.1.0-t1';
-import { installFog, PAL, sunDir } from './look.js?v=1.1.0-t1';
-import { Reflections, LIVE_SIZE, COURSE_SIZE, ROOM_SIZE } from './reflect.js?v=1.1.0-t1';
-import { SHARED as PAINT, setWorldLight } from './carpaint.js?v=1.1.0-t1';
-import { Track } from './track.js?v=1.1.0-t1';
-import { COURSES, courseById } from './courses/index.js?v=1.1.0-t1';
-import { DUELS } from './duel/duel.js?v=1.1.0-t1';
-import { Car } from './car.js?v=1.1.0-t1';
-import { DriftScore, camRef } from './scoring.js?v=1.1.0-t1';
-import * as G from './garage.js?v=1.1.0-t1';
-import { activeSlot, setActive } from './slots.js?v=1.1.0-t1';
-import { STORE } from './store.js?v=1.1.0-t1';
-import { STARTERS, carById } from './data/cars.js?v=1.1.0-t1';
-import { buildWorld } from './world.js?v=1.1.0-t1';
-import { GarageRoom, ROOM_AT, ROOM, DISC, ROOM_LIGHT, TURNTABLE, NAME_BOARD } from './garageroom.js?v=1.1.0-t1';
-import { signLines } from './playername.js?v=1.1.0-t1';
-import { CarMesh, WET_VP } from './carmesh.js?v=1.1.0-t1';
-import { Surface } from './carsurface.js?v=1.1.0-t1';
-import { Smoke, Skids, Sparks, SpeedLines } from './fx.js?v=1.1.0-t1';
-import { ChaseCam } from './camera.js?v=1.1.0-t1';
-import { Post } from './post.js?v=1.1.0-t1';
-import { Quality } from './quality.js?v=1.1.0-t1';
-import { Input } from './input.js?v=1.1.0-t1';
-import { Sound } from './sound.js?v=1.1.0-t1';
-import { UI } from './ui.js?v=1.1.0-t1';
-import { Hud } from './hud.js?v=1.1.0-t1';
-import { Debug, loadTuning } from './debug.js?v=1.1.0-t1';
-import { appIcon } from './art.js?v=1.1.0-t1';
-import { colour as classColour } from './classbadges.js?v=1.1.0-t1';
-import { Loader, painted } from './loader.js?v=1.1.0-t1';
-import { TipScreen } from './tips.js?v=1.1.0-t1';
-import { stamped } from './levelui.js?v=1.1.0-t1';
-import { view, onFit } from './fit.js?v=1.1.0-t1';
-import { DIAG, installNanView } from './glsafe.js?v=1.1.0-t1';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.1.0-t2';
+import { TUNING, VERSION } from './config.js?v=1.1.0-t2';
+import { installFog, PAL, sunDir } from './look.js?v=1.1.0-t2';
+import { Reflections, LIVE_SIZE, COURSE_SIZE, ROOM_SIZE } from './reflect.js?v=1.1.0-t2';
+import { SHARED as PAINT, setWorldLight } from './carpaint.js?v=1.1.0-t2';
+import { Track } from './track.js?v=1.1.0-t2';
+import { COURSES, courseById } from './courses/index.js?v=1.1.0-t2';
+import { DUELS } from './duel/duel.js?v=1.1.0-t2';
+import { Car } from './car.js?v=1.1.0-t2';
+import { DriftScore, camRef } from './scoring.js?v=1.1.0-t2';
+import * as G from './garage.js?v=1.1.0-t2';
+import { activeSlot, setActive } from './slots.js?v=1.1.0-t2';
+import { STORE } from './store.js?v=1.1.0-t2';
+import { STARTERS, carById } from './data/cars.js?v=1.1.0-t2';
+import { buildWorld } from './world.js?v=1.1.0-t2';
+import { GarageRoom, ROOM_AT, ROOM, DISC, TURNTABLE, NAME_BOARD, SHOP_SIGN } from './garageroom.js?v=1.1.0-t2';
+import { signLines } from './playername.js?v=1.1.0-t2';
+import { CarMesh, WET_VP } from './carmesh.js?v=1.1.0-t2';
+import { Surface } from './carsurface.js?v=1.1.0-t2';
+import { Smoke, Skids, Sparks, SpeedLines } from './fx.js?v=1.1.0-t2';
+import { ChaseCam } from './camera.js?v=1.1.0-t2';
+import { Post } from './post.js?v=1.1.0-t2';
+import { Quality } from './quality.js?v=1.1.0-t2';
+import { Input } from './input.js?v=1.1.0-t2';
+import { Sound } from './sound.js?v=1.1.0-t2';
+import { UI } from './ui.js?v=1.1.0-t2';
+import { Hud } from './hud.js?v=1.1.0-t2';
+import { Debug, loadTuning } from './debug.js?v=1.1.0-t2';
+import { appIcon } from './art.js?v=1.1.0-t2';
+import { colour as classColour } from './classbadges.js?v=1.1.0-t2';
+import { Loader, painted } from './loader.js?v=1.1.0-t2';
+import { TipScreen } from './tips.js?v=1.1.0-t2';
+import { stamped } from './levelui.js?v=1.1.0-t2';
+import { view, onFit } from './fit.js?v=1.1.0-t2';
+import { DIAG, installNanView } from './glsafe.js?v=1.1.0-t2';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // 11-28 (5): the garage room's stand-in for a road under a car (level), PICK YOUR RIDE's middle place (the cars face
@@ -322,6 +322,7 @@ class Game {
   // 11-28 (6): the room's two signs: the player's name (NAME'S GARAGE, THE GARAGE with none), both in the colour of the car
   // on the garage's stage, in the house colours on PICK YOUR RIDE (three classes at once). Rebuilt only when they change
   roomSigns() {
+    if (this.room.where === 'shop') { this.room.setSigns(SHOP_SIGN, 'shop'); return; } // 11-30: the car shop's own sign
     const name = this.progress.name || null;
     if (name !== this.signName || !this.signLines) { this.signName = name; this.signLines = signLines(name); }
     this.room.setSigns(this.signLines, this.state === 'garage' ? carById(this.carMesh.bodyId).type : null);
@@ -330,13 +331,14 @@ class Game {
   roomCars() { return this.state === 'pick' ? this.pickMeshes || [] : this.state === 'garage' ? [this.carMesh] : []; }
   // 11-28 (5): the garage and PICK YOUR RIDE stand in the room: the course's world goes (it stays built, hidden), the room
   // comes, the car's finish reflects the room; out of it, the course is back as it was (its fog, its light, its map)
+  roomLight() { const l = this.room.light; this.light[0] = l[0]; this.light[1] = l[1]; this.light[2] = l[2]; }
   setRoom(on) {
     on = !!on;
     if (on === !!this.inRoom) return;
     this.inRoom = on;
     this.room.root.visible = on; this.world.root.visible = !on;
     for (const d of this.room.discs) d.visible = false;
-    if (on) { this.light[0] = ROOM_LIGHT[0]; this.light[1] = ROOM_LIGHT[1]; this.light[2] = ROOM_LIGHT[2]; }
+    if (on) this.roomLight();
     this.applyReflect();
   }
   // the world's shaders for the reflection's faces, compiled in the background (reflect.js warm); the map is made once
@@ -389,7 +391,7 @@ class Game {
     for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, unlock, { passive: true });
     // no pinch zoom, no double-tap zoom, no page scroll on iOS
     document.addEventListener('gesturestart', (e) => e.preventDefault());
-    document.addEventListener('touchmove', (e) => { if (!e.target.closest('.pbody, .glist, .debug')) e.preventDefault(); }, { passive: false });
+    document.addEventListener('touchmove', (e) => { if (!e.target.closest('.pbody, .glist, .gcars, .debug')) e.preventDefault(); }, { passive: false });
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.state === 'run') this.pause(); });
     document.getElementById('pause-btn').addEventListener('click', () => { if (this.state === 'run' || this.state === 'countdown') this.pause(); });
   }
@@ -472,7 +474,7 @@ class Game {
     if (!this.pickMeshes) this.pickMeshes = STARTERS.map((c) => { const m = new CarMesh(G.looksOf(this.progress, c.id), c.id); m.pool.visible = false; this.scene.add(m.group); return m; });
     for (const m of this.pickMeshes) m.group.visible = true;
     this.carMesh.group.visible = false;
-    this.setRoom(true); // 11-28 (5): in the garage room, not on the course
+    this.room.setPlace('garage'); this.setRoom(true); // 11-28 (5): in the garage room, not on the course
     this.applyReflect();
   }
   leavePick() { if (this.pickMeshes) for (const m of this.pickMeshes) m.group.visible = false; this.carMesh.group.visible = true; if (this.camera.view && this.camera.view.enabled) this.camera.clearViewOffset(); if (this.state === 'pick') this.state = 'title'; }
@@ -526,7 +528,8 @@ class Game {
   // (11-18 (2): and behind the card of a course not built yet, bare: without the wordmark)
   backdrop(on, bare = false) { if (this.bootEl) { this.bootEl.classList.toggle('away', !on); this.bootEl.classList.toggle('bare', on && bare); } }
   // 11-18 (2): the garage's Back returns to the screen it was opened from (a results screen's to that course's card)
-  enterGarage() { const n = this.ui.name; this.garageFrom = n === 'courses' ? 'courses' : n === 'course' || n === 'results' || n === 'duel-result' ? 'course' : 'title'; this.state = 'garage'; this.hud.show(false); this.showTouch(false); this.parkAtStart(); this.orbit = 0.6; this.garageDy = null; this.stage.psi = STAGE_PSI; this.setRoom(true); } // 11-28 (5): in the room; 11-28 (6): the turntable from the start
+  // place (11-30): 'garage', or 'shop' (the car shop: the same room with its own lights and sign)
+  enterGarage(place = 'garage') { const n = this.ui.name; this.garageFrom = n === 'courses' ? 'courses' : n === 'course' || n === 'results' || n === 'duel-result' ? 'course' : 'title'; this.state = 'garage'; this.hud.show(false); this.showTouch(false); this.parkAtStart(); this.orbit = 0.6; this.garageDy = null; this.stage.psi = STAGE_PSI; this.room.setPlace(place); this.setRoom(true); } // 11-28 (5): in the room; 11-28 (6): the turntable from the start
   showTouch(on) { const t = document.getElementById('touch'); if (this.input.touch) t.hidden = !on; }
   startRun() {
     this.ui.clear(); this.leavePick(); this.setRoom(false); this.stageCar(this.progress.car);
@@ -622,7 +625,7 @@ class Game {
     if (this.state !== 'garage' && this.state !== 'pick' && this.camera.view && this.camera.view.enabled) this.camera.clearViewOffset();
 
     // 11-28 (5): in the garage room the car stands on its turntable in the room's light (the physics car waits on the line)
-    if (this.inRoom) { this.light[0] = ROOM_LIGHT[0]; this.light[1] = ROOM_LIGHT[1]; this.light[2] = ROOM_LIGHT[2]; this.stage.T = this.car.T; this.roomSigns(); }
+    if (this.inRoom) { this.roomLight(); this.stage.T = this.car.T; this.roomSigns(); }
     else this.world.lightAt(this.car.trackI, this.light);
     if (this.snapT > 0) { this.snapT = Math.max(0, this.snapT - dt * 4.5); if (!this.inRoom) for (let k = 0; k < 3; k++) this.light[k] += 1.6 * this.snapT * this.snapT; } // 11-30: lit by the camera's flash
     this.carMesh.glow.scale.set(this.inRoom ? 1.7 : 1, this.inRoom ? 1.3 : 1, 1); // 11-29: the underglow's pool reaches past the car on the bright turntable (races as they were)
@@ -874,7 +877,7 @@ class Game {
 
   // ---------------------------------------------------------------- test hooks (?test): never loaded for players
   async testHooks() {
-    const { Autopilot } = await import('./autopilot.js?v=1.1.0-t1');
+    const { Autopilot } = await import('./autopilot.js?v=1.1.0-t2');
     this.capture = params.has('capture');
     const g = this;
     // 11-28: the tests written before the slots drive one career from the start; with none loaded, their first call loads
@@ -936,6 +939,7 @@ class Game {
         const cs = [scr(B.x - B.w / 2, B.y - B.h / 2), scr(B.x + B.w / 2, B.y - B.h / 2), scr(B.x - B.w / 2, B.y + B.h / 2), scr(B.x + B.w / 2, B.y + B.h / 2)];
         const rect = [Math.min(...cs.map((c) => c[0])), Math.min(...cs.map((c) => c[1])), Math.max(...cs.map((c) => c[0])), Math.max(...cs.map((c) => c[1]))].map((v) => Math.round(v));
         const area = (a) => Math.max(0, a[2] - a[0]) * Math.max(0, a[3] - a[1]);
+        out.where = R.where;
         const panels = ['.ginfo', '.gpanel', '.phead', '.pinfo', '.back', '.pback'].flatMap((sel) => [...document.querySelectorAll(sel)].map((e) => { const r = e.getBoundingClientRect(); return { sel, r: [r.left, r.top, r.right, r.bottom] }; }));
         const cover = panels.map((P) => ({ sel: P.sel, f: area([Math.max(rect[0], P.r[0]), Math.max(rect[1], P.r[1]), Math.min(rect[2], P.r[2]), Math.min(rect[3], P.r[3])]) / Math.max(1, area(rect)) })).sort((a, b) => b.f - a.f)[0] || { sel: null, f: 0 };
         const letterPx = NS.lay.map((l) => { const ys = l.segs.flatMap((sg) => [sg[1], sg[3]]), xs = l.segs.flatMap((sg) => [sg[0], sg[2]]), x = (Math.min(...xs) + Math.max(...xs)) / 2; return +Math.abs(scr(B.x + x, B.y + Math.min(...ys))[1] - scr(B.x + x, B.y + Math.max(...ys))[1]).toFixed(1); });
