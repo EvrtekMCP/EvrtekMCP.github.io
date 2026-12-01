@@ -1,0 +1,432 @@
+// DRIFTLINE: every tuning number in one place. The hidden debug panel (F9, or ?debug) edits these live and can copy
+// the result back out as JSON; nothing else in the game hard-codes a feel number.
+// Units: metres, seconds, kilograms, newtons, radians unless the name says otherwise (Deg, Kmh).
+export const VERSION = '1.1.0-t1';
+// 11-21 (Evrtek: "an on screen notice of what test version we're looking at"): the test build's number, shown with the
+// version on the title and in the pause menu (js/ui.js testLabel()). From test v18 the version's last number IS the test
+// number (v19 = 0.1.19). `node tools/release.mjs --bump X.Y.Z` sets both: 0.x.N gives N, 1.0.0 and on give null (no
+// label, only the title's quiet version line). The release check fails if the two disagree.
+export const TEST_BUILD = true;
+// 11-27 (4), the share button (js/share.js): the game's one address, the only link a shared level ever carries
+export const GAME_URL = 'https://reimertek.com/arcade/degen-drift/';
+
+export const TUNING = {
+  car: {
+    mass: 1250,              // kg
+    wheelbase: 2.55,         // m
+    frontWeight: 0.52,       // share of the weight on the front axle at rest
+    cgHeight: 0.50,          // m; drives how much weight shifts under throttle and brake
+    transferScale: 1.0,      // 0 = no weight transfer, 1 = physical
+    halfWidth: 0.92,         // m, for the walls
+    halfLength: 2.2,         // m, for the walls
+    yawInertiaScale: 1.05,   // yaw inertia = mass * a * b * this
+    // engine and gearbox (automatic). Drive force = power / speed, capped by maxDrive.
+    powerKW: 235,
+    maxDrive: 9800,          // N at the rear wheels, the low-speed cap
+    topSpeedKmh: 215,        // a soft limiter
+    reverseShare: 0.35,      // reverse power as a share of forward
+    wheelInertia: 30,        // kg, the rear wheels' spin-up inertia as a mass at the tread (lower = they flare quicker)
+    band: 0,                 // power band: 0 = flat; more = less power low in the revs (a revvy engine)
+    bandLo: 0.3, bandHi: 0.75, // where the band starts and where it is all there (share of the redline)
+    smokeMul: 1,             // how much smoke this car makes
+    idleRpm: 950, redline: 7800, shiftUpRpm: 7200, shiftDownRpm: 3600,
+    // 11-19 (2) the launch clutch (car.js gearbox): the revs a standing start holds while the clutch slips (each car
+    // its own, about its torque peak: data/cars.js), leaning up launchLean x the wheels' revs until they meet
+    launchRpm: 3600, launchLean: 0.26,
+    // 11-21: and the bite: from the moment the car is let go the clutch takes up, the revs dipping by launchDip (a share
+    // of the launch rpm) until it bites at launchBite s, then climbing with the road; launchDip 0 and launchLean 0.1 are
+    // 11-19's held note
+    launchBite: 0.6, launchDip: 0.18,
+    gears: [3.4, 2.2, 1.6, 1.25, 1.0, 0.82], finalDrive: 3.9, wheelRadius: 0.33,
+    // brakes
+    brakeForce: 13000,       // N, both axles
+    brakeFront: 0.62,        // brake bias to the front
+    handbrakeGrip: 0.5,     // the locked rears' sliding friction (share of their grip); it both slows and frees the tail
+    // resistance
+    drag: 0.42,              // N per (m/s)^2
+    rolling: 14,             // N per m/s
+  },
+  tires: {
+    muFront: 1.10, muRear: 1.02,       // peak friction
+    peakFrontDeg: 7.5, peakRearDeg: 8.0, // slip angle at peak grip
+    slideFront: 0.90, slideRear: 0.80,   // grip left once well past the peak (the slide)
+    falloffDeg: 18,                      // how fast grip falls from peak to slide
+    peakSlipRatio: 0.12,                 // rear wheelspin (share of road speed) at peak drive grip
+    // 11-28 (ruling 44): the drift grip, both axles' grip once the car is sideways (car.js); 1 stock, raised by the parts
+    drift: 1,                            // x grip held sideways (tires, diff, suspension, weight: data/upgrades.js fx drift)
+    driftFront: 0,                       // + the front's alone (the angle kit's lock lets the fronts work in the slide)
+  },
+  steer: {
+    maxDeg: 34,              // what the stick gives when parked
+    highSpeedDeg: 7,         // what the stick gives at speed (the assist adds its own lock on top)
+    highSpeedKmh: 45,        // the stick's range halves (toward highSpeedDeg) by this speed
+    lockDeg: 52,             // the most the front wheels can turn, stick and assist together
+    rate: 4.2,               // how fast keys move the wheel (share of full lock per s)
+    returnRate: 6.0,         // how fast it centres when let go
+    counterAssist: 0.62,     // 0 = none; 1 = front wheels follow the slide on their own
+    counterMaxDeg: 44,       // the most lock the assist may add
+    // 11-17 (2) the phone stick's shaping (js/stick.js), off with assist.launchGrip 0
+    stickDead: 0.05,         // share of the stick's travel (62 px) that does nothing: a resting thumb's wander
+    stickCurve: 1.15,        // 1 = straight; more = the first px of a correction give less (full travel is full lock)
+    // 11-25 the steering's grip mode (car.js step; off with assist.straightAid 0): at speed, while no drift is asked for
+    gripFromKmh: 40,         // it comes in from this speed...
+    gripFullKmh: 90,         // ...and is all there by this one (hairpins and the launch steer as before)
+    centreGain: 0.7,         // the wheel's gain near the middle (1 = straight; full lock is always full lock)
+    keyGripShare: 0.5,       // the keys turn the wheel at this share of `rate` (a 0.1 s tap is a nudge)
+    modeLag: 0.15,           // s: how smoothly it hands back to the old steering when a drift is asked for
+  },
+  assist: {
+    driftHold: 0.8,          // 0 = raw tires only; 1 = the slide's angle follows the target below firmly
+    holdMinDeg: 9,           // the hold wakes once the tail is this far out
+    holdBaseDeg: 14,         // target angle off the throttle, steering neutral
+    holdThrottleDeg: 24,     // added at full throttle
+    holdSteerDeg: 14,        // added steering into the bend, taken away counter-steering
+    holdK: 28,               // how hard it pulls toward the target (1/s^2)
+    holdD: 5.5,              // how much it damps the swing (1/s)
+    // 11-28 (ruling 44): the drift drive (car.js): sideways, the power the parts added (and the nitrous) pulls the car on
+    driftDrive: 0.35,        // share of that power's force at the speed, on top of the sliding rear tyres' own...
+    driftDriveCap: 0.35,     // ...at most this share of their grip
+    spinGuard: 0.6,          // 0 = off; the last line: pulls the nose back past guardDeg
+    guardDeg: 62,
+    yawDamping: 1400,        // N m per rad/s, steadies the tail
+    lowSpeedKmh: 14,         // under this the car steers like a cart (no slides, no jitter)
+    // 11-17 (2) launch grip (car.js step): below drift speed a drift is a choice, never an accident from a small touch
+    launchGrip: 1,           // 1 = on; 0 = the feel before 11-17 (2) (the tuning panel's switch); no player setting
+    gripFullKmh: 50,         // the help is all there up to this speed...
+    gripOffKmh: 95,          // ...and gone by this one
+    tcSlip: 0.5,              // traction control: the rear wheels' spin held under this share of the peak slip ratio
+    kickKmh: 35,             // the asks (a gas stab, a flick, a big steer on the gas) count from this speed up
+    kickRise: 0.3,           // s: the gas flat (over 75%) this soon after it was off (under 25%) is a stab...
+    kickSteer: 0.35,         // ...with the wheel turned at least this far...
+    kickHold: 0.2,           // ...for at least this many s (a key tap of 0.15 s or a 20 px touch never is; a big steer too)
+    flickSteer: 0.45,        // a flick: the wheel past this one way, then the other...
+    flickGap: 0.7,           // ...within this many s
+    powerSteer: 0.6,         // a big steer: from this much wheel (all of it by 0.95), held kickHold s, gas or none
+    intentDeg: 8,            // the ask lasts while the slide is past this angle (or the lever is pulled)...
+    intentKeep: 1.0,         // ...and this many s after it straightens...
+    intentFade: 0.4,         // ...then fades over this many s
+    // 11-25 the straight aid (car.js step, Evrtek: "even the slightest tap of the steering wheel can cause you to start a
+    // drift/skid"): the launch grip's traction control at every speed while no drift is asked for
+    straightAid: 1,          // 1 = on; 0 = the feel before 11-25 (steering and aid; the tuning panel's switch); no player setting
+    aidSteer: 0.45,          // it hands over to the player from this much wheel...
+    aidSteerOff: 0.75,       // ...and is gone by this much (a big steer is the player's)
+    aidSlipDeg: 5,           // it lets go from this much slide...
+    aidSlipOffDeg: 10,       // ...and is gone by this much (the slide is the player's)
+    aidBiteDeg: 1.5,         // its traction control bites as the rear tyres slip sideways, all there by this angle
+    // 11-26 (4) calmer between the sections (car.js step, Evrtek: "How can we make it slightly easier for a normal drive if
+    // you're obviously not trying to break the tires loose?"): on the road between the drift zones only (a player's car)
+    calm: 1,                 // 1 = on; 0 = the handling of 0.1.23 (the tuning panel's switch); no player setting
+    calmBefore: 40,          // m before a zone's entry it is back to the zone's handling...
+    calmAfter: 25,           // ...and m past its exit (a link to the next zone keeps today's asks)
+    calmRamp: 20,            // m over which it comes in and goes out
+    calmKickSteer: 0.35,     // between the zones a stab needs this much wheel (as in a zone: tip 2's half stick is 0.42)...
+    calmKickLift: 0.4,       // ...and the gas back within this many s of letting it go (a quick re-press, not a re-tap)
+    calmFlickSteer: 0.55,    // a flick: past this much wheel one way, then the other (a key's 0.3 s tap reaches 0.64)...
+    calmFlickGap: 0.45,      // ...within this many s
+    calmPowerSteer: 0.75,    // a big steer: from this much wheel
+    calmAidSteer: 0.6,       // the straight aid hands over from this much wheel...
+    calmAidSteerOff: 0.9,    // ...and is gone by this much
+    calmAidSlipDeg: 8,       // it lets go from this much slide...
+    calmAidSlipOffDeg: 16,   // ...and is gone by this much
+    calmTc: 1,               // the catch's traction control (the straight aid's, kept whatever the wheel and the slide)
+    calmCatchK: 10,          // the catch: how hard a slide nobody asked for is pulled back (1/s^2)...
+    calmCatchD: 2.5,         // ...and its swing damped (1/s)
+    calmSteer: 0.5,          // its counter-steer: this share of the slide angle on the front wheels...
+    calmSteerMaxDeg: 6,      // ...up to this many degrees
+  },
+  wall: {
+    restitution: 0.18,       // bounce off the wall
+    scrub: 0.86,             // speed kept along the wall per hit
+    // 11-19 (Evrtek: "if you graze the wall gently, then I don't want that to be a punishment"): each touch is judged
+    // by how fast the corner that meets the wall is closing on it (car.js contactAt); a graze keeps the chain
+    grazes: 1,               // 1 = grazes are forgiven; 0 = the rule before 11-19 (any touch past wipeSpeed wipes)
+    grazeSpeed: 2.0,         // m/s: the corner closing on the wall slower than this is a graze, faster is a hit
+    noseDeg: 8,              // a front corner meeting the wall with the nose turned in past this is a hit at any speed
+    grazePay: 0,             // share of the zone's points paid while touching the wall (0: a scrape pays nothing)
+    // 11-25 the wall kiss (Evrtek: "If you manage to get your car to touch a wall close to perfectly sideways so the impact
+    // is very light, that should not reset your drift, it should count as a wall kiss"): the flank judged on its own speed
+    kisses: 1,               // 1 = on; 0 = 11-19's rule (the flank judged at its corner, like every contact)
+    kissSpeed: 2.5,          // m/s: the flank's middle closing on the wall slower than this is a WALL KISS (corners: grazeSpeed)
+    kissDeg: 12,             // the flank: within noseDeg of parallel, or with the tail end in, within this (the nose: noseDeg)
+    kissPoints: 150,         // points a kiss adds to a live chain (its multiplier applies when it banks)
+    kissGap: 1.0,            // s: at most one kiss paid in this time
+    wipeSpeed: 0.8,          // (grazes 0) m/s into the wall that counts as a touch (wipes the chain)
+    scrapeTime: 0.18,        // (grazes 0) s of continuous scraping that also counts as a touch
+  },
+  scoring: {
+    // Evrtek's ruling (11-15, via Dirigent): points only while drifting inside a corner's zone, per second, scaled
+    // by speed (and angle, less); leaving a zone opens a link window; reaching the next zone still drifting links and
+    // raises the multiplier; the drift ending or the window running out banks it; a wall wipes what is unbanked.
+    minAngleDeg: 12,         // slide angle that counts as drifting
+    minSpeedKmh: 40,         // 11-28 (ruling 42, "speed pays"): was 28. Under it nothing pays, and held past dropGrace the drift ends
+    dropGrace: 0.55,         // s a drift may fall under the angle (a flick through an S) and still be one drift
+    // 11-28 (ruling 42, Evrtek: "Speed should factor into the points too"): a zone pays by the METRE drifted in it, not
+    // by the second (a slow car spent longer in a zone and the two nearly cancelled: 40 km/h earned 78% of 80), times a
+    // speed factor LINEAR in speed: v / speedRefKmh, so 40 km/h pays 50% of 80 over the same zone, 60 75%, 100 125%
+    zonePointsPerM: 10.5,    // base points per metre drifted inside a zone at speedRefKmh (233 a second there; tools/starlines.mjs: the lines keep their values)
+    sweetMult: 2.0,          // the sweet spot pays this many times the zone
+    speedRefKmh: 80,         // speed where the speed factor is 1 (factor = v / ref, linear)
+    speedFactorMax: 3.0,     // the cap (240 km/h)
+    angleWeight: 0.35,       // angle is the lesser factor: 1 - weight .. 1 + weight across the range below
+    angleIdealDeg: 42,
+    linkWindow: 2.6,         // s to reach the next zone still drifting
+    multStep: 1,             // each link adds this to the multiplier
+    // 11-18 (Evrtek's multiplier): while a chain is live, holding the sweet spot and switchbacks raise it too
+    // 11-28 (ruling 42): holds and switchbacks count by DISTANCE, so crawling no longer climbs the multiplier faster
+    holdM: 20,               // m in the sweet spot without a break (still sliding) for each hold step (was 1 s: 22 m at 80 km/h)...
+    holdStep: 1,             // ...which adds this
+    holdGrace: 0.15,         // s past the sweet spot's edge that is no break (the time out does not count)
+    switchHoldM: 11,         // m a slide must be held one way to count as a drift that way, both sides of a switchback (was 0.5 s: 11 m at 80 km/h)
+    switchStep: 1,           // Evrtek 11-18: +1, not +2. A switchback (one way, then the other, each held switchHoldM) adds this
+    multCap: 10,             // 11-18: was 6
+    wallWipe: 1.0,           // share of the unbanked points a wall takes (1 = all of it, and the multiplier)
+    // 11-30 (ruling 52, Evrtek: "we need more to do on straight aways"): each straight is a choice. SPEED CAMERAS (track.js
+    // findCameras places them, scoring.js pays, courses/*.js cams holds each one's own speed): the speed at the painted line
+    // pays, banked at once, once a run. With cams 0 there are none (and the lines want tools/starlines.mjs --write again)
+    cams: 1,                 // 1 = on; 0 = no cameras (nothing in the world, no points)
+    camMinGap: 95,           // m: a straight between two zones this long or longer gets a camera...
+    camLaunchGap: 120,       // ...and the first straight off the grid from this long
+    camMost: 3,              // cameras a course at most (its longest straights)
+    camBrake: 10.5,          // m/s^2: a camera stands where a quick car braking this hard (about flat on the pedal) must start
+    camLine: 60,             // m before the finish line, for a camera on the straight that ends at it
+    camShare: 0.10,          // a course's cameras together, each passed at its own speed, pay this share of its DEGENERATE line
+    camFloor: 0.4,           // under this share of a camera's own speed it pays nothing...
+    camCurve: 2.6,           // ...and from there its points rise as this power of the way to it (the last 10 km/h matter most)
+    camTop: 1.6,             // at most this many times its points (a car faster than the course's own)
+    camSlide: 0.3,           // passed at a drift angle (minAngleDeg): this much more on top
+    // SWITCHBACKS ON A STRAIGHT: outside the zones each switchback (the same rule: each way held switchHoldM) also pays style
+    // points into the live chain and refills the link window; with no chain live it starts one. New road only, and fast
+    swings: 1,               // 1 = on; 0 = the rule of 1.0.0 (+1 while a chain is live, and nothing else)
+    swingPoints: 20,         // points for the first of a run of them, twice that for the second in a row, and so on...
+    swingRowMax: 5,          // ...up to this many times (then each pays that), times the speed and angle factors a zone pays by
+    swingKmh: 60,            // under this speed one pays nothing and refills nothing
+    swingGapM: 18,           // m of new road (further along than the car has been this run) since the last one paid
+    // the star lines live with each course (courses/*.js: stars and degenerate); the top tier's name is his word
+    topTierName: 'DEGENERATE',
+  },
+  // Damage (Evrtek 11-15): where the car meets the wall decides what suffers. Each part's damage runs 0..1 and every
+  // effect is capped small, so a battered car is a little slower, never undrivable.
+  damage: {
+    perHit: 0.05,            // damage per m/s of impact speed into the wall
+    minHit: 1.5,             // m/s: softer touches only scuff the paint
+    headOnDeg: 40,           // a wall within this angle of the nose is a head-on (engine)
+    engPower: 0.15,          // most power lost at full engine damage
+    engTop: 0.08,            // most top speed lost
+    frontGrip: 0.12,         // front corners' damage: front grip lost (both corners averaged)
+    steerPullDeg: 1.6,       // and the most the wheel pulls toward the worse corner
+    rearGrip: 0.10,          // rear corners' damage: rear grip lost
+    smokeAt: 0.55,           // engine damage that starts the bonnet smoking
+  },
+  // Economy (Evrtek 11-15): a few decent runs keep up with repairs and buy a small upgrade; the big parts take a
+  // proper grind and are on show from the start. Credits are earned by play only; nothing is ever sold.
+  economy: {
+    entryPay: 420,           // every finished run pays this, however it went (times the course's pay factor)
+    perPoint: 0.024,         // credits per point scored (11-18: was 0.05; the new multiplier doubles scores and lines)
+    perCamPoint: 0.008,      // 11-30: and per point a speed camera paid (a third: the straights were always driven; the money stays about 1.0.0's)
+    starPay: [0, 350, 770, 1260], // by stars earned (0..3)
+    degeneratePay: 2200,     // on top, for a Degenerate run
+    firstClearPay: 1000,     // the first time a course is finished
+    firstStarPay: 400,       // per star, the first time each star is earned on a course
+    firstDegeneratePay: 3000, // the first Degenerate on a course
+    payPerDifficulty: 0.008, // harder courses pay more: factor = 1 + difficulty x this (day 3: set against the 15 courses)
+    // Evrtek 11-25: new players earn more. Every payout gets a boost of +20% on the easiest course falling on an S-curve
+    // (flat at both ends) to +5% on the hardest, so it favours the low end of play instead of lifting everything.
+    payBoost: { low: 0.20, high: 0.05, from: 10, to: 95 }, // boost at difficulty <= from, at difficulty >= to
+    repair: { engine: 1650, front: 675, rear: 600, body: 375 }, // full repair of one part from 1.0 damage (Evrtek 11-25: all 25% off, was 2200/900/800/500)
+    resaleCar: 0.6,          // Evrtek 11-25: selling a car returns this share of its price...
+    resaleParts: 0.4,        // ...plus this share of what was spent on its parts and looks
+    repairCap: 1350,         // a full repair never costs more than this (11-25: was 1800)
+    patchShare: 0.3,         // a patch-up costs this share of the full repair...
+    patchFix: 0.6,           // ...and takes this share off every part's damage
+    startCredits: 500,
+    // (11-27 (2)'s credit cuts, outclassed pay and the bored crowd, went with the levels: 11-27 (4). Credits are never cut.)
+  },
+  // Evrtek 11-27 (4), levels and progression (MCP projects/driftline-progression.md and his addenda): levels 1-100 earned
+  // by XP, regions opened by stars, cars and every part tier opened by level. Every number here is a default he may swap;
+  // the XP curve below is fitted by `node tools/economy.mjs --fit` to his pace (level 5 by 10 min, 10 by 25 min, 40 at
+  // 2 h, 60 at 4 h, 70 at 6 h, 80 at 8 h, 100 at about 12 h). js/garage.js does the arithmetic.
+  progression: {
+    unlockAll: 0,            // 1 = every course, car and part open whatever the level and stars (testing; the five-tap switch)
+    // XP for a run = the course's base XP x how it went x where your level sits against the course's range, plus first-time
+    // XP (which the range never touches). Base XP = xpBase x (1 + difficulty x xpPerDiff).
+    xpBase: 100,
+    xpPerDiff: 0.06,         // DRYDOCK (10) 160, RED MESA (26) 256, WIDOWMAKER (58) 448, CLOUDBREAK (95) 670 (x1.5 below)
+    xpCourse: { 'cloudbreak-crown': 1.5 }, // and a course's own share: the boss's lap is half as long again (160 s), so is its XP
+    xpStars: { 0: 0.6, 1: 0.8, 2: 1.0, 3: 1.2 }, // how it went: by stars...
+    xpDegenerate: 1.5,       // ...and a DEGENERATE run in place of three stars
+    firstClear: 1.5,         // first-time XP, in the course's base XP: the first finish...
+    firstStar: 2.5,          // ...each new star...
+    firstDegenerate: 2.5,    // ...the first DEGENERATE...
+    firstDuelWin: 3,         // ...the first duel won on the course
+    duelWin: 2.7,            // a duel (two legs or three) pays the course's base XP times this won...
+    duelLoss: 1.35,          // ...and this lost (then the range, as a run): at even odds, XP a minute like a two-star run
+    // Evrtek 11-27 (his addendum): each course has a suggested level range. Inside it, normal XP; under it, bonus XP rising
+    // to underMax at underSpan levels under (a harder road for you); over it, falling to overFloor within overSpan levels.
+    underMax: 0.5, underSpan: 8,
+    overFloor: 0.1, overSpan: 4,
+    // the ranges, set from the sim's pace so a player at the times above has a course in range open (tools/economy.mjs)
+    range: {
+      'drydock-run': { lo: 1, hi: 8 }, 'salt-pier': { lo: 1, hi: 11 }, 'ember-bay': { lo: 4, hi: 14 },
+      'red-mesa': { lo: 8, hi: 20 }, 'dust-devil': { lo: 11, hi: 26 }, 'scorpion-gulch': { lo: 15, hi: 32 },
+      'pine-hollow': { lo: 22, hi: 36 }, 'cedar-switchbacks': { lo: 27, hi: 42 }, 'widowmaker-gorge': { lo: 32, hi: 48 },
+      'afterglow-boulevard': { lo: 38, hi: 52 }, 'chrome-district': { lo: 44, hi: 58 }, 'midnight-interchange': { lo: 50, hi: 64 },
+      'frostline-pass': { lo: 56, hi: 72 }, 'skyline-ridge': { lo: 62, hi: 86 }, 'cloudbreak-crown': { lo: 72, hi: 100 },
+    },
+    // the XP from each level to the next, at these levels (between them on a smooth geometric curve; level 100 is the top)
+    curve: { 1: 930, 5: 930, 10: 930, 20: 930, 30: 960, 40: 1270, 50: 2180, 60: 2970, 70: 3520, 80: 3630, 90: 3800, 99: 3840 }, // 11-28 (ruling 44): refit (tools/economy.mjs --fit)
+    // courses open by stars only, the stars won across all fifteen (three a course): stars are skill, so skill is the fast
+    // lane (Evrtek 11-27: "if you are just amazing at the game ... get to the end boss within the first hour ... fine").
+    // Each region at its count; CLOUDBREAK CROWN, the boss, at its own (more than the summit's)
+    regionStars: { harbour: 0, canyon: 6, mountain: 13, neon: 22, summit: 30 },
+    courseStars: { 'cloudbreak-crown': 41 }, // 11-28 (ruling 42): was 40; the new lines brought the average player's boss to 5 h 57, under the 7 h - 15% floor (6 h 17 now; the prodigy's 1 h 07-1 h 11 unchanged)
+    // cars by level (still bought with credits)... 11-28 (the garage build): twelve, four a class (TUNER, MUSCLE, EURO); the
+    // three starters at level 1 (one picked free, PICK YOUR RIDE; the other two at their starter price)
+    cars: { kestrel: 0, brawler: 0, stahl: 0, tengu: 10, vanta: 14, halberd: 22, orbit: 28, kaiser: 38, mauler: 40, spectre: 50, zenith: 62, warlord: 64 },
+    // ...and every tier of every part, the same on every car (tier 1 = the first level of the part in data/upgrades.js)
+    parts: {
+      brakes: { 1: 1, 2: 9, 3: 26 }, exhaust: { 1: 1, 2: 10 }, transmission: { 1: 2, 2: 13 }, weight: { 1: 2, 2: 11, 3: 55 },
+      tires: { 1: 3, 2: 8, 3: 20, 4: 35 }, suspension: { 1: 4, 2: 14 }, diff: { 1: 5, 2: 16 }, angle: { 1: 6, 2: 18, 3: 50 },
+      engine: { 1: 6, 2: 22, 3: 60 }, nos: { 1: 6, 2: 68 }, induction: { 1: 45 },
+    },
+  },
+  nos: {
+    seconds: 3.5,            // a full bottle
+    power: 0.45,             // extra power while it flows
+    fillPerSec: 0.07,        // share of the bottle refilled per second of drifting inside a zone
+    sweetBonus: 1.6,         // faster in the sweet spot
+  },
+  turbo: { spool: 0.6 },     // seconds for the boost to build
+  // the automatic (car.js gearbox, 11-17): it reads the road speed, not the spinning wheels, and waits between shifts
+  gearbox: {
+    shiftCut: 0.22,          // seconds of no drive on an upshift (the short shifter trims it)
+    smooth: 0.25,            // s: how quickly the road speed it reads follows the real one
+    minGap: 0.8,             // s: never two shifts closer than this
+    reverseGap: 1.5,         // s: never the other way this soon after a shift (no up-down-up)
+    bogShare: 0.36,          // on the gas (or in a slide) it changes down only under this share of the redline
+    onThrottle: 0.3,         // throttle past this counts as on the gas
+    slideDeg: 14,            // a slide past this holds the gear
+    overRev: 0.985,          // share of the redline the engine must sit on (a moment) before a slide changes up
+  },
+  camera: {
+    distance: 6.4, height: 2.15, lookHeight: 0.95, lookAhead: 4.0,
+    velocityBlend: 0.62,     // 0 = sits behind the nose, 1 = sits behind the direction of travel
+    stiffness: 9.5,          // follow spring
+    yawStiffness: 5.5,
+    fov: 62, fovKick: 13,    // degrees added at top speed
+    shake: 0.045,            // at full slide and speed
+    hitShake: 0.35,
+  },
+  fx: {
+    smokeSlip: 0.28,         // tire slip that starts smoke
+    smokeRate: 70,           // puffs per second per wheel at full slip
+    skidSlip: 0.22,          // tire slip that starts a skid mark
+  },
+  // 11-26 the car reflections (carpaint.js; Settings > Car reflections picks Off / Course / Live)
+  reflect: {
+    coat: 1.7,               // the clear coat's strength on paint and glass: 0 none, 1 as built, 2 double (Dirigent 11-26: 1 read faint on the KESTREL; 1.7 no blow-out on the white SPECTRE)
+    rough: 0,                // added to every finish's roughness: 0 as built (mirror-sharp paint), up to 1 (satin)
+  },
+  // 11-26 the worlds (graphics uplift part 2; Settings > World detail picks Classic or Full). Under Full each layer can
+  // be switched off live here to compare, 1 on, 0 off. The baked light (warm and cool sides, the lamps' pools) is not
+  // here: it is made with the world, so only World detail switches it.
+  world: {
+    road: 1,                 // the road: worn racing lines and skid arcs, patches, worn paint, the sheen toward the sun, puddles, mirage, spindrift
+    sky: 1,                  // the sky: drifting clouds lit by the low sun, rays, the far haze
+    water: 1,                // the water: the lamps' streaks and the sun's path
+    kit: 1,                  // the new roadside pieces (forklifts, cones, signs, pumpjacks...)
+    motion: 1,               // the moving things: litter, leaves, snow, steam, flags, flicker, the machines' motion
+    pools: 1,                // light spilling on the ground and contact shadows under things
+  },
+  // 11-26 (3) the sound's depth (Settings > Engine sound: New+; audio/driftaudio.js setPlus). Each layer 1 on, 0 back to
+  // New's own (to compare by ear); the levels 1 as built, 0 to 2. audio/bench.html has the same, with solos
+  sound: {
+    induction: 1,            // the intake as a second mic: a roar that opens with the throttle, the airbox's honk, the runner's ring
+    mechanical: 1,           // the third mic: valvetrain ticks, the timing chain's whine (the rotary's gears)
+    irregular: 1,            // every combustion a little different, remembering the last, and a slow wander: alive, never rough
+    loadTone: 1,             // harder on load (odd harmonics); the overrun burble off it
+    overrun: 1,              // afterfire as crackle: clusters of cracks after a lift, more with the revs
+    phoneBass: 1,            // the bass a phone cannot play, moved up as its own harmonics so the weight comes through
+    shiftFx: 1,              // the clutch's clunk on every change and a crackle on the cut
+    turboFx: 1,              // the whistle rising with boost, the compressor's flutter on a lift, the blow-off
+    screech: 1,              // the tyres: a stick-slip screech per tyre (0: New's squeal, the shipped loops)
+    fourTyres: 1,            // the fronts scrubbing as well as the rears screaming, each its own voice
+    transitions: 1,          // a chirp as a slide starts, a bite on regrip, the scrub as it dies, squeaks on painted lines
+    reflections: 1,          // the space: the walls beside the car, the city's facades, the canyon, the tunnel's boom
+    masterBus: 1,            // the car's mix bus: a gentle saturation, a glue compressor, a limiter
+    inductionLvl: 1, mechLvl: 1, overrunLvl: 1, bassLvl: 1, shiftLvl: 1, turboLvl: 1,
+    screechLvl: 1, frontLvl: 1, transLvl: 1, spaceLvl: 1, busDrive: 1,
+  },
+};
+
+// Where game sound goes (Dirigent 11-15): a second builder is making audio/driftaudio.js (ElevenLabs takes). Until it
+// lands this stays false and the synthesized placeholder plays; flip it to true in the commit that adds the module.
+export const SOUND = { driftaudio: true, module: '../audio/driftaudio.js' };
+
+// Ranges for the debug panel: [min, max, step]. Anything not listed gets a range around its own value.
+export const RANGES = {
+  'car.mass': [800, 2000, 10], 'car.frontWeight': [0.4, 0.62, 0.01], 'car.cgHeight': [0.2, 0.9, 0.01],
+  'car.transferScale': [0, 2, 0.05], 'car.powerKW': [80, 500, 5], 'car.maxDrive': [3000, 16000, 100],
+  'car.handbrakeGrip': [0.1, 1, 0.01], 'car.topSpeedKmh': [100, 300, 5],
+  'tires.muFront': [0.6, 1.6, 0.01], 'tires.muRear': [0.6, 1.6, 0.01], 'tires.slideFront': [0.4, 1, 0.01],
+  'tires.slideRear': [0.4, 1, 0.01], 'tires.peakSlipRatio': [0.03, 0.4, 0.01], 'car.wheelInertia': [5, 200, 1],
+  'steer.counterAssist': [0, 1, 0.01], 'steer.maxDeg': [15, 50, 1], 'steer.highSpeedDeg': [2, 20, 0.5], 'steer.highSpeedKmh': [10, 150, 1], 'steer.lockDeg': [25, 65, 1], 'steer.counterMaxDeg': [0, 60, 1],
+  'assist.spinGuard': [0, 2, 0.01], 'assist.guardDeg': [30, 90, 1], 'assist.driftHold': [0, 1.5, 0.01],
+  'assist.holdMinDeg': [3, 25, 0.5], 'assist.holdBaseDeg': [0, 40, 0.5], 'assist.holdThrottleDeg': [0, 50, 0.5], 'assist.holdSteerDeg': [0, 40, 0.5],
+  'assist.holdK': [0, 80, 0.5], 'assist.holdD': [0, 20, 0.1], 'assist.yawDamping': [0, 4000, 50],
+  // 11-17 (2) launch grip: launchGrip is the switch (1 on, 0 the old feel); the panel's button flips it too
+  'assist.launchGrip': [0, 1, 1], 'assist.gripFullKmh': [0, 120, 1], 'assist.gripOffKmh': [10, 160, 1], 'assist.tcSlip': [0.2, 2, 0.05],
+  'assist.kickKmh': [0, 100, 1], 'assist.kickRise': [0.05, 1, 0.05], 'assist.kickSteer': [0, 1, 0.05], 'assist.kickHold': [0, 1, 0.05],
+  'assist.flickSteer': [0.1, 1, 0.05], 'assist.flickGap': [0.1, 2, 0.05], 'assist.powerSteer': [0.1, 0.95, 0.05],
+  'assist.intentDeg': [0, 30, 0.5], 'assist.intentKeep': [0, 3, 0.05], 'assist.intentFade': [0.05, 2, 0.05],
+  'steer.stickDead': [0, 0.3, 0.01], 'steer.stickCurve': [1, 3, 0.05],
+  // 11-25 the straight aid and the steering's grip mode: straightAid is the switch (1 on, 0 the old feel)
+  'assist.straightAid': [0, 1, 1], 'assist.aidSteer': [0.1, 1, 0.05], 'assist.aidSteerOff': [0.15, 1, 0.05],
+  'assist.aidSlipDeg': [0, 20, 0.5], 'assist.aidSlipOffDeg': [1, 30, 0.5], 'assist.aidBiteDeg': [0, 8, 0.25],
+  // 11-26 (4) calmer between the sections: calm is the switch (1 on, 0 the handling of 0.1.23)
+  'assist.calm': [0, 1, 1], 'assist.calmBefore': [0, 150, 1], 'assist.calmAfter': [0, 150, 1], 'assist.calmRamp': [1, 80, 1],
+  'assist.calmKickSteer': [0, 1, 0.05], 'assist.calmKickLift': [0.05, 2, 0.05], 'assist.calmFlickSteer': [0.1, 1, 0.05], 'assist.calmFlickGap': [0.1, 2, 0.05],
+  'assist.calmPowerSteer': [0.1, 0.95, 0.05], 'assist.calmAidSteer': [0.1, 1, 0.05], 'assist.calmAidSteerOff': [0.15, 1, 0.05],
+  'assist.calmAidSlipDeg': [0, 30, 0.5], 'assist.calmAidSlipOffDeg': [1, 40, 0.5], 'assist.calmCatchK': [0, 60, 0.5], 'assist.calmCatchD': [0, 20, 0.25],
+  'assist.calmSteer': [0, 1.5, 0.05], 'assist.calmSteerMaxDeg': [0, 20, 0.5], 'assist.calmTc': [0, 1, 0.05],
+  'steer.gripFromKmh': [0, 150, 1], 'steer.gripFullKmh': [1, 200, 1], 'steer.centreGain': [0.1, 1, 0.05],
+  'steer.keyGripShare': [0.1, 1, 0.05], 'steer.modeLag': [0.02, 1, 0.01],
+  'wall.restitution': [0, 0.8, 0.01], 'wall.scrub': [0.5, 1, 0.01],
+  'wall.grazes': [0, 1, 1], 'wall.grazeSpeed': [0.5, 5, 0.1], 'wall.noseDeg': [0, 30, 1], 'wall.grazePay': [0, 1, 0.05],
+  'wall.kisses': [0, 1, 1], 'wall.kissSpeed': [0.5, 6, 0.1], 'wall.kissDeg': [0, 30, 1], 'wall.kissPoints': [0, 1000, 10], 'wall.kissGap': [0, 5, 0.1],
+  'scoring.sweetMult': [1, 4, 0.1], 'scoring.zonePointsPerM': [1, 40, 0.1], 'scoring.angleWeight': [0, 1, 0.01],
+  'scoring.linkWindow': [0.5, 6, 0.1], 'scoring.multStep': [0, 2, 0.25], 'scoring.multCap': [1, 20, 1],
+  'scoring.holdM': [5, 60, 1], 'scoring.holdStep': [0, 3, 0.25], 'scoring.holdGrace': [0, 0.6, 0.05],
+  'scoring.switchHoldM': [3, 30, 0.5], 'scoring.switchStep': [0, 4, 0.25],
+  'scoring.wallWipe': [0, 1, 0.05],
+  // 11-30 (ruling 52): the straights (where a camera stands is read when a road is made: camMinGap to camLine on the next course)
+  'scoring.cams': [0, 1, 1], 'scoring.camShare': [0, 0.3, 0.01], 'scoring.camFloor': [0, 0.9, 0.05], 'scoring.camCurve': [1, 6, 0.1], 'scoring.camTop': [1, 3, 0.1], 'scoring.camSlide': [0, 1, 0.05],
+  'scoring.swings': [0, 1, 1], 'scoring.swingPoints': [0, 300, 5], 'scoring.swingRowMax': [1, 10, 1], 'scoring.swingKmh': [40, 120, 5], 'scoring.swingGapM': [0, 60, 1],
+  'camera.velocityBlend': [0, 1, 0.01], 'camera.fov': [40, 90, 1], 'camera.fovKick': [0, 30, 1],
+  'reflect.coat': [0, 2, 0.05], 'reflect.rough': [0, 1, 0.01],
+  'progression.unlockAll': [0, 1, 1], 'progression.underMax': [0, 2, 0.05], 'progression.overFloor': [0, 1, 0.05], // 11-27 (4)
+  'progression.underSpan': [1, 30, 1], 'progression.overSpan': [1, 30, 1],
+  'world.road': [0, 1, 1], 'world.sky': [0, 1, 1], 'world.water': [0, 1, 1], 'world.kit': [0, 1, 1], 'world.motion': [0, 1, 1], 'world.pools': [0, 1, 1],
+  // 11-26 (3) the sound's layers: switches, and levels 0..2
+  ...Object.fromEntries(['induction', 'mechanical', 'irregular', 'loadTone', 'overrun', 'phoneBass', 'shiftFx', 'turboFx', 'screech', 'fourTyres', 'transitions', 'reflections', 'masterBus'].map((k) => ['sound.' + k, [0, 1, 1]])),
+  ...Object.fromEntries(['inductionLvl', 'mechLvl', 'overrunLvl', 'bassLvl', 'shiftLvl', 'turboLvl', 'screechLvl', 'frontLvl', 'transLvl', 'spaceLvl', 'busDrive'].map((k) => ['sound.' + k, [0, 2, 0.05]])),
+};
+
+// A copy of the shipped numbers, so the panel can put them back.
+export const DEFAULTS = JSON.parse(JSON.stringify(TUNING));
+
+export function getPath(obj, path) { return path.split('.').reduce((o, k) => (o == null ? o : o[k]), obj); }
+export function setPath(obj, path, v) { const ks = path.split('.'); const last = ks.pop(); const o = ks.reduce((a, k) => a[k], obj); o[last] = v; }
+// Copy saved overrides onto TUNING, only for keys that exist and only numbers (or the tier name).
+export function applyOverrides(over) {
+  if (!over || typeof over !== 'object') return;
+  for (const [path, v] of Object.entries(over)) {
+    const cur = getPath(TUNING, path);
+    if (typeof cur === 'number' && typeof v === 'number' && isFinite(v)) setPath(TUNING, path, v);
+  }
+}
+export function diffFromDefaults() {
+  const out = {};
+  const walk = (a, b, pre) => { for (const k of Object.keys(a)) { const p = pre ? pre + '.' + k : k; if (typeof a[k] === 'object' && !Array.isArray(a[k])) walk(a[k], b[k], p); else if (typeof a[k] === 'number' && a[k] !== b[k]) out[p] = a[k]; } };
+  walk(TUNING, DEFAULTS, '');
+  return out;
+}
