@@ -13,11 +13,11 @@
 // starts the basics over. The phone's three show only on a phone.
 // Each tip is one short line, as a person would say it, and a small looping picture of the move in the interface's
 // colours (the colour-safe palette recolours the zones, as on the road, css .ldemo .zb/.zs); still for reduced motion.
-import * as ART from './art.js?v=1.2.0-t5';
-import { keyName } from './input.js?v=1.2.0-t5';
-import { VERSION } from './config.js?v=1.2.0-t5';
-import { slotKey } from './slots.js?v=1.2.0-t5';
-import { STORE } from './store.js?v=1.2.0-t5';
+import * as ART from './art.js?v=1.2.3-t1';
+import { keyName } from './input.js?v=1.2.3-t1';
+import { VERSION } from './config.js?v=1.2.3-t1';
+import { slotKey } from './slots.js?v=1.2.3-t1';
+import { STORE } from './store.js?v=1.2.3-t1';
 
 // 11-27 (5): Kalakar's tip pictures (art/tips/<id>.svg, 320x200, the slot's 8:5): fetched when a tip shows (not at
 // boot: they would cost the first visit 290 KB) and inlined in place of the drawn picture as soon as they arrive, so the
@@ -143,6 +143,12 @@ const DEMO = {
     return road('M-12 72 H172', 40) + dashes + car('M-24 72 H 200', D, { slip: 0, smoke: '', at: [x, 72, 0] }) + gantry + flash
       + seen(D, at, 1, txt(10, 26, '167', 22, '#fff') + txt(51, 26, 'KM/H', 8, cyan) + txt(84, 26, '+4,200', 15, '#5dffb0'), true);
   },
+  // 12-01 (ruling 63): a duel, no zones: the gap is the score
+  duel() {
+    const body = (x, y, col) => `<rect x="${x}" y="${y}" width="26" height="13" rx="4" fill="${col}"/><rect x="${x + 15}" y="${y + 2.5}" width="7" height="8" rx="2" fill="#140a24" opacity="0.7"/>`;
+    return road('M-12 66 H172', 40) + body(96, 52, '#ff3fa4') + body(30, 66, '#2ee6d0') + '<path d="M58 72 H94" stroke="#5dffb0" stroke-width="2" stroke-dasharray="4 3"/>'
+      + txt(60, 30, '+32 M', 16, '#5dffb0') + '<rect x="14" y="8" width="132" height="5" rx="2.5" fill="#2a1840"/><rect x="14" y="8" width="88" height="5" rx="2.5" fill="#5dffb0"/><circle cx="102" cy="10.5" r="4" fill="#fff"/>';
+  },
   // 11-30: a straight swung left and right, the chain alive: each one adds, and the window's ring fills again
   swing() {
     const R = 'M-12 56 C 4 56 10 46 26 46 S 48 66 64 66 S 86 46 102 46 S 126 62 144 60 S 168 56 176 56', D = 3.6, amber = '#ffb347', hits = [0.34, 0.56, 0.78];
@@ -262,6 +268,8 @@ export const TIPS = [
   // 11-30 (ruling 52), the straights (drawn: no picture of Kalakar's yet, so none is fetched)
   { id: 'camera', drawn: true, title: 'SPEED CAMERAS', text: () => 'Pin it. Say cheese.' },
   { id: 'swing', drawn: true, title: 'SWING THE STRAIGHTS', text: () => 'Left, right, left. Keep it alive.' },
+  // 12-01 (ruling 63): shown before duels only (no zones there); the zone tips never are
+  { id: 'duel', drawn: true, duel: true, title: 'AHEAD IS POINTS', text: () => 'Every metre in front pays. Hold it.' },
   { id: 'outside', title: 'PROXIMITY', text: () => 'Kiss the wall. Don\'t marry it.' },
   { id: 'cap', title: '×10 IS THE CEILING', text: () => 'Bank it or burn it.' },
   { id: 'damage', title: 'DENTS COST YOU', text: () => 'Dents eat speed. Garage it.' },
@@ -273,6 +281,8 @@ export const TIPS = [
   { id: 'pways', phone: true, title: 'TILT OR SLIDE', text: () => 'Hate buttons? Tilt it. Settings.' },
 ];
 const byId = (id) => TIPS.find((t) => t.id === id);
+// 12-01 (ruling 63): what may show before a duel: nothing about zones, chains, the multiplier or cameras
+const DUEL_OK = new Set(['duel', 'start', 'damage', 'garage', 'pstick', 'ppedals', 'pways']);
 
 // which tip comes next, kept per player
 export class Tips {
@@ -281,11 +291,12 @@ export class Tips {
     try { STORE.removeItem(OLD); } catch (e) { /* nothing kept */ } // 11-17's three cards are gone
   }
   load() { this.s = read(); } // 11-28: the active slot's (main.js, as a slot is loaded)
-  pool() { const touch = this.g.input.touch; return TIPS.filter((t) => !t.phone || touch); }
+  pool(duel = false) { const touch = this.g.input.touch; return TIPS.filter((t) => (!t.phone || touch) && (duel ? DUEL_OK.has(t.id) : !t.duel)); }
   // the basics in order, then any but the last RECENT shown
-  next() {
+  next(duel = false) {
     const s = this.s; let tip, n = -1;
-    if (s.seq < BASICS.length) { n = s.seq; tip = byId(BASICS[n]); s.seq++; }
+    if (duel) { const pool = this.pool(true), fresh = pool.filter((t) => !s.recent.includes(t.id) || t.id === 'duel'), from = fresh.length ? fresh : pool; tip = s.recent[0] === 'duel' ? from.filter((t) => t.id !== 'duel')[Math.floor(this.rand() * Math.max(1, from.length - 1))] || byId('duel') : byId('duel'); }
+    else if (s.seq < BASICS.length) { n = s.seq; tip = byId(BASICS[n]); s.seq++; }
     else {
       const pool = this.pool(), fresh = pool.filter((t) => !s.recent.includes(t.id)), from = fresh.length ? fresh : pool;
       tip = from[Math.floor(this.rand() * from.length) % from.length];
@@ -319,11 +330,11 @@ export class TipScreen {
   // up on the frame of the tap that launched it; resolves once that frame is on the screen
   // (upAt: the tap's frame; at: the first frame it is on the screen; doneAt: the course ready; goneAt: it went)
   // 11-27 (4): boss (a URL): CLOUDBREAK CROWN's title card (Kalakar) behind it, fetched as its race launches
-  async show(label, boss = null) {
+  async show(label, boss = null, duel = false) {
     this.upAt = performance.now(); this.doneAt = this.goneAt = 0;
     for (const old of this.boot.querySelectorAll('.boss-art')) old.remove();
     if (boss) (this.boot.querySelector('picture') || this.boot.firstElementChild).insertAdjacentHTML('afterend', '<img class="boss-art" alt="" src="' + boss + '">');
-    this.shown = this.tips.next(); this.up = true; this.ready = false; this.want = null; this.how = null;
+    this.shown = this.tips.next(duel); this.up = true; this.ready = false; this.want = null; this.how = null;
     this.el.innerHTML = this.tips.html(this.shown);
     { const id = this.shown.tip.id === 'start' && !this.g.input.touch ? 'start-key' : this.shown.tip.id, el = this.el;
       (this.shown.tip.drawn ? Promise.resolve(null) : tipArt(id)).then((svg) => { const slot = el.querySelector('.ldemo'); if (!svg || !slot || !el.contains(slot)) return;

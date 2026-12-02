@@ -67,7 +67,6 @@
 /* the name on one line: the stake table, the course card, the call */
 .ftn { display: block; height: 2rem; width: auto; max-width: 100%; overflow: visible; }
 .phead2 .ftn.stwho { height: 2.5rem; } .short .phead2 .ftn.stwho { height: 1.55rem; }
-.duelcard.foe .ftn.dwho { height: 1.7rem; } .short .duelcard.foe .ftn.dwho { height: 1.4rem; }
 .ftn.fcw { height: 2.9rem; max-width: 52vw; } .short .ftn.fcw { height: 1.9rem; }
 
 /* reduced motion: everything where it ends */

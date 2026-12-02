@@ -4,14 +4,14 @@
 //   level, an arrow for bonus or little), the lock (the padlock, the number it needs, a bar of how close), the XP count on
 //   a results screen with a chip for each thing that moved it, and the moments: the level-up (the burst, the badge, what
 //   opened), a region's splash, the boss's title card. The art is Kalakar's (js/emblems.js, js/ranks.js, art/...).
-import { VERSION } from './config.js?v=1.2.0-t5';
-import * as G from './garage.js?v=1.2.0-t5';
-import * as EM from './emblems.js?v=1.2.0-t5';
-import * as ART from './art.js?v=1.2.0-t5';
-import { rank, tierOf, toneOf } from './ranks.js?v=1.2.0-t5';
-import { REGIONS } from './courses/index.js?v=1.2.0-t5';
-import { carById, bodyOf } from './data/cars.js?v=1.2.0-t5';
-import * as CB from './classbadges.js?v=1.2.0-t5';
+import { VERSION } from './config.js?v=1.2.3-t1';
+import * as G from './garage.js?v=1.2.3-t1';
+import * as EM from './emblems.js?v=1.2.3-t1';
+import * as ART from './art.js?v=1.2.3-t1';
+import { rank, tierOf, toneOf } from './ranks.js?v=1.2.3-t1';
+import { REGIONS } from './courses/index.js?v=1.2.3-t1';
+import { carById, bodyOf } from './data/cars.js?v=1.2.3-t1';
+import * as CB from './classbadges.js?v=1.2.3-t1';
 
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 export const stamped = (p) => `${p}?v=${VERSION}`;
@@ -34,10 +34,8 @@ export function rangeBadge(p, c) {
   const em = f.kind === 'under' ? EM.under(16) : f.kind === 'over' ? EM.over(16) : EM.inRange(16);
   return `<span class="lvr ${f.kind}">${em}${ART.title(`LV ${r.lo}-${r.hi}`, 'lvrt', f.kind === 'under' ? 'gold2' : f.kind === 'over' ? 'grey' : 'green')}</span>`;
 }
-// a lock on stars: the padlock, the stars it needs, a bar of how close
-// (12-01: and the foe of the world before, while it stands in the way: its crew tag; the stars go once they are there)
+// a lock on stars: the padlock, the stars it needs, a bar of how close (12-01 later: stars alone; no foe stands on a lock)
 export function starLock(lock, cls = '') {
-  if (lock.foe) return `<span class="lockb foe ${cls}">${EM.lock(16)}${rivalTag(lock.foe, 26)}${lock.starsOk ? '' : `${ART.title(String(lock.stars), 'lkt', 'lilac')}${EM.star(14)}<small class="num">${lock.have}/${lock.stars}</small>`}</span>`;
   return `<span class="lockb ${cls}">${EM.lock(16)}${ART.title(String(lock.stars), 'lkt', 'lilac')}${EM.star(14)}<span class="lkbar"><i style="width:${pct(lock.have / lock.stars)}"></i></span><small class="num">${lock.have}/${lock.stars}</small></span>`;
 }
 // a lock on level: the padlock and LV n

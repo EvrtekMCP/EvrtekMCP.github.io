@@ -17,6 +17,8 @@ Dirigent planned the full game, the cars and the economy. Indaga researched what
 
 **Car designs:** **Portero**, commissioned by Evrtek (the studio's outside hand, Exchange job 002, 2026-11-16): a turnaround sheet for each of the six cars, side, front, rear, top and three-quarter. Made with built-in image generation from the studio's brief; the provenance record is `art/incoming/portero-002-car-turnarounds/MANIFEST.md`. The cars in the game are built in code from his sheets. The six cars added on 2026-11-28 (TENGU, BRAWLER, MAULER, WARLORD, STAHL, KAISER) are designed in house, without sheets.
 
+**The seven foes:** painted by **Portero**, commissioned by Evrtek (Exchange jobs 003 and 004, 2026-12-01), in palettes taken from Kalakar's title cards: `glitch-hero.webp`, `glitch-portrait.webp`, `halo-hero.webp`, `halo-portrait.webp`, `lava-lamp-larry-hero.webp`, `lava-lamp-larry-portrait.webp`, `mama-tsunami-hero.webp`, `mama-tsunami-portrait.webp`, `sidewinder-hero.webp`, `sidewinder-portrait.webp`, `the-degenerate-hero.webp`, `the-degenerate-portrait.webp`, `timber-hero.webp`, `timber-portrait.webp`. Made with built-in image generation; resized and compressed by the studio.
+
 **Art:** drawn in code by Fundi:
 - the DEGEN DRIFT wordmark and its letterforms;
 - the DEGENERATE badge, the stars and the part illustrations;

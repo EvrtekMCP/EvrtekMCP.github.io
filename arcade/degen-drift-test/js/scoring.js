@@ -30,7 +30,7 @@
 //     swingGapM past the last one paid, so weaving in place, circling, backing up and riding a stretch again pay nothing.
 //     A chain begun on a straight takes the +1s only once a zone has fed it, so weaving the straights alone is worth little.
 // Pure JS; every number lives in TUNING.scoring.
-import { TUNING } from './config.js?v=1.2.0-t5';
+import { TUNING } from './config.js?v=1.2.3-t1';
 
 const DEG = 180 / Math.PI;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -75,7 +75,7 @@ export const camRef = (track, id) => (track.course.cams && track.course.cams[id]
 export const camFull = (track) => TUNING.scoring.camShare * (track.course.degenerate || 0) / Math.max(1, (track.cameras || []).length);
 
 export class DriftScore {
-  constructor(track) { this.track = track; this.events = []; this.steps = new Steps(); this.straights = true; this.reset(); } // straights: cameras and paid switchbacks (a duel has neither)
+  constructor(track) { this.track = track; this.events = []; this.steps = new Steps(); this.straights = true; this.zones = true; this.reset(); } // straights: cameras and paid switchbacks (a duel has neither); zones (12-01, ruling 63): a duel scores none
   reset() {
     this.total = 0;          // banked
     this.acc = 0;            // the live chain, before the multiplier
@@ -131,7 +131,7 @@ export class DriftScore {
     const road = this.straights && (Sc.cams > 0 || Sc.swings > 0);
     if (road) this.cover(car, kmh, sliding);
     // where the car sits against the zone bands
-    const zn = tr.zoneAt(car.s);
+    const zn = this.zones ? tr.zoneAt(car.s) : null;
     let inZone = false, sweet = false, off = 0;
     if (zn) {
       const t = tr.zoneT(zn, car.s), half = tr.halfAt(car.trackI, 0);

@@ -2,45 +2,45 @@
 // countdown, run, pause, results), steps the car at a fixed 120 Hz, feeds the scoring, the effects, the sound and the
 // HUD, and renders. The car list is an array of drivers so a rival car (downhill duels) can join later: each driver is
 // a car, its mesh and where its inputs come from; 0.1.0 has the player alone.
-import * as THREE from '../vendor/three/three.module.min.js?v=1.2.0-t5';
-import { TUNING, VERSION } from './config.js?v=1.2.0-t5';
-import { installFog, PAL, sunDir } from './look.js?v=1.2.0-t5';
-import { Reflections, LIVE_SIZE, COURSE_SIZE, ROOM_SIZE } from './reflect.js?v=1.2.0-t5';
-import { SHARED as PAINT, setWorldLight } from './carpaint.js?v=1.2.0-t5';
-import { Track } from './track.js?v=1.2.0-t5';
-import { COURSES, courseById } from './courses/index.js?v=1.2.0-t5';
-import { DUELS } from './duel/duel.js?v=1.2.0-t5';
-import { Car } from './car.js?v=1.2.0-t5';
-import { DriftScore, camRef } from './scoring.js?v=1.2.0-t5';
-import * as G from './garage.js?v=1.2.0-t5';
-import { activeSlot, setActive } from './slots.js?v=1.2.0-t5';
-import { STORE, PREFIX } from './store.js?v=1.2.0-t5';
-import { STARTERS, carById, bodyOf } from './data/cars.js?v=1.2.0-t5';
-import * as S from './duel/slips.js?v=1.2.0-t5';
-import { countRun, tally, emit } from './career.js?v=1.2.0-t5';
-import { Achievements } from './ach/live.js?v=1.2.0-t5';
-import { isStock, isTuned } from './ach/engine.js?v=1.2.0-t5';
-import { buildWorld } from './world.js?v=1.2.0-t5';
-import { GarageRoom, ROOM_AT, ROOM, DISC, TURNTABLE, NAME_BOARD, SHOP_SIGN } from './garageroom.js?v=1.2.0-t5';
-import { signLines } from './playername.js?v=1.2.0-t5';
-import { CarMesh, WET_VP } from './carmesh.js?v=1.2.0-t5';
-import { Surface } from './carsurface.js?v=1.2.0-t5';
-import { Smoke, Skids, Sparks, SpeedLines } from './fx.js?v=1.2.0-t5';
-import { ChaseCam } from './camera.js?v=1.2.0-t5';
-import { Post } from './post.js?v=1.2.0-t5';
-import { Quality } from './quality.js?v=1.2.0-t5';
-import { Input } from './input.js?v=1.2.0-t5';
-import { Sound } from './sound.js?v=1.2.0-t5';
-import { UI } from './ui.js?v=1.2.0-t5';
-import { Hud } from './hud.js?v=1.2.0-t5';
-import { Debug, loadTuning } from './debug.js?v=1.2.0-t5';
-import { appIcon } from './art.js?v=1.2.0-t5';
-import { colour as classColour } from './classbadges.js?v=1.2.0-t5';
-import { Loader, painted } from './loader.js?v=1.2.0-t5';
-import { TipScreen } from './tips.js?v=1.2.0-t5';
-import { stamped } from './levelui.js?v=1.2.0-t5';
-import { view, onFit } from './fit.js?v=1.2.0-t5';
-import { DIAG, installNanView } from './glsafe.js?v=1.2.0-t5';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.2.3-t1';
+import { TUNING, VERSION } from './config.js?v=1.2.3-t1';
+import { installFog, PAL, sunDir } from './look.js?v=1.2.3-t1';
+import { Reflections, LIVE_SIZE, COURSE_SIZE, ROOM_SIZE } from './reflect.js?v=1.2.3-t1';
+import { SHARED as PAINT, setWorldLight } from './carpaint.js?v=1.2.3-t1';
+import { Track } from './track.js?v=1.2.3-t1';
+import { COURSES, courseById } from './courses/index.js?v=1.2.3-t1';
+import { DUELS } from './duel/duel.js?v=1.2.3-t1';
+import { Car } from './car.js?v=1.2.3-t1';
+import { DriftScore, camRef } from './scoring.js?v=1.2.3-t1';
+import * as G from './garage.js?v=1.2.3-t1';
+import { activeSlot, setActive } from './slots.js?v=1.2.3-t1';
+import { STORE, PREFIX } from './store.js?v=1.2.3-t1';
+import { STARTERS, carById, bodyOf } from './data/cars.js?v=1.2.3-t1';
+import * as S from './duel/slips.js?v=1.2.3-t1';
+import { countRun, tally, emit } from './career.js?v=1.2.3-t1';
+import { Achievements } from './ach/live.js?v=1.2.3-t1';
+import { isStock, isTuned } from './ach/engine.js?v=1.2.3-t1';
+import { buildWorld } from './world.js?v=1.2.3-t1';
+import { GarageRoom, ROOM_AT, ROOM, DISC, TURNTABLE, NAME_BOARD, SHOP_SIGN } from './garageroom.js?v=1.2.3-t1';
+import { signLines } from './playername.js?v=1.2.3-t1';
+import { CarMesh, WET_VP } from './carmesh.js?v=1.2.3-t1';
+import { Surface } from './carsurface.js?v=1.2.3-t1';
+import { Smoke, Skids, Sparks, SpeedLines } from './fx.js?v=1.2.3-t1';
+import { ChaseCam } from './camera.js?v=1.2.3-t1';
+import { Post } from './post.js?v=1.2.3-t1';
+import { Quality } from './quality.js?v=1.2.3-t1';
+import { Input } from './input.js?v=1.2.3-t1';
+import { Sound } from './sound.js?v=1.2.3-t1';
+import { UI } from './ui.js?v=1.2.3-t1';
+import { Hud } from './hud.js?v=1.2.3-t1';
+import { Debug, loadTuning } from './debug.js?v=1.2.3-t1';
+import { appIcon } from './art.js?v=1.2.3-t1';
+import { colour as classColour } from './classbadges.js?v=1.2.3-t1';
+import { Loader, painted } from './loader.js?v=1.2.3-t1';
+import { TipScreen } from './tips.js?v=1.2.3-t1';
+import { stamped } from './levelui.js?v=1.2.3-t1';
+import { view, onFit } from './fit.js?v=1.2.3-t1';
+import { DIAG, installNanView } from './glsafe.js?v=1.2.3-t1';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // 11-28 (5): the garage room's stand-in for a road under a car (level), PICK YOUR RIDE's middle place (the cars face
@@ -233,7 +233,7 @@ class Game {
     this.loading = true;
     const tune = D ? this.sound.prepareMusic('duel', this.duelMusic(1, course)) : null; // 12-01: its first bars, while the rest is got ready
     try {
-      await T.show(D ? 'Getting ' + D.who + ' to the line' : build ? 'Building ' + course.name : course.name, course.card === 'boss-cloudbreak-crown' ? stamped('art/boss/boss-cloudbreak-crown-' + (innerWidth * (devicePixelRatio || 1) > 1400 ? 1920 : 1280) + '.webp') : null); // 11-27 (4): the boss's title card
+      await T.show(D ? 'Getting ' + D.who + ' to the line' : build ? 'Building ' + course.name : course.name, course.card === 'boss-cloudbreak-crown' ? stamped('art/boss/boss-cloudbreak-crown-' + (innerWidth * (devicePixelRatio || 1) > 1400 ? 1920 : 1280) + '.webp') : null, !!D); // 11-27 (4): the boss's title card
       if (build) await this.swapCourse(course, (f) => T.step(0.04 + f * 0.76));
       this.chosen = null;
       if (kind === 'duel' && this.ui.duel.needsPrep()) { this.ui.duel.prepare(); await T.step(0.82); }
@@ -546,7 +546,7 @@ class Game {
   backdrop(on, bare = false) { if (this.bootEl) { this.bootEl.classList.toggle('away', !on); this.bootEl.classList.toggle('bare', on && bare); } }
   // 11-18 (2): the garage's Back returns to the screen it was opened from (a results screen's to that course's card)
   // place (11-30): 'garage', or 'shop' (the car shop: the same room with its own lights and sign)
-  enterGarage(place = 'garage') { const n = this.ui.name; this.garageFrom = n === 'courses' ? 'courses' : n === 'course' || n === 'results' || n === 'duel-result' ? 'course' : 'title'; this.state = 'garage'; this.hud.show(false); this.showTouch(false); this.parkAtStart(); this.orbit = 0.6; this.garageDy = null; this.stage.psi = STAGE_PSI; this.room.setPlace(place); this.setRoom(true); } // 11-28 (5): in the room; 11-28 (6): the turntable from the start
+  enterGarage(place = 'garage') { const n = this.ui.name; this.garageFrom = n === 'courses' ? 'courses' : n === 'stake' ? 'stake' : n === 'course' || n === 'results' || n === 'duel-result' ? 'course' : 'title'; this.state = 'garage'; this.hud.show(false); this.showTouch(false); this.parkAtStart(); this.orbit = 0.6; this.garageDy = null; this.stage.psi = STAGE_PSI; this.room.setPlace(place); this.setRoom(true); } // 11-28 (5): in the room; 11-28 (6): the turntable from the start
   showTouch(on) { const t = document.getElementById('touch'); if (this.input.touch) t.hidden = !on; }
   startRun() {
     this.ui.clear(); this.leavePick(); this.setRoom(false); this.stageCar(this.progress.car);
@@ -917,7 +917,7 @@ class Game {
 
   // ---------------------------------------------------------------- test hooks (?test): never loaded for players
   async testHooks() {
-    const { Autopilot } = await import('./autopilot.js?v=1.2.0-t5');
+    const { Autopilot } = await import('./autopilot.js?v=1.2.3-t1');
     this.capture = params.has('capture');
     const g = this;
     // 11-28: the tests written before the slots drive one career from the start; with none loaded, their first call loads

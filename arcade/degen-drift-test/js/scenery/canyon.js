@@ -1,16 +1,25 @@
 // DRIFTLINE region 2, Canyon: a hot dusk in red rock country. A huge banded sun low in a magenta sky, terraced
 // sandstone walls rising beside the road and flat-topped mesas beyond, cacti and scrub on the floor, boulders at the
 // road's edge, a line of telephone poles, a water tower and a roadside gas stop under a neon sun.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.0-t5';
-import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.2.0-t5';
-import * as K from './kit.js?v=1.2.0-t5';
-import * as D from './detail.js?v=1.2.0-t5';
-import * as P from './props.js?v=1.2.0-t5';
+<<<<<<< HEAD
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.3-t1';
+import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.2.3-t1';
+import * as K from './kit.js?v=1.2.3-t1';
+import * as D from './detail.js?v=1.2.3-t1';
+import * as P from './props.js?v=1.2.3-t1';
+=======
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.3-t1';
+import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.2.3-t1';
+import * as K from './kit.js?v=1.2.3-t1';
+import * as D from './detail.js?v=1.2.3-t1';
+import * as P from './props.js?v=1.2.3-t1';
+import * as A from './canyonland.js?v=1.2.3-t1'; // the canyon rebuilt (ruling 54): medium and up under Full; below, 11-26's canyon as it was
+>>>>>>> origin/canyon
 
 const C = (h) => new THREE.Color(h);
 
-export function look() {
-  return {
+export function look(course, o = {}) {
+  const base = {
     pal: {
       zenith: '#1c0b2a', sky: '#4a1a52', horizonAway: '#c84a5a', horizonSun: '#ffb34a', sunCore: '#fff4c8',
       fog: '#7a3a52', fogSun: '#ffa060', skyAmb: '#8a5a8a', groundAmb: '#4a2024', sunLight: '#ffb478',
@@ -25,7 +34,10 @@ export function look() {
     // 11-26 Full: high wisps of cloud set alight by the huge sun, and its rays through the dust
     skyFull: { scale: 0.11, cover: [0.49, 0.72], k: 0.8, hi: 0.62, drift: [0.003, 0.001], shadow: '#4a1a46', lit: '#ffb060', rays: 0.4 },
   };
+  // the rebuilt canyon gives each course its own evening (medium and up, Full); below it the region's look as it was
+  return course && o.detail !== 'classic' && o.tier >= 1 ? A.lookFor(base, course) : base;
 }
+export function lampsFull(ctx) { if (A.on(ctx)) A.lampsFull(ctx); }
 
 export function lamps(ctx) {
   const { track, PAL } = ctx, lp = [0, 0, 0], lq = [0, 0, 0];
@@ -47,6 +59,7 @@ export function lamps(ctx) {
 const terrace = (h, step = 8) => { const f = h / step, i = Math.floor(f), t = f - i; return (i + sstep(0.3, 1, t)) * step; };
 
 export function terrain(ctx) {
+  if (A.on(ctx)) return A.terrain(ctx);
   const { PAL } = ctx;
   return {
     margin: 470, blend: 26,
@@ -75,6 +88,7 @@ export function wall(ctx) {
 }
 
 export function dress(ctx) {
+  if (A.on(ctx)) return A.dress(ctx);
   const { R, hAt, PAL, track } = ctx;
   const steep = (x, z, d = 5) => Math.abs(hAt(x + d, z) - hAt(x - d, z)) + Math.abs(hAt(x, z + d) - hAt(x, z - d));
   // saguaros and scrub on the floor
@@ -167,6 +181,7 @@ function waterTower(ctx, x, z) {
 }
 
 export function far(ctx) {
+  if (ctx && A.on(ctx)) return A.far(ctx);
   // mesas and buttes all round: flat tops, sheer sides
   const mesa = (seed, lo, hi) => (a, k) => { const n = fbm(k * 0.035 + seed, seed), t = n > 0.5 ? 1 : n > 0.44 ? (n - 0.44) / 0.06 : 0; return 20 + t * (lo + (hi - lo) * fbm(Math.floor(k / 9) * 0.3, seed)); };
   void ctx;
@@ -182,6 +197,7 @@ export function far(ctx) {
 // signs before the bends (pictures, no words), drums, tyres and a flag at the gas stop, dust devils far out, dust on
 // the wind, the heat's mirage on the road ahead (look.road.mirage), and pools of light under the lamps and the neon.
 export function dressFull(ctx) {
+  if (A.on(ctx)) return A.dressFull(ctx);
   const { R2: R, hAt, track, PAL } = ctx, lite = ctx.lite, free = D.occupancy(ctx);
   const steep = (x, z, d = 5) => Math.abs(hAt(x + d, z) - hAt(x - d, z)) + Math.abs(hAt(x, z + d) - hAt(x, z - d));
   const open = (x, z, r, pad = 2) => ctx.clear(x, z, r, pad) && free(x, z, r) && steep(x, z, Math.max(3, r)) < 2.5;
@@ -251,7 +267,8 @@ export function dressFull(ctx) {
   D.drift(ctx, { kind: 'leaf', count: lite ? 14 : 30, box: [70, 1.6, 70], lo: -0.25, size: 0.16, wind: [5, 0.1, 1.8], tint: [0.7, 0.45, 0.32], colors: [[0.7, 0.55, 0.35], [0.55, 0.42, 0.3]], name: 'drift-brush' });
 }
 // mesas farther than the far ones, hazy pink
-export function farFull() {
+export function farFull(ctx) {
+  if (ctx && A.on(ctx)) return [];
   const mesa = (seed, lo, hi) => (a, k) => { const n = fbm(k * 0.03 + seed, seed), t = n > 0.5 ? 1 : n > 0.45 ? (n - 0.45) / 0.05 : 0; return 15 + t * (lo + (hi - lo) * fbm(Math.floor(k / 11) * 0.3, seed)); };
   return [{ r: 2700, lo: '#5a2a48', hi: '#b8606a', span: 320, seg: 300, shape: mesa(29, 140, 300), haze: 1.3 }];
 }
