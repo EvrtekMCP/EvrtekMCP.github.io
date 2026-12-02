@@ -4,15 +4,15 @@
 // needs and how close you are (pictures and numbers, no sentences), and a locked card still opens to look at. Picking opens its
 // course card at once (11-18 (2): its world is built when a race on it launches, under the tip screen, main.js
 // launch). Drawn as plain DOM inside js/ui.js's screen.
-import { REGIONS, COURSES, DIFF_MAX } from './index.js?v=1.2.0';
-import { foeOn } from '../data/foes.js?v=1.2.0';
-import * as S from '../duel/slips.js?v=1.2.0';
-import { SLIP, SlipsUI } from '../duel/slipsui.js?v=1.2.0';
-import { miniMap } from './route.js?v=1.2.0';
-import * as G from '../garage.js?v=1.2.0';
-import * as ART from '../art.js?v=1.2.0';
-import { crest, rangeBadge, starLock, levelRow, rivalTag } from '../levelui.js?v=1.2.0';
-import * as EM from '../emblems.js?v=1.2.0';
+import { REGIONS, COURSES, DIFF_MAX } from './index.js?v=1.2.1';
+import { foeOn } from '../data/foes.js?v=1.2.1';
+import * as S from '../duel/slips.js?v=1.2.1';
+import { SLIP, SlipsUI } from '../duel/slipsui.js?v=1.2.1';
+import { miniMap } from './route.js?v=1.2.1';
+import * as G from '../garage.js?v=1.2.1';
+import * as ART from '../art.js?v=1.2.1';
+import { crest, rangeBadge, starLock, levelRow, rivalTag } from '../levelui.js?v=1.2.1';
+import * as EM from '../emblems.js?v=1.2.1';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => Math.round(n).toLocaleString('en-US');

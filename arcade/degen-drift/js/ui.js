@@ -4,41 +4,41 @@
 // never a system font; panels wear the key art's magenta-to-cyan edge; parts are illustrated; cars are drawn from their
 // own bodies; the results screen has its star and DEGENERATE moments; motion stops for reduced-motion. The garage's
 // actions call garage.js exactly as before (its logic is the cars builder's).
-import { VERSION, TEST_BUILD } from './config.js?v=1.2.0';
-import { STORE } from './store.js?v=1.2.0';
-import { CARS, PRIZES, CLASSES, STARTERS, carById, bodyOf } from './data/cars.js?v=1.2.0';
-import { foeById, foeOn } from './data/foes.js?v=1.2.0';
-import { CATEGORIES, COSMETICS, SETUP, SETUP_TABS, category } from './data/upgrades.js?v=1.2.0';
-import { BODIES } from './carbodies.js?v=1.2.0';
-import { REGIONS, COURSES, DIFF_MAX } from './courses/index.js?v=1.2.0';
-import { courseList, pick, mapSvg } from './courses/select.js?v=1.2.0';
-import * as G from './garage.js?v=1.2.0';
-import { ACTIONS, keyName } from './input.js?v=1.2.0';
-import * as ART from './art.js?v=1.2.0';
-import { Tips } from './tips.js?v=1.2.0';
-import { Ghost } from './ghost.js?v=1.2.0';
-import { Duel, record as duelRecord } from './duel/duelui.js?v=1.2.0';
-import { DUELS, duelPay } from './duel/duel.js?v=1.2.0';
-import * as S from './duel/slips.js?v=1.2.0';
-import { SlipsUI, SLIP } from './duel/slipsui.js?v=1.2.0'; // 12-01 (ruling 55): racing for slips
-import { portraitHtml } from './duel/foeart.js?v=1.2.0';
-import { emit, tally } from './career.js?v=1.2.0';
-import { taps } from './loader.js?v=1.2.0';
-import { fsOK, isFs, toggleFs, iphoneHint } from './fit.js?v=1.2.0';
+import { VERSION, TEST_BUILD } from './config.js?v=1.2.1';
+import { STORE } from './store.js?v=1.2.1';
+import { CARS, PRIZES, CLASSES, STARTERS, carById, bodyOf } from './data/cars.js?v=1.2.1';
+import { foeById, foeOn } from './data/foes.js?v=1.2.1';
+import { CATEGORIES, COSMETICS, SETUP, SETUP_TABS, category } from './data/upgrades.js?v=1.2.1';
+import { BODIES } from './carbodies.js?v=1.2.1';
+import { REGIONS, COURSES, DIFF_MAX } from './courses/index.js?v=1.2.1';
+import { courseList, pick, mapSvg } from './courses/select.js?v=1.2.1';
+import * as G from './garage.js?v=1.2.1';
+import { ACTIONS, keyName } from './input.js?v=1.2.1';
+import * as ART from './art.js?v=1.2.1';
+import { Tips } from './tips.js?v=1.2.1';
+import { Ghost } from './ghost.js?v=1.2.1';
+import { Duel, record as duelRecord } from './duel/duelui.js?v=1.2.1';
+import { DUELS, duelPay } from './duel/duel.js?v=1.2.1';
+import * as S from './duel/slips.js?v=1.2.1';
+import { SlipsUI, SLIP } from './duel/slipsui.js?v=1.2.1'; // 12-01 (ruling 55): racing for slips
+import { portraitHtml } from './duel/foeart.js?v=1.2.1';
+import { emit, tally } from './career.js?v=1.2.1';
+import { taps } from './loader.js?v=1.2.1';
+import { fsOK, isFs, toggleFs, iphoneHint } from './fit.js?v=1.2.1';
 // 11-27 (4), the levels: the emblems, the rank badges, the moments and the share button
-import * as EM from './emblems.js?v=1.2.0';
-import { levelRow, rangeBadge, starLock, levelLock, xpBlock, reveal, Moments, levelUpHtml, stampsHtml, slamStamps, stampImg, carBadge, rivalTag, stamped, rank, tierOf, lvHex } from './levelui.js?v=1.2.0';
-import { Share } from './share.js?v=1.2.0';
+import * as EM from './emblems.js?v=1.2.1';
+import { levelRow, rangeBadge, starLock, levelLock, xpBlock, reveal, Moments, levelUpHtml, stampsHtml, slamStamps, stampImg, carBadge, rivalTag, stamped, rank, tierOf, lvHex } from './levelui.js?v=1.2.1';
+import { Share } from './share.js?v=1.2.1';
 // 11-28, the garage build: the class badges (Kalakar's), the four bars
-import * as CB from './classbadges.js?v=1.2.0';
-import { barsHtml } from './statbars.js?v=1.2.0';
-import * as TF from './tunefigs.js?v=1.2.0'; // 11-30: tuning's readout
-import { complete } from './ach/engine.js?v=1.2.0'; // 12-01: the achievements (js/ach/live.js has the rest)
-import { TROPHY } from './ach/live.js?v=1.2.0';
+import * as CB from './classbadges.js?v=1.2.1';
+import { barsHtml } from './statbars.js?v=1.2.1';
+import * as TF from './tunefigs.js?v=1.2.1'; // 11-30: tuning's readout
+import { complete } from './ach/engine.js?v=1.2.1'; // 12-01: the achievements (js/ach/live.js has the rest)
+import { TROPHY } from './ach/live.js?v=1.2.1';
 // 11-28 (ruling 43): three save slots
-import { activeSlot, SLOT_COUNT } from './slots.js?v=1.2.0';
+import { activeSlot, SLOT_COUNT } from './slots.js?v=1.2.1';
 // 11-28 (6): the player's name (the garage's neon sign)
-import { check as checkName, owner, NAME_MAX } from './playername.js?v=1.2.0';
+import { check as checkName, owner, NAME_MAX } from './playername.js?v=1.2.1';
 
 // 11-16 (fit): full screen, where the browser allows it (js/fit.js); the icon shows what a tap will do
 const FS_ICON = ['<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>'];
@@ -522,7 +522,7 @@ export class UI {
   // the room's screens, drawn the same: the stage (the car's name, class, chips, bars; its foot) and the panel (head, what
   // stands under it, the list, where it was if it is drawn again)
   room(kind, car, chips, bars, foot, head, under, list, again) {
-    this.el.innerHTML = `<div class="garage" data-room="${kind}">
+    this.el.innerHTML = `<div class="garage${again ? ' again' : ''}" data-room="${kind}">
       <div class="gstage">
         <div class="ginfo"><div class="gname">${ART.title(car.name, 'carname')}${CB.badge(car.type, 26)}</div><div class="chips">${chips}</div>
           ${bars}</div>

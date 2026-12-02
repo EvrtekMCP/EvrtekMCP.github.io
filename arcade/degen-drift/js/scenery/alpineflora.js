@@ -3,10 +3,10 @@
 // and the alp, birch at the village edge, firs and dwarf larch toward the snow, snags and junipers on the steep), and
 // undergrowth close to the road where it is seen: ferns, bracken, grasses, fireweed, heather, daisies, berry bushes,
 // stumps and the root plates of fallen trees. Everything is a card from one atlas (alpineart.js): three draws in all.
-import * as ART from './alpineart.js?v=1.2.0';
-import { BIOME, cover } from './alpine.js?v=1.2.0';
-import { fbm } from '../world.js?v=1.2.0';
-import * as Tree from './alpinetree.js?v=1.2.0';
+import * as ART from './alpineart.js?v=1.2.1';
+import { BIOME, cover } from './alpine.js?v=1.2.1';
+import { fbm } from '../world.js?v=1.2.1';
+import * as Tree from './alpinetree.js?v=1.2.1';
 
 // kind: [least height, most height (metres), width over height, sway at the top (metres per metre of height), trunk radius share]
 const TREE = {

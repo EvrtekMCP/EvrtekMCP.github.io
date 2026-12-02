@@ -2,12 +2,12 @@
 // basalt and obsidian, the road walled in stone with an ember seam along its crown, lava in the cracks of the land and down
 // the great cone, a lake of it under the bridges and inside the rim, steam off the vents, embers on the wind, the sea all
 // round with the fire laid across it. One draw a kind of thing; the lava is drawn by shaders (no textures of its own).
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.0';
-import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.2.0';
-import { SAFE } from '../glsafe.js?v=1.2.0';
-import * as K from './kit.js?v=1.2.0';
-import * as D from './detail.js?v=1.2.0';
-import * as P from './props.js?v=1.2.0';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.1';
+import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.2.1';
+import { SAFE } from '../glsafe.js?v=1.2.1';
+import * as K from './kit.js?v=1.2.1';
+import * as D from './detail.js?v=1.2.1';
+import * as P from './props.js?v=1.2.1';
 
 const C = (h) => new THREE.Color(h);
 const EMBER = C('#ff6a1e'), HOT = C('#ffb04a');

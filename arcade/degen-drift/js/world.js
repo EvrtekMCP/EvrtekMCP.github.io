@@ -15,28 +15,28 @@
 // cloud lit from the sun's side and rays, hazier far ranges, the sun's path and the lamps' streaks on the water, the
 // new roadside kit, contact shadows and light pools, and things that move (litter, steam, flags, flicker, machines).
 // Each Full layer answers a five-tap panel switch (TUNING.world), read in update().
-import * as THREE from '../vendor/three/three.module.min.js?v=1.2.0';
-import { PAL, sunDir, lampGrid, lampsAt, ambient, setLook, setDetail } from './look.js?v=1.2.0';
-import { TUNING } from './config.js?v=1.2.0';
-import * as D from './scenery/detail.js?v=1.2.0';
-import * as TX from './textures.js?v=1.2.0';
-import { SAFE } from './glsafe.js?v=1.2.0';
-import { speedCams } from './speedcams.js?v=1.2.0';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.2.1';
+import { PAL, sunDir, lampGrid, lampsAt, ambient, setLook, setDetail } from './look.js?v=1.2.1';
+import { TUNING } from './config.js?v=1.2.1';
+import * as D from './scenery/detail.js?v=1.2.1';
+import * as TX from './textures.js?v=1.2.1';
+import { SAFE } from './glsafe.js?v=1.2.1';
+import { speedCams } from './speedcams.js?v=1.2.1';
 // 11-30 (ruling 54): the filtered edges every painted thing shares, the tier as it stands now, the world's own pass
 // before the picture and the mirror a wet road reads
-import { FILTER_GLSL } from './scenery/city.js?v=1.2.0';
-import { QSTATE } from './quality.js?v=1.2.0';
-import { PRE } from './post.js?v=1.2.0';
-import { Planar } from './planar.js?v=1.2.0';
-import { photoSet } from './scenery/phototex.js?v=1.2.0';
+import { FILTER_GLSL } from './scenery/city.js?v=1.2.1';
+import { QSTATE } from './quality.js?v=1.2.1';
+import { PRE } from './post.js?v=1.2.1';
+import { Planar } from './planar.js?v=1.2.1';
+import { photoSet } from './scenery/phototex.js?v=1.2.1';
 // the regions' files import a few helpers from this one (a cycle that is safe: they touch them only inside functions)
-import * as harbour from './scenery/harbour.js?v=1.2.0';
-import * as canyon from './scenery/canyon.js?v=1.2.0';
-import * as mountain from './scenery/mountain.js?v=1.2.0';
-import * as neon from './scenery/neon.js?v=1.2.0';
-import * as summit from './scenery/summit.js?v=1.2.0';
-import * as caldera from './scenery/caldera.js?v=1.2.0';
-import * as starway from './scenery/starway.js?v=1.2.0';
+import * as harbour from './scenery/harbour.js?v=1.2.1';
+import * as canyon from './scenery/canyon.js?v=1.2.1';
+import * as mountain from './scenery/mountain.js?v=1.2.1';
+import * as neon from './scenery/neon.js?v=1.2.1';
+import * as summit from './scenery/summit.js?v=1.2.1';
+import * as caldera from './scenery/caldera.js?v=1.2.1';
+import * as starway from './scenery/starway.js?v=1.2.1';
 const SCENERY = { harbour, canyon, mountain, neon, summit, caldera, starway };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);

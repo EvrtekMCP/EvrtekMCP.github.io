@@ -978,3 +978,5 @@ button.lvitem { border: 1.5px solid rgba(160,120,255,0.4); border-radius: 0.9rem
 .champrow.full { padding: 0.3rem 1rem; border-radius: 1rem; background: rgba(8, 4, 18, 0.72); box-shadow: 0 0 1.4rem -0.2rem rgba(255, 150, 70, 0.7); margin-bottom: 0; } .champrow.full .lt { height: 1.3rem; }
 .title-wrap .lvrow.full { border: 2px solid transparent; background: linear-gradient(#120722, #1c0a33) padding-box, linear-gradient(100deg, #fff3b0, #ffb347 25%, #ff3fa4 55%, #36f2ff 85%, #fff3b0) border-box; box-shadow: 0 0 1.6rem -0.2rem rgba(255, 150, 70, 0.75); }
 .slfull { display: inline-flex; align-items: center; gap: 0.25rem; margin-left: 1.6rem; } .slfull .lt { height: 0.8rem; }
+/* 12-01 (Evrtek: "the entire item selection screen seems to redraw itself"): a tap redraws the room; only the first drawing rises in */
+.garage.again .panel, .garage.again .glist > *, .garage.again .ginfo, .garage.again .gfoot, .garage.again .ghead { animation: none; }
