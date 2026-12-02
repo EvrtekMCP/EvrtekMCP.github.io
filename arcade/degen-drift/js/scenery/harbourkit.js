@@ -2,8 +2,8 @@
 // on its base at the origin, its length along z unless said, with its own colours per vertex and an `emit` share for
 // what lights itself (a window, a lamp, a screen), exactly as props.js and alpinekit.js make theirs: pure geometry, so
 // Node can build them too. harbourdocks.js stands them in the world (stamped into one lit mesh, or moving).
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.3';
-import { merge } from './props.js?v=1.2.3';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.4';
+import { merge } from './props.js?v=1.2.4';
 
 const col = new THREE.Color();
 function part(g, hex, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, emit = 0 } = {}) {

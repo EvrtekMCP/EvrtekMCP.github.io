@@ -9,12 +9,12 @@
 //   EMBER BAY PASS     the coast road: the harbour front (its quay now a real edge), a ship at anchor, the light on
 //                      the headland.
 // SITE[id].lamps: the lamps those places bring, known before the land is lit (so their pools are baked into it).
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.3';
-import * as K from './kit.js?v=1.2.3';
-import * as D from './detail.js?v=1.2.3';
-import * as PR from './props.js?v=1.2.3';
-import * as HK from './harbourkit.js?v=1.2.3';
-import * as AK from './alpinekit.js?v=1.2.3';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.4';
+import * as K from './kit.js?v=1.2.4';
+import * as D from './detail.js?v=1.2.4';
+import * as PR from './props.js?v=1.2.4';
+import * as HK from './harbourkit.js?v=1.2.4';
+import * as AK from './alpinekit.js?v=1.2.4';
 
 const C = (h) => new THREE.Color(h), PI = Math.PI, WARM = [1, 0.78, 0.5], WHITE = [1, 0.94, 0.82], SOD = [1, 0.66, 0.3];
 const NEON = ['#ff3fa4', '#36f2ff', '#ffd23f', '#7dff6a'].map(C);

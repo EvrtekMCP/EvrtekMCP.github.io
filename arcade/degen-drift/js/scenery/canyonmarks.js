@@ -3,14 +3,14 @@
 // what moves (the freight train, the wind pumps, the pumpjacks) is a small draw of its own, nothing stands on the
 // road (every piece asks ctx.clear first) and everything is recorded in ctx.placed for the audit. A piece that wants
 // level ground stands on a graded pad sunk into the land, so nothing floats and nothing is buried.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.3';
-import * as KIT from './canyonkit.js?v=1.2.3';
-import * as AK from './alpinekit.js?v=1.2.3';
-import * as Rock from './canyonrock.js?v=1.2.3';
-import * as D from './detail.js?v=1.2.3';
-import * as P from './props.js?v=1.2.3';
-import * as K from './kit.js?v=1.2.3';
-import { BIOME, handOf } from './canyonland.js?v=1.2.3';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.4';
+import * as KIT from './canyonkit.js?v=1.2.4';
+import * as AK from './alpinekit.js?v=1.2.4';
+import * as Rock from './canyonrock.js?v=1.2.4';
+import * as D from './detail.js?v=1.2.4';
+import * as P from './props.js?v=1.2.4';
+import * as K from './kit.js?v=1.2.4';
+import { BIOME, handOf } from './canyonland.js?v=1.2.4';
 
 class Stamp {
   constructor(ctx) { this.ctx = ctx; this.pos = []; this.col = []; this.amb = [0, 0, 0]; this.L = [0, 0, 0]; }
