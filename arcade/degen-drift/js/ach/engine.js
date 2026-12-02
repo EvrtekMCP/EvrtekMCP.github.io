@@ -4,14 +4,14 @@
 // when it first met the achievements, or when a build added one), full: when (the hundred), shown: 1 (its moment seen) }. A page from
 // before them keeps the field as it keeps every field it does not know. An achievement earned is earned for good, whatever is sold,
 // lost or measured afterwards; it pays once, on the way in (PAY by tier; never in p.earned, so it cannot earn the next one).
-import { TUNING } from '../config.js?v=1.2.1';
-import * as G from '../garage.js?v=1.2.1';
-import { CARS, CLASSES, carById } from '../data/cars.js?v=1.2.1';
-import { COSMETICS } from '../data/upgrades.js?v=1.2.1';
-import { COURSES, REGIONS } from '../courses/index.js?v=1.2.1';
-import { FOES } from '../data/foes.js?v=1.2.1';
-import { count, tally } from '../career.js?v=1.2.1';
-import { LIST, LAST, PAY, byId } from './list.js?v=1.2.1';
+import { TUNING } from '../config.js?v=1.2.2';
+import * as G from '../garage.js?v=1.2.2';
+import { CARS, CLASSES, carById } from '../data/cars.js?v=1.2.2';
+import { COSMETICS } from '../data/upgrades.js?v=1.2.2';
+import { COURSES, REGIONS } from '../courses/index.js?v=1.2.2';
+import { FOES } from '../data/foes.js?v=1.2.2';
+import { count, tally } from '../career.js?v=1.2.2';
+import { LIST, LAST, PAY, byId } from './list.js?v=1.2.2';
 
 const sum = (a) => a.reduce((x, y) => x + y, 0);
 // every finished race is a lap of the shortest course at least (1,288 m, AFTERGLOW BOULEVARD): what a career from before the
@@ -41,7 +41,7 @@ const starsIn = (p, region) => sum(COURSES.filter((c) => c.region === region).ma
 // a world is open (by its own gates, whatever the testing switch says: a course of it raced, kept open, or the stars and the foe)
 function opened(p, region) {
   const cs = COURSES.filter((c) => c.region === region); if (cs.some((c) => best(p, c) || (p.open && p.open[c.id]))) return true;
-  const guard = G.guardOf(region); return G.starsOf(p) >= (TUNING.progression.regionStars[region] || 0) && (!guard || beaten(p, guard.id));
+  return G.starsOf(p) >= (TUNING.progression.regionStars[region] || 0); // 12-01: stars alone open a world
 }
 // the camera bests a career holds: [{ c, id, kmh }]
 const cams = (p) => COURSES.flatMap((c) => G.camBests(p, c).map((kmh, id) => ({ c, id, kmh: kmh || 0 })).filter((x) => x.kmh > 0 && x.id < (c.cams || []).length));

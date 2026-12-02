@@ -1,15 +1,15 @@
 // DEGEN DRIFT: the achievements on screen (12-01): the grid of a hundred, one's detail, a pop, a results row, the summary of what a
 // save had already done, and the hundred percent. Fetched the first time one is needed (js/ach/live.js). Icons, numbers and two or
 // three words; a hidden one is a lock and its two words until it is earned.
-import { LIST, CATS, TIER_NAMES, byId } from './list.js?v=1.2.1';
-import * as E from './engine.js?v=1.2.1';
-import * as G from '../garage.js?v=1.2.1';
-import * as ART from '../art.js?v=1.2.1';
-import * as EM from '../emblems.js?v=1.2.1';
-import { STAR_MAX } from '../courses/index.js?v=1.2.1';
-import { count } from '../career.js?v=1.2.1';
-import { record } from '../duel/duelui.js?v=1.2.1';
-import { TROPHY } from './live.js?v=1.2.1';
+import { LIST, CATS, TIER_NAMES, byId } from './list.js?v=1.2.2';
+import * as E from './engine.js?v=1.2.2';
+import * as G from '../garage.js?v=1.2.2';
+import * as ART from '../art.js?v=1.2.2';
+import * as EM from '../emblems.js?v=1.2.2';
+import { STAR_MAX } from '../courses/index.js?v=1.2.2';
+import { count } from '../career.js?v=1.2.2';
+import { record } from '../duel/duelui.js?v=1.2.2';
+import { TROPHY } from './live.js?v=1.2.2';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => (n < 100 && n % 1 ? (Math.floor(n * 10) / 10).toFixed(1) : Math.floor(n).toLocaleString('en-US'));

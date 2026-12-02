@@ -2,16 +2,16 @@
 // what it is worth on a course (the ability rating against the course's difficulty), what a run pays, what repairs
 // cost, and the saved progress. Pure JS: the economy simulator (tools/economy.mjs) uses it too.
 // No pay-to-win: credits come from play only, and nothing is ever sold.
-import { TUNING } from './config.js?v=1.2.1';
-import { CARS, STARTERS, carById } from './data/cars.js?v=1.2.1';
-import { tally } from './career.js?v=1.2.1';
-import * as ST from './stats.js?v=1.2.1';
-import { CATEGORIES, COSMETICS, SETUP, category, cosmetic } from './data/upgrades.js?v=1.2.1';
-import { COURSES, REGIONS } from './courses/index.js?v=1.2.1';
-import { FOES } from './data/foes.js?v=1.2.1';
-import { SLOT_COUNT, META, activeSlot, slotKey, slotKeys, LEGACY } from './slots.js?v=1.2.1';
-import { STORE } from './store.js?v=1.2.1';
-import { valid as validName, check as checkName } from './playername.js?v=1.2.1';
+import { TUNING } from './config.js?v=1.2.2';
+import { CARS, STARTERS, carById } from './data/cars.js?v=1.2.2';
+import { tally } from './career.js?v=1.2.2';
+import * as ST from './stats.js?v=1.2.2';
+import { CATEGORIES, COSMETICS, SETUP, category, cosmetic } from './data/upgrades.js?v=1.2.2';
+import { COURSES, REGIONS } from './courses/index.js?v=1.2.2';
+import { FOES } from './data/foes.js?v=1.2.2';
+import { SLOT_COUNT, META, activeSlot, slotKey, slotKeys, LEGACY } from './slots.js?v=1.2.2';
+import { STORE } from './store.js?v=1.2.2';
+import { valid as validName, check as checkName } from './playername.js?v=1.2.2';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const PARTS = ['engine', 'fl', 'fr', 'rl', 'rr', 'body'];
@@ -31,7 +31,7 @@ function newCarState(car) {
 // starter it chose (pickStarter), before its first race. name: the player's name for the garage's sign (js/playername.js;
 // asked for after NEW GAME's slot, changed in Settings), null with none (skipped, or a save from before 11-28 (6))
 export function newProgress() {
-  return { v: SAVE_VERSION, curve7: 1, credits: TUNING.economy.startCredits, xp: 0, car: CARS[0].id, garage: [CARS[0].id], cars: { [CARS[0].id]: newCarState(CARS[0]) }, best: {}, firsts: {}, runs: 0, earned: 0, picked: false, name: null };
+  return { v: SAVE_VERSION, curve7: 1, sealed12: 1, credits: TUNING.economy.startCredits, xp: 0, car: CARS[0].id, garage: [CARS[0].id], cars: { [CARS[0].id]: newCarState(CARS[0]) }, best: {}, firsts: {}, runs: 0, earned: 0, picked: false, name: null };
 }
 // 11-28 (6): the player's name. raw: what was typed; '' or null takes the name away (the sign reads THE GARAGE). Returns
 // playername.js check()'s answer for a typed name (nothing changes unless it is ok), or { ok: true, name: null }
@@ -75,16 +75,15 @@ export function levelInfo(xp) {
 export const levelOf = (p) => levelInfo(p.xp).level;
 export const starsOf = (p) => Object.values(p.best || {}).reduce((a, b) => a + ((b && b.stars) || 0), 0);
 const openAll = () => !!PR().unlockAll;
-// what a course needs: its region's stars, or its own (a world's last map's); null when it is open. 12-01 (Evrtek, after ruling
-// 55: "I guess you need to beat all the duels"): and, past the first world, the foe of the world before it beaten. Nothing open
-// or raced in a career from before goes shut (MIGRATE[6]'s p.open, a course's best)
-export const guardOf = (region) => { const i = REGIONS.findIndex((r) => r.id === region); return i > 0 ? FOES.find((f) => f.region === REGIONS[i - 1].id) || null : null; };
-const foeDown = (p, f) => !f || !!(p.slips && p.slips.won && p.slips.won[f.id]);
+// what a course needs: its region's stars, or its own (a world's last map's); null when it is open, else { stars, have }.
+// 12-01 (later; Evrtek: "Let's keep the unlocks based on stars not based on beating the zone boss. Boss fights are optional."):
+// stars alone (1.2.0 asked for the foe of the world before too). A world's foe is wanted only for the ending (js/duel/slips.js
+// owed) and to crown its world. Nothing open or raced in a career from before goes shut (p.open: MIGRATE[6], sealed12; a best)
 export function starsFor(course) { const P = PR(); return Math.max(P.regionStars[course.region] || 0, (P.courseStars || {})[course.id] || 0); }
 export function courseLock(p, course, stars = starsOf(p)) {
   if (openAll() || (p.best && p.best[course.id]) || (p.open && p.open[course.id])) return null; // 12-01: open since 1.0.0 (MIGRATE[6]), open still
-  const need = starsFor(course), guard = guardOf(course.region), down = foeDown(p, guard);
-  return stars >= need && down ? null : { stars: need, have: stars, starsOk: stars >= need, foe: down ? null : guard.id };
+  const need = starsFor(course);
+  return stars >= need ? null : { stars: need, have: stars };
 }
 // the courses open now (to say afterwards what a race opened)
 export const openIds = (p) => new Set(COURSES.filter((c) => !courseLock(p, c)).map((c) => c.id));
@@ -123,7 +122,7 @@ export function runXp(p, result, course, duel = null) {
 }
 // what opened between two moments (level, stars): regions and the boss by stars, cars and part tiers by level. Cars first,
 // then courses, then the parts the car being driven can take, then the rest.
-// was (12-01): the courses open before (openIds), where a race could open one by more than its stars (a foe beaten)
+// was (12-01): the courses open before (openIds), to say only what this race opened
 export function openedBetween(p, L0, S0, L1, S1, was = null) {
   if (openAll()) return [];
   const out = [], seen = new Set();
@@ -444,6 +443,21 @@ MIGRATE[6] = (s) => {
   for (const [r, n] of Object.entries(OLD6.stars)) if (stars >= n) for (const id of OLD6.courses[r]) if (id !== 'cloudbreak-crown' || stars >= OLD6.boss) open[id] = 1;
   s.open = open; s.v = 7; return s;
 };
+// 12-01 (later): the gates moved (stars alone, higher counts: config.js regionStars). A career from before (no sealed12 mark: 1.2.0,
+// 1.2.1, or anything older coming through MIGRATE) keeps open every course that stood open to it under 1.2's gates, its stars and
+// the foe of the world before. Its own XP, stars and slips are not touched. Once marked it is judged by the gates of now (and a
+// course raced is open for good anyway), so loading it again changes nothing
+const GATES12 = { stars: { harbour: 0, canyon: 7, mountain: 14, neon: 25, summit: 37, caldera: 49, starway: 61 }, course: { 'blacktide-market': 5, 'snakebite-spine': 12, 'sawblade-drop': 23, 'feedback-loop': 35, 'cloudbreak-crown': 47, 'rim-of-fire': 59, 'last-exit': 72 } };
+function seal12(s) {
+  if (s.sealed12) return s;
+  const stars = starsOf(s), won = (s.slips && s.slips.won) || {}, open = Object.assign({}, s.open);
+  for (const c of COURSES) {
+    const i = REGIONS.findIndex((r) => r.id === c.region), guard = i > 0 ? FOES.find((f) => f.region === REGIONS[i - 1].id) : null;
+    if (stars >= Math.max(GATES12.stars[c.region] || 0, GATES12.course[c.id] || 0) && (!guard || won[guard.id])) open[c.id] = 1;
+  }
+  if (Object.keys(open).length) s.open = open;
+  s.sealed12 = 1; return s;
+}
 const LS = () => { try { return globalThis.localStorage ? STORE : null; } catch (e) { return null; } };
 function readSaved(keys = [KEY, ...OLD_KEYS]) {
   const ls = LS(); if (!ls) return null;
@@ -455,6 +469,7 @@ export function migrate(s) {
   if (!s || typeof s !== 'object') return null;
   let v = s.v || 1;
   while (v < SAVE_VERSION) { if (!MIGRATE[v]) return null; s = MIGRATE[v](s); v = s.v; }
+  seal12(s);
   const n = newProgress(), out = Object.assign(n, s, { v: SAVE_VERSION });
   out.cars = out.cars || {};
   out.garage = (out.garage || ['kestrel']).filter((id, i, arr) => carById(id).id === id && arr.indexOf(id) === i);

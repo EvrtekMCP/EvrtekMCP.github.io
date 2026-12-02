@@ -8,15 +8,15 @@
 // forest, open cliff, the gorge, the alp, the village edge, the hollow. Each stretch sets the land's shape by the
 // road (cut faces, embankments), what grows (alpineflora.js), the rock (alpinerock.js) and what stands there once
 // (alpinemarks.js, alpinekit.js). The materials and painted art are alpineart.js.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.1';
-import { sstep, fbm, vnoise } from '../world.js?v=1.2.1';
-import * as ART from './alpineart.js?v=1.2.1';
-import * as D from './detail.js?v=1.2.1';
-import * as Flora from './alpineflora.js?v=1.2.1';
-import * as Rock from './alpinerock.js?v=1.2.1';
-import * as Air from './alpineair.js?v=1.2.1';
-import * as Marks from './alpinemarks.js?v=1.2.1';
-import { RAYS } from '../post.js?v=1.2.1';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.2';
+import { sstep, fbm, vnoise } from '../world.js?v=1.2.2';
+import * as ART from './alpineart.js?v=1.2.2';
+import * as D from './detail.js?v=1.2.2';
+import * as Flora from './alpineflora.js?v=1.2.2';
+import * as Rock from './alpinerock.js?v=1.2.2';
+import * as Air from './alpineair.js?v=1.2.2';
+import * as Marks from './alpinemarks.js?v=1.2.2';
+import { RAYS } from '../post.js?v=1.2.2';
 
 export const on = (ctx) => !!ctx.full && ctx.tier >= 1;
 // the course's own look over the region's (mountain.js look(): only where the showpiece is built)

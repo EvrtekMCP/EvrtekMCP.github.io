@@ -4,41 +4,41 @@
 // never a system font; panels wear the key art's magenta-to-cyan edge; parts are illustrated; cars are drawn from their
 // own bodies; the results screen has its star and DEGENERATE moments; motion stops for reduced-motion. The garage's
 // actions call garage.js exactly as before (its logic is the cars builder's).
-import { VERSION, TEST_BUILD } from './config.js?v=1.2.1';
-import { STORE } from './store.js?v=1.2.1';
-import { CARS, PRIZES, CLASSES, STARTERS, carById, bodyOf } from './data/cars.js?v=1.2.1';
-import { foeById, foeOn } from './data/foes.js?v=1.2.1';
-import { CATEGORIES, COSMETICS, SETUP, SETUP_TABS, category } from './data/upgrades.js?v=1.2.1';
-import { BODIES } from './carbodies.js?v=1.2.1';
-import { REGIONS, COURSES, DIFF_MAX } from './courses/index.js?v=1.2.1';
-import { courseList, pick, mapSvg } from './courses/select.js?v=1.2.1';
-import * as G from './garage.js?v=1.2.1';
-import { ACTIONS, keyName } from './input.js?v=1.2.1';
-import * as ART from './art.js?v=1.2.1';
-import { Tips } from './tips.js?v=1.2.1';
-import { Ghost } from './ghost.js?v=1.2.1';
-import { Duel, record as duelRecord } from './duel/duelui.js?v=1.2.1';
-import { DUELS, duelPay } from './duel/duel.js?v=1.2.1';
-import * as S from './duel/slips.js?v=1.2.1';
-import { SlipsUI, SLIP } from './duel/slipsui.js?v=1.2.1'; // 12-01 (ruling 55): racing for slips
-import { portraitHtml } from './duel/foeart.js?v=1.2.1';
-import { emit, tally } from './career.js?v=1.2.1';
-import { taps } from './loader.js?v=1.2.1';
-import { fsOK, isFs, toggleFs, iphoneHint } from './fit.js?v=1.2.1';
+import { VERSION, TEST_BUILD } from './config.js?v=1.2.2';
+import { STORE } from './store.js?v=1.2.2';
+import { CARS, PRIZES, CLASSES, STARTERS, carById, bodyOf } from './data/cars.js?v=1.2.2';
+import { foeById, foeOn } from './data/foes.js?v=1.2.2';
+import { CATEGORIES, COSMETICS, SETUP, SETUP_TABS, category } from './data/upgrades.js?v=1.2.2';
+import { BODIES } from './carbodies.js?v=1.2.2';
+import { REGIONS, COURSES, DIFF_MAX } from './courses/index.js?v=1.2.2';
+import { courseList, pick, mapSvg } from './courses/select.js?v=1.2.2';
+import * as G from './garage.js?v=1.2.2';
+import { ACTIONS, keyName } from './input.js?v=1.2.2';
+import * as ART from './art.js?v=1.2.2';
+import { Tips } from './tips.js?v=1.2.2';
+import { Ghost } from './ghost.js?v=1.2.2';
+import { Duel } from './duel/duelui.js?v=1.2.2';
+import { DUELS, RULES } from './duel/duel.js?v=1.2.2';
+import * as S from './duel/slips.js?v=1.2.2';
+import { SlipsUI, SLIP } from './duel/slipsui.js?v=1.2.2'; // 12-01 (ruling 55): racing for slips
+import { portraitHtml } from './duel/foeart.js?v=1.2.2';
+import { emit, tally } from './career.js?v=1.2.2';
+import { taps } from './loader.js?v=1.2.2';
+import { fsOK, isFs, toggleFs, iphoneHint } from './fit.js?v=1.2.2';
 // 11-27 (4), the levels: the emblems, the rank badges, the moments and the share button
-import * as EM from './emblems.js?v=1.2.1';
-import { levelRow, rangeBadge, starLock, levelLock, xpBlock, reveal, Moments, levelUpHtml, stampsHtml, slamStamps, stampImg, carBadge, rivalTag, stamped, rank, tierOf, lvHex } from './levelui.js?v=1.2.1';
-import { Share } from './share.js?v=1.2.1';
+import * as EM from './emblems.js?v=1.2.2';
+import { levelRow, rangeBadge, starLock, levelLock, xpBlock, reveal, Moments, levelUpHtml, stampsHtml, slamStamps, carBadge, rivalTag, stamped, rank, tierOf, lvHex } from './levelui.js?v=1.2.2';
+import { Share } from './share.js?v=1.2.2';
 // 11-28, the garage build: the class badges (Kalakar's), the four bars
-import * as CB from './classbadges.js?v=1.2.1';
-import { barsHtml } from './statbars.js?v=1.2.1';
-import * as TF from './tunefigs.js?v=1.2.1'; // 11-30: tuning's readout
-import { complete } from './ach/engine.js?v=1.2.1'; // 12-01: the achievements (js/ach/live.js has the rest)
-import { TROPHY } from './ach/live.js?v=1.2.1';
+import * as CB from './classbadges.js?v=1.2.2';
+import { barsHtml } from './statbars.js?v=1.2.2';
+import * as TF from './tunefigs.js?v=1.2.2'; // 11-30: tuning's readout
+import { complete } from './ach/engine.js?v=1.2.2'; // 12-01: the achievements (js/ach/live.js has the rest)
+import { TROPHY } from './ach/live.js?v=1.2.2';
 // 11-28 (ruling 43): three save slots
-import { activeSlot, SLOT_COUNT } from './slots.js?v=1.2.1';
+import { activeSlot, SLOT_COUNT } from './slots.js?v=1.2.2';
 // 11-28 (6): the player's name (the garage's neon sign)
-import { check as checkName, owner, NAME_MAX } from './playername.js?v=1.2.1';
+import { check as checkName, owner, NAME_MAX } from './playername.js?v=1.2.2';
 
 // 11-16 (fit): full screen, where the browser allows it (js/fit.js); the icon shows what a tap will do
 const FS_ICON = ['<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>'];
@@ -188,13 +188,15 @@ export class UI {
       case 'resume': g.resume(); break;
       case 'restart': if (this.duel.active) this.duel.restartLeg(); else g.startRun(); break;
       case 'quit': if (this.duel.active) { if (this.duel.slips) break; this.duel.cancel(); } g.toTitle(); break; // (12-01: with a stake on the table the way out is its own hold, quitHold)
-      // 12-01 (ruling 55): a world's last map: for slips until its foe is beaten (js/duel/slipsui.js), friendly after
+      // 12-01 (later): a boss card on the list (js/courses/select.js): its map chosen (the duel is raced on it), then the foe's way in
+      case 'boss': { const F = foeById(d.foe); if (!F) break; g.choose(F.course); this.region = F.region; this.slips.open(F.id); break; }
+      // 12-01 (ruling 55): a world's last map: for slips until its foe is beaten (js/duel/slipsui.js), friendly after (a result's Rematch)
       case 'duel': { const c = g.cardCourse; if (!G.courseLock(g.progress, c) && DUELS[c.id]) this.slips.open(DUELS[c.id].foe); break; }
       case 'stake-again': this.slips.again(); break;
       case 'stakecar': this.slips.table(d.foe, d.car); break;
       case 'share': this.share.go(g.progress); tally(g.progress, 'shares'); emit('share', { p: g.progress }); break; // 11-27 (4): the phone's share sheet, or the clipboard
       case 'duel-next': this.duel.next(); break;
-      case 'back': if (d.to === 'pause') this.pause(); else if (d.to === 'course') this.course(); else if (d.to === 'courses') this.courses(); else g.toTitle(); break;
+      case 'back': if (d.to === 'pause') this.pause(); else if (d.to === 'course') this.course(); else if (d.to === 'courses') this.courses(); else if (d.to === 'stake' && this.slips.foe) this.slips.table(this.slips.foe); else g.toTitle(); break;
       case 'tab': this.garageTab = d.tab; this.preview = null; this.wear = null; this.garage(); break;
       case 'buy': if (G.buyLevel(g.progress, d.cat)) { emit('part', { p: g.progress, cat: d.cat, tier: G.carState(g.progress).levels[d.cat], car: g.progress.car }); g.sound.ui('buy'); g.afterGarageChange(); this.preview = null; } this.garage(); break;
       // 11-29 (ruling 49, Evrtek: "a view first before you commit to the purchase"): a look not owned goes on the car to
@@ -377,9 +379,9 @@ export class UI {
     // 11-29 (ruling 48): the targets light by what was earned (the stars and DEGENERATE the list shows), not by the best score
     // against the lines: a best set on an older road can be over a line this road has not been driven to
     const bs = best ? best.score : 0, bst = best ? best.stars : 0, btop = !!(best && best.top);
-    // 11-16 (fit): the card's two columns scroll as one body; its actions sit in a bar under them that never scrolls
-    // (Start duel moved here from inside the duel's box, so it is never under the fold either)
-    const duel = !!(DUELS[c.id] && c.duel), foe = duel && foeOn(c.id), slips = duel && !S.beaten(p, foe.id); // 12-01: for slips until its foe is beaten
+    // 11-16 (fit): the card's two columns scroll as one body; its actions sit in a bar under them that never scrolls.
+    // 12-01 (later; Evrtek: "The boss fight should also be its own 'course' select"): a world's last map is a course card like
+    // the rest; its foe's duel is the boss card beside it on the list (js/duel/slipsui.js bossCard), the one way in
     this.el.innerHTML = `<div class="card panel fp"><div class="pbody">
       <div>
         <div class="kicker">${esc(region ? region.name.toUpperCase() : '')} &middot; COURSE ${c.number || 1} OF ${COURSES.length}</div>
@@ -402,26 +404,17 @@ export class UI {
           ${tierRow('DEGENERATE', c.degenerate, btop, ART.degenerateBadge('tierbadge').replace('<svg', '<svg width="20" height="20"'), 'deg')}
         </div>
         ${this.ghost.has(c) ? '<p class="note tag">GHOST ON</p>' : ''}
-        ${this.duelCard(c, lock)}
       </div></div>
-      <div class="pfoot"><button class="btn primary" data-act="start" ${lock ? 'disabled' : ''}>${lock ? starLock(lock) : 'Start run'}</button>${duel && !lock ? (slips ? `<button class="btn slipbtn" data-act="duel">${SLIP(18)}<span>Race for slips</span></button>` : '<button class="btn cyan" data-act="duel">Rematch</button>') : ''}<button class="btn" data-act="garage">Garage</button><button class="btn" data-act="back" data-to="courses" data-back>Back</button></div></div>`;
+      <div class="pfoot"><button class="btn primary" data-act="start" ${lock ? 'disabled' : ''}>${lock ? starLock(lock) : 'Start run'}</button><button class="btn" data-act="garage">Garage</button><button class="btn" data-act="back" data-to="courses" data-back>Back</button></div></div>`;
   }
 
   // ------------------------------------------------------------------ the downhill duel (js/duel/duelui.js runs it)
-  // 12-01 (ruling 55): the foe on a world's last map: its face, its name, its car and what the two of you stand at; for slips
-  // until it is beaten (what it wants, or that it wants more), a rematch after. Pictures and numbers
-  duelCard(c, lock = null) {
-    const D = DUELS[c.id]; if (!D || !c.duel) return '';
-    const F = foeById(D.foe), car = carById(D.rival), p = this.g.progress, rec = duelRecord()[c.id] || { won: 0, lost: 0 }, o = S.offer(p, D.foe), done = o.kind === 'friendly';
-    const win = duelPay(G.payout, p, c, { won: true }, !rec.won).total;
-    return `<div class="duelcard foe" style="--c1:${F.c1};--c2:${F.c2}"><div class="drow">${portraitHtml(F, 'fport')}<div>${SlipsUI.who(F, 'dwho')}<p class="note">${esc(F.card)}</p>
-      <div class="dline">${ART.carSide(BODIES[bodyOf(D.rival)], D.paint, 'carside', 'duel-' + D.rival)}<div>${ART.title(car.name, 'dcar')}<div class="meta">${CB.badge(car.type, 13)} RATING ${G.rating({ cars: {}, garage: [], car: car.id }, car.id, false)}${rec.won + rec.lost ? ` &middot; YOU ${rec.won}-${rec.lost}` : ''}</div></div></div></div></div>
-      <div class="dstakes">${done ? `${stampImg('slips', 'dtaken')}<span class="num dpay">${EM.xp ? '' : ''}+${fmt(win)}</span>` : `${SLIP(20)}<span class="dfor">${esc(carById(o.car).name)} <b class="num">${fmt(o.value)}</b></span><span class="dvs">V</span><span class="dfor">${esc(car.name)} <b class="num">${fmt(o.prizeValue)}</b></span><span class="dmin ${o.short ? '' : 'ok'}">${o.short ? EM.lock(13) : 'MIN'}<b class="num">${fmt(o.floor)}</b></span>${o.owed.length ? `<span class="dowed">${EM.lock(13)}${o.owed.map((f) => rivalTag(f.id, 24)).join('')}</span>` : ''}`}</div></div>`;
-  }
+  // (12-01 later: the foe's box on its map's course card went with the duel button: the boss card on the list is the one way in)
   legRows(L, who) {
     const sg = (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toLocaleString('en-US');
-    return `<span>Your drift in the zones</span><span>${L.you.toLocaleString('en-US')}</span><span>${esc(who)}'s drift</span><span>${L.rival.toLocaleString('en-US')}</span>
-      <span>Drift edge</span><span>${sg(L.edge)}</span><span>Gap at the line</span><span>${L.gap >= 0 ? '+' : '−'}${Math.abs(L.gap).toFixed(1)} s (${sg(L.gapPts)})</span>
+    // 12-01 (ruling 63): what each banked for the road it held ahead, and the most either way
+    return `<span>Your lead, held</span><span>+${L.you.toLocaleString('en-US')}</span><span>${esc(who)}'s lead, held</span><span>−${L.rival.toLocaleString('en-US')}</span>
+      <span>Furthest ahead / behind</span><span>${Math.max(0, L.best || 0)} m / ${Math.max(0, -(L.worst || 0))} m</span>
       <span>Contact you caused</span><span>${L.contacts}${L.pen ? ' (−' + L.pen.toLocaleString('en-US') + ')' : ''}</span><span><b>Leg</b></span><span class="lscore ${L.score >= 0 ? 'up' : 'down'}">${sg(L.score)}</span>`;
   }
   duelLeg(L, duel) {
@@ -446,7 +439,7 @@ export class UI {
   duelResult(r) {
     this.clear(); this.name = 'duel-result'; this.el.classList.add('dim');
     const v = r.verdict, won = v.won, D = r.cfg;
-    const sdL = r.legs[2], how = v.chased ? `Got by ${esc(D.who)} and stayed there. Five seconds of it.` : v.outright ? (won ? `You got ${D.outright} s clear. Won outright, no contest.` : `${esc(D.who)} got clean away.`) : sdL ? `Too close to call, so ONE MORE TIME. It went ${sdL.score >= 0 ? 'your way' : `${esc(D.who)}'s way`} by ${Math.abs(sdL.score).toLocaleString('en-US')}.` : `Two legs, ${v.total >= 0 ? '+' : '−'}${Math.abs(v.total).toLocaleString('en-US')} overall.`;
+    const sdL = r.legs[2], how = v.chased ? (won ? `Got by ${esc(D.who)} and stayed there. Five seconds of it.` : `${esc(D.who)} got by and stayed there. Five seconds of it.`) : v.outright ? (won ? `You got ${RULES.clear.m} m clear. Won outright, no contest.` : `${esc(D.who)} got ${RULES.clear.m} m clear. Gone.`) : sdL ? `Too close to call, so ONE MORE TIME. It went ${sdL.score >= 0 ? 'your way' : `${esc(D.who)}'s way`} by ${Math.abs(sdL.score).toLocaleString('en-US')}.` : `Two legs, ${v.total >= 0 ? '+' : '−'}${Math.abs(v.total).toLocaleString('en-US')} overall.`;
     this.el.innerHTML = `<div class="degflash"></div><div class="results panel duelres fp ${won ? 'won' : 'lost'}"><div class="pbody"><div>
         <div class="kicker">${rivalTag(D.who, 38)}${esc(this.g.course.name)} &middot; V ${esc(D.who)}</div>
         ${ART.title(won ? 'DUEL WON' : 'DUEL LOST', 'rtitle', won ? 'gold' : 'chrome')}
@@ -536,7 +529,7 @@ export class UI {
     if (again && this.listTops && this.listTops[this.listKey] != null) { const L = this.el.querySelector('.glist'); if (L) L.scrollTop = this.listTops[this.listKey]; }
   }
   creditsHtml() { return `<div class="credits num">${fmt(this.g.progress.credits)}<small>CREDITS</small></div>`; }
-  roomFrom() { const f = this.g.garageFrom; return f === 'course' || f === 'courses' ? f : 'title'; } // 11-18 (2): back where it was opened
+  roomFrom() { const f = this.g.garageFrom; return f === 'course' || f === 'courses' || f === 'stake' ? f : 'title'; } // 11-18 (2): back where it was opened (12-01 later: a stake table's GARAGE and CAR SHOP come back to it)
   // a row brought to the middle of the list
   toMiddle(sel) { const L = this.el.querySelector('.glist'), r = L && L.querySelector(sel); if (!r) return; const a = L.getBoundingClientRect(), b = r.getBoundingClientRect(); L.scrollTop += (b.top + b.bottom - a.top - a.bottom) / 2; }
   showPart(cat) { this.toMiddle(`.part[data-cat="${cat}"]`); }

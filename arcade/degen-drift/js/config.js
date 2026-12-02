@@ -1,7 +1,7 @@
 // DRIFTLINE: every tuning number in one place. The hidden debug panel (F9, or ?debug) edits these live and can copy
 // the result back out as JSON; nothing else in the game hard-codes a feel number.
 // Units: metres, seconds, kilograms, newtons, radians unless the name says otherwise (Deg, Kmh).
-export const VERSION = '1.2.1';
+export const VERSION = '1.2.2';
 // 11-21 (Evrtek: "an on screen notice of what test version we're looking at"): the test build's number, shown with the
 // version on the title and in the pause menu (js/ui.js testLabel()). From test v18 the version's last number IS the test
 // number (v19 = 0.1.19). `node tools/release.mjs --bump X.Y.Z` sets both: 0.x.N gives N, 1.0.0 and on give null (no
@@ -284,7 +284,11 @@ export const TUNING = {
     // Each region at its count; CLOUDBREAK CROWN, the boss, at its own (more than the summit's)
     // 12-01 (ruling 55): seven worlds; each one's last map, its foe's, at its own count (never less than it takes to have driven
     // the three before it), LAST EXIT, the final boss's, by stars like the rest. A course open in 1.0.0 stays open (garage.js)
-    regionStars: { harbour: 0, canyon: 7, mountain: 14, neon: 25, summit: 37, caldera: 49, starway: 61 },
+    // 12-01 (later; Evrtek: "Let's keep the unlocks based on stars not based on beating the zone boss"): stars alone, so the counts
+    // went up to keep the pace the foes used to hold (tools/economy.mjs): canyon and mountain on two stars a map (8, 16; a third star
+    // in the first hour is a wall for the average player), neon to caldera a little higher (was 7 / 14 / 25 / 37 / 49 / 61). A course
+    // open under 1.2's gates stays open (garage.js migrate, sealed12)
+    regionStars: { harbour: 0, canyon: 8, mountain: 16, neon: 26, summit: 38, caldera: 52, starway: 61 },
     courseStars: { 'blacktide-market': 5, 'snakebite-spine': 12, 'sawblade-drop': 23, 'feedback-loop': 35, 'cloudbreak-crown': 47, 'rim-of-fire': 59, 'last-exit': 72 }, // 11-28 (ruling 42): was 40; the new lines brought the average player's boss to 5 h 57, under the 7 h - 15% floor (6 h 17 now; the prodigy's 1 h 07-1 h 11 unchanged)
     // cars by level (still bought with credits)... 11-28 (the garage build): twelve, four a class (TUNER, MUSCLE, EURO); the
     // three starters at level 1 (one picked free, PICK YOUR RIDE; the other two at their starter price)

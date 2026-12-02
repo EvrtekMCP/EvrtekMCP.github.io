@@ -4,15 +4,46 @@
 // you rather than through you when you are in the way, and mistakes you can pounce on: running wide, lifting
 // mid-corner, turning in late on grip. Mistakes come from a seeded draw at each zone, so a duel can be replayed.
 // If it ends up stopped against a wall it resets onto the road, as a player would (R).
+// 12-01 (ruling 63): a duel has no drift zones, so the rival there drives a racing line (cfg.racing) instead of the zones'
+// outside lines: in wide at the turn-in, toward the inside at the apex, out wide again (raceLine below). The zones are still
+// how it knows where the corners are (they are the road's bends, found from its curvature); nothing is drawn or scored by
+// them in a duel. Without cfg.racing it drives the zone lines as before (the stars', walls' and scores' tools use it so).
 const DEG = Math.PI / 180;
 const PASS_HALF = 5.9; // half the road's width it needs to go round you
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
+// the racing line, once per road: for every sample, where across the road the line runs (m from the centre line). Through each
+// bend it starts on the bend's outside line (the zone's, edgeGap in from the lane's outside edge) at the turn-in, eases to the
+// lane's middle at the apex (where the bend's curvature peaks) and back out to the outside line by the exit; the lane's middle
+// between bends; smoothed round the loop (about 2 x 7 m) so an S runs from one bend into the next instead of jumping across.
+// Aimed through its own look-ahead, the car cuts inside of what it aims at, so the middle at the apex is driven as the inside
+// half (measured on the seven foes' roads: 0.14 to 0.35 of the lane's half-width inside, mid-bend). Measured against the zone
+// line, the foe alone with no mistakes: 683 s for the seven roads against 695, 60 wall hits against 54, no resets, on the road.
+export const RACE = { smooth: 7 };
+const smooth = (x) => x * x * (3 - 2 * x);
+const LINES = new WeakMap();
+export function raceLine(tr) {
+  let L = LINES.get(tr); if (L) return L;
+  const n = tr.n, a = new Float32Array(n);
+  for (const zn of tr.zones) {
+    const steps = Math.ceil(zn.len / tr.step);
+    for (let k = 0; k <= steps; k++) {
+      const t = k / steps, i = Math.floor(tr.wrapS(zn.s0 + t * zn.len) / tr.step) % n;
+      const p = t <= zn.apexT ? smooth(t / zn.apexT) : 1 - smooth((t - zn.apexT) / (1 - zn.apexT)); // 0 turn-in, 1 apex, 0 exit
+      a[i] = (tr.zoneLine(zn, t, tr.half[i]) - tr.laneOff[i]) * (1 - p);
+    }
+  }
+  const w = Math.max(1, Math.round(RACE.smooth / tr.step));
+  const sm = (x) => { const o = new Float32Array(n); let s = 0; for (let k = -w; k <= w; k++) s += x[(k + n) % n]; for (let i = 0; i < n; i++) { o[i] = s / (2 * w + 1); s += x[(i + w + 1) % n] - x[(i - w + n) % n]; } return o; };
+  L = sm(sm(a)); LINES.set(tr, L);
+  return L;
+}
+
 export class Rival {
   constructor(track, cfg, seed = 1) {
-    this.track = track; this.cfg = cfg; this.R = rng(seed);
+    this.track = track; this.cfg = cfg; this.R = rng(seed); this.race = cfg.racing ? raceLine(track) : null;
     this.pace = cfg.pace ?? 1; this.angle = cfg.angle ?? 34; this.mistakes = cfg.mistakes ?? 0.2; this.vmax = (cfg.vmax ?? 400) / 3.6; // 12-01: vmax (km/h), as fast as it cares to go down a straight (a foe's car is quicker than anything in the shop: how hard it is driven is its dial, never the physics)
     this.kSteer = 4; this.kRate = 3; this.bias = 0.35; this.flickTime = 0.22;
     this.flick = 0; this.lastZone = -1; this.mistake = null; this.mt = 0; this.stuck = 0; this.off = 0;
@@ -41,7 +72,7 @@ export class Rival {
     // the line: the zone's racing line near a zone, the middle otherwise, shifted round the other car if it is in the way
     const look = clamp(7 + v * 0.42, 9, 30), sa = s + look, za = tr.zoneAt(sa);
     const ia = Math.floor(tr.wrapS(sa) / tr.step) % tr.n;
-    let latT = za ? tr.zoneLine(za, tr.zoneT(za, sa), tr.half[ia]) : tr.laneOff[ia];
+    let latT = this.race ? tr.laneOff[ia] + this.race[ia] : za ? tr.zoneLine(za, tr.zoneT(za, sa), tr.half[ia]) : tr.laneOff[ia];
     let want = 0;
     if (other) {
       const ahead = tr.ds(s, other.s), dl = other.lat - car.lat;
@@ -88,6 +119,8 @@ export class Rival {
       inp.throttle = clamp(0.62 + (vTarget - v) * 0.1 + extra + (this.angle - 34) * 0.01, 0.32, 1);
       // 11-18: eyes for the outside wall, now that the line rides it: a slide running wide of the line lifts, half the
       // throttle per metre (not when running wide is the mistake it is making)
+      // (12-01, on the racing line too: wide of the bend's outside line, the wall's side; the racing line's swing toward the
+      // middle at the apex is not a slide running wide)
       if (here && this.mistake !== 'wide') { const w = -side * (car.lat - tr.zoneLine(here, tr.zoneT(here, s), tr.half[car.trackI])); if (w > 0) inp.throttle = Math.max(0.15, inp.throttle - w * 0.5); }
       if (this.mistake === 'lift') { this.mt += dt; if (this.mt > 0.5 && this.mt < 1.1) inp.throttle = 0.22; }
       if (this.flick > 0) { this.flick -= dt; inp.handbrake = 1; inp.throttle = 0.4; inp.steer = side * 0.65; }

@@ -590,39 +590,45 @@ html { font-size: clamp(13px, calc(0.55vw + 0.9 * var(--vh1, 1vh)), 19px); } /* 
 
 /* ---------------------------------------------------------------- the downhill duel (day 4, courses builder) */
 .hud.duel .hud-top, .hud.duel .chain, .hud.duel .pop.link:not(.duelpop), .hud.duel .pop.bank { display: none; }
-.duelhud { position: absolute; top: calc(0.5rem + var(--st)); left: 50%; transform: translateX(-50%); width: min(22rem, 62vw); text-align: center; display: none; }
+.duelhud { position: absolute; top: calc(0.5rem + var(--st)); left: 50%; transform: translateX(-50%); width: min(24rem, 64vw); text-align: center; display: none; }
 .hud.duel .duelhud { display: block; }
 .duelhud[hidden] { display: none !important; }
 .dleg { font-size: 0.66rem; letter-spacing: 0.3em; font-weight: 900; color: #e9e0ff; text-shadow: 0 1px 2px #000; }
-.dgap { display: flex; align-items: baseline; justify-content: center; gap: 0.6rem; margin-top: 0.15rem; }
-.dgap .num { font-size: 2.2rem; font-weight: 900; font-style: italic; line-height: 1; text-shadow: 0 2px 2px rgba(0,0,0,0.6); }
-.dpos { font-size: 0.72rem; font-weight: 900; letter-spacing: 0.22em; padding: 0.15rem 0.55rem; border-radius: 0.5rem; }
-.duelhud[data-ahead="1"] .dgap .num { color: var(--good); text-shadow: 0 0 1rem rgba(93,255,176,0.6), 0 2px 2px #000; }
-.duelhud[data-ahead="1"] .dpos { color: #061018; background: var(--good); }
-.duelhud[data-ahead="0"] .dgap .num { color: var(--bad); text-shadow: 0 0 1rem rgba(255,79,106,0.6), 0 2px 2px #000; }
-.duelhud[data-ahead="0"] .dpos { color: #fff; background: var(--bad); }
-.dedge { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.5rem; margin-top: 0.35rem; font-size: 0.68rem; font-weight: 900; letter-spacing: 0.14em; color: #e9e0ff; text-shadow: 0 1px 2px #000; }
-.dbar { position: relative; height: 0.55rem; border-radius: 0.3rem; background: rgba(8,4,18,0.6); overflow: hidden; display: flex; border: 1px solid rgba(255,255,255,0.15); }
-.dbar i:first-child { background: linear-gradient(90deg, #1aa8c8, var(--cyan)); } .dbar i:nth-child(2) { margin-left: auto; background: linear-gradient(90deg, var(--pink), #ff7ad1); }
-.dbar b { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; background: #fff; opacity: 0.7; }
-.dout { height: 0.25rem; margin: 0.35rem auto 0; width: 70%; border-radius: 0.15rem; background: rgba(255,255,255,0.1); overflow: hidden; }
+/* 12-01 (ruling 63): the tug of war (js/duel/duelui.js panel). Your total, the bar with its knot pulled toward whoever leads on
+   points, the rival's total; the gap on the road under it with its arrow; the bar toward clear-away. The colours follow the points
+   (data-lead: yours, theirs, close); a heartbeat (data-beat 1-3) quickens as the gap closes, the points run level, a count is on */
+.dtug { display: grid; grid-template-columns: minmax(3.4rem, 1fr) minmax(6rem, 2.2fr) minmax(3.4rem, 1fr); align-items: center; gap: 0.45rem; margin-top: 0.25rem; transition: opacity 0.3s; }
+.dtug .num { font-size: 1.1rem; font-weight: 900; font-style: italic; line-height: 1; text-shadow: 0 0 0.7rem currentColor, 0 2px 2px #000; white-space: nowrap; }
+.dyou { color: var(--cyan); text-align: right; } .driv { color: var(--pink); text-align: left; }
+.dbal { position: relative; height: 0.72rem; border-radius: 0.4rem; background: rgba(8,4,18,0.7); border: 1px solid rgba(255,255,255,0.2); box-shadow: 0 0 0.8rem -0.2rem var(--glow, transparent); transition: box-shadow 0.4s; }
+.dbal .dfill { position: absolute; top: 1px; bottom: 1px; left: 50%; width: 0; border-radius: 0.3rem; background: var(--cyan); box-shadow: 0 0 0.6rem var(--cyan); }
+.duelhud[data-pull="-1"] .dbal .dfill { background: var(--pink); box-shadow: 0 0 0.6rem var(--pink); }
+.dbal .dmid { position: absolute; left: 50%; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: #fff; opacity: 0.55; }
+.dbal .dknot { position: absolute; top: 50%; left: 50%; width: 1.1rem; height: 1.1rem; margin: -0.55rem 0 0 -0.55rem; border-radius: 50%; background: #fff; box-shadow: 0 0 0.7rem var(--glow, #fff), 0 0 0 2px rgba(8,4,18,0.85); }
+.duelhud[data-lead="1"] { --glow: var(--good); } .duelhud[data-lead="-1"] { --glow: var(--bad); } .duelhud[data-lead="0"] { --glow: var(--amber); }
+.duelhud[data-idle="1"] .dtug { opacity: 0.5; }
+.dgap { display: flex; align-items: baseline; justify-content: center; gap: 0.3rem; margin-top: 0.2rem; color: #fff; text-shadow: 0 0 1rem currentColor, 0 2px 2px #000; }
+.dgap .num { font-size: 2.1rem; font-weight: 900; font-style: italic; line-height: 1; min-width: 1.6em; text-align: center; }
+.dgap small { font-size: 0.72rem; font-weight: 900; letter-spacing: 0.12em; }
+.darr { display: inline-flex; align-self: center; } .darr svg { width: 1.15rem; height: 1.15rem; fill: currentColor; filter: drop-shadow(0 0 0.35rem currentColor); }
+.dgap[data-dir="up"] { color: var(--good); } .dgap[data-dir="down"] { color: var(--bad); } .dgap[data-dir="down"] .darr svg { transform: rotate(180deg); }
+.dgap[data-dir="level"] { color: var(--amber); } .dgap[data-dir="level"] .darr { visibility: hidden; }
+.duelhud[data-beat="1"] .dtug, .duelhud[data-beat="1"] .dgap { animation: dbeat 1.1s infinite; } .duelhud[data-beat="2"] .dtug, .duelhud[data-beat="2"] .dgap { animation: dbeat 0.75s infinite; } .duelhud[data-beat="3"] .dtug, .duelhud[data-beat="3"] .dgap { animation: dbeat 0.5s infinite; }
+@keyframes dbeat { 0% { transform: scale(1); } 12% { transform: scale(1.07); } 24% { transform: scale(1); } 36% { transform: scale(1.035); } 50%, 100% { transform: scale(1); } }
+.dtug.kick, .dyou.kick { animation: dkick 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) both !important; } @keyframes dkick { 0% { transform: scale(1.18); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .duelhud .dtug, .duelhud .dgap, .dtug.kick, .dyou.kick { animation: none !important; } }
+.dout { height: 0.28rem; margin: 0.3rem auto 0; width: 70%; border-radius: 0.15rem; background: rgba(255,255,255,0.12); overflow: hidden; transition: opacity 0.3s; }
 .dout i { display: block; height: 100%; transform-origin: center; transform: scaleX(0); background: var(--good); }
-.dout[data-side="riv"] i { background: var(--bad); }
+.dout[data-side="riv"] i { background: var(--bad); } .dout[data-arm="0"] { opacity: 0.35; } .dout[data-arm="hold"] i { animation: dhold 0.36s steps(2) infinite; } @keyframes dhold { 50% { opacity: 0.3; } }
 .rtag { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
 .rtag b { position: absolute; transform: translate(-50%, -130%); white-space: nowrap; font-size: 0.66rem; font-weight: 900; font-style: italic; letter-spacing: 0.16em; color: #fff; padding: 0.15rem 0.45rem; border-radius: 0.4rem; background: rgba(255,63,164,0.8); box-shadow: 0 0 0.8rem rgba(255,63,164,0.6); }
 .rtag i { position: absolute; transform: translate(-50%, -40%); width: 0; height: 0; border: 0.35rem solid transparent; border-top-color: rgba(255,63,164,0.9); }
-.duelcard { margin-top: 0.7rem; padding: 0.6rem 0.7rem; border-radius: 0.9rem; border: 1px solid rgba(54,242,255,0.35); background: linear-gradient(135deg, rgba(10,40,52,0.6), rgba(40,10,40,0.5)); }
-.duelcard .drow { display: grid; grid-template-columns: 8rem 1fr; gap: 0.6rem; align-items: center; margin-top: 0.3rem; }
-.duelcard .carside { width: 8rem; }
-.duelcard .lt.dwho { height: 1.1rem; }
-.duelcard .meta { font-size: 0.64rem; color: var(--dim); letter-spacing: 0.12em; font-weight: 800; margin-top: 0.15rem; }
-.duelcard .note { margin: 0.3rem 0 0; }
 .dtag { position: absolute; left: 0.7rem; top: 0.7rem; font-size: 0.55rem; font-weight: 900; letter-spacing: 0.22em; color: #061018; background: var(--cyan); border-radius: 0.3rem; padding: 0.1rem 0.4rem; box-shadow: 0 0 0.6rem rgba(54,242,255,0.6); }
 .duelleg { width: min(36rem, 94vw); }
 .duelleg .lt { height: 1.9rem; margin: 0.2rem 0 0.6rem; }
 .lscore.up { color: var(--good); } .lscore.down { color: var(--bad); }
 .duelres.lost .score-big { opacity: 0.8; }
-.short .duelcard .note:last-of-type { display: none; } .short .duelcard .drow { grid-template-columns: 6rem 1fr; } .short .duelcard .carside { width: 6rem; } .short .dgap .num { font-size: 1.6rem; }
+.short .dgap .num { font-size: 1.55rem; } .short .dtug .num { font-size: 0.92rem; } .short .dbal { height: 0.6rem; } .short .dbal .dknot { width: 0.95rem; height: 0.95rem; margin: -0.475rem 0 0 -0.475rem; } .short .dleg { font-size: 0.58rem; } .short .duelhud .rtag-art { width: 22px; height: 22px; } .short .dout { margin-top: 0.2rem; }
 .short .duelleg .lt { height: 1.45rem; margin: 0.1rem 0 0.35rem; }
 
 /* ---------------------------------------------------------------- 11-27 (4) the levels (js/levelui.js): Kalakar's emblems,
@@ -724,7 +730,6 @@ html { font-size: clamp(13px, calc(0.55vw + 0.9 * var(--vh1, 1vh)), 19px); } /* 
 .toast { position: absolute; left: 50%; bottom: calc(1.2rem + var(--sb)); transform: translateX(-50%); z-index: 40; pointer-events: none; padding: 0.45rem 1rem; border-radius: 0.8rem; background: rgba(12,5,28,0.92); border: 1px solid rgba(54,242,255,0.6); color: var(--text); font-size: 0.8rem; font-weight: 800; letter-spacing: 0.06em; box-shadow: 0 0 1.2rem -0.3rem rgba(54,242,255,0.7); animation: rise 0.3s var(--ease) both; }
 /* car badges in the showroom (a locked car: its silhouette and padlock) and rival crew tags */
 .carcard .carbadge { width: 9.5rem; height: auto; }
-.duelcard .rtag-art { width: 3.4rem; height: 3.4rem; flex: none; }
 .duelres .rtag-art { width: 2.4rem; height: 2.4rem; vertical-align: middle; margin-right: 0.3rem; }
 .duelhud .rtag-art { width: 28px; height: 28px; vertical-align: middle; margin-right: 0.3rem; }
 .short .lvbar { width: 5rem; } .short .xpchips small { display: none; } .short .chip .lt { height: 0.8rem; }
@@ -890,11 +895,6 @@ button.lvitem { border: 1.5px solid rgba(160,120,255,0.4); border-radius: 0.9rem
 .fport { position: relative; display: block; overflow: hidden; flex: none; width: 5rem; height: 5rem; border-radius: 0.8rem; background: repeating-linear-gradient(115deg, color-mix(in srgb, var(--c1) 38%, #12061f) 0 9px, #1a0a30 9px 20px); border: 1.5px solid color-mix(in srgb, var(--c1) 70%, transparent); box-shadow: 0 0 1.1rem -0.2rem var(--c2), inset 0 0 1.4rem rgba(0,0,0,0.6); }
 .fport svg, .fport img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 /* the card */
-.duelcard.foe { border-color: color-mix(in srgb, var(--c1) 45%, transparent); background: linear-gradient(120deg, color-mix(in srgb, var(--c1) 14%, rgba(12,6,24,0.9)), rgba(12,6,24,0.85) 55%, color-mix(in srgb, var(--c2) 16%, rgba(12,6,24,0.9))); padding: 0.55rem 0.65rem; }
-.duelcard.foe .drow { grid-template-columns: auto minmax(0, 1fr); margin-top: 0; } .duelcard.foe .fport { width: 6.2rem; height: 6.2rem; }
-.duelcard.foe .lt.dwho { height: 1.25rem; } .duelcard.foe .note { margin: 0.15rem 0 0.2rem; } .duelcard.foe .dline { display: flex; align-items: center; gap: 0.5rem; } .duelcard.foe .dline .carside { width: 6rem; } .duelcard .lt.dcar { height: 0.8rem; }
-.dstakes { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.45rem; padding-top: 0.4rem; border-top: 1px solid rgba(255,255,255,0.09); font-size: 0.68rem; font-weight: 900; letter-spacing: 0.1em; color: var(--dim); }
-.dstakes .num { color: var(--gold); font-size: 0.82rem; letter-spacing: 0; } .dstakes .dvs { color: var(--pink); } .dstakes .dmin { color: var(--bad); display: inline-flex; gap: 0.25rem; align-items: center; } .dstakes .dmin .num { color: var(--bad); } .dstakes .dtaken { width: 3.4rem; } .dstakes .dpay { margin-left: auto; }
 .slipbtn, .btn.slipbtn { background: linear-gradient(120deg, #ff8ac6, var(--pink) 60%, #b4127a); color: #23051a; border-color: transparent; display: inline-flex; align-items: center; gap: 0.45rem; box-shadow: 0 0 1.4rem -0.2rem rgba(255,63,164,0.8); }
 .duelhud.slips { border-color: var(--pink); box-shadow: 0 0 1.2rem -0.3rem var(--pink); } .duelhud.slips .dleg { color: #ffb3da; }
 /* a held button: its bar fills while the finger stays */
@@ -913,7 +913,7 @@ button.lvitem { border: 1.5px solid rgba(160,120,255,0.4); border-radius: 0.9rem
 .slparts { position: relative; overflow: hidden; min-width: 4.2rem; text-align: center; } .slparts i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, rgba(54,242,255,0.45), rgba(255,63,164,0.45)); } .slparts b { position: relative; }
 .stvs { align-self: center; } .lt.stvst { height: 1.6rem; }
 .stfloor { display: flex; align-items: center; justify-content: center; gap: 0.6rem; margin-top: 0.8rem; color: var(--dim); font-weight: 900; letter-spacing: 0.18em; font-size: 0.72rem; } .lt.stfl { height: 1.3rem; } .stfloor .lkbar { width: 8rem; }
-.short .stake { padding: 0.55rem 0.8rem; } .short .phead2 .fport { width: 3.1rem; height: 3.1rem; } .short .phead2 .lt.stwho { height: 1.25rem; } .short .phead2 .stline { font-size: 0.74rem; margin-top: 0.1rem; } .short .sttable { margin-top: 0.4rem; } .short .slcard { padding: 0.35rem 0.6rem 0.45rem; display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 0.1rem 0.6rem; align-items: center; } .short .slcard .slwho { grid-column: 1 / -1; } .short .slcard .carside { grid-row: 2 / 5; max-height: 4.2rem; } .short .slval { font-size: 1.3rem; } .short .lt.slcn { height: 0.85rem; } .short .slbits .chip { font-size: 0.52rem; } .short .stfloor { margin-top: 0.35rem; } .short .lt.stfl { height: 1rem; } .short .duelcard.foe .fport { width: 4.4rem; height: 4.4rem; } .short .duelcard.foe .dline .carside { width: 4.6rem; } .short .duelcard.foe .note { display: -webkit-box; -webkit-line-clamp: 1; line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.short .stake { padding: 0.55rem 0.8rem; } .short .phead2 .fport { width: 3.1rem; height: 3.1rem; } .short .phead2 .lt.stwho { height: 1.25rem; } .short .phead2 .stline { font-size: 0.74rem; margin-top: 0.1rem; } .short .sttable { margin-top: 0.4rem; } .short .slcard { padding: 0.35rem 0.6rem 0.45rem; display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 0.1rem 0.6rem; align-items: center; } .short .slcard .slwho { grid-column: 1 / -1; } .short .slcard .carside { grid-row: 2 / 5; max-height: 4.2rem; } .short .slval { font-size: 1.3rem; } .short .lt.slcn { height: 0.85rem; } .short .slbits .chip { font-size: 0.52rem; } .short .stfloor { margin-top: 0.35rem; } .short .lt.stfl { height: 1rem; }
 .slipres { display: flex; align-items: center; gap: 0.7rem; margin: 0.4rem 0; padding: 0.4rem 0.7rem; border-radius: 0.9rem; border: 1.5px solid rgba(255,211,106,0.5); background: rgba(40,20,4,0.4); } .slipres.lost { border-color: rgba(255,79,106,0.5); background: rgba(40,4,12,0.45); } .slipres .carside { width: 8rem; } .slipres .num { color: var(--gold); font-weight: 900; font-size: 1.1rem; } .slipres.lost .num { color: var(--bad); } .slipres.lost .carside { filter: grayscale(0.8) brightness(0.7); }
 /* ---- the moments: a freeze, streaks, a figure slammed in, a name smashed on */
 .foemoment { position: absolute; inset: 0; z-index: 60; overflow: hidden; background: #0a0414; color: #fff; cursor: pointer; touch-action: none; pointer-events: auto; }
@@ -960,9 +960,8 @@ button.lvitem { border: 1.5px solid rgba(160,120,255,0.4); border-radius: 0.9rem
 .stcar { flex: none; width: 8.2rem; border: 1.5px solid rgba(255,255,255,0.14); border-radius: 0.8rem; background: rgba(12,6,26,0.75); padding: 0.3rem 0.5rem 0.35rem; display: flex; flex-direction: column; align-items: center; gap: 0.1rem; color: var(--text); } .stcar .carside { width: 100%; } .stcar b { font-size: 0.76rem; color: var(--gold); display: inline-flex; align-items: center; gap: 0.25rem; } .stcar.cur { border-color: var(--pink); box-shadow: 0 0 1rem -0.2rem rgba(255,63,164,0.8); } .stcar.short { opacity: 0.45; } .stcar.short b { color: var(--bad); }
 .stfloor { font-size: 0.64rem; } .stfloor.ok { color: var(--good); } .lt.stfl { height: 1.05rem; }
 .stowed { display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 0.6rem; } .stowed .rtag-art { width: 2.8rem; height: 2.8rem; filter: grayscale(0.5); }
-.lockb.foe { display: inline-flex; align-items: center; gap: 0.3rem; } .lockb.foe .rtag-art { width: 1.5rem; height: 1.5rem; } .rtab .rtag-art { width: 1.05rem; height: 1.05rem; vertical-align: -0.25rem; margin: 0 0.15rem; }
-.dstakes .dmin.ok { color: var(--good); } .dstakes .dmin.ok .num { color: var(--good); } .dowed { display: inline-flex; align-items: center; gap: 0.2rem; color: var(--bad); } .duelcard .dowed .rtag-art { width: 1.5rem; height: 1.5rem; }
-.chase { position: absolute; left: 50%; top: 28%; width: min(11rem, 30vh); aspect-ratio: 1; transform: translate(-50%, -50%); display: grid; place-items: center; pointer-events: none; z-index: 6; filter: drop-shadow(0 0 1.4rem rgba(255,63,164,0.75)); transition: opacity 0.15s; } .chase[hidden] { display: none; } .chase svg { position: absolute; inset: 0; transform: rotate(-90deg); } .chase circle { fill: rgba(8,3,18,0.28); stroke-width: 9; } .chase .cr0 { stroke: rgba(255,255,255,0.14); } .chase .cr1 { fill: none; stroke: var(--gold); stroke-linecap: round; stroke-dasharray: 314.2; } .chase b { position: relative; font-size: min(5.4rem, 15vh); font-style: italic; font-weight: 900; color: #fff; text-shadow: 0 0 1.2rem var(--pink), 0 3px 0 #14062a; line-height: 1; } .chase b.hit { animation: chasehit 0.42s cubic-bezier(0.2, 1.6, 0.4, 1) both; } .chase.wait { opacity: 0.45; }
+.rtab .rtag-art { width: 1.05rem; height: 1.05rem; vertical-align: -0.25rem; margin: 0 0.15rem; }
+.chase { position: absolute; left: 50%; top: 28%; width: min(11rem, 30vh); aspect-ratio: 1; transform: translate(-50%, -50%); display: grid; place-items: center; pointer-events: none; z-index: 6; filter: drop-shadow(0 0 1.4rem rgba(255,63,164,0.75)); transition: opacity 0.15s; } .chase[hidden] { display: none; } .chase svg { position: absolute; inset: 0; transform: rotate(-90deg); } .chase circle { fill: rgba(8,3,18,0.28); stroke-width: 9; } .chase .cr0 { stroke: rgba(255,255,255,0.14); } .chase .cr1 { fill: none; stroke: var(--gold); stroke-linecap: round; stroke-dasharray: 314.2; } .chase b { position: relative; font-size: min(5.4rem, 15vh); font-style: italic; font-weight: 900; color: #fff; text-shadow: 0 0 1.2rem var(--pink), 0 3px 0 #14062a; line-height: 1; } .chase b.hit { animation: chasehit 0.42s cubic-bezier(0.2, 1.6, 0.4, 1) both; } .chase.wait { opacity: 0.45; } .chase.riv { filter: drop-shadow(0 0 1.4rem rgba(255,79,106,0.85)); } .chase.riv .cr1 { stroke: var(--bad); } .chase.riv b { text-shadow: 0 0 1.2rem var(--bad), 0 3px 0 #14062a; }
 @keyframes chasehit { 0% { transform: scale(2.3) rotate(-8deg); } 100% { transform: none; } } @media (prefers-reduced-motion: reduce) { .chase b.hit { animation: none; } }
 .short .stcar { width: 6rem; padding: 0.15rem 0.35rem 0.2rem; } .short .ststrip { margin-top: 0.35rem; gap: 0.35rem; } .short .stowed { margin-top: 0.3rem; } .short .stowed .rtag-art { width: 2rem; height: 2rem; }
 .foutro .froad { height: calc(22% + 5rem); }
@@ -980,3 +979,56 @@ button.lvitem { border: 1.5px solid rgba(160,120,255,0.4); border-radius: 0.9rem
 .slfull { display: inline-flex; align-items: center; gap: 0.25rem; margin-left: 1.6rem; } .slfull .lt { height: 0.8rem; }
 /* 12-01 (Evrtek: "the entire item selection screen seems to redraw itself"): a tap redraws the room; only the first drawing rises in */
 .garage.again .panel, .garage.again .glist > *, .garage.again .ginfo, .garage.again .gfoot, .garage.again .ghead { animation: none; }
+
+/* ==================================================================== 12-01 (later): the boss card, and the minimum made plain
+   (Evrtek: "The boss fight should also be its own 'course' select"; "the car needs a minimum value for the boss fights. this isn't
+   well explained on screen"). A world's foe is a fifth card beside its four maps; the stake table opens on YOUR CAR against NEEDS */
+.ccards.five { grid-template-columns: repeat(5, minmax(0, 1fr)); } .ccard:nth-child(5) { animation-delay: 0.2s; }
+.bosscard { border-color: color-mix(in srgb, var(--c1) 55%, transparent); background: linear-gradient(160deg, color-mix(in srgb, var(--c2) 34%, #1a0832), rgba(14,7,30,0.96) 70%); }
+.bosscard:hover { border-color: var(--c1); box-shadow: 0 0 1.6rem -0.5rem var(--c2); }
+.bstage { position: relative; display: flex; align-items: stretch; height: 5.4rem; border-radius: 0.6rem; overflow: hidden; background: repeating-linear-gradient(115deg, color-mix(in srgb, var(--c1) 26%, #12061f) 0 9px, #1a0a30 9px 20px); }
+.bosscard .fport.bport { width: 5.4rem; height: 100%; border-radius: 0.6rem 0 0 0.6rem; border-width: 0 1.5px 0 0; box-shadow: none; }
+.bprize { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 0 0.2rem; } .bprize .carside { width: 100%; max-height: 4.6rem; filter: drop-shadow(0 0.3rem 0.5rem rgba(0,0,0,0.6)); }
+.bcrown { position: absolute; right: 0.3rem; top: 0.15rem; }
+.bosscard .bnum { color: var(--c1); }
+.bosscard .ftn.bname { height: 1.3rem; } .bosscard .lt.bname { height: 1.05rem; }
+.btitle { font-size: 0.56rem; letter-spacing: 0.14em; font-weight: 900; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bchips { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; min-height: 1.4rem; }
+.bosscard .dtag { position: static; }
+.bmin { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.08rem 0.4rem; border-radius: 0.45rem; border: 1.5px solid currentColor; font-weight: 900; line-height: 1.1; }
+.bmin small { font-size: 0.5rem; letter-spacing: 0.16em; } .bmin b { font-size: 0.86rem; font-style: italic; }
+.bmin.ok { color: var(--good); background: rgba(16,58,36,0.6); } .bmin.short { color: var(--bad); background: rgba(64,8,22,0.6); }
+.bwon { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.62rem; font-weight: 900; letter-spacing: 0.2em; color: var(--gold); }
+.bstate { display: flex; align-items: center; min-height: 1.4rem; } .bstate .verdict { margin-top: 0; }
+.bcar { display: inline-flex; align-items: center; gap: 0.35rem; min-width: 0; } .bosscard .lt.bcarn { height: 0.8rem; max-width: 100%; }
+.bowed, .stowed { display: inline-flex; align-items: center; gap: 0.2rem; color: var(--bad); } .bowed b { font-size: 0.72rem; margin-left: 0.15rem; }
+.bowed i, .stowed i { font-style: normal; display: inline-flex; filter: grayscale(1) brightness(0.55); opacity: 0.8; } .bowed i.got, .stowed i.got { filter: none; opacity: 1; }
+.bowed .rtag-art { width: 1.35rem; height: 1.35rem; }
+.bosscard.locked .bstage { opacity: 0.5; filter: saturate(0.4); } .bosscard.won .bstage { box-shadow: inset 0 0 0 2px rgba(255,211,106,0.55); }
+/* phones held sideways: three cards a row, the boss card two wide beside the fourth: all five on the screen, nothing to scroll */
+.short .ccards.five { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.short .ccard.bosscard { grid-column: span 2; grid-template-columns: 9.4rem minmax(0, 1fr) auto; grid-template-areas: "stage num chips" "stage name chips" "stage title state"; column-gap: 0.7rem; row-gap: 0.12rem; }
+.short .bosscard .bstage { grid-area: stage; height: 3.4rem; } .short .bosscard .fport.bport { width: 3.4rem; } .short .bosscard .bprize .carside { max-height: 3rem; }
+.short .bosscard .bnum { grid-area: num; } .short .bosscard .bname { grid-area: name; } .short .bosscard .btitle { grid-area: title; }
+.short .bosscard .bchips { grid-area: chips; justify-content: flex-end; } .short .bosscard .bstate { grid-area: state; justify-content: flex-end; }
+.short .bosscard .ftn.bname { height: 1.15rem; } .short .bcrown svg { width: 20px; height: 20px; }
+/* the stake table: your car's worth against what the foe needs, one scale, a mark at the minimum */
+.stneed { margin-top: 0.7rem; display: grid; grid-template-columns: auto minmax(6rem, 1fr) auto auto; align-items: center; gap: 0.5rem 1rem; padding: 0.55rem 0.9rem; border-radius: 0.9rem; border: 2px solid currentColor; }
+.stneed.ok { color: var(--good); background: rgba(16,58,36,0.45); } .stneed.short { color: var(--bad); background: rgba(64,8,22,0.5); }
+.stneed .snum { display: flex; flex-direction: column; line-height: 1; } .stneed .snum small { font-size: 0.6rem; font-weight: 900; letter-spacing: 0.22em; color: var(--text); opacity: 0.8; }
+.stneed .snum b { font-size: 2rem; font-weight: 900; font-style: italic; margin-top: 0.15rem; } .stneed .snum.need b { color: var(--text); } .stneed .snum.need { text-align: right; align-items: flex-end; }
+.sgauge { position: relative; height: 2.1rem; } .sbar { position: absolute; left: 0; right: 0; top: 0.35rem; height: 0.75rem; border-radius: 0.4rem; background: rgba(255,255,255,0.1); overflow: hidden; }
+.sbar i { position: absolute; left: 0; top: 0; bottom: 0; background: currentColor; box-shadow: 0 0 0.8rem currentColor; }
+.sgauge em { position: absolute; top: 0; width: 3px; height: 1.45rem; margin-left: -1.5px; background: #fff; border-radius: 2px; box-shadow: 0 0 0.4rem rgba(0,0,0,0.8); }
+.sgauge small { position: absolute; top: 1.45rem; transform: translateX(-50%); font-size: 0.56rem; font-weight: 900; letter-spacing: 0.18em; color: #fff; }
+.stneed .sverd { display: inline-flex; }
+.stway { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.6rem; }
+.stgap { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--bad); font-weight: 900; } .stgap b { font-size: 1.4rem; font-style: italic; }
+.stway .btn { display: inline-flex; align-items: center; gap: 0.45rem; }
+.stcar.fit b { color: var(--good); } .stcar .tick { flex: none; }
+.stowed { justify-content: center; display: flex; margin-top: 0.6rem; gap: 0.45rem; } .stowed b { font-size: 1.1rem; margin-left: 0.3rem; }
+.stake .pbody > .ststrip, .stake .pbody > .stway { margin-bottom: 0.1rem; }
+.short .stneed { margin-top: 0.35rem; padding: 0.3rem 0.6rem; gap: 0.2rem 0.7rem; } .short .stneed .snum b { font-size: 1.35rem; } .short .stneed .snum small { font-size: 0.5rem; }
+.short .sgauge { height: 1.7rem; } .short .sbar { height: 0.55rem; top: 0.3rem; } .short .sgauge em { height: 1.15rem; } .short .sgauge small { top: 1.15rem; font-size: 0.5rem; }
+.short .stneed .sverd svg { width: 20px; height: 20px; } .short .stway { margin-top: 0.35rem; gap: 0.4rem; } .short .stgap b { font-size: 1.1rem; }
+.stowed i.got .rtag-art { filter: none; }

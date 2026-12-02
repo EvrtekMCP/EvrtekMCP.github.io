@@ -7,7 +7,8 @@
 //     floor they will not race: the floors are 55-65% of what the foe's own car counts for (js/data/foes.js; a car you won counts
 //     too, and each foe's is worth the next one's floor). Evrtek 12-01: players "don't necessarily want to put your best car at
 //     risk" (until then it had to be the most valuable).
-//   - Each foe guards the next world (garage.js courseLock), and the last one races nobody who has not beaten the other six.
+//   - No foe guards a world (12-01 later; Evrtek: "Boss fights are optional"): stars alone open them (garage.js courseLock). A foe
+//     beaten crowns its world, and the last one races nobody who has not beaten the other six: all seven are the ending.
 //   - LOSE, quit, or leave: that car is gone, parts and looks with it. Credits, level, stars and every unlock stay. You drive
 //     the best of what is left; with nothing left you pick a basic starter, free (Evrtek 11-30: "Only the raced car").
 //   - WIN: the foe's own car, as it raced, one of one.
@@ -15,10 +16,10 @@
 //     with it still on the table: one free go at the whole race, and a second time gone is a loss.
 // Every outcome is one change to the career, saved whole in one write (js/garage.js saveProgress), so a crash leaves the save
 // before it or after it, never between: never the car and the prize both gone, never both kept, never a save with no car.
-import * as G from '../garage.js?v=1.2.1';
-import { STARTERS, carById } from '../data/cars.js?v=1.2.1';
-import { FOES, foeById } from '../data/foes.js?v=1.2.1';
-import { tally } from '../career.js?v=1.2.1';
+import * as G from '../garage.js?v=1.2.2';
+import { STARTERS, carById } from '../data/cars.js?v=1.2.2';
+import { FOES, foeById } from '../data/foes.js?v=1.2.2';
+import { tally } from '../career.js?v=1.2.2';
 
 // the career's slips: won { foe: { t, runs, level } }, lost { foe: n }, met and staked { foe: 1 } (the intro shown), pending
 // (the stake on the table), gone [car ids lost]

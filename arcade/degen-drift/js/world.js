@@ -15,28 +15,28 @@
 // cloud lit from the sun's side and rays, hazier far ranges, the sun's path and the lamps' streaks on the water, the
 // new roadside kit, contact shadows and light pools, and things that move (litter, steam, flags, flicker, machines).
 // Each Full layer answers a five-tap panel switch (TUNING.world), read in update().
-import * as THREE from '../vendor/three/three.module.min.js?v=1.2.1';
-import { PAL, sunDir, lampGrid, lampsAt, ambient, setLook, setDetail } from './look.js?v=1.2.1';
-import { TUNING } from './config.js?v=1.2.1';
-import * as D from './scenery/detail.js?v=1.2.1';
-import * as TX from './textures.js?v=1.2.1';
-import { SAFE } from './glsafe.js?v=1.2.1';
-import { speedCams } from './speedcams.js?v=1.2.1';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.2.2';
+import { PAL, sunDir, lampGrid, lampsAt, ambient, setLook, setDetail } from './look.js?v=1.2.2';
+import { TUNING } from './config.js?v=1.2.2';
+import * as D from './scenery/detail.js?v=1.2.2';
+import * as TX from './textures.js?v=1.2.2';
+import { SAFE } from './glsafe.js?v=1.2.2';
+import { speedCams } from './speedcams.js?v=1.2.2';
 // 11-30 (ruling 54): the filtered edges every painted thing shares, the tier as it stands now, the world's own pass
 // before the picture and the mirror a wet road reads
-import { FILTER_GLSL } from './scenery/city.js?v=1.2.1';
-import { QSTATE } from './quality.js?v=1.2.1';
-import { PRE } from './post.js?v=1.2.1';
-import { Planar } from './planar.js?v=1.2.1';
-import { photoSet } from './scenery/phototex.js?v=1.2.1';
+import { FILTER_GLSL } from './scenery/city.js?v=1.2.2';
+import { QSTATE } from './quality.js?v=1.2.2';
+import { PRE } from './post.js?v=1.2.2';
+import { Planar } from './planar.js?v=1.2.2';
+import { photoSet } from './scenery/phototex.js?v=1.2.2';
 // the regions' files import a few helpers from this one (a cycle that is safe: they touch them only inside functions)
-import * as harbour from './scenery/harbour.js?v=1.2.1';
-import * as canyon from './scenery/canyon.js?v=1.2.1';
-import * as mountain from './scenery/mountain.js?v=1.2.1';
-import * as neon from './scenery/neon.js?v=1.2.1';
-import * as summit from './scenery/summit.js?v=1.2.1';
-import * as caldera from './scenery/caldera.js?v=1.2.1';
-import * as starway from './scenery/starway.js?v=1.2.1';
+import * as harbour from './scenery/harbour.js?v=1.2.2';
+import * as canyon from './scenery/canyon.js?v=1.2.2';
+import * as mountain from './scenery/mountain.js?v=1.2.2';
+import * as neon from './scenery/neon.js?v=1.2.2';
+import * as summit from './scenery/summit.js?v=1.2.2';
+import * as caldera from './scenery/caldera.js?v=1.2.2';
+import * as starway from './scenery/starway.js?v=1.2.2';
 const SCENERY = { harbour, canyon, mountain, neon, summit, caldera, starway };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -629,6 +629,7 @@ ${MIRROR ? `            // 11-30: the street really mirrored (planar.js), where 
   const zoneState = { value: new Float32Array(32) };
   // the zone colours are uniforms so the colour-safe option can swap them live (cars builder, day 4)
   const zoneCol = { value: PAL.zone.clone() }, sweetCol = { value: PAL.sweet.clone() };
+  const zoneGlows = [ctx.glows.length / 8, 0]; // 12-01 (ruling 63): the beacons' place among the glows, so a duel can put them out (showZones)
   {
     const pos = [], aT = [], aU = [], aZ = [], aR = [], aM = [], idx = [];
     const p = [0, 0, 0];
@@ -677,6 +678,7 @@ ${MIRROR ? `            // 11-30: the street really mirrored (planar.js), where 
         }`,
     });
     const mesh = new THREE.Mesh(g, m); mesh.name = 'zones'; mesh.renderOrder = 2; root.add(mesh);
+    zoneGlows[1] = ctx.glows.length / 8; zoneGlows.mesh = mesh;
   }
 
   // ---------------------------------------------------------------- corner chevrons on the outside walls
@@ -770,6 +772,7 @@ ${MIRROR ? `            // 11-30: the street really mirrored (planar.js), where 
     const m = glowMaterial(uTime, FULL);
     if (FULL) (ctx.switches.motion ||= []).push(m.uniforms.flick);
     const pts = new THREE.Points(g, m); pts.name = 'glows'; pts.frustumCulled = false; pts.renderOrder = 3; root.add(pts);
+    zoneGlows.size = g.attributes.aSize; zoneGlows.was = size.slice(zoneGlows[0], zoneGlows[1]);
     root.userData.glowMat = m;
   }
 
@@ -890,6 +893,13 @@ ${SF.rays ? `        { vec3 ax1 = normalize(cross(SUN, vec3(0.0, 1.0, 0.0))), ax
     root, lamps: ctx.lamps, roadLight, fog, look, cams,
     zoneState: zoneState.value,
     setZoneColors(z, sw) { zoneCol.value.copy(z); sweetCol.value.copy(sw); },
+    // 12-01 (ruling 63): a duel shows no drift zones: their bands (sweet spots and chevrons in them) and the beacons where each
+    // starts are put out, and back for a run. (The corner boards on the walls stay: they mark the bend, not a zone.)
+    showZones(on) {
+      const Z = zoneGlows; if (Z.mesh) Z.mesh.visible = !!on; if (!Z.size || Z.on === !!on) return; Z.on = !!on;
+      for (let k = Z[0]; k < Z[1]; k++) Z.size.array[k] = on ? Z.was[k - Z[0]] : 0;
+      Z.size.needsUpdate = true;
+    },
     // 11-26: which detail this world was made with, and what the cars' reflection cube leaves out of it (main.js)
     detail: FULL ? 'full' : 'classic', noReflect: ctx.noReflect,
     focus(y) { ctx.uFloor.value = y; }, // the road height where the car is (what blows on the wind stays near it)

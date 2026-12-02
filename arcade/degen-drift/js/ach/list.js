@@ -84,11 +84,11 @@ export const LIST = [
   A('foe-glitch', 'slips', 2, 'UNPLUGGED', 'Beat Glitch', 'foe:glitch', 1),
   A('foe-halo', 'slips', 3, 'FALLEN ANGEL', 'Beat Halo', 'foe:halo', 1),
   A('foe-lava-lamp-larry', 'slips', 3, 'LIGHTS OUT', 'Beat Lava Lamp Larry', 'foe:lava-lamp-larry', 1),
-  A('foe-the-degenerate', 'slips', 4, 'GRIP IS FOR QUITTERS', 'Beat The Degenerate. Win the game.', 'foe:the-degenerate', 1),
+  A('foe-the-degenerate', 'slips', 4, 'GRIP IS FOR QUITTERS', 'Beat all seven foes. Win the game.', 'foe:the-degenerate', 1),
   A('stake', 'slips', 1, 'SKIN IN THE GAME', 'Race for slips', 'staked', 1),
   A('duels-20', 'slips', 2, 'REPEAT OFFENDER', 'Win 20 duels', 'duelsWon', 20),
   A('countdown', 'slips', 2, 'FIVE SECOND RULE', 'Win by the countdown', 't:chased', 1),
-  A('outright', 'slips', 2, 'SEE YOU LATER', 'Win a duel outright', 'clearAway', 1),
+  A('outright', 'slips', 2, 'SEE YOU LATER', 'Get 100 m clear of a foe', 't:duelClear', 100), // 12-01 (ruling 63): was 'Win a duel outright'; the duel by distance gives you clear-away only in a decider, so it is the gap itself now
   A('decider', 'slips', 2, 'ONE MORE TIME', 'Win a third leg', 't:deciderWon', 1),
   A('min-stake', 'slips', 2, 'MINIMUM BET', 'Win at 100-115% of MIN', 't:minStake', 1),
   A('underdog', 'slips', 3, 'UNDERDOG', 'Win in the lower rated car', 't:underdog', 1),
