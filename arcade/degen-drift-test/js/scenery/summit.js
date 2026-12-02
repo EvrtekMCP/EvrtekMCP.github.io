@@ -1,12 +1,12 @@
 // DRIFTLINE region 5, Summit: the hard high touge just before dawn. A pink sun breaking over a sea of cloud far
 // below, a pale moon setting behind, snow and bare rock falling away on both sides of a narrow road, red-and-white
 // snow poles, a radio mast blinking on the highest crag and an observatory dome at the top.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.3-t2';
-import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.2.3-t2';
-import * as K from './kit.js?v=1.2.3-t2';
-import * as D from './detail.js?v=1.2.3-t2';
-import * as P from './props.js?v=1.2.3-t2';
-import * as A from './summitalp.js?v=1.2.3-t2'; // the summit showpiece (ruling 54 carried here): medium and up under Full; below, 11-26's summit as it was
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.4-t1';
+import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.2.4-t1';
+import * as K from './kit.js?v=1.2.4-t1';
+import * as D from './detail.js?v=1.2.4-t1';
+import * as P from './props.js?v=1.2.4-t1';
+import * as A from './summitalp.js?v=1.2.4-t1'; // the summit showpiece (ruling 54 carried here): medium and up under Full; below, 11-26's summit as it was
 
 const C = (h) => new THREE.Color(h);
 

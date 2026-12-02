@@ -2,10 +2,10 @@
 // light baked per instance (the sky, the sun and the lamps where it stands); every texture drawn on a small canvas at
 // load. Buildings draw their windows in the shader from their own position, so a whole city is one draw and no image.
 // Everything placed is recorded in ctx.placed for the audit (nothing on the road, nothing floating).
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.3-t2';
-import { colorGeom, mergeGeoms } from '../world.js?v=1.2.3-t2';
-import { facadeMaterial } from './city.js?v=1.2.3-t2';
-import { photoSet } from './phototex.js?v=1.2.3-t2';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.4-t1';
+import { colorGeom, mergeGeoms } from '../world.js?v=1.2.4-t1';
+import { facadeMaterial } from './city.js?v=1.2.4-t1';
+import { photoSet } from './phototex.js?v=1.2.4-t1';
 // 12-01: the facades' photo slots, in the shader's order (city.js): brick, render, concrete, old stone, factory wall, layered concrete
 const FACADE_PHOTOS = ['red_brick_03', 'beige_wall_001', 'concrete_wall_003', 'medieval_blocks_03', 'factory_wall', 'concrete_layers_02'];
 

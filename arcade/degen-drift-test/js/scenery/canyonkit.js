@@ -2,8 +2,8 @@
 // and props.js make theirs: each piece a small geometry in metres, standing on its base at the origin and facing +z,
 // its own colours per vertex and an `emit` share for what lights itself. No words on anything: signs carry neon
 // pictograms (kit.js signs) and bulbs. canyonmarks.js stands them in the world.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.3-t2';
-import { merge } from './props.js?v=1.2.3-t2';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.4-t1';
+import { merge } from './props.js?v=1.2.4-t1';
 
 const col = new THREE.Color();
 function part(g, hex, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, emit = 0 } = {}) {

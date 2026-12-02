@@ -3,18 +3,22 @@
 // aurora hangs overhead with a great moon under it, needles and pads float off the road, and a long way down the storm
 // rolls over itself with lightning inside. No ground: the terrain says it floats (world.js leaves the land, the piers and the
 // rivers out), and the road may pass over itself.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.3-t2';
-import { colorGeom, mergeGeoms, stripMaterial } from '../world.js?v=1.2.3-t2';
-import { SAFE } from '../glsafe.js?v=1.2.3-t2';
-import * as K from './kit.js?v=1.2.3-t2';
-import * as D from './detail.js?v=1.2.3-t2';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.4-t1';
+import { colorGeom, mergeGeoms, stripMaterial } from '../world.js?v=1.2.4-t1';
+import { SAFE } from '../glsafe.js?v=1.2.4-t1';
+import * as K from './kit.js?v=1.2.4-t1';
+import * as D from './detail.js?v=1.2.4-t1';
+// the starway's art pass (12-02, ruling 61): medium and up under Full; below, 12-01's starway as it was. Loaded on demand (12-02
+// round 2): a first visit does not download it; prepare() fetches it before a build that needs it, LOW and Classic never do
+let PL = null, SM = null;
+export async function prepare(course, o = {}) { if (!SM && o.detail !== 'classic' && o.tier >= 1) [PL, SM] = await Promise.all([import('./starwayplan.js?v=1.2.4-t1'), import('./starwaymarks.js?v=1.2.4-t1')]); }
+const art = (ctx) => !!SM && PL.on(ctx);
 
 const C = (h) => new THREE.Color(h);
 const CYAN = C('#4af4ff'), PINK = C('#ff4ab0'), MINT = C('#5affc8'), GOLD = C('#ffd36a');
 
-export function look(course) {
-  void course;
-  return {
+export function look(course, o = {}) {
+  const base = {
     pal: {
       zenith: '#02030e', sky: '#0b0b34', horizonAway: '#231a66', horizonSun: '#2fbf9c', sunCore: '#e8fff8',
       fog: '#131044', fogSun: '#1f5a78', skyAmb: '#6a74c8', groundAmb: '#4a3a8a', sunLight: '#86ffe0',
@@ -27,7 +31,9 @@ export function look(course) {
     road: { runoff: ['#7a2ad0', '#0c0a24'], kerb: ['#ff3fa4', '#36f2ff'], glare: 0.14, sunSheen: 0.22, sheen: 0.09 },
     skyFull: { scale: 0.1, cover: [0.58, 0.82], k: 0.4, hi: 0.6, drift: [0.003, 0.001], shadow: '#0c0a2e', lit: '#8aa0ff' },
   };
+  return PL && course && o.detail !== 'classic' && o.tier >= 1 ? PL.lookFor(base, course) : base;
 }
+export function lampsFull(ctx) { if (art(ctx)) SM.lampsFull(ctx); }
 
 // the road lights itself: a lamp low on each wall in turn every 26 m, cyan on the left, pink on the right
 export function lamps(ctx) {
@@ -47,6 +53,7 @@ export function terrain(ctx) {
 export function wall(ctx, kind, side) { return { prof: 'barrier', color: [0.2, 0.2, 0.34], k: 1.1, strip: side > 0 ? CYAN : PINK }; }
 
 export function dress(ctx) {
+  if (art(ctx)) return SM.dress(ctx);
   const { R, track, bbox: B } = ctx, n = track.n, p = [0, 0, 0];
   const land = ctx.root.getObjectByName('terrain'), skirt = ctx.root.getObjectByName('skirt'); if (land) land.visible = false; if (skirt) skirt.visible = false;
   const storm = (ctx.stormY = B.minY - 92);
@@ -115,7 +122,7 @@ export function dress(ctx) {
         }`,
       fragmentShader: `uniform float time; uniform sampler2D grain; varying vec3 vW;${SAFE}
         #include <fog_pars_fragment>
-        float bolt(vec2 cell, float t) { float h = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453), ph = fract(t * (0.07 + h * 0.09) + h * 7.0); return step(0.6, h) * smoothstep(0.0, 0.004, ph) * (1.0 - smoothstep(0.004, 0.05, ph)) * (0.6 + 0.4 * sin(t * 60.0 + h * 40.0)); }
+        float bolt(vec2 cell, float t) { float h = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453), ph = fract(t * (0.07 + h * 0.09) + h * 7.0); return step(0.6, h) * smoothstep(0.0, 0.004, ph) * (1.0 - smoothstep(0.004, 0.05, ph)) * 0.8; } // (12-02 round 2: was * (0.6 + 0.4 * sin(t * 60)), a 9.5 Hz flicker inside each flash)
         void main() {
           vec2 p = vW.xz * 0.0011, f = vec2(time * 0.0016, time * 0.0009);
           float a = texture2D(grain, p + f).g, b = texture2D(grain, p * 2.9 - f * 1.7 + a * 0.05).g, c = texture2D(grain, p * 7.1 + f * 2.6).g;
@@ -181,6 +188,7 @@ export const shadowOpts = { reach: 0 };
 
 // ================================================================ Full detail
 export function dressFull(ctx) {
+  if (art(ctx)) return SM.dressFull(ctx);
   const { track } = ctx, lite = ctx.lite, p = [0, 0, 0];
   // motes of light on the wind, and the lift under the deck: a soft cone down from the keel now and then
   D.drift(ctx, { kind: 'dust', count: lite ? 70 : 190, box: [64, 12, 64], lo: -2, size: 0.075, wind: [2.2, 0.35, 1.1], tint: [0.7, 1.1, 1.3], colors: [[1, 1, 1], [1, 0.6, 1.1], [0.6, 1.2, 1]], name: 'motes' });

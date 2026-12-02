@@ -8,11 +8,11 @@
 // them, for the whole city, into one instanced draw a kind. Nothing here is a texture or a download.
 // Also: the streets behind the walls (lamp posts and pools down the side streets, signals, people in groups, bus
 // shelters, stalls, trees), the train on the elevated rail and its station.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.3-t2';
-import { colorGeom, mergeGeoms } from '../world.js?v=1.2.3-t2';
-import * as K from './kit.js?v=1.2.3-t2';
-import * as D from './detail.js?v=1.2.3-t2';
-import * as P from './props.js?v=1.2.3-t2';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.4-t1';
+import { colorGeom, mergeGeoms } from '../world.js?v=1.2.4-t1';
+import * as K from './kit.js?v=1.2.4-t1';
+import * as D from './detail.js?v=1.2.4-t1';
+import * as P from './props.js?v=1.2.4-t1';
 
 const C = (h) => new THREE.Color(h), pick = (R, a) => a[Math.floor(R() * a.length)];
 // window systems: [bay, floor, the window's share of the bay, of the floor]

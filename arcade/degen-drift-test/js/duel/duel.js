@@ -21,10 +21,10 @@
 //     points; that leg alone decides.
 //   - The rival is a car like yours (same physics, its own tune and parts) driven by rival.js on a racing line (a duel draws no
 //     drift zones and scores none), with the odd mistake you can pounce on. It never gets help from the physics.
-import { TUNING } from '../config.js?v=1.2.3-t2';
-import * as G from '../garage.js?v=1.2.3-t2';
-import { CATEGORIES } from '../data/upgrades.js?v=1.2.3-t2';
-import { FOES } from '../data/foes.js?v=1.2.3-t2';
+import { TUNING } from '../config.js?v=1.2.4-t1';
+import * as G from '../garage.js?v=1.2.4-t1';
+import { CATEGORIES } from '../data/upgrades.js?v=1.2.4-t1';
+import { FOES } from '../data/foes.js?v=1.2.4-t1';
 
 // who you race on each world's last map (js/data/foes.js): 12-01 (ruling 55), seven foes in their own one-off cars, the ones
 // you win from them. A rival's strength is its car, its pace and how often it gets a corner wrong. Win rates by the stand-in at

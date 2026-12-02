@@ -2,21 +2,26 @@
 // basalt and obsidian, the road walled in stone with an ember seam along its crown, lava in the cracks of the land and down
 // the great cone, a lake of it under the bridges and inside the rim, steam off the vents, embers on the wind, the sea all
 // round with the fire laid across it. One draw a kind of thing; the lava is drawn by shaders (no textures of its own).
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.3-t2';
-import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.2.3-t2';
-import { SAFE } from '../glsafe.js?v=1.2.3-t2';
-import * as K from './kit.js?v=1.2.3-t2';
-import * as D from './detail.js?v=1.2.3-t2';
-import * as P from './props.js?v=1.2.3-t2';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.4-t1';
+import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.2.4-t1';
+import { SAFE } from '../glsafe.js?v=1.2.4-t1';
+import * as K from './kit.js?v=1.2.4-t1';
+import * as D from './detail.js?v=1.2.4-t1';
+import * as P from './props.js?v=1.2.4-t1';
+// 12-02 (ruling 61, the scenery uplift): medium tier and up with World detail Full, the art pass takes over the land,
+// the rock, the landmarks and the air (calderaland.js and its modules); the low tier and Classic stay as below
+// (loaded on demand, 12-02 round 2: a first visit does not download the art pass; prepare() fetches it before a build that needs it)
+let A = null;
+export async function prepare(course, o = {}) { if (!A && o.detail !== 'classic' && o.tier >= 1) A = await import('./calderaland.js?v=1.2.4-t1'); }
+const art = (ctx) => !!A && A.on(ctx);
 
 const C = (h) => new THREE.Color(h);
 const EMBER = C('#ff6a1e'), HOT = C('#ffb04a');
 // where the great cone stands: this way and this far from the course's middle (the sun's place: it lights the world)
 const CONE = { dir: [0.62, 0.78], d: 1050, r: 560, h: 400 };
 
-export function look(course) {
-  void course;
-  return {
+export function look(course, o = {}) {
+  const base = {
     pal: {
       zenith: '#06040c', sky: '#1a0a18', horizonAway: '#34101e', horizonSun: '#ff4e16', sunCore: '#ffd08a',
       fog: '#2a0f16', fogSun: '#e0481a', skyAmb: '#5a3a4a', groundAmb: '#4a1a0c', sunLight: '#ff7a36',
@@ -30,7 +35,9 @@ export function look(course) {
     // the smoke: a low lid of it lit from under by the fire
     skyFull: { scale: 0.17, cover: [0.44, 0.7], k: 0.9, hi: 0.8, drift: [0.004, 0.003], shadow: '#120a10', lit: '#ff5a22', rays: 0.22 },
   };
+  return A && course && o.detail !== 'classic' && o.tier >= 1 ? A.lookFor(base, course) : base;
 }
+export function lampsFull(ctx) { if (art(ctx)) A.lampsFull(ctx); }
 
 // the lamps are fires: a vent glowing low outside the wall every 34 m (both sides in turn), a hooded post at each hairpin
 const ventsOf = (track) => { const out = []; for (let s = 18, k = 0; s < track.length; s += 34, k++) { const i = Math.floor(s / track.step) % track.n; if (track.kind[i] >= 2) continue; out.push([s, k % 2 ? 1 : -1, i]); } return out; };
@@ -51,6 +58,7 @@ export function lamps(ctx) {
 }
 
 export function terrain(ctx) {
+  if (art(ctx)) return A.terrain(ctx);
   const { PAL, bbox: B, course } = ctx, sea = course.seaLevel ?? -6, cr = course.crater;
   const rx = (B.maxX - B.minX) / 2, rz = (B.maxZ - B.minZ) / 2;
   return {
@@ -145,8 +153,9 @@ function shardsGeo() {
 }
 
 export function dress(ctx) {
-  const { R, track, PAL, hAt, course } = ctx, sea = course.seaLevel ?? -6;
-  if (ctx.full) veins(ctx);
+  const { R, track, PAL, hAt, course } = ctx, sea = course.seaLevel ?? -6, isArt = art(ctx);
+  if (isArt) A.dress(ctx); // (the art pass keeps the vents below: the lamps the world baked are theirs)
+  if (ctx.full && !isArt) veins(ctx);
   veins(ctx, 'tunnels', true);
   // the vents outside the walls (what the lamps above are): a ring of stones round a hot core
   const stones = [], core = [], p = [0, 0, 0];
@@ -159,6 +168,7 @@ export function dress(ctx) {
   }
   K.rocks(ctx, stones, { name: 'vent-stones', seed: 61 });
   { const g = new THREE.CircleGeometry(0.72, 9); g.rotateX(-Math.PI / 2); K.many(ctx, g, core, { name: 'vents', mat: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 0.75, 0.16) }), r: 0.7, hangs: true }); }
+  if (isArt) return; // (the rest is the art pass's: its rock, its lava, its cone)
   // rock everywhere: boulders by the walls, scree, black on black with the fire on one side
   const rk = [];
   for (let s = 0; s < track.length; s += 5) { const i = Math.floor(s / track.step) % track.n; for (const side of [1, -1]) { if (R() < 0.55) continue; const q = track.point(s, side * (track.half[i] + 3 + R() * 12)), r = 0.6 + R() * 2; if (!ctx.clear(q[0], q[2], r, 0.8) || hAt(q[0], q[2]) < sea + 1) continue; rk.push([q[0], q[2], r, 0.6 + R() * 0.5, PAL.rock.clone().multiplyScalar(0.8 + R() * 0.5)]); } }
@@ -222,6 +232,7 @@ export const shadowOpts = { reach: 50 };
 
 // ================================================================ Full detail
 export function dressFull(ctx) {
+  if (art(ctx)) return A.dressFull(ctx);
   const { R2: R, track, hAt, course, PAL } = ctx, lite = ctx.lite, free = D.occupancy(ctx), sea = course.seaLevel ?? -6;
   // steam off the vents, the cone's own smoke, embers on the wind
   const vents = (ctx.ventSpots || []).filter((_, k) => k % (lite ? 5 : 2) === 0);
