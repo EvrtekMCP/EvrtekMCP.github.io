@@ -5,7 +5,7 @@
 // waveshaper and a filter that opens with the throttle), a turbo whistle, a filtered-noise tire squeal, wind, knocks
 // and short interface blips. There is no music in the placeholder (no code-made music: the soundtrack is Eleven's).
 // Audio starts on the first tap or key (iPhone Safari unlocks it only inside a user gesture).
-import { SOUND, VERSION } from './config.js?v=1.1.0';
+import { SOUND, VERSION } from './config.js?v=1.2.0';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // 11-19 (2): ?debug=sound prints the audio's life (made, state changes, resumes, hidden and shown, rebuilds) to the
@@ -68,7 +68,7 @@ export class Sound {
         if (m.unlock) m.unlock(); if (m.setMuted) m.setMuted(this.muted); this.setVolumes();
         if (m.setPaused) m.setPaused(this.paused);
         if (this.view && m.setView) m.setView(this.view);
-        if (this.track && m.music) m.music(this.track);
+        if (this.track && m.music) m.music(this.track, this.trackOpts);
       } catch (e) { this.note('module failed', { err: String(e && e.message) }); this.mod = null; this.synth(); }
       this.applyEngine();
     }).catch((e) => { this.note('module did not load', { err: String(e && e.message) }); this.synth(); });
@@ -189,7 +189,11 @@ export class Sound {
   impact(kind, strength) { if (this.mod) return this.mod.impact && this.mod.impact(kind, strength); this.synthImpact(kind, strength); }
   nos(on) { if (this.mod) return this.mod.nos && this.mod.nos(on); this.synthNos(on); }
   ui(name, opt) { if (this.mod) return this.mod.ui && this.mod.ui(name, opt); this.blip(name); }
-  music(track) { this.track = track; if (this.mod) return this.mod.music && this.mod.music(track); } // kept: a rebuild plays it again
+  // kept: a rebuild plays it again. 12-01: music('duel', { foe, course, leg, sudden, last }) is the foe's own track
+  // (audio/driftaudio.js DUEL_MUSIC); between a duel's legs (inDuel, main.js) it goes on: the results sting waits for the end
+  music(track, o) { if (track === 'results' && this.inDuel && this.inDuel()) return; this.track = track; this.trackOpts = o; if (this.mod) return this.mod.music && this.mod.music(track, o); }
+  // 12-01: its first bars fetched and decoded under the loading screen (nothing to wait for where there is no sound yet)
+  prepareMusic(track, o) { const m = this.mod; return m && m.prepareMusic ? m.prepareMusic(track, o).catch(() => false) : Promise.resolve(false); }
   // day 2: the gearbox, the surface under the wheels, the camera view, and pausing
   shift(up, cut, gear) { if (this.mod) return this.mod.shift && this.mod.shift(up, cut, gear); if (up && this.eng) this.tone(90, 0.06, 0.05, 'square'); }
   setSurface(s) { if (s === this.surface) return; this.surface = s; if (this.mod) return this.mod.setSurface && this.mod.setSurface(s); }

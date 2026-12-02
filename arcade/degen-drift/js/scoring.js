@@ -30,7 +30,7 @@
 //     swingGapM past the last one paid, so weaving in place, circling, backing up and riding a stretch again pay nothing.
 //     A chain begun on a straight takes the +1s only once a zone has fed it, so weaving the straights alone is worth little.
 // Pure JS; every number lives in TUNING.scoring.
-import { TUNING } from './config.js?v=1.1.0';
+import { TUNING } from './config.js?v=1.2.0';
 
 const DEG = 180 / Math.PI;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -92,7 +92,11 @@ export class DriftScore {
     // 11-30: the road covered since the run began (m, less what was backed over), the furthest of it, where the last paid
     // switchback was, the most slide since it, how many in a row; the cameras taken
     this.sWas = null; this.along = 0; this.far = 0; this.back = 0; this.swingAt = -1e9; this.swingPeak = 0; this.row = 0; this.camSeen = new Set();
-    this.stats = { chains: 0, bestChain: 0, links: 0, holds: 0, switches: 0, maxMult: 1, walls: 0, wiped: 0, zoneTime: 0, sweetTime: 0, driftTime: 0, maxAngle: 0, kisses: 0, kissPaid: 0, swings: 0, swingPts: 0, cams: 0, camPts: 0, camBest: 0 };
+    this.stats = { chains: 0, bestChain: 0, links: 0, holds: 0, switches: 0, maxMult: 1, walls: 0, wiped: 0, zoneTime: 0, sweetTime: 0, driftTime: 0, maxAngle: 0, kisses: 0, kissPaid: 0, swings: 0, swingPts: 0, cams: 0, camPts: 0, camBest: 0,
+      // 12-01, for the achievements (nothing here scores): the most links in one chain, the longest drift (m, unbroken), the most switchbacks
+      // in a row on a straight, the biggest chain a wall took, cameras taken sideways
+      chainLinks: 0, longDrift: 0, bestRow: 0, lostMost: 0, camSlides: 0 };
+    this.linksNow = 0; this.driftM = 0;
   }
   get chainValue() { return Math.round(this.acc * this.mult); }
   // a step up the multiplier (to the cap); the event says what earned it and what it added (0 at the cap)
@@ -108,8 +112,8 @@ export class DriftScore {
     const angle = Math.abs(car.beta) * DEG, kmh = car.speed * 3.6;
     this.angle = angle;
     const sliding = angle >= Sc.minAngleDeg && kmh >= Sc.minSpeedKmh && car.u > 0;
-    if (sliding) { this.dropT = 0; this.drifting = true; this.driftT += dt; this.stats.driftTime += dt; this.stats.maxAngle = Math.max(this.stats.maxAngle, angle); }
-    else if (this.drifting) { this.dropT += dt; if (this.dropT > Sc.dropGrace) { this.drifting = false; this.driftT = 0; this.bank('ended'); } }
+    if (sliding) { this.dropT = 0; this.drifting = true; this.driftT += dt; this.driftM += car.speed * dt; if (this.driftM > this.stats.longDrift) this.stats.longDrift = this.driftM; this.stats.driftTime += dt; this.stats.maxAngle = Math.max(this.stats.maxAngle, angle); }
+    else if (this.drifting) { this.dropT += dt; if (this.dropT > Sc.dropGrace) { this.drifting = false; this.driftT = 0; this.driftM = 0; this.bank('ended'); } }
     // 11-25 the wall kiss (car.js judge: the flank meeting the wall flat and light): the chain and its multiplier were
     // never at risk; each new kiss adds wall.kissPoints to a live chain (at most one in wall.kissGap s), which the
     // multiplier then pays on when it banks. The 'kiss' event carries what it paid (0 with no chain, or too soon)
@@ -144,7 +148,7 @@ export class DriftScore {
       if (this.zoneId !== zn.id) {
         // into a zone: a new zone inside an open window links the chain
         if (this.acc > 0 && this.lastZoneId !== zn.id && (this.linkOpen || this.lastZoneId >= 0)) {
-          this.stats.links++; this.raise('link', Sc.multStep);
+          this.stats.links++; this.stats.chainLinks = Math.max(this.stats.chainLinks, ++this.linksNow); this.raise('link', Sc.multStep);
         } else if (this.acc === 0) this.events.push({ type: 'start' });
         this.zoneId = zn.id; this.lastZoneId = zn.id; this.linkOpen = false; this.linkT = 0;
       }
@@ -192,7 +196,7 @@ export class DriftScore {
       this.camSeen.add(c.id);
       if (c.launch && this.back < -6) continue; // backed up off the grid for a longer run at it: not taken
       const ref = camRef(tr, c.id), base = camPoints(kmh, ref, camFull(tr)), slide = sliding && base > 0, points = slide ? Math.round(base * (1 + Sc.camSlide) / 10) * 10 : base;
-      this.total += points; this.stats.cams++; this.stats.camPts += points; this.stats.camBest = Math.max(this.stats.camBest, kmh);
+      this.total += points; this.stats.cams++; if (slide) this.stats.camSlides++; this.stats.camPts += points; this.stats.camBest = Math.max(this.stats.camBest, kmh);
       this.events.push({ type: 'camera', id: c.id, kmh, points, slide, ref });
     }
   }
@@ -201,7 +205,7 @@ export class DriftScore {
   swing(kmh, live) {
     const Sc = TUNING.scoring;
     if (kmh < Sc.swingKmh || this.along < this.far - 1 || this.along < this.swingAt + Sc.swingGapM) return;
-    this.swingAt = this.along; this.row++;
+    this.swingAt = this.along; this.row++; this.stats.bestRow = Math.max(this.stats.bestRow, this.row);
     const pts = Sc.swingPoints * Math.min(this.row, Sc.swingRowMax) * speedFactor(kmh) * angleFactor(this.swingPeak);
     this.acc += pts; this.linkOpen = true; this.linkT = Sc.linkWindow;
     this.stats.swings++; this.stats.swingPts += pts;
@@ -215,7 +219,7 @@ export class DriftScore {
       this.total += v; this.stats.chains++; this.stats.bestChain = Math.max(this.stats.bestChain, v);
       this.events.push({ type: 'bank', value: v, mult: this.mult, why });
     }
-    this.acc = 0; this.mult = 1; this.linkOpen = false; this.linkT = 0; this.zoneId = -1; this.lastZoneId = -1;
+    this.acc = 0; this.mult = 1; this.linkOpen = false; this.linkT = 0; this.zoneId = -1; this.lastZoneId = -1; this.linksNow = 0;
     this.steps.reset(); this.holdFrac = 0; this.row = 0; // a new chain counts its holds and switchbacks afresh
   }
 
@@ -224,9 +228,9 @@ export class DriftScore {
     const Sc = TUNING.scoring;
     if (why === 'wall') this.stats.walls++;
     const lost = Math.round(this.acc * this.mult * Sc.wallWipe);
-    if (lost > 0) this.stats.wiped += lost;
+    if (lost > 0) this.stats.wiped += lost; if (why === 'wall' && lost > this.stats.lostMost) this.stats.lostMost = lost;
     this.events.push({ type: 'wipe', lost, why });
-    if (Sc.wallWipe >= 1) { this.acc = 0; this.mult = 1; this.linkOpen = false; this.linkT = 0; this.zoneId = -1; this.lastZoneId = -1; this.steps.reset(); this.holdFrac = 0; this.row = 0; }
+    if (Sc.wallWipe >= 1) { this.acc = 0; this.mult = 1; this.linkOpen = false; this.linkT = 0; this.zoneId = -1; this.lastZoneId = -1; this.steps.reset(); this.holdFrac = 0; this.row = 0; this.linksNow = 0; }
     else this.acc *= 1 - Sc.wallWipe;
   }
 

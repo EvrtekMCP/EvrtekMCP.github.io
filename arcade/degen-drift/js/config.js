@@ -1,7 +1,7 @@
 // DRIFTLINE: every tuning number in one place. The hidden debug panel (F9, or ?debug) edits these live and can copy
 // the result back out as JSON; nothing else in the game hard-codes a feel number.
 // Units: metres, seconds, kilograms, newtons, radians unless the name says otherwise (Deg, Kmh).
-export const VERSION = '1.1.0';
+export const VERSION = '1.2.0';
 // 11-21 (Evrtek: "an on screen notice of what test version we're looking at"): the test build's number, shown with the
 // version on the title and in the pause menu (js/ui.js testLabel()). From test v18 the version's last number IS the test
 // number (v19 = 0.1.19). `node tools/release.mjs --bump X.Y.Z` sets both: 0.x.N gives N, 1.0.0 and on give null (no
@@ -220,15 +220,17 @@ export const TUNING = {
   // Economy (Evrtek 11-15): a few decent runs keep up with repairs and buy a small upgrade; the big parts take a
   // proper grind and are on show from the start. Credits are earned by play only; nothing is ever sold.
   economy: {
-    entryPay: 420,           // every finished run pays this, however it went (times the course's pay factor)
-    perPoint: 0.024,         // credits per point scored (11-18: was 0.05; the new multiplier doubles scores and lines)
-    perCamPoint: 0.008,      // 11-30: and per point a speed camera paid (a third: the straights were always driven; the money stays about 1.0.0's)
-    starPay: [0, 350, 770, 1260], // by stars earned (0..3)
-    degeneratePay: 2200,     // on top, for a Degenerate run
-    firstClearPay: 1000,     // the first time a course is finished
-    firstStarPay: 400,       // per star, the first time each star is earned on a course
-    firstDegeneratePay: 3000, // the first Degenerate on a course
-    payPerDifficulty: 0.008, // harder courses pay more: factor = 1 + difficulty x this (day 3: set against the 15 courses)
+    // 12-01 (ruling 55, Evrtek: "a small decrease to both XP and credits"): every payout below is 15% under 1.0.0's (420, 0.024,
+    // 0.008, 350/770/1260, 2200, 1000, 400, 3000); what cars, parts and repairs cost is as it was
+    entryPay: 357,           // every finished run pays this, however it went (times the course's pay factor)
+    perPoint: 0.0204,        // credits per point scored (11-18: was 0.05; the new multiplier doubles scores and lines)
+    perCamPoint: 0.0068,     // 11-30: and per point a speed camera paid (a third: the straights were always driven; the money stays about 1.0.0's)
+    starPay: [0, 300, 655, 1070], // by stars earned (0..3)
+    degeneratePay: 1870,     // on top, for a Degenerate run
+    firstClearPay: 850,      // the first time a course is finished
+    firstStarPay: 340,       // per star, the first time each star is earned on a course
+    firstDegeneratePay: 2550, // the first Degenerate on a course
+    payPerDifficulty: 0.008, // harder courses pay more: factor = 1 + difficulty x this (day 3: set against the 15 courses there were)
     // Evrtek 11-25: new players earn more. Every payout gets a boost of +20% on the easiest course falling on an S-curve
     // (flat at both ends) to +5% on the hardest, so it favours the low end of play instead of lifting everything.
     payBoost: { low: 0.20, high: 0.05, from: 10, to: 95 }, // boost at difficulty <= from, at difficulty >= to
@@ -249,9 +251,9 @@ export const TUNING = {
     unlockAll: 0,            // 1 = every course, car and part open whatever the level and stars (testing; the five-tap switch)
     // XP for a run = the course's base XP x how it went x where your level sits against the course's range, plus first-time
     // XP (which the range never touches). Base XP = xpBase x (1 + difficulty x xpPerDiff).
-    xpBase: 100,
-    xpPerDiff: 0.06,         // DRYDOCK (10) 160, RED MESA (26) 256, WIDOWMAKER (58) 448, CLOUDBREAK (95) 670 (x1.5 below)
-    xpCourse: { 'cloudbreak-crown': 1.5 }, // and a course's own share: the boss's lap is half as long again (160 s), so is its XP
+    xpBase: 85,              // 12-01 (ruling 55): was 100: a run's XP is 15% under 1.0.0's
+    xpPerDiff: 0.06,         // DRYDOCK (10) 136, RED MESA (26) 218, WIDOWMAKER (58) 381, CLOUDBREAK (95) 570 and LAST EXIT (120) 697 (x1.5 below)
+    xpCourse: { 'cloudbreak-crown': 1.5, 'last-exit': 1.5 }, // and a course's own share: these two laps are half as long again (160-170 s), so is their XP
     xpStars: { 0: 0.6, 1: 0.8, 2: 1.0, 3: 1.2 }, // how it went: by stars...
     xpDegenerate: 1.5,       // ...and a DEGENERATE run in place of three stars
     firstClear: 1.5,         // first-time XP, in the course's base XP: the first finish...
@@ -266,19 +268,24 @@ export const TUNING = {
     overFloor: 0.1, overSpan: 4,
     // the ranges, set from the sim's pace so a player at the times above has a course in range open (tools/economy.mjs)
     range: {
-      'drydock-run': { lo: 1, hi: 8 }, 'salt-pier': { lo: 1, hi: 11 }, 'ember-bay': { lo: 4, hi: 14 },
-      'red-mesa': { lo: 8, hi: 20 }, 'dust-devil': { lo: 11, hi: 26 }, 'scorpion-gulch': { lo: 15, hi: 32 },
-      'pine-hollow': { lo: 22, hi: 36 }, 'cedar-switchbacks': { lo: 27, hi: 42 }, 'widowmaker-gorge': { lo: 32, hi: 48 },
-      'afterglow-boulevard': { lo: 38, hi: 52 }, 'chrome-district': { lo: 44, hi: 58 }, 'midnight-interchange': { lo: 50, hi: 64 },
-      'frostline-pass': { lo: 56, hi: 72 }, 'skyline-ridge': { lo: 62, hi: 86 }, 'cloudbreak-crown': { lo: 72, hi: 100 },
+      'drydock-run': { lo: 1, hi: 8 }, 'salt-pier': { lo: 1, hi: 11 }, 'ember-bay': { lo: 4, hi: 14 }, 'blacktide-market': { lo: 6, hi: 17 },
+      'red-mesa': { lo: 9, hi: 21 }, 'dust-devil': { lo: 11, hi: 26 }, 'scorpion-gulch': { lo: 15, hi: 32 }, 'snakebite-spine': { lo: 16, hi: 35 },
+      'pine-hollow': { lo: 24, hi: 38 }, 'cedar-switchbacks': { lo: 28, hi: 44 }, 'widowmaker-gorge': { lo: 33, hi: 49 }, 'sawblade-drop': { lo: 37, hi: 53 },
+      'afterglow-boulevard': { lo: 40, hi: 55 }, 'chrome-district': { lo: 45, hi: 60 }, 'midnight-interchange': { lo: 50, hi: 65 }, 'feedback-loop': { lo: 54, hi: 68 },
+      'frostline-pass': { lo: 57, hi: 73 }, 'skyline-ridge': { lo: 61, hi: 78 }, 'three-knives': { lo: 65, hi: 82 }, 'cloudbreak-crown': { lo: 69, hi: 86 },
+      'cinder-coast': { lo: 73, hi: 88 }, 'obsidian-steps': { lo: 76, hi: 91 }, 'the-furnace': { lo: 79, hi: 94 }, 'rim-of-fire': { lo: 82, hi: 96 },
+      'aurora-ramp': { lo: 85, hi: 98 }, 'thunderhead': { lo: 88, hi: 100 }, 'gravity-optional': { lo: 90, hi: 100 }, 'last-exit': { lo: 92, hi: 100 },
     },
     // the XP from each level to the next, at these levels (between them on a smooth geometric curve; level 100 is the top)
-    curve: { 1: 930, 5: 930, 10: 930, 20: 930, 30: 960, 40: 1270, 50: 2180, 60: 2970, 70: 3520, 80: 3630, 90: 3800, 99: 3840 }, // 11-28 (ruling 44): refit (tools/economy.mjs --fit)
-    // courses open by stars only, the stars won across all fifteen (three a course): stars are skill, so skill is the fast
+    // 12-01 (ruling 55): refit over the 28 maps and the new pace; a career from before keeps its level (garage.js MIGRATE[6])
+    curve: { 1: 700, 5: 800, 10: 950, 20: 980, 30: 1000, 40: 1200, 50: 2000, 60: 3300, 70: 4200, 80: 5000, 90: 5600, 99: 5900 },
+    // courses open by stars only, the stars won across all of them (three a course: 84): stars are skill, so skill is the fast
     // lane (Evrtek 11-27: "if you are just amazing at the game ... get to the end boss within the first hour ... fine").
     // Each region at its count; CLOUDBREAK CROWN, the boss, at its own (more than the summit's)
-    regionStars: { harbour: 0, canyon: 6, mountain: 13, neon: 22, summit: 30 },
-    courseStars: { 'cloudbreak-crown': 41 }, // 11-28 (ruling 42): was 40; the new lines brought the average player's boss to 5 h 57, under the 7 h - 15% floor (6 h 17 now; the prodigy's 1 h 07-1 h 11 unchanged)
+    // 12-01 (ruling 55): seven worlds; each one's last map, its foe's, at its own count (never less than it takes to have driven
+    // the three before it), LAST EXIT, the final boss's, by stars like the rest. A course open in 1.0.0 stays open (garage.js)
+    regionStars: { harbour: 0, canyon: 7, mountain: 14, neon: 25, summit: 37, caldera: 49, starway: 61 },
+    courseStars: { 'blacktide-market': 5, 'snakebite-spine': 12, 'sawblade-drop': 23, 'feedback-loop': 35, 'cloudbreak-crown': 47, 'rim-of-fire': 59, 'last-exit': 72 }, // 11-28 (ruling 42): was 40; the new lines brought the average player's boss to 5 h 57, under the 7 h - 15% floor (6 h 17 now; the prodigy's 1 h 07-1 h 11 unchanged)
     // cars by level (still bought with credits)... 11-28 (the garage build): twelve, four a class (TUNER, MUSCLE, EURO); the
     // three starters at level 1 (one picked free, PICK YOUR RIDE; the other two at their starter price)
     cars: { kestrel: 0, brawler: 0, stahl: 0, tengu: 10, vanta: 14, halberd: 22, orbit: 28, kaiser: 38, mauler: 40, spectre: 50, zenith: 62, warlord: 64 },
@@ -288,6 +295,17 @@ export const TUNING = {
       tires: { 1: 3, 2: 8, 3: 20, 4: 35 }, suspension: { 1: 4, 2: 14 }, diff: { 1: 5, 2: 16 }, angle: { 1: 6, 2: 18, 3: 50 },
       engine: { 1: 6, 2: 22, 3: 60 }, nos: { 1: 6, 2: 68 }, induction: { 1: 45 },
     },
+  },
+  // 12-01 (Evrtek: "if you can get ahead of the rival and hold that for even a 5-second on-screen countdown ... then you just
+  // win"): the chase leg's countdown (js/duel/duel.js Leg). Racing for slips has its numbers in js/data/foes.js
+  chase: {
+    on: 1,                   // 1 = on; 0 = no countdown (the duels of 1.1.0)
+    seconds: 5,              // ahead this long wins the duel there and then
+    gapM: 5,                 // m clear by the road: a car's length of daylight's start; under it the count waits, behind it starts over
+    warmup: 8,               // s into the leg, and...
+    startM: 120,             // ...m past the line, before a pass can start it (no fluke off the grid)
+    minKmh: 25,              // under this the count waits (both cars: yours moving on, the rival not stuck)
+    resetWait: 6,            // s after the rival is put back on the road before it counts again
   },
   nos: {
     seconds: 3.5,            // a full bottle

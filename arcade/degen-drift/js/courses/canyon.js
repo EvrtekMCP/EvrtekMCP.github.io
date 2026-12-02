@@ -1,5 +1,5 @@
 // DRIFTLINE region 2, Canyon: desert-red cutbacks at dusk. Wider and kinder than the mountains, harder than the docks.
-import { course } from './route.js?v=1.1.0';
+import { course } from './route.js?v=1.2.0';
 
 export const RED_MESA = course({
   id: 'red-mesa', name: 'RED MESA RUN', region: 'canyon', difficulty: 26, scenery: 'canyon',
@@ -22,8 +22,6 @@ export const DUST_DEVIL = course({
   route: 'w6.0 o3.2 S220* g2 R55:90 S80* g7 R27:178 S92 L27:178 S62 g2 R46:90 S120 g-4 L50:52 S8 R42:102 S72 g-6 L42:46 S14 R42:86 S60 R50:? g0 S100',
   zones: { zoneHalf: 3.0, sweetHalf: 1.15 },
   stars: [17500, 42000, 75000], degenerate: 135000, cams: [136, 114], // 11-28 (ruling 42): tools/starlines.mjs (the clean lap in a stock starter and in the level build); his play retunes them
-  // a second slot on the grid for the downhill duels (later): [s, lateral] for the player and the rival
-  duel: { grid: [[-9, -2.0], [-17, 2.0]] },
 });
 
 export const SCORPION = course({
@@ -34,4 +32,15 @@ export const SCORPION = course({
   route: 'w6.0 o3 S240 g4 L50:60 R42:84 L42:84 S60 g6 R60:38 R38:44 R27:92 S84 g-4 L32:116 S64 R46:86 S8 L46:50 S8 R32:96 g-5 S140 L65:30 R30:156 g0 S100 C42',
   zones: { zoneHalf: 2.9, sweetHalf: 1.1 },
   stars: [20000, 48000, 87000], degenerate: 157000, cams: [125, 122, 176], // 11-28 (ruling 42): tools/starlines.mjs (the clean lap in a stock starter and in the level build); his play retunes them
+});
+
+// 12-01 (ruling 55): the canyon's last map, and SIDEWINDER's: six bends swinging up the wash, each tighter than the last, the
+// head of the snake, then the long strike home
+export const SNAKEBITE = course({
+  id: 'snakebite-spine', name: 'SNAKEBITE SPINE', region: 'canyon', difficulty: 43, scenery: 'canyon', startOffset: -95,
+  blurb: 'It coils left, it coils right, and every coil is tighter than the last. Then it strikes: flat out, all the way home.',
+  path: 'w5.9 o2 0,120,50,0 90,205,44 0,290,42 90,375,40,12 0,455,36 85,530,34 35,640,30,22 130,690,30 225,540,60,14 225,70,46,4 110,-60,46 0,-60,46',
+  zones: { zoneHalf: 2.85, sweetHalf: 1.08 },
+  stars: [22000, 51000, 93000], degenerate: 169000, cams: [173, 118], // tools/starlines.mjs (the clean lap in a stock starter and in the level build); his play retunes them
+  duel: { grid: [[-9, -2.0], [-17, 2.0]] },
 });

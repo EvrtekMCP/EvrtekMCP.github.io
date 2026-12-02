@@ -1,5 +1,5 @@
 // DRIFTLINE region 4, Neon city: closed street circuits after dark. Square corners between walls, long boulevards.
-import { course } from './route.js?v=1.1.0';
+import { course } from './route.js?v=1.2.0';
 
 export const AFTERGLOW = course({
   id: 'afterglow-boulevard', name: 'AFTERGLOW BOULEVARD', region: 'neon', difficulty: 64, scenery: 'neon',
@@ -23,4 +23,14 @@ export const MIDNIGHT = course({
   route: 'w4.6 o0.3 S240 R22:90 S60 L22:90 S40 R22:90 o0 S140 g4 R80:30 S80 g-4 R45:90 S50 L25:160 S50 R25:160 S60 o0.3 R35:90 g0 S160 L30:70 R30:70 C40',
   zones: { zoneHalf: 2.5, sweetHalf: 0.95 },
   stars: [22000, 52000, 94000], degenerate: 179000, cams: [124, 118, 132], // 11-28 (ruling 42): tools/starlines.mjs (the clean lap in a stock starter and in the level build); his play retunes them
+});
+
+// 12-01 (ruling 55): the city's last map, and GLITCH's: block corners into a keyhole round the plaza, and out the way you came
+export const FEEDBACK = course({
+  id: 'feedback-loop', name: 'FEEDBACK LOOP', region: 'neon', difficulty: 79, scenery: 'neon', startOffset: -92,
+  blurb: 'Square corners, then all the way round the plaza and back out the same street. The DJ hits repeat. You do not get to.',
+  path: 'w4.6 o0.3 250,-60,24 160,-60,22 160,-150,24 15,-150,24 15,-78,24 48,-36,30 48,46,46 -48,46,46 -48,-36,30 -15,-78,24 -15,-200,24 -130,-200,24 -130,-60,22 -215,-60,24 -215,-340,30 -60,-340,40 0,-295,40 60,-340,40 250,-340,26',
+  zones: { zoneHalf: 2.45, sweetHalf: 0.92 },
+  stars: [24000, 57000, 103000], degenerate: 204000, cams: [134, 125, 113], // tools/starlines.mjs (the clean lap in a stock starter and in the level build); his play retunes them
+  duel: { grid: [[-9, -1.7], [-17, 1.7]] },
 });

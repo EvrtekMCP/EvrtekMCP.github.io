@@ -6,20 +6,23 @@
 // Nothing here changes how either car drives.
 // Day 5: the rival is heard (voice.js: its own engine and tyres, placed by distance, pan and Doppler), leaves skid
 // marks like yours (the same ring, wheels 4-7), and grips as the surface under it says, as your car does.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.1.0';
-import { TUNING } from '../config.js?v=1.1.0';
-import { Car } from '../car.js?v=1.1.0';
-import { CarMesh } from '../carmesh.js?v=1.1.0';
-import { Surface } from '../carsurface.js?v=1.1.0';
-import { carById } from '../data/cars.js?v=1.1.0';
-import * as G from '../garage.js?v=1.1.0';
-import { DUELS, Leg, verdict, suddenDeath, playerLeads, duelPay, carTune, carProgress } from './duel.js?v=1.1.0';
-import { Rival } from './rival.js?v=1.1.0';
-import { RivalVoice } from './voice.js?v=1.1.0';
-import { view } from '../fit.js?v=1.1.0';
-import { stamped } from '../levelui.js?v=1.1.0';
-import { slotKey } from '../slots.js?v=1.1.0';
-import { STORE } from '../store.js?v=1.1.0';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.0';
+import { TUNING } from '../config.js?v=1.2.0';
+import { Car } from '../car.js?v=1.2.0';
+import { CarMesh } from '../carmesh.js?v=1.2.0';
+import { Surface } from '../carsurface.js?v=1.2.0';
+import { carById, bodyOf } from '../data/cars.js?v=1.2.0';
+import { foeById } from '../data/foes.js?v=1.2.0';
+import * as G from '../garage.js?v=1.2.0';
+import * as S from './slips.js?v=1.2.0';
+import { countDuel, emit, tally } from '../career.js?v=1.2.0';
+import { DUELS, Leg, verdict, suddenDeath, playerLeads, duelPay, carTune, carProgress } from './duel.js?v=1.2.0';
+import { Rival } from './rival.js?v=1.2.0';
+import { RivalVoice } from './voice.js?v=1.2.0';
+import { view } from '../fit.js?v=1.2.0';
+import { stamped } from '../levelui.js?v=1.2.0';
+import { slotKey } from '../slots.js?v=1.2.0';
+import { STORE } from '../store.js?v=1.2.0';
 
 const H = 1 / 120;
 // 11-28 (ruling 43): each save slot keeps its own duel record (js/slots.js); with no slot, none
@@ -38,14 +41,18 @@ export class Duel {
     hud.insertAdjacentHTML('beforeend', `<div class="duelhud" id="h-duel"><div class="dleg"><img class="rtag-art" id="d-crew" alt="" width="28" height="28"><span id="d-leg"></span></div>
       <div class="dgap"><span class="dpos" id="d-pos"></span><span class="num" id="d-gap"></span></div>
       <div class="dedge"><span class="dl">DRIFT</span><div class="dbar"><i id="d-you"></i><i id="d-riv"></i><b></b></div><span class="num" id="d-edge"></span></div>
-      <div class="dout" id="d-out"><i id="d-outfill"></i></div></div><div class="rtag" id="d-tag"><b id="d-tagname"></b><i></i></div>`);
-    this.e = Object.fromEntries(['h-duel', 'd-crew', 'd-leg', 'd-pos', 'd-gap', 'd-you', 'd-riv', 'd-edge', 'd-out', 'd-outfill', 'd-tag', 'd-tagname'].map((id) => [id, document.getElementById(id)]));
+      <div class="dout" id="d-out"><i id="d-outfill"></i></div></div><div class="chase" id="h-chase" hidden><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" class="cr0"/><circle cx="60" cy="60" r="50" class="cr1" id="c-ring"/></svg><b class="num" id="c-num">5</b></div><div class="rtag" id="d-tag"><b id="d-tagname"></b><i></i></div>`);
+    this.e = Object.fromEntries(['h-duel', 'd-crew', 'd-leg', 'd-pos', 'd-gap', 'd-you', 'd-riv', 'd-edge', 'd-out', 'd-outfill', 'd-tag', 'd-tagname', 'h-chase', 'c-ring', 'c-num'].map((id) => [id, document.getElementById(id)]));
     game.hud.attach(this);
   }
   cfg() { return DUELS[this.g.course.id]; }
   // ---------------------------------------------------------------- the flow
   start() {
     const c = this.g.course; if (!c.duel || !DUELS[c.id]) return false;
+    // 12-01 (ruling 55): for slips the stake is on the table, and saved, here, before the lights (slipsui.js lights)
+    const foe = DUELS[c.id].foe; this.slips = this.ui.slips ? this.ui.slips.lights(foe) : null;
+    if (!this.slips && !S.beaten(this.g.progress, foe)) return false; // (a foe not beaten yet races for slips or not at all)
+    if (this.slips && this.g.carMesh.bodyId !== bodyOf(this.g.progress.car)) this.g.refreshCar();
     this.active = true; this.legs = []; this.legNo = 1; this.seed = (Math.random() * 1e9) | 0;
     this.g.duel = this;
     this.startLeg();
@@ -59,7 +66,7 @@ export class Duel {
     this.prepare();
     if (!this.surf || this.surf.track !== g.track) this.surf = new Surface(g.track);
     this.mesh.group.visible = true;
-    this.leg = new Leg(g.track, c, g.car, this.rival, new Rival(g.track, cfg, this.seed + this.legNo * 7919), lead);
+    this.leg = new Leg(g.track, c, g.car, this.rival, new Rival(g.track, cfg, this.seed + this.legNo * 7919), lead, this.legNo === 3);
     const sl = this.leg.slots(c);
     g.car.reset(sl.player[0], sl.player[1]); this.rival.reset(sl.rival[0], sl.rival[1]);
     g.cam.snap(g.car);
@@ -69,9 +76,10 @@ export class Duel {
     this.hearRival();
     g.hud.root.classList.add('duel');
     this.e['h-duel'].hidden = false;
-    this.e['d-leg'].textContent = this.legNo === 3 ? `ONE MORE TIME · ${lead ? 'YOU LEAD' : 'YOU CHASE'}` : `LEG ${this.legNo} OF 2 · ${lead ? 'YOU LEAD' : 'YOU CHASE'}`;
+    this.e['h-duel'].classList.toggle('slips', !!this.slips);
+    this.e['d-leg'].textContent = (this.slips ? 'SLIPS · ' : '') + (this.legNo === 3 ? `ONE MORE TIME · ${lead ? 'YOU LEAD' : 'YOU CHASE'}` : `LEG ${this.legNo} OF 2 · ${lead ? 'YOU LEAD' : 'YOU CHASE'}`);
     this.e['d-tagname'].textContent = cfg.who;
-    const crew = stamped('art/rivals/tag-' + cfg.who.toLowerCase() + '.svg'); if (this.e['d-crew'].getAttribute('src') !== crew) this.e['d-crew'].src = crew; // 11-27 (4): the rival's crew tag (Kalakar)
+    const crew = stamped('art/rivals/tag-' + cfg.foe + '.svg'); if (this.e['d-crew'].getAttribute('src') !== crew) this.e['d-crew'].src = crew; // 11-27 (4): the rival's crew tag (Kalakar)
     g.hud.msg(this.legNo === 3 ? 'ONE MORE TIME' : lead ? `LEG ${this.legNo}: LEAD` : `LEG ${this.legNo}: CHASE`);
   }
   // the rival: its car (one of the six, with its own share of parts) and its mesh in its colours, made once per course
@@ -83,7 +91,8 @@ export class Duel {
     const g = this.g, cfg = this.cfg();
     this.rival = new Car(g.track, carTune(cfg.rival, cfg.parts)); this.rivalId = cfg.rival;
     if (this.mesh) { g.scene.remove(this.mesh.group); }
-    this.mesh = new CarMesh({ paint: cfg.paint, rim: null, smoke: null, glow: null, decal: null, brakes: 1, ride: 1, carbon: false, exhaust: 1 }, cfg.rival);
+    this.mesh = new CarMesh(G.looksOf(g.progress, cfg.rival), bodyOf(cfg.rival)); // 12-01: the foe's own car as you would win it (its shop looks, whatever yours wears if you have won it: below)
+    if (G.ownsCar(g.progress, cfg.rival)) this.mesh.setLook(G.looksOf({ cars: {}, garage: [], car: '' }, cfg.rival));
     g.scene.add(this.mesh.group);
     if (g.applyReflect) g.applyReflect(); // 11-26: the rival's paint under the course's reflection, as yours (main.js)
   }
@@ -116,23 +125,37 @@ export class Duel {
     else { g.sound.music('results'); this.ui.duelLeg(L, this); }
   }
   next() { this.legNo++; this.startLeg(); }
-  restartLeg() { if (this.active) this.startLeg(); }
-  cancel() { this.active = false; this.leg = null; this.g.duel = null; this.g.hud.root.classList.remove('duel'); this.hideRival(); }
+  restartLeg() { if (this.active && !this.slips) this.startLeg(); } // (never with a stake on the table)
+  cancel() { this.slips = null; this.active = false; this.leg = null; this.g.duel = null; this.g.hud.root.classList.remove('duel'); this.hideRival(); }
   hideRival() { if (this.mesh) this.mesh.group.visible = false; this.coasting = false; this.silence(); }
   finish() {
+    this.g.fresh();
     const g = this.g, c = g.course, cfg = this.cfg(), p = g.progress;
     const v = verdict(this.legs), rec = record(), mine = (rec[c.id] ||= { won: 0, lost: 0 });
     const firstWin = v.won && !mine.won;
     const pay = duelPay(G.payout, p, c, v, firstWin);
     // 11-27 (4): a duel pays XP too (garage.js runXp: won or lost, the range, the first win on the course)
-    const L0 = G.levelOf(p), S0 = G.starsOf(p), xp0 = p.xp || 0, xp = G.runXp(p, null, c, { won: v.won, firstWin });
-    if (v.won) mine.won++; else mine.lost++; keep(rec);
+    const open0 = G.openIds(p), L0 = G.levelOf(p), S0 = G.starsOf(p), xp0 = p.xp || 0, xp = G.runXp(p, null, c, { won: v.won, firstWin });
+    if (v.won) mine.won++; else mine.lost++;
     p.credits += pay.total; p.earned += pay.total; p.runs++; xp.apply();
-    G.saveProgress(p);
-    const L1 = G.levelOf(p), X = { from: xp0, total: xp.total, base: xp.base, steps: xp.steps, L0, L1, opened: G.openedBetween(p, L0, S0, L1, G.starsOf(p)) };
-    this.active = false; this.leg = null; g.duel = null;
+    // 12-01 (ruling 55): the stake, the pay and the XP in one write; the duel record (its own key) after it
+    const car0 = carById(p.car), floor = foeById(cfg.foe).floor, worth = G.carValue(p, p.car), mine0 = G.rating(p, p.car, false), theirs = G.rating({ cars: {}, garage: [], car: cfg.rival }, cfg.rival, false); // 12-01: the car you raced, before it can go (the achievements)
+    const drove = p.car, slips = this.slips ? (v.won ? S.settleWin(p) : S.settleLoss(p, 'race')) : null, value = slips && (slips.value ?? null);
+    countDuel(p, { won: v.won, chased: !!v.chased, outright: !!v.outright, decider: this.legs.length > 2, foe: cfg.foe, slips: !!slips, type: car0.type, contacts: this.legs.reduce((a, l) => a + (l.contacts || 0), 0), near: worth >= floor && worth <= floor * 1.15, under: mine0 < theirs });
+    const L1 = G.levelOf(p); if (L1 > L0) tally(p, 'levelUps', L1 - L0);
+    G.saveProgress(p); keep(rec);
+    emit('duel', { p, course: c.id, foe: cfg.foe, won: v.won, slips: !!slips, outright: !!v.outright, chased: !!v.chased, decider: this.legs.length > 2, car: drove, legs: this.legs });
+    if (slips) { emit('slips', { p, foe: cfg.foe, course: c.id, how: v.won ? 'won' : 'lost', car: slips.car, value }); if (slips.car) emit('car', { p, how: v.won ? 'won' : 'lost', id: slips.car }); if (slips.champ) emit('won', Object.assign({ p }, p.champ)); }
+    if (L1 > L0) emit('level', { p, from: L0, to: L1 });
+    const X = { from: xp0, total: xp.total, base: xp.base, steps: xp.steps, L0, L1, opened: G.openedBetween(p, L0, S0, L1, G.starsOf(p), open0) };
+    if (X.opened.length) emit('opened', { p, list: X.opened });
+    this.active = false; this.leg = null; g.duel = null; this.slips = null;
     g.sound.music('results');
-    this.ui.duelResult({ verdict: v, legs: this.legs, pay, xp: X, cfg, car: carById(cfg.rival), record: mine, firstWin });
+    const show = () => this.ui.duelResult({ verdict: v, legs: this.legs, pay, xp: X, cfg, car: carById(cfg.rival), record: mine, firstWin, slips });
+    if (!slips || (v.won && !slips.car)) { show(); return; }
+    this.ui.clear(); this.ui.name = 'slips-out';
+    if (!v.won) g.refreshCar(); // (under the moment: your car is the next one now)
+    this.ui.slips.outro(v.won ? 'won' : 'lost', slips, () => { if (slips.champ) this.ui.slips.ending(show); else show(); });
   }
   // after a leg the rival rolls to a stop rather than freezing (the game only steps it during a run); its engine winds
   // down with it, and goes quiet when you leave the screen
@@ -177,6 +200,8 @@ export class Duel {
     if (ev.type === 'rub') { g.sound.impact('scrape', clamp(ev.speed / 10, 0.1, 0.45)); return; }
     if (ev.type === 'contact' && ev.fault === 'player') { g.hud.pop('Contact: −' + fmt(900), 'wipe'); g.hud.flash(); g.sound.impact('hard', Math.min(1, ev.speed / 8)); }
     else if (ev.type === 'contact') g.sound.impact('scrape', Math.min(1, ev.speed / 10));
+    else if (ev.type === 'chase' && ev.how === 'tick') { const e = this.e['c-num']; if (ev.n > 0) { e.textContent = ev.n; e.classList.remove('hit'); void e.offsetWidth; e.classList.add('hit'); g.sound.ui(ev.n > 1 ? 'link' : 'sweet', 6 - ev.n); } }
+    else if (ev.type === 'chase') g.sound.ui('wipe');
     else if (ev.type === 'pass') { g.hud.pop('Passed!', 'link'); g.sound.ui('link'); }
     else if (ev.type === 'passed') g.hud.pop(this.cfg().who + ' got by', 'info');
     else if (ev.type === 'rivalFinished') g.hud.pop(this.cfg().who + ' is home', 'info');
@@ -212,6 +237,9 @@ export class Duel {
     const edge = Math.round(you - riv); e['d-edge'].textContent = (edge >= 0 ? '+' : '−') + fmt(Math.abs(edge));
     const f = Math.max(-1, Math.min(1, ahead ? gap / cfg.outright : gap / (cfg.outright * 1.25)));
     e['d-outfill'].style.transform = `scaleX(${Math.abs(f).toFixed(3)})`; e['d-out'].dataset.side = f >= 0 ? 'you' : 'riv';
+    // 12-01: the chase leg's countdown, big: the ring empties as the count runs; it dims while the count waits
+    const ch = leg.chase, C = TUNING.chase; e['h-chase'].hidden = !(leg.chasing && ch.on && !leg.done);
+    if (ch.on) { e['c-ring'].style.strokeDashoffset = (314.2 * Math.min(1, ch.t / C.seconds)).toFixed(1); e['h-chase'].classList.toggle('wait', ch.wait); }
     // the tag over the rival's roof, when it is in front of the camera
     const r = this.rival, cam = this.g.camera;
     this.v.set(r.x, r.y + 2.2, r.z).project(cam);
@@ -220,5 +248,5 @@ export class Duel {
     if (on) e['d-tag'].style.transform = `translate(${((this.v.x + 1) / 2 * view.w).toFixed(0)}px, ${((1 - this.v.y) / 2 * view.h).toFixed(0)}px)`;
   }
   // the HUD shows or hides: outside a duel the rival is put away
-  visible(on) { if (on && !this.active) this.hideRival(); if (!this.active) { this.e['h-duel'].hidden = true; this.e['d-tag'].style.opacity = 0; } }
+  visible(on) { if (on && !this.active) this.hideRival(); if (!this.active || !on) this.e['h-chase'].hidden = true; if (!this.active) { this.e['h-duel'].hidden = true; this.e['d-tag'].style.opacity = 0; } }
 }

@@ -1,16 +1,17 @@
 // DRIFTLINE region 3, Mountain pass: blue hour in the high forest. The last of the sun behind the ridge, a moon over
 // the snowfields, dense pines to the rails, rock cut faces on the uphill side, sodium lamps at the hairpins and in the
 // tunnels, concrete bridges over gorges with a river below, cabins with lit windows and a fire lookout on the ridge.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.1.0';
-import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.1.0';
-import * as K from './kit.js?v=1.1.0';
-import * as D from './detail.js?v=1.1.0';
-import * as P from './props.js?v=1.1.0';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.0';
+import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.2.0';
+import * as K from './kit.js?v=1.2.0';
+import * as D from './detail.js?v=1.2.0';
+import * as P from './props.js?v=1.2.0';
+import * as A from './alpine.js?v=1.2.0'; // the mountain showpiece (ruling 54): medium and up under Full; below, 11-26's mountain as it was
 
 const C = (h) => new THREE.Color(h);
 
-export function look() {
-  return {
+export function look(course, o = {}) {
+  const base = {
     pal: {
       zenith: '#050a22', sky: '#142a5a', horizonAway: '#3a5a92', horizonSun: '#e8807a', sunCore: '#ffd8b0',
       fog: '#24365e', fogSun: '#46507e', skyAmb: '#4a6aa8', groundAmb: '#141a2a', sunLight: '#c88aa0',
@@ -25,6 +26,8 @@ export function look() {
     // 11-26 Full: a moonlit deck of cloud, silver on the edges toward the moon, a halo round it, the last light's rays
     skyFull: { scale: 0.14, cover: [0.53, 0.75], k: 0.75, hi: 0.75, drift: [0.0025, 0.0018], light: 'moon', shadow: '#16233e', lit: '#a8b8f0', rays: 0.12, halo: 0.3 },
   };
+  // the showpiece gives each course its own evening (medium and up, Full); below it the region's look as it was
+  return course && o.detail !== 'classic' && o.tier >= 1 ? A.lookFor(base, course) : base;
 }
 
 export function lamps(ctx) {
@@ -47,7 +50,10 @@ export function lamps(ctx) {
   }
 }
 
+export function lampsFull(ctx) { if (A.on(ctx)) A.lampsFull(ctx); }
+
 export function terrain(ctx) {
+  if (A.on(ctx)) return A.terrain(ctx);
   const { PAL } = ctx;
   return {
     margin: 520, blend: 34, gorgeDepth: 24,
@@ -69,11 +75,13 @@ export function terrain(ctx) {
 export function wall(ctx, kind) {
   const { PAL } = ctx;
   if (kind === 2) return { prof: 'curb', color: [PAL.concrete.r, PAL.concrete.g, PAL.concrete.b], k: 0.7 };
+  if (kind === 3 && A.on(ctx)) return { prof: 'rail', color: [PAL.rail.r * 0.8, PAL.rail.g * 0.8, PAL.rail.b * 0.8], reflect: [1.0, 0.55, 0.15], posts: true }; // an open rail: the gorge is seen from the deck
   if (kind === 3) return { prof: 'parapet', color: [PAL.concrete.r, PAL.concrete.g, PAL.concrete.b], k: 0.85, reflect: [1.0, 0.55, 0.15] };
   return { prof: 'rail', color: [PAL.rail.r, PAL.rail.g, PAL.rail.b], reflect: [1.0, 0.55, 0.15], posts: true };
 }
 
 export function dress(ctx) {
+  if (A.on(ctx)) return A.dress(ctx);
   const { R, hAt, PAL, track } = ctx;
   const steep = (x, z, d = 4) => Math.abs(hAt(x + d, z) - hAt(x - d, z)) + Math.abs(hAt(x, z + d) - hAt(x, z - d));
   // the forest: two kinds of pine, thick right up to the rails, thinning with height
@@ -140,7 +148,8 @@ function cardsAt(ctx, tex, items) {
   im.name = 'mound-pines'; ctx.root.add(im);
 }
 
-export function far() {
+export function far(ctx) {
+  if (ctx && A.on(ctx)) return A.far(ctx);
   // three ranges of peaks, snow catching the last light on the tops
   const peaks = (seed, hs) => (a, k) => 80 + Math.pow(fbm(k * 0.05 + seed, seed), 1.6) * 900 * hs;
   return [
@@ -156,6 +165,7 @@ export function far() {
 // bridges, the bends), smoke from the cabins, mist lying in the valleys, needles on the wind, the bridge lamps in the
 // river, and pools of light under the lamps and the cabins' windows.
 export function dressFull(ctx) {
+  if (A.on(ctx)) return A.dressFull(ctx);
   const { R2: R, hAt, track } = ctx, lite = ctx.lite, free = D.occupancy(ctx);
   const steep = (x, z, d = 4) => Math.abs(hAt(x + d, z) - hAt(x - d, z)) + Math.abs(hAt(x, z + d) - hAt(x, z - d));
   // the better pines

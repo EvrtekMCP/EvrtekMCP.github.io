@@ -8,8 +8,11 @@
 //   induction: what its forced-induction level is (a turbo spools; a supercharger is there at once and whines)
 //   type (11-28): the class, tuner / muscle / euro (CLASSES), shown as its badge wherever the name shows; starter: one of
 //   the three PICK YOUR RIDE offers a new player
+//   12-01 (ruling 55): the foes' one-offs (PRIZES below, from js/data/foes.js): a car of their own in a save, worn on one of
+//   the twelve bodies (body: bodyOf(id)); never in the shop
 //   rating: [stock, fully built] ability rating; price: credits (about `runs` decent runs on the courses of the band
 //   before it: day 3, set against the fifteen courses by tools/economy.mjs)
+import { FOES } from './foes.js?v=1.2.0';
 const ALL = [
   {
     id: 'kestrel', name: 'KESTREL', type: 'tuner', starter: true, cls: 'Street', engine: 'Turbo four', sound: 'turbo4', price: 6000, runs: 0, playable: true,
@@ -193,5 +196,16 @@ const ORDER = ['kestrel', 'tengu', 'orbit', 'spectre', 'brawler', 'halberd', 'ma
 export const CARS = ORDER.map((id) => ALL.find((c) => c.id === id));
 // 11-28: the three a new player picks from (PICK YOUR RIDE), each free once; the other two stay buyable at their price
 export const STARTERS = CARS.filter((c) => c.starter);
-export const carById = (id) => CARS.find((c) => c.id === id) || CARS[0];
+// 12-01 (ruling 55, slips): the foes' own cars, won and never sold new. Each is its base car's engine, tune and part list on
+// its body's wheels, with its own name, rating, looks and what it comes with fitted
+export const PRIZES = FOES.map((f) => {
+  const C = f.car, body = ALL.find((c) => c.id === C.body), base = ALL.find((c) => c.id === (C.base || C.body));
+  const tune = JSON.parse(JSON.stringify(base.tune || {}));
+  if (base !== body) Object.assign(tune.car, { wheelbase: body.tune.car.wheelbase, frontWeight: body.tune.car.frontWeight });
+  return Object.assign({}, base, { id: C.id, name: C.name, type: body.type, body: body.id, prize: f.id, starter: false, price: C.price, sale: C.sale, runs: 0, rating: C.rating, paint: C.look.paint, look: C.look, plate: C.plate, blurb: C.blurb, feel: C.feel,
+    fitted: C.fitted, bonus: C.bonus, tune, levels: Object.assign({}, base.levels, Object.fromEntries(Object.entries(C.fitted).map(([k, n]) => [k, Math.max(n, base.levels[k] || 0)]))) });
+});
+export const carById = (id) => CARS.find((c) => c.id === id) || PRIZES.find((c) => c.id === id) || CARS[0];
+// the body a car wears (carbodies.js, art/cars/): its own id, or a one-off's
+export const bodyOf = (id) => { const c = carById(id); return c.body || c.id; };
 export const classOf = (car) => CLASSES.find((k) => k.id === car.type) || CLASSES[0];

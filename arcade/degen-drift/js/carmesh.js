@@ -16,15 +16,15 @@
 // Draws per car: body (paint, cabin and painted parts in one), glass, trim (black parts, seams, pipes), head lamps,
 // tail lamps, livery (when it has painted bands), pinstripes (when it has them), four wheels of three each (tyre, rim
 // with its disc, caliper), and the shadow, light pool, halos and flames.
-import * as THREE from '../vendor/three/three.module.min.js?v=1.1.0';
-import * as TX from './textures.js?v=1.1.0';
-import { BODIES, shapeOf } from './carbodies.js?v=1.1.0';
-import { finish, carUniforms } from './carpaint.js?v=1.1.0';
-import { Geo, Skin, clamp, facetNormals } from './cargeo.js?v=1.1.0';
-import { bodyGeo, glassGeo, liningGeo } from './carbody.js?v=1.1.0';
-import { Shop, face, vents, arches, gaps, livery, flankBand, topBand, BLACK, DEEP } from './cardetails.js?v=1.1.0';
-import { exhausts, diffuser, splitter, wing, mirrors, scoop, interior } from './carextras.js?v=1.1.0';
-import { tyreGeo, rimGeo, caliperGeo } from './carwheels.js?v=1.1.0';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.2.0';
+import * as TX from './textures.js?v=1.2.0';
+import { BODIES, shapeOf } from './carbodies.js?v=1.2.0';
+import { finish, carUniforms } from './carpaint.js?v=1.2.0';
+import { Geo, Skin, clamp, facetNormals } from './cargeo.js?v=1.2.0';
+import { bodyGeo, glassGeo, liningGeo } from './carbody.js?v=1.2.0';
+import { Shop, face, vents, arches, gaps, livery, flankBand, topBand, BLACK, DEEP } from './cardetails.js?v=1.2.0';
+import { exhausts, diffuser, splitter, wing, mirrors, scoop, interior } from './carextras.js?v=1.2.0';
+import { tyreGeo, rimGeo, caliperGeo } from './carwheels.js?v=1.2.0';
 
 const TINT = 0.7; // the windows: how much of the cabin behind they hide (a clear lamp lens: cardetails.js LENS)
 
@@ -162,7 +162,7 @@ export class CarMesh {
     if (D.livery.n) add(D.livery.geometry(), this.mats.livery, 'livery');
     if (D.glowG.n) add(D.glowG.geometry(), this.stripeMat, 'pinstripe');
     add(D.glass.geometry(), this.mats.glass, 'glass').renderOrder = 0.5; // (seen through: after the opaque parts, before the smoke and the glows)
-    this.decalMesh = null;
+    this.decalMesh = null; this.plateMesh = null;
     // halos for lamps (head white-warm, tail red)
     const hp = [], hc = [], hs = [], ht = B.headTint || [0.9, 0.95, 1.0];
     for (const h of D.halos) { hp.push(h[0], h[1], h[2]); hc.push(ht[0], ht[1], ht[2]); hs.push(h[3]); }
@@ -191,6 +191,29 @@ export class CarMesh {
     }
     return g.n ? g.geometry() : null;
   }
+  // 12-01: a one-off's name on its tail (foes.js plate): a small dark plate on the flattest part of the bumper, clear of the pipes
+  setPlate(words, col) {
+    if (this.plateMesh) { const o = this.plateMesh; if (o.parent) o.parent.remove(o); o.geometry.dispose(); o.material.map.dispose(); o.material.dispose(); this.parts = this.parts.filter((x) => x !== o); this.tintables = this.tintables.filter((m) => m !== o.material); this.plateMesh = null; }
+    if (!words) return;
+    const W = 0.4, H = 0.125, ray = new THREE.Ray(new THREE.Vector3(), new THREE.Vector3(0, 0, 1)), hit = new THREE.Vector3(), tri = [0, 1, 2].map(() => new THREE.Vector3()), near = [];
+    for (const o of this.parts) { if (o.name !== 'body' && o.name !== 'trim' && o.name !== 'livery') continue; const P = o.geometry.attributes.position, I = o.geometry.index, n = I ? I.count : P.count;
+      for (let k = 0; k < n; k += 3) { for (let j = 0; j < 3; j++) tri[j].fromBufferAttribute(P, I ? I.getX(k + j) : k + j); if (Math.min(tri[0].z, tri[1].z, tri[2].z) > this.S.zR + 0.8) continue; if (Math.min(tri[0].x, tri[1].x, tri[2].x) > W / 2 || Math.max(tri[0].x, tri[1].x, tri[2].x) < -W / 2) continue; near.push(tri.map((v) => v.clone())); } }
+    const back = (x, y) => { ray.origin.set(x, y, -6); let z = 9; for (const t of near) if (ray.intersectTriangle(t[0], t[1], t[2], false, hit) && hit.z < z) z = hit.z; return z; };
+    let best = null;
+    for (let y = 0.4; y <= 0.72; y += 0.02) {
+      const zs = []; for (const dx of [-0.48, -0.2, 0.2, 0.48]) for (const dy of [-0.45, 0, 0.45]) zs.push(back(dx * W, y + dy * H));
+      const lo = Math.min(...zs), hi = Math.max(...zs), pipe = this.tips.some((t) => Math.abs(t[0]) < W / 2 + 0.06 && Math.abs(t[1] - y) < H / 2 + 0.07);
+      const cost = (hi - lo) * 2 + (lo - this.S.zR) + (pipe ? 3 : 0); if (!best || cost < best.cost) best = { cost, y, z: lo };
+    }
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 160; const c = cv.getContext('2d');
+    c.fillStyle = '#0b0712'; c.fillRect(0, 0, 512, 160); c.strokeStyle = col; c.lineWidth = 10; c.strokeRect(9, 9, 494, 142);
+    let px = 104; do { c.font = `italic 900 ${px}px "Arial Narrow", "Segoe UI", Arial, sans-serif`; px -= 4; } while (c.measureText(words).width > 452 && px > 30);
+    c.fillStyle = '#f6f2ff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(words, 252, 86);
+    const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+    const m = new THREE.MeshBasicMaterial({ map }); m.userData = { name: 'plate', base: '#0b0712', metal: 0, rough: 0.6 };
+    const o = (this.plateMesh = new THREE.Mesh(new THREE.PlaneGeometry(W, H), m)); o.name = 'plate'; o.rotation.y = Math.PI; o.position.set(0, best.y, best.z - 0.008);
+    this.body.add(o); this.parts.push(o); this.tintables.push(m);
+  }
   buildWheels(style) {
     for (const w of this.wheels || []) { this.group.remove(w.pivot); }
     if (this.wheelGeos) for (const g of this.wheelGeos) g.dispose();
@@ -214,13 +237,15 @@ export class CarMesh {
       this.wheels.push({ pivot, spin });
     }
   }
-  // look: { paint, rim, smoke, glow, decal, brakes (0-3), ride (0-2), carbon (bool), exhaust (0-2) }
+  // look: { paint, rim, smoke, glow, decal, plate and decalCol (a one-off's, 12-01), brakes (0-3), ride (0-2), carbon (bool), exhaust (0-2) }
   setLook(look, force = false) {
     const prev = this.look || {};
     this.look = look;
     const O = this.sets.old, N = this.sets.new;
     if (force || prev.paint !== look.paint) { if (O.paint.matcap) O.paint.matcap.dispose(); O.paint.matcap = TX.matcap('paint', look.paint); O.paint.needsUpdate = true; O.paint.userData.base = look.paint; N.paint.uniforms.base.value.set(look.paint); }
     if (!force && (prev.rim || 'spoke') !== (look.rim || 'spoke')) this.buildWheels(look.rim || 'spoke');
+    if (force || prev.plate !== look.plate) this.setPlate(look.plate, look.decalCol || look.glow || '#ffd36a');
+    if (force || (prev.decalCol || null) !== (look.decalCol || null)) { const c = look.decalCol || '#f4f1f8'; O.decal.matcap.dispose(); O.decal.matcap = TX.matcap('paint', c); O.decal.needsUpdate = true; N.decal.uniforms.base.value.set(c); }
     if (force || prev.decal !== look.decal) {
       if (this.decalMesh) { this.decalMesh.parent.remove(this.decalMesh); this.decalMesh.geometry.dispose(); this.parts = this.parts.filter((o) => o !== this.decalMesh); this.decalMesh = null; }
       const g = this.decalGeom(look.decal); if (g) { this.decalMesh = new THREE.Mesh(g, this.mats.decal); this.decalMesh.name = 'decal'; this.body.add(this.decalMesh); this.parts.push(this.decalMesh); }

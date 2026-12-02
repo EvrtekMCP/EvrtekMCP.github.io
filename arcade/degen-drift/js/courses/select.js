@@ -1,20 +1,23 @@
-// DEGEN DRIFT: the course list. Five regions as tabs, three courses each as cards: a small map of the road, the
+// DEGEN DRIFT: the course list. Seven worlds as tabs (12-01, ruling 55; five regions before), four courses each as cards: a small map of the road, the
 // name, the difficulty, the length, your best (stars and the Degenerate badge), and (11-27 (4), the levels) its suggested
 // level range coloured against yours. A region opens by stars; a locked tab and its cards show the padlock, the stars it
 // needs and how close you are (pictures and numbers, no sentences), and a locked card still opens to look at. Picking opens its
 // course card at once (11-18 (2): its world is built when a race on it launches, under the tip screen, main.js
 // launch). Drawn as plain DOM inside js/ui.js's screen.
-import { REGIONS, COURSES } from './index.js?v=1.1.0';
-import { miniMap } from './route.js?v=1.1.0';
-import * as G from '../garage.js?v=1.1.0';
-import * as ART from '../art.js?v=1.1.0';
-import { crest, rangeBadge, starLock, levelRow } from '../levelui.js?v=1.1.0';
-import * as EM from '../emblems.js?v=1.1.0';
+import { REGIONS, COURSES, DIFF_MAX } from './index.js?v=1.2.0';
+import { foeOn } from '../data/foes.js?v=1.2.0';
+import * as S from '../duel/slips.js?v=1.2.0';
+import { SLIP, SlipsUI } from '../duel/slipsui.js?v=1.2.0';
+import { miniMap } from './route.js?v=1.2.0';
+import * as G from '../garage.js?v=1.2.0';
+import * as ART from '../art.js?v=1.2.0';
+import { crest, rangeBadge, starLock, levelRow, rivalTag } from '../levelui.js?v=1.2.0';
+import * as EM from '../emblems.js?v=1.2.0';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
 // each region's colour on the list (its sky, roughly)
-export const REGION_TINT = { harbour: '#ff7a3c', canyon: '#ff9a3a', mountain: '#6aa8ff', neon: '#ff3fa4', summit: '#d8d0ff' };
+export const REGION_TINT = { harbour: '#ff7a3c', canyon: '#ff9a3a', mountain: '#6aa8ff', neon: '#ff3fa4', summit: '#d8d0ff', caldera: '#ff6a2a', starway: '#5affc8' };
 
 // the road's length from its control points (closed), cached on the course
 export function courseKm(c) {
@@ -34,7 +37,7 @@ export function courseList(ui) {
   const tabs = REGIONS.map((r) => {
     const cs = COURSES.filter((c) => c.region === r.id), lo = Math.min(...cs.map((c) => c.difficulty)), hi = Math.max(...cs.map((c) => c.difficulty));
     const got = cs.reduce((a, c) => a + ((p.best[c.id] && p.best[c.id].stars) || 0), 0), lock = cs.every((c) => G.courseLock(p, c, starN)) ? G.courseLock(p, cs[0], starN) : null;
-    return `<button class="rtab ${r.id === region ? 'on' : ''} ${lock ? 'locked' : ''}" data-act="region" data-region="${r.id}" style="--tint:${REGION_TINT[r.id]}">${crest(r.id, 30)}<span class="rtx"><b>${esc(r.name)}</b><small>${lock ? `${EM.lock(12)}${lock.have}/${lock.stars} &#9733;` : `${got}/9 &#9733;`}</small></span></button>`;
+    return `<button class="rtab ${r.id === region ? 'on' : ''} ${lock ? 'locked' : ''}" data-act="region" data-region="${r.id}" style="--tint:${REGION_TINT[r.id]}">${crest(r.id, 30)}<span class="rtx"><b>${esc(r.name)}</b><small>${lock ? `${EM.lock(12)}${lock.foe ? rivalTag(lock.foe, 18) : ''}${lock.starsOk ? '' : `${lock.have}/${lock.stars} &#9733;`}` : `${got}/${cs.length * 3} &#9733;${S.beaten(p, (foeOn(cs[cs.length - 1].id) || {}).id) ? SlipsUI.crown(12) : ''}`}</small></span></button>`;
   }).join('');
   const reg = REGIONS.find((r) => r.id === region);
   const cards = COURSES.filter((c) => c.region === region).map((c) => {
@@ -43,8 +46,8 @@ export function courseList(ui) {
       ${mapSvg(c)}
       <span class="cnum">COURSE ${c.number}</span>
       ${ART.title(c.name, 'cname')}
-      <span class="cdiff"><i style="width:${c.difficulty}%"></i></span>
-      <span class="cmeta"><span class="num">${c.difficulty}</span>/100 &middot; ${courseKm(c).toFixed(1)} km</span>${c.duel ? '<span class="dtag">DUEL</span>' : ''}
+      <span class="cdiff"><i style="width:${(100 * c.difficulty / DIFF_MAX).toFixed(1)}%"></i></span>
+      <span class="cmeta"><span class="num">${c.difficulty}</span>/${DIFF_MAX} &middot; ${courseKm(c).toFixed(1)} km</span>${c.duel ? (S.beaten(p, foeOn(c.id).id) ? `<span class="dtag won">${SlipsUI.crown(12)}</span>` : `<span class="dtag">${SLIP(12)} SLIPS</span>`) : ''}
       <span class="cbest">${best ? `${stars(best.stars, best.top)} <span class="num">${fmt(best.score)}</span>` : '<span class="fresh">Not driven yet</span>'}</span>
       ${lock ? starLock(lock, 'verdict') : rangeBadge(p, c).replace('class="lvr ', 'class="verdict lvr ')}
     </button>`;

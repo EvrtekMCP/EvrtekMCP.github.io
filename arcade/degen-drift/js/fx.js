@@ -2,7 +2,8 @@
 // life (rise, spread, fade) is worked out on the GPU from their birth time, so the CPU writes one puff and forgets it.
 // Skid marks: a ring buffer of quads on the road, oldest overwritten, fading with age. Sparks off the walls: additive
 // points with gravity. Speed lines: streaks round the edge of the view, fed by speed.
-import * as THREE from '../vendor/three/three.module.min.js?v=1.1.0';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.2.0';
+import { QSTATE } from './quality.js?v=1.2.0';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
@@ -20,9 +21,9 @@ export class Smoke {
     g.instanceCount = count;
     this.uTime = { value: 0 };
     this.mat = new THREE.ShaderMaterial({
-      uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog), { time: this.uTime, tint: { value: new THREE.Color('#e8e4ee') }, density: { value: 1 } }),
+      uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog), { time: this.uTime, tint: { value: new THREE.Color('#e8e4ee') }, density: { value: 1 }, soft: { value: 1 } }),
       fog: true, transparent: true, depthWrite: false,
-      vertexShader: `attribute vec3 aPos; attribute vec3 aVel; attribute float aBirth; attribute vec4 aCol; uniform float time; uniform float density; varying float vA; varying vec3 vL; varying vec2 vQ;
+      vertexShader: `attribute vec3 aPos; attribute vec3 aVel; attribute float aBirth; attribute vec4 aCol; uniform float time; uniform float density; varying float vA; varying vec3 vL; varying vec2 vQ; varying float vH;
         #include <fog_pars_vertex>
         void main() {
           float life = aCol.w, age = (time - aBirth) / life;
@@ -41,12 +42,15 @@ export class Smoke {
           vec2 c = position.xy; vQ = c;
           mvPosition.xy += mat2(cos(a), -sin(a), sin(a), cos(a)) * c * size;
           gl_Position = projectionMatrix * mvPosition;
+          // 12-01: how high this corner stands over the road the puff was born on (its place, less the quarter metre it
+          // was let go above it), as a share of the band it fades across: the road no longer cuts a puff in a hard line
+          vH = (cameraPosition.y + dot(viewMatrix[1].xyz, mvPosition.xyz) - (aPos.y - 0.25)) / (0.22 + 0.3 * size);
           vA = (1.0 - age) * (1.0 - age) * smoothstep(0.0, 0.06, age) * nearF * coverF * density; vL = aCol.rgb;
           #include <fog_vertex>
         }`,
-      fragmentShader: `uniform vec3 tint; varying float vA; varying vec3 vL; varying vec2 vQ;
+      fragmentShader: `uniform vec3 tint; uniform float soft; varying float vA; varying vec3 vL; varying vec2 vQ; varying float vH;
         #include <fog_pars_fragment>
-        void main() { float d = dot(vQ, vQ) * 4.0; float a = (1.0 - smoothstep(0.35, 1.0, d)) * vA * 0.34; if (a < 0.004) discard;
+        void main() { float d = dot(vQ, vQ) * 4.0; float a = (1.0 - smoothstep(0.35, 1.0, d)) * vA * 0.34 * mix(1.0, smoothstep(0.0, 1.0, vH), soft); if (a < 0.004) discard;
           // the light it picks up is capped: a lamp-lit puff glows, it never goes paper white
           gl_FragColor = vec4(tint * min(vL, vec3(0.82)), a);
           #include <fog_fragment>
@@ -63,7 +67,7 @@ export class Smoke {
     this.dirty.push(i);
   }
   flush(time) {
-    this.uTime.value = time;
+    this.uTime.value = time; this.mat.uniforms.soft.value = QSTATE.tier >= 1 ? 1 : 0; // (the low tier keeps its puffs as they were)
     if (!this.dirty.length) return;
     let lo = Math.min(...this.dirty), hi = Math.max(...this.dirty);
     if (hi - lo > this.n / 2) { lo = 0; hi = this.n - 1; } // wrapped round: send it all

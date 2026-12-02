@@ -3,10 +3,11 @@
 // translucent cyan car driving your best line beside you, at the same moment of the lap. Settings can turn it off.
 // Two draws (a see-through body and its edges), no physics, nothing to collide with. Fed by the HUD every frame of a
 // run and told the result by the results screen, so main.js knows nothing of it.
-import * as THREE from '../vendor/three/three.module.min.js?v=1.1.0';
-import { BODIES, outlineOf } from './carbodies.js?v=1.1.0';
-import { slotKey } from './slots.js?v=1.1.0';
-import { STORE } from './store.js?v=1.1.0';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.2.0';
+import { BODIES, outlineOf } from './carbodies.js?v=1.2.0';
+import { bodyOf } from './data/cars.js?v=1.2.0';
+import { slotKey } from './slots.js?v=1.2.0';
+import { STORE } from './store.js?v=1.2.0';
 
 const KEY = (id) => slotKey('ghost.' + id); // 11-28 (ruling 43): each save slot keeps its own ghosts (js/slots.js); null with no slot
 const DT = 0.1, TAU = Math.PI * 2;
@@ -32,6 +33,7 @@ export class Ghost {
   }
   reset() { this.course = null; this.rec = null; this.best = null; this.mesh.visible = false; } // 11-28: another save slot loaded
   shape(id) {
+    id = bodyOf(id); // 12-01: (a one-off's body)
     if (this.bodyId === id) return;
     for (const o of [...this.mesh.children]) { this.mesh.remove(o); o.geometry.dispose(); }
     // 11-16 (cars builder, Portero 002): the rebuilt body's own silhouette, arches and all, every 10 cm

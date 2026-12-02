@@ -5,8 +5,8 @@
 // on the deck's edge behind the parapet); in a tunnel there are none: a short beam hangs from the roof inside the arch. A pass
 // fires the heads' flash. All of a course's cameras are five draws: the steel and tubes, the boards (one small canvas), the
 // paint, and the two flash sprites only while one fires. Nothing moves unless one fires, nothing is downloaded.
-import * as THREE from '../vendor/three/three.module.min.js?v=1.1.0';
-import { colorGeom, mergeGeoms } from './world.js?v=1.1.0';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.2.0';
+import { colorGeom, mergeGeoms } from './world.js?v=1.2.0';
 
 const CYAN = new THREE.Color('#36f2ff'), PINK = new THREE.Color('#ff3fa4');
 const STEEL = new THREE.Color(0.13, 0.12, 0.17), HEAD = new THREE.Color(0.62, 0.5, 0.1);
@@ -114,14 +114,14 @@ export function speedCams(ctx) {
   const burst = new THREE.Points(fg, fm); burst.name = 'camera flash'; burst.frustumCulled = false; burst.visible = false; burst.renderOrder = 4;
   group.add(steel, signs, lines, burst); ctx.root.add(group);
   ctx.disposables.push(tex); ctx.scaled.push(fm); ctx.noReflect.push(burst);
-  let t0 = -1, now = 0;
+  let t0 = -1, now = 0, amt = 1;
   return {
     group, list, feet,
     // the best speeds on the boards (km/h by camera; nothing yet: dashes)
     setBests(arr) { list.forEach((_, k) => { const v = Math.round((arr && arr[k]) || 0); if (v !== bests[k] || hots[k]) { bests[k] = v; hots[k] = false; draw(k); } }); },
     best(k, kmh) { bests[k] = Math.round(kmh); hots[k] = true; draw(k); }, // a new best: the board turns gold with it
-    flash(k) { fm.uniforms.which.value = k; t0 = now; burst.visible = true; },
+    flash(k, strength = 1) { fm.uniforms.which.value = k; amt = strength; t0 = now; burst.visible = true; }, // (12-01: softer under reduced motion)
     show(on) { group.visible = !!on; },
-    update(t) { now = t; if (!burst.visible) return; const f = 1 - (t - t0) / FLASH_S; if (t0 < 0 || f <= 0 || f > 1.01) { burst.visible = false; return; } fm.uniforms.k.value = f * f; },
+    update(t) { now = t; if (!burst.visible) return; const f = 1 - (t - t0) / FLASH_S; if (t0 < 0 || f <= 0 || f > 1.01) { burst.visible = false; return; } fm.uniforms.k.value = f * f * amt; },
   };
 }

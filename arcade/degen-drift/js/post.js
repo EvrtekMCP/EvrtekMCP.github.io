@@ -12,10 +12,22 @@
 // PRE.fn is the world's own pass before the picture (planar.js: the mirror the wet road reads), run on every tier.
 // AUTO's way up to ULTRA starts here: while quality.js asks (QSTATE.probe) the frames that show the world are timed
 // on the GPU (EXT_disjoint_timer_query_webgl2, where the browser has it), and if the median leaves room it is told.
-import * as THREE from '../vendor/three/three.module.min.js?v=1.1.0';
-import { QSTATE } from './quality.js?v=1.1.0';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.2.0';
+import { QSTATE } from './quality.js?v=1.2.0';
 
 export const PRE = { fn: null };
+// 12-01 (ruling 54, the mountain): light shafts. A world that wants them sets RAYS (dir: where its low sun stands, col,
+// k: how strong; owner: itself, so only it switches them off). Sky pixels are marched toward the sun's place on the
+// screen at half size and added to the glow: trees and ridges cut the shafts. Nothing is drawn while on is 0.
+export const RAYS = { on: 0, dir: new THREE.Vector3(0, 0, 1), col: new THREE.Color(1, 0.6, 0.5), k: 0.5, owner: null };
+const SHAFTS = `uniform sampler2D tex; uniform sampler2D tDepth; uniform vec2 uSun; uniform vec3 uCol; uniform float uK; varying vec2 vUv;
+void main() {
+  vec2 d = uSun - vUv; float dist = length(d); vec2 st = d / 16.0 * min(1.0, 0.55 / max(dist, 1e-3));
+  vec2 q = vUv + st * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); vec3 acc = vec3(0.0); float w = 1.0;
+  for (int i = 0; i < 16; i++) { q += st; acc += min(texture2D(tex, q).rgb, vec3(2.0)) * step(0.99995, texture2D(tDepth, q).x) * w; w *= 0.93; }
+  gl_FragColor = vec4(acc * (1.0 / 16.0) * uCol * uK * (1.0 - smoothstep(0.15, 1.25, dist)), 1.0);
+}`;
+const _sv = new THREE.Vector3(), _fw = new THREE.Vector3();
 // ULTRA costs HIGH times its share of pixels over HIGH's (QSTATE.ultraX, up to 4; measured less: the passes that do
 // not grow with the picture soften it), so AUTO goes up only if HIGH's measured ms times that still fits in this many
 // ms of GPU (a 60 Hz frame is 16.7)
@@ -122,6 +134,7 @@ export class Post {
     this.mUp = mk(UP, { tex: T(), texel: V2(), k: { value: 1 } }, true);
     this.mAO = [10, 16].map((n) => mk(AO(n), { tDepth: T(), uP: { value: new THREE.Vector4() }, texel: V2(), uA: { value: new THREE.Vector2(1.1, 1.0) } }));
     this.mAOBlur = mk(AOBLUR, { tex: T(), dir: V2() });
+    this.mRays = mk(SHAFTS, { tex: T(), tDepth: T(), uSun: V2(), uCol: { value: new THREE.Color() }, uK: { value: 0 } }, true);
     this.mBrightL = mk(LEGACY.bright, { tex: T(), texel: V2() }); this.mBlurL = mk(LEGACY.blur, { tex: T(), dir: V2() });
     this.mCombine = mk(COMBINE, { scene: T(), bloom: T(), tAO: T(), strength: { value: 0.2 }, flash: { value: 0 }, aoK: { value: 0.85 } });
     const ext = renderer.extensions;
@@ -178,6 +191,12 @@ export class Post {
     for (let i = 1; i < n; i++) { this.mDown.uniforms.tex.value = M[i - 1].texture; this.mDown.uniforms.texel.value.set(1 / M[i - 1].width, 1 / M[i - 1].height); this.pass(this.mDown, M[i]); }
     const ac = r.autoClear; r.autoClear = false;
     for (let i = n - 2; i >= 0; i--) { this.mUp.uniforms.tex.value = M[i + 1].texture; this.mUp.uniforms.texel.value.set(1 / M[i + 1].width, 1 / M[i + 1].height); this.pass(this.mUp, M[i]); }
+    if (RAYS.on && camera.isPerspectiveCamera) { // 12-01: the shafts, where the sun's place is before the lens
+      camera.getWorldDirection(_fw); const facing = _fw.dot(RAYS.dir);
+      if (facing > 0.05) { _sv.copy(camera.position).addScaledVector(RAYS.dir, 1000).project(camera); const u = this.mRays.uniforms;
+        u.tex.value = this.rt.texture; u.tDepth.value = this.rt.depthTexture; u.uSun.value.set(_sv.x * 0.5 + 0.5, _sv.y * 0.5 + 0.5); u.uCol.value.copy(RAYS.col); u.uK.value = RAYS.k * Math.min(1, (facing - 0.05) * 3) / STRENGTH;
+        this.pass(this.mRays, M[0]); }
+    }
     r.autoClear = ac;
     C.scene.value = this.rt.texture; C.bloom.value = M[0].texture; C.flash.value = flash;
     this.pass(this.mCombine, null);

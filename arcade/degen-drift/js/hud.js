@@ -9,9 +9,12 @@
 // warming from amber through cyan and pink to gold; red x0 under the minimum speed (nothing pays). The speed digits at
 // the bottom take the same colour, so the number you drive by is the number you are paid by. No words.
 // 11-30 (ruling 52, the straights): coming to a speed camera a chip by the speed shows the camera and the speed to beat there,
-// and the speed digits heat up toward it (amber, pink, gold past it); at its line the number it caught pops big with the
+// and the speed digits heat up toward it (amber, pink, gold past it); at its line the number it caught is stamped with the
 // points beside it (a drift icon and what it pays for a pass taken sideways; gold with a star for a new best) and the total
-// kicks. A switchback on a straight pops with what it paid, bigger and hotter for each in a row, and the window's ring kicks
+// kicks. 12-01 (Evrtek: "a screen flash ... not to the point where the player can't see"): a camera flash over the world and
+// under the HUD (white at the edges, 30% in the middle at most, gone in 190 ms; one, never two inside a second; a soft 0.35 s
+// lift for reduced motion), viewfinder brackets snapping round the car for half a second, and the number under the car, off
+// the road ahead. All three are out of the page (display: none) between cameras. A switchback on a straight pops with what it paid, bigger and hotter for each in a row, and the window's ring kicks
 // full again.
 // Bottom centre: speed, gear, revs and the slide angle. Top left: lap progress and the car's condition. Top right:
 // pause and the nitrous gauge.
@@ -19,8 +22,9 @@
 // feeds it exactly as before. Extras hang off it without main.js: the best run's ghost and a duel (ui.js attaches
 // them) get every frame of a run through update(). (11-18 (2): the first-run tip card that hung here is gone; the tips
 // are on a race's loading screen, js/tips.js.)
-import * as ART from './art.js?v=1.1.0';
-import { TUNING } from './config.js?v=1.1.0';
+import * as ART from './art.js?v=1.2.0';
+import { TUNING } from './config.js?v=1.2.0';
+import { view } from './fit.js?v=1.2.0';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
@@ -33,7 +37,10 @@ const CAM = '<svg class="cami" viewBox="0 0 24 18" aria-hidden="true"><path d="M
 const SIDE = '<svg class="sidei" viewBox="0 0 24 18" aria-hidden="true"><rect x="5" y="5.4" width="14" height="7.2" rx="2.4" fill="currentColor" transform="rotate(-32 12 9)"/><path d="M2 15.5c3.5 1.4 7 1 9.4-.6M3.4 12.2c1.6.5 3 .4 4.2-.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 const STAR = '<svg class="stari" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.6 5.7 21.2l1.5-7.1L1.8 9.2 9 8.4z" fill="currentColor"/></svg>';
 
+const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+
 const MARKUP = `
+  <div class="snap" id="h-snap"></div>
   <div class="hud-tl">
     <div class="lapbar"><i id="h-lapfill"></i></div>
     <div class="lap"><span id="h-lap">0%</span><span id="h-time">0:00.0</span></div>
@@ -67,14 +74,17 @@ const MARKUP = `
     <div class="nosbar" id="h-nos" hidden><div id="h-nos-fill"></div><span>N2O</span></div>
   </div>
   <div class="center-msg" id="h-msg"></div>
-  <div class="flash" id="h-flash"></div><div class="snap" id="h-snap"></div>`;
+  <div class="vf" id="h-vf"><i></i><i></i><i></i><i></i></div><div class="camstamp" id="h-stamp"></div>
+  <div class="flash" id="h-flash"></div>`;
 
 export class Hud {
   constructor() {
     this.root = $('hud');
     this.root.innerHTML = MARKUP;
     this.e = { total: $('h-total'), chain: $('h-chain'), acc: $('h-acc'), mult: $('h-mult'), multb: $('h-multb'), ring: $('h-ring'), state: $('h-state'), pops: $('h-pops'), speed: $('h-speed'), gear: $('h-gear'), rpm: $('h-rpm'), arc: $('h-angle-arc'), lap: $('h-lap'), lapfill: $('h-lapfill'), time: $('h-time'), cond: $('h-cond'), nos: $('h-nos'), nosFill: $('h-nos-fill'), msg: $('h-msg'), flash: $('h-flash'), tips: $('h-tips'),
-      spd: $('h-spd'), spdx: $('h-spdx'), spdn: $('h-spdn'), speedbox: $('h-speedbox'), cam: $('h-cam'), camBest: $('h-cambest'), snap: $('h-snap') };
+      spd: $('h-spd'), spdx: $('h-spdx'), spdn: $('h-spdn'), speedbox: $('h-speedbox'), cam: $('h-cam'), camBest: $('h-cambest'), snap: $('h-snap'), vf: $('h-vf'), stamp: $('h-stamp'), angle: $('h-angle') };
+    for (const x of [this.e.snap, this.e.vf]) x.addEventListener('animationend', (ev) => { if (ev.target === x) x.classList.remove('go'); });
+    this.shotAt = -1e9; this.lim = null;
     this.e.ring.style.strokeDasharray = `${RING} ${RING}`;
     this.last = {}; this.condKey = '';
     this.extras = []; // things that want every frame of a run: { frame(car, score, run), visible(on) }
@@ -150,9 +160,26 @@ export class Hud {
   popHtml(html, cls) { this.pop('', cls); this.e.pops.lastChild.innerHTML = html; return this.e.pops.lastChild; }
   // a speed camera's picture: the speed, the points, a pass taken sideways, a new best
   camera({ kmh, points, slide, best }) {
-    this.popHtml(`${CAM}<b class="num">${kmh}</b><small>KM/H</small>${points > 0 ? `<em class="num">+${fmt(points)}</em>` : ''}${slide ? `<i>${SIDE}+${Math.round(TUNING.scoring.camSlide * 100)}%</i>` : ''}${best ? STAR : ''}`, 'cam' + (best ? ' best' : ''));
+    const d = document.createElement('div'), e = this.e; d.className = 'pop cam' + (best ? ' best' : '');
+    d.innerHTML = `${CAM}<b class="num">${kmh}</b><small>KM/H</small>${points > 0 ? `<em class="num">+${fmt(points)}</em>` : ''}${slide ? `<i>${SIDE}+${Math.round(TUNING.scoring.camSlide * 100)}%</i>` : ''}${best ? STAR : ''}`;
+    d.addEventListener('animationend', () => d.remove()); setTimeout(() => d.remove(), 8000);
+    e.stamp.replaceChildren(d); e.vf.dataset.best = best ? '1' : '0';
     const T = this.e.total; if (points > 0) { T.classList.remove('kick'); void T.offsetWidth; T.classList.add('kick'); }
-    const s = this.e.snap; s.classList.remove('go'); void s.offsetWidth; s.classList.add('go');
+    // where the stamp may go: between the touch controls, above the speedo
+    const R = this.root.getBoundingClientRect(), w = d.offsetWidth / 2, T0 = $('touch'), touch = !!T0 && !T0.hidden;
+    this.lim = { w, h: d.offsetHeight, x0: 0.21 * view.w + w, x1: (touch ? 0.69 : 0.97) * view.w - w, y1: e.angle.getBoundingClientRect().top - R.top - d.offsetHeight };
+    const now = performance.now(), lit = now - this.shotAt > 1000, go = (x) => { x.classList.remove('go'); void x.offsetWidth; x.classList.add('go'); };
+    if (lit) { this.shotAt = now; go(e.snap); } // one flash: a second camera inside the second stamps its number and lights nothing
+    go(e.vf);
+    return lit ? (still() ? 0.35 : 1) : 0; // how hard the world is lit by it (main.js)
+  }
+  // the car's box on the screen while a camera's picture is up: the brackets stand round it, the number under it
+  frameCar(b) {
+    const px = Math.max(b.w * 0.2, 12), py = Math.max(b.h * 0.2, 10), v = this.e.vf.style, L = this.lim;
+    v.left = (b.x - px).toFixed(1) + 'px'; v.top = (b.y - py).toFixed(1) + 'px'; v.width = (b.w + 2 * px).toFixed(1) + 'px'; v.height = (b.h + 2 * py).toFixed(1) + 'px';
+    if (!L) return;
+    const x = L.x0 > L.x1 ? view.w / 2 : Math.max(L.x0, Math.min(L.x1, b.x + b.w / 2)), y = Math.min(L.y1, b.y + b.h + py + 4);
+    this.e.stamp.style.transform = `translate(${(x - L.w).toFixed(1)}px, ${y.toFixed(1)}px)`;
   }
   // a switchback on a straight: what it paid, hotter for each in a row, and the window full again
   // (one pop for the run of them, replaced as it climbs, so a fast run never stacks over the car)

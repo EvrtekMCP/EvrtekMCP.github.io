@@ -194,6 +194,13 @@
    "group": "ui",
    "take": 1,
    "voice": "adam"
+  },
+  "ui-camera": {
+   "dur": 0.507,
+   "ch": 2,
+   "group": "ui",
+   "take": 3,
+   "flavour": "strobe"
   }
  }
 }

@@ -1,0 +1,74 @@
+/* DEGEN DRIFT: the foes' cards (12-01, Kalakar). Loaded with js/duel/foetype.js, at the first duel, never at boot.
+   The lettering is drawn there; here is where it stands and how it lands. One stage, 1000 units wide, down the left of the
+   moment (css/driftline.css .foemoment): the title's slab, the name and the line on its plate climbing to the right as
+   one (.fctilt), the car level under them. The stage is as wide as 57% of the screen unless its height (--sh units) would
+   not fit, so the whole stack scales as one drawing. The old .fwords/.fname/.fline/.fcar rules in driftline.css are what a
+   moment falls back to if this file or the lettering cannot be fetched.
+   The beats (the sounds are js/duel/slipsui.js intro(): 0, 330, 820, 1500 ms):
+     0.22  the figure slams in                       (driftline.css)
+     0.40  the name's first half drops               0.84  its second half lands: one flash, the shake, the burst, the car skids in
+     1.12  the title punches in from the left        1.46  the line is stamped on, a second, smaller shake
+   A tap sends it off at any time; with reduced motion everything stands where it ends and nothing moves. */
+.foemoment { container-type: size; }
+.fcstage { position: absolute; left: 3.2%; top: 50%; width: min(57vw, calc(94vh * 1000 / var(--sh))); width: min(57cqw, calc(94cqh * 1000 / var(--sh))); translate: 0 -50%; z-index: 3; animation: fcshake 0.42s 0.84s linear, fcshake2 0.24s 1.7s linear; }
+.fcstage > *, .fctilt > * { position: absolute; }
+.fctilt { left: 0; width: 100%; transform-origin: 0 0; }
+.fcpic { position: relative; }
+.fctilt > .fcpic { position: absolute; }
+.fcpic > .fcl { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; display: block; }
+@keyframes fcshake { 0%, 100% { transform: none; } 12% { transform: translate(-1.6%, 1.4%) rotate(-0.7deg); } 28% { transform: translate(1.4%, -1.1%) rotate(0.6deg); } 44% { transform: translate(-1%, -0.8%); } 62% { transform: translate(0.7%, 0.6%); } 82% { transform: translate(-0.3%, 0.2%); } }
+@keyframes fcshake2 { 0%, 100% { transform: none; } 25% { transform: translate(0.6%, 0.7%); } 60% { transform: translate(-0.4%, -0.3%); } }
+
+/* the name: each half is its own layer and comes down from far too big */
+.fcname .fcl { transform-origin: var(--ox) var(--oy); animation: fcslam 0.26s cubic-bezier(0.3, 1.5, 0.45, 1) both; will-change: transform, opacity; }
+.fcname .fcl1 { animation-delay: 0.4s; } .fcname .fcl2 { animation-delay: 0.58s; } .fcname .fcl3 { animation-delay: 0.58s; }
+.fcname.n-timber .fcl1 { animation-delay: 0.34s; } .fcname.n-timber .fcl2 { animation-delay: 0.58s; }
+@keyframes fcslam { 0% { transform: scale(3.6) rotate(-8deg); opacity: 0; } 45% { opacity: 1; } 100% { transform: none; opacity: 1; } }
+/* TIMBER: the R is cut and goes over */
+.fcname .fcl.fall { transform: rotate(15deg); animation: fcslam 0.26s 0.58s cubic-bezier(0.3, 1.5, 0.45, 1) both, fcfall 0.62s 1s cubic-bezier(0.5, 0, 0.9, 0.6) forwards; }
+@keyframes fcfall { 0% { transform: rotate(0); } 12% { transform: rotate(-2deg); } 70% { transform: rotate(17.5deg); } 84% { transform: rotate(13.5deg); } 100% { transform: rotate(15deg); } }
+/* GLITCH: three slices twitch, twice, then rest. A few pixels of one word: nothing flashes */
+.n-glitch .slice { animation: fcjit 1.5s 1.25s steps(1) infinite; } .n-glitch .slice.s1 { animation-delay: 1.4s; } .n-glitch .slice.s2 { animation-delay: 1.7s; }
+@keyframes fcjit { 0%, 16%, 100% { transform: none; } 4% { transform: translateX(calc(var(--dx) * -0.7)); } 10% { transform: translateX(calc(var(--dx) * 0.4)); } }
+/* LAVA LAMP LARRY: the lamp inside the letters, slowly */
+.n-larry .lava { animation: fclava 4.4s ease-in-out infinite alternate; } .n-larry .lava.l1 { animation-duration: 5.6s; animation-direction: alternate-reverse; } .n-larry .lava.l2 { animation-duration: 3.6s; animation-delay: -1.5s; }
+@keyframes fclava { from { transform: translateY(-17px); } to { transform: translateY(19px); } }
+
+/* the burst behind the name as it lands; it stays on, faint */
+.fcburst { position: absolute; left: -8%; top: 4%; width: 78%; height: 92%; z-index: 1; opacity: 0.1; pointer-events: none; animation: fcburst 0.55s 0.84s cubic-bezier(0.1, 0.8, 0.3, 1) both; }
+@keyframes fcburst { 0% { transform: scale(0.25); opacity: 0; } 12% { opacity: 0.85; } 100% { transform: none; opacity: 0.1; } }
+/* one flash, at the hit, and not a full white */
+.foemoment.fintro .fwhite { animation: fcflash 0.34s 0.84s forwards; }
+@keyframes fcflash { 0% { opacity: 0.5; } 100% { opacity: 0; } }
+
+.fctitle { transform-origin: 0 50%; animation: fcpunch 0.24s 1.12s cubic-bezier(0.25, 1.4, 0.45, 1) both; }
+@keyframes fcpunch { 0% { transform: translateX(-130%) skewX(-22deg); opacity: 0; } 8% { opacity: 1; } 100% { transform: none; opacity: 1; } }
+.fcline { transform-origin: 35% 50%; animation: fcstamp 0.24s 1.46s cubic-bezier(0.3, 1.5, 0.45, 1) both; }
+@keyframes fcstamp { 0% { transform: scale(2.1) rotate(5deg); opacity: 0; } 40% { opacity: 1; } 100% { transform: none; opacity: 1; } }
+
+/* the car: in with the hit, sideways, then its name */
+.fccar { display: flex; align-items: flex-end; gap: 3%; animation: fcskid 0.5s 0.86s cubic-bezier(0.15, 0.85, 0.25, 1) both; }
+.fcride { flex: none; width: 56%; filter: drop-shadow(0 0.5rem 0.2rem rgba(6, 2, 14, 0.75)); } .fcride .carside { width: 100%; display: block; }
+.fcwho { display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; padding-bottom: 5%; animation: fcpop 0.22s 1.26s cubic-bezier(0.3, 1.6, 0.45, 1) both; } .fcwho .fcpic { width: 100%; }
+.fcwho .clsbadge { height: min(1.5rem, 5.2cqh); width: auto; }
+@keyframes fcskid { 0% { transform: translateX(-75cqw) skewX(16deg); } 68% { transform: translateX(3%) skewX(-7deg); } 100% { transform: none; } }
+@keyframes fcpop { 0% { transform: scale(0.2); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.fintro .fcrew { left: auto; top: auto; right: 2%; bottom: 3%; width: min(4.6rem, 15cqh); height: min(4.6rem, 15cqh); animation-delay: 1.9s; }
+
+/* the outro: SLIP TAKEN / SLIP LOST over the road, the line under it */
+.fcstage.fcoutro { top: 2.5%; translate: none; width: min(53vw, calc(62vh * 1000 / var(--sh))); width: min(53cqw, calc(62cqh * 1000 / var(--sh))); animation: fcshake 0.42s 0.56s linear; }
+.foutro .fcarrun { width: min(30rem, 46vw, 62vh); } .foutro .ffig { right: 2%; }
+.fcoutro .fcname .fcl1 { animation-delay: 0.14s; } .fcoutro .fcname .fcl2 { animation-delay: 0.3s; }
+.fcoutro.lost .fcname .fcl2 { animation: fcslam 0.26s 0.3s cubic-bezier(0.3, 1.5, 0.45, 1) both, fcsag 0.5s 0.9s ease-in forwards; transform: translateY(7%) rotate(5deg); }
+@keyframes fcsag { 0% { transform: none; } 60% { transform: translateY(10%) rotate(7deg); } 100% { transform: translateY(7%) rotate(5deg); } }
+.fcoutro .fcline { animation-delay: 0.9s; }
+.foutro .fcarname .fcpic { height: min(2.3rem, 8cqh); flex: none; }
+
+/* the name on one line: the stake table, the course card, the call */
+.ftn { display: block; height: 2rem; width: auto; max-width: 100%; overflow: visible; }
+.phead2 .ftn.stwho { height: 2.5rem; } .short .phead2 .ftn.stwho { height: 1.55rem; }
+.duelcard.foe .ftn.dwho { height: 1.7rem; } .short .duelcard.foe .ftn.dwho { height: 1.4rem; }
+.ftn.fcw { height: 2.9rem; max-width: 52vw; } .short .ftn.fcw { height: 1.9rem; }
+
+/* reduced motion: everything where it ends */
+.foemoment.still .fcstage, .foemoment.still .fcl, .foemoment.still .fctitle, .foemoment.still .fcline, .foemoment.still .fccar, .foemoment.still .fcwho, .foemoment.still .fcburst, .foemoment.still .slice, .foemoment.still .lava { animation: none; }
