@@ -12,7 +12,7 @@
 //   the twelve bodies (body: bodyOf(id)); never in the shop
 //   rating: [stock, fully built] ability rating; price: credits (about `runs` decent runs on the courses of the band
 //   before it: day 3, set against the fifteen courses by tools/economy.mjs)
-import { FOES } from './foes.js?v=1.2.3-t1';
+import { FOES } from './foes.js?v=1.2.3-t2';
 const ALL = [
   {
     id: 'kestrel', name: 'KESTREL', type: 'tuner', starter: true, cls: 'Street', engine: 'Turbo four', sound: 'turbo4', price: 6000, runs: 0, playable: true,

@@ -1,20 +1,12 @@
 // DRIFTLINE region 2, Canyon: a hot dusk in red rock country. A huge banded sun low in a magenta sky, terraced
 // sandstone walls rising beside the road and flat-topped mesas beyond, cacti and scrub on the floor, boulders at the
 // road's edge, a line of telephone poles, a water tower and a roadside gas stop under a neon sun.
-<<<<<<< HEAD
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.3-t1';
-import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.2.3-t1';
-import * as K from './kit.js?v=1.2.3-t1';
-import * as D from './detail.js?v=1.2.3-t1';
-import * as P from './props.js?v=1.2.3-t1';
-=======
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.3-t1';
-import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.2.3-t1';
-import * as K from './kit.js?v=1.2.3-t1';
-import * as D from './detail.js?v=1.2.3-t1';
-import * as P from './props.js?v=1.2.3-t1';
-import * as A from './canyonland.js?v=1.2.3-t1'; // the canyon rebuilt (ruling 54): medium and up under Full; below, 11-26's canyon as it was
->>>>>>> origin/canyon
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.3-t2';
+import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.2.3-t2';
+import * as K from './kit.js?v=1.2.3-t2';
+import * as D from './detail.js?v=1.2.3-t2';
+import * as P from './props.js?v=1.2.3-t2';
+import * as A from './canyonland.js?v=1.2.3-t2'; // the canyon rebuilt (ruling 54): medium and up under Full; below, 11-26's canyon as it was
 
 const C = (h) => new THREE.Color(h);
 
