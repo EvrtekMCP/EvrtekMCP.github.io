@@ -1,17 +1,17 @@
 // DRIFTLINE region 5, Summit: the hard high touge just before dawn. A pink sun breaking over a sea of cloud far
 // below, a pale moon setting behind, snow and bare rock falling away on both sides of a narrow road, red-and-white
 // snow poles, a radio mast blinking on the highest crag and an observatory dome at the top.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.2';
-import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.2.2';
-import * as K from './kit.js?v=1.2.2';
-import * as D from './detail.js?v=1.2.2';
-import * as P from './props.js?v=1.2.2';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.3';
+import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.2.3';
+import * as K from './kit.js?v=1.2.3';
+import * as D from './detail.js?v=1.2.3';
+import * as P from './props.js?v=1.2.3';
+import * as A from './summitalp.js?v=1.2.3'; // the summit showpiece (ruling 54 carried here): medium and up under Full; below, 11-26's summit as it was
 
 const C = (h) => new THREE.Color(h);
 
-export function look(course) {
-  void course;
-  return {
+export function look(course, o = {}) {
+  const base = {
     pal: {
       zenith: '#0a0c2a', sky: '#2a2e66', horizonAway: '#6a62a8', horizonSun: '#ffa088', sunCore: '#fff0e0',
       fog: '#3c3e70', fogSun: '#ff9a8a', skyAmb: '#8a8cd0', groundAmb: '#2a2c4a', sunLight: '#ffc0a8',
@@ -25,7 +25,11 @@ export function look(course) {
     // 11-26 Full: the dawn breaking: cloud above lit rose and gold from below the horizon, and the sun's rays
     skyFull: { scale: 0.13, cover: [0.54, 0.76], k: 0.75, hi: 0.7, drift: [0.005, 0.002], shadow: '#3a3466', lit: '#ffb4a0', rays: 0.5 },
   };
+  // the showpiece gives each course its own hour (medium and up, Full); below it the region's look as it was
+  return course && o.detail !== 'classic' && o.tier >= 1 ? A.lookFor(base, course) : base;
 }
+
+export function lampsFull(ctx) { if (A.on(ctx)) A.lampsFull(ctx); }
 
 export function lamps(ctx) {
   const { track, PAL } = ctx, lp = [0, 0, 0], lq = [0, 0, 0];
@@ -43,6 +47,7 @@ export function lamps(ctx) {
 }
 
 export function terrain(ctx) {
+  if (A.on(ctx)) return A.terrain(ctx);
   const { PAL, bbox: B } = ctx;
   const sea = B.minY - 120;
   ctx.cloudLevel = sea;
@@ -68,6 +73,7 @@ export function wall(ctx) {
 }
 
 export function dress(ctx) {
+  if (A.on(ctx)) return A.dress(ctx);
   const { R, hAt, PAL, track } = ctx;
   const steep = (x, z, d = 4) => Math.abs(hAt(x + d, z) - hAt(x - d, z)) + Math.abs(hAt(x, z + d) - hAt(x, z - d));
   // rocks everywhere: boulders by the rails, scree down the slopes
@@ -126,6 +132,7 @@ export function dress(ctx) {
 }
 
 export function far(ctx) {
+  if (ctx && A.on(ctx)) return A.far(ctx);
   // peaks standing out of the clouds, the nearest dark, the farthest catching the dawn
   const c = ctx.cloudLevel, peaks = (seed, hs) => (a, k) => c + 20 + Math.pow(fbm(k * 0.06 + seed, seed), 2.2) * 1100 * hs;
   return [
@@ -135,7 +142,7 @@ export function far(ctx) {
 }
 
 // the water here is the sea of cloud, at a level the terrain chose
-export function water(ctx) { return { kind: 'clouds', level: ctx.cloudLevel }; }
+export function water(ctx) { return A.on(ctx) ? { kind: 'none' } : { kind: 'clouds', level: ctx.cloudLevel }; } // (the showpiece hangs its own sea: summitart.js cloudSea)
 
 // ================================================================ 11-26 Full detail (graphics uplift part 2)
 // Settings > World detail > Full. Nothing above changes; this adds, with its own dice (ctx.R2): a snow pole every 11 m
@@ -143,6 +150,7 @@ export function water(ctx) { return { kind: 'clouds', level: ctx.cloudLevel }; }
 // with its cups spinning, cairns, signs (ice, steep grade, the bends), snow blowing on the wind and streaming across
 // the road (look.road.spindrift), the low sun's road of light across the cloud sea, and pools under the lamps.
 export function dressFull(ctx) {
+  if (A.on(ctx)) return A.dressFull(ctx);
   const { R2: R, hAt, track, PAL } = ctx, lite = ctx.lite, free = D.occupancy(ctx);
   const steep = (x, z, d = 4) => Math.abs(hAt(x + d, z) - hAt(x - d, z)) + Math.abs(hAt(x, z + d) - hAt(x, z - d));
   // snow poles between the old ones, and snow banked against the outside of the rails
@@ -201,6 +209,7 @@ export function dressFull(ctx) {
 }
 // the farthest peaks, catching the dawn
 export function farFull(ctx) {
+  if (A.on(ctx)) return [];
   const c = ctx.cloudLevel, peaks = (seed, hs) => (a, k) => c + 20 + Math.pow(fbm(k * 0.05 + seed, seed), 2.2) * 1100 * hs;
   return [{ r: 2750, lo: '#5a4a80', hi: '#ffe0d8', span: 650, seg: 260, base: c - 10, shape: peaks(31, 1.05), haze: 1.2 }];
 }

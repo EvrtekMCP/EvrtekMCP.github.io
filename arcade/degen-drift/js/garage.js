@@ -2,16 +2,16 @@
 // what it is worth on a course (the ability rating against the course's difficulty), what a run pays, what repairs
 // cost, and the saved progress. Pure JS: the economy simulator (tools/economy.mjs) uses it too.
 // No pay-to-win: credits come from play only, and nothing is ever sold.
-import { TUNING } from './config.js?v=1.2.2';
-import { CARS, STARTERS, carById } from './data/cars.js?v=1.2.2';
-import { tally } from './career.js?v=1.2.2';
-import * as ST from './stats.js?v=1.2.2';
-import { CATEGORIES, COSMETICS, SETUP, category, cosmetic } from './data/upgrades.js?v=1.2.2';
-import { COURSES, REGIONS } from './courses/index.js?v=1.2.2';
-import { FOES } from './data/foes.js?v=1.2.2';
-import { SLOT_COUNT, META, activeSlot, slotKey, slotKeys, LEGACY } from './slots.js?v=1.2.2';
-import { STORE } from './store.js?v=1.2.2';
-import { valid as validName, check as checkName } from './playername.js?v=1.2.2';
+import { TUNING } from './config.js?v=1.2.3';
+import { CARS, STARTERS, carById } from './data/cars.js?v=1.2.3';
+import { tally } from './career.js?v=1.2.3';
+import * as ST from './stats.js?v=1.2.3';
+import { CATEGORIES, COSMETICS, SETUP, category, cosmetic } from './data/upgrades.js?v=1.2.3';
+import { COURSES, REGIONS } from './courses/index.js?v=1.2.3';
+import { FOES } from './data/foes.js?v=1.2.3';
+import { SLOT_COUNT, META, activeSlot, slotKey, slotKeys, LEGACY } from './slots.js?v=1.2.3';
+import { STORE } from './store.js?v=1.2.3';
+import { valid as validName, check as checkName } from './playername.js?v=1.2.3';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const PARTS = ['engine', 'fl', 'fr', 'rl', 'rr', 'body'];

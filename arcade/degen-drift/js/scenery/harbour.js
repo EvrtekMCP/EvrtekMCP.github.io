@@ -2,14 +2,20 @@
 // Two layouts share the look: EMBER BAY PASS ('harbour-pass': 0.1.0's harbour front and the climb through the pines,
 // now with rock and forest close to the road) and the closed docks (DRYDOCK RUN, SALT PIER CIRCUIT: a flat yard on
 // the water, container stacks, gantry cranes on the quay, a ship alongside, floodlight masts, the city across the bay).
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.2';
-import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.2.2';
-import * as K from './kit.js?v=1.2.2';
-import * as D from './detail.js?v=1.2.2';
-import * as P from './props.js?v=1.2.2';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.3';
+import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.2.3';
+import * as K from './kit.js?v=1.2.3';
+import * as D from './detail.js?v=1.2.3';
+import * as P from './props.js?v=1.2.3';
+// 12-01 (ruling 54, the harbour): from the medium tier the port is planned and built by these (LOW and Classic: all below, as it was)
+import { plan } from './harbourplan.js?v=1.2.3';
+import * as DK from './harbourdocks.js?v=1.2.3';
+import * as ART from './harbourart.js?v=1.2.3';
 
 const C = (h) => new THREE.Color(h);
 const pass = (ctx) => ctx.course.dressing === 'harbour-pass';
+const H2 = (ctx) => ctx.full && ctx.tier >= 1; // the port as a place (harbourdocks.js)
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 export function look(course) {
   return {
@@ -18,7 +24,7 @@ export function look(course) {
     sky: { disc: 0.085, bands: true, clouds: 0.85, stars: 1 },
     water: { kind: 'sea', level: course.seaLevel ?? -1.6 },
     fogDensity: 0.0024,
-    road: { runoff: ['#b8283a', '#e6dcd8'], kerb: ['#c00a12', '#d8d2cc'], sunSheen: 0.34 },
+    road: { runoff: ['#b8283a', '#e6dcd8'], kerb: ['#c00a12', '#d8d2cc'], sunSheen: 0.34 }, // (12-01: the photographed asphalt was tried here and left out: its grain shimmered over the whole road, flicker 0.35 -> 0.93)
     // 11-26 Full: a deck of sunset cloud, violet bellies and fire on the edges toward the sun, and rays
     skyFull: { scale: 0.15, cover: [0.5, 0.74], k: 0.85, drift: [0.004, 0.0016], shadow: '#3a1f52', lit: '#ff9c5a', rays: 0.32 },
   };
@@ -26,14 +32,15 @@ export function look(course) {
 
 // ---------------------------------------------------------------- lamps
 export function lamps(ctx) {
-  const { track, PAL } = ctx, lp = [0, 0, 0], lq = [0, 0, 0];
+  const { track, PAL } = ctx, lp = [0, 0, 0], lq = [0, 0, 0], PL = H2(ctx) ? plan(ctx) : null;
   for (let s = 18, k = 0; s < track.length - 10; k++) {
     const i = Math.floor(s / track.step) % track.n, kind = track.kind[i], half = track.half[i];
     const curv = track.curvSmooth[i];
     const sides = kind === 0 ? [1, -1] : [Math.abs(curv) > 1 / 300 ? -Math.sign(curv) : (k % 2 ? 1 : -1)];
     for (const side of sides) {
       track.point(s, side * (half + 1.7), lp); track.point(s, side * (half - 0.7), lq);
-      const col = kind === 0 ? (side > 0 ? PAL.led : PAL.neonPink.clone().lerp(PAL.led, 0.55)) : PAL.sodium;
+      const zn = PL && !PL.pass ? PL.zone(lq[0], lq[2]) : 0; // 12-01: sodium on the pier and through the market
+      const col = zn >= 2 ? PAL.sodium : kind === 0 ? (side > 0 ? PAL.led : PAL.neonPink.clone().lerp(PAL.led, 0.55)) : PAL.sodium;
       ctx.lamps.push({ x: lq[0], y: lq[1] + 7.4, z: lq[2], r: col.r, g: col.g, b: col.b, i: kind === 0 ? 1.15 : 1.35, range: 21 });
       ctx.mounts.push({ x: lp[0], y: lp[1], z: lp[2], ax: lq[0] - lp[0], az: lq[2] - lp[2], style: 'arm', color: col });
       ctx.glow(lq[0], lq[1] + 7.65, lq[2], col, 5.5);
@@ -45,12 +52,13 @@ export function lamps(ctx) {
   const B = ctx.bbox;
   for (let x = B.minX - 40; x <= B.maxX + 40; x += 70) for (let z = B.minZ - 40; z <= B.maxZ + 40; z += 70) {
     const px = x + (ctx.R() - 0.5) * 20, pz = z + (ctx.R() - 0.5) * 20, e = ctx.edge(px, pz);
-    if (e < 9 || e > 60) continue;
+    if (e < 9 || e > 60 || (PL && PL.sdf(px, pz) < 9)) continue;
     const c = PAL.led.clone().lerp(new THREE.Color(1, 1, 1), 0.4);
     ctx.lamps.push({ x: px, y: 18, z: pz, r: c.r, g: c.g, b: c.b, i: 1.0, range: 42 });
     ctx.mounts.push({ x: px, y: 0.35, z: pz, ax: 1, az: 0, style: 'mast', color: c });
     for (const dx of [-1.2, 0, 1.2]) ctx.glow(px + dx, 17.6, pz, c, 4.5);
   }
+  if (PL) DK.lamps(ctx, PL);
 }
 
 // ---------------------------------------------------------------- the land
@@ -62,10 +70,14 @@ export function terrain(ctx) {
     const shoreZ = (x) => -50 + 20 * Math.sin(x / 170 + 0.5) + 10 * Math.sin(x / 61 + 1.7);
     const harbour = (x, z) => x > -255 && x < 300 && z < 40 && z > -90;
     ctx.harbourRect = harbour;
+    // 12-01: from the medium tier the quay is a real edge (harbourwater.js lays an apron and a wall on the line z = -21):
+    // the land steps down a few metres behind it and deeper, so its ramp is under the apron and the water
+    const HP = H2(ctx) ? plan(ctx) : null, q0 = HP ? -17 : -21, bed = HP ? HP.bed : -7;
     return {
       margin: 536, shiftZ: 150, blend: 48,
+      material: HP ? (c, g) => { void g; HP.Z = ART.zoneMap(c, HP); return ART.deckMaterial(c, HP.Z, { deck: HP.deck, sea: HP.sea, rect: [-255, -90, 300, 40] }); } : undefined,
       height(x, z) {
-        if (harbour(x, z)) return z > -21 ? 0.35 : -7;
+        if (harbour(x, z)) return z > q0 ? 0.35 : bed;
         const d = z - shoreZ(x), land = sstep(-30, 35, d);
         const hills = fbm(x * 0.0042 + 3.1, z * 0.0042 - 1.7) * 62 + fbm(x * 0.013, z * 0.013 + 9) * 12;
         const north = Math.max(0, z - 280) * 0.45 + Math.max(0, z - 620) * 0.6;
@@ -73,12 +85,13 @@ export function terrain(ctx) {
         return -9 + (11 + hills * 0.8 + north + flanks) * land;
       },
       albedo(x, z, h, slope) {
-        if (harbour(x, z) && h > -1) return [0.11, 0.1, 0.13];
+        if (harbour(x, z) && h > -1) return HP ? [1, 1, 1] : [0.11, 0.1, 0.13];
         if (h < 1.6 && h > -3) return [PAL.sand.r, PAL.sand.g, PAL.sand.b];
         const c = PAL.grass.clone().lerp(PAL.rock, sstep(0.18, 0.42, slope) + sstep(150, 260, h)); return [c.r, c.g, c.b];
       },
     };
   }
+  if (H2(ctx)) return terrainPort(ctx);
   // the docks: a flat yard wherever the road runs (and the infield), the sea beyond, low hills far behind
   const dock = (x, z, e) => e < 78 || (x > B.minX - 30 && x < B.maxX + 30 && z > B.minZ - 30 && z < B.maxZ + 30);
   ctx.dock = dock;
@@ -104,6 +117,37 @@ export function terrain(ctx) {
   };
 }
 
+// 12-01 (ruling 54): the port's land, from its plan (harbourplan.js): a flat deck wherever the plan says land, the sea's bed
+// beyond the quay line (deep and at once: the quay's own apron and wall stand over the step, harbourwater.js), banks of
+// rock where the plan says so, the far hills as they were. The deck is painted per pixel (harbourart.js deckMaterial):
+// its vertex colour is the baked light alone.
+function terrainPort(ctx) {
+  const { PAL, bbox: B } = ctx, PLN = plan(ctx), margin = 520;
+  // the land's cell, as the core will lay it (world.js: the same sum): how far back from an edge the land must step down
+  PLN.cell = clamp(Math.max(B.maxX - B.minX, B.maxZ - B.minZ) + 2 * margin, 1300, 2600) / ([96, 140, 176][ctx.tier] || 140); PLN.mPit = 1.5 * PLN.cell;
+  const WHITE = [1, 1, 1];
+  return {
+    margin, blend: 3,
+    material(c, g) { void g; PLN.Z = ART.zoneMap(c, PLN); return ART.deckMaterial(c, PLN.Z, { deck: PLN.deck, sea: PLN.sea }); },
+    height(x, z) {
+      const d = PLN.sdf(x, z), k = PLN.k;
+      if (k === 2) { if (d > 4) return PLN.deck; if (d > -30) return Math.max(PLN.bed, PLN.deck + (d - 4) * 0.55); }
+      else if (d > (k === 3 ? PLN.mPit : 1.5)) return PLN.deck;
+      const far = Math.hypot(x - B.cx, z - B.cz);
+      const hill = sstep(780, 1100, far) * (0.5 + 0.5 * Math.sin(Math.atan2(x - B.cx, z - B.cz) * 2 + 1)) * (20 + fbm(x * 0.006, z * 0.006) * 70);
+      return PLN.bed + (PLN.bed < -7 ? (-7 - PLN.bed) + hill : hill) * sstep(640, 780, far);
+    },
+    albedo(x, z, h, slope) {
+      if (Math.abs(h - PLN.deck) < 0.3) return WHITE;
+      if (h > 6) { const c = PAL.grass.clone().lerp(PAL.rock, sstep(0.2, 0.5, slope)); return [c.r, c.g, c.b]; }
+      if (h > PLN.sea - 1.5) return [PAL.rock.r * 0.55, PAL.rock.g * 0.55, PAL.rock.b * 0.6];
+      return [PAL.sand.r * 0.6, PAL.sand.g * 0.6, PAL.sand.b * 0.6];
+    },
+  };
+}
+// the sea is the port's own from the medium tier (harbourwater.js: its foam, its mirror); below it, the core's
+export function water(ctx) { return H2(ctx) ? { kind: 'none' } : null; }
+
 // ---------------------------------------------------------------- the walls: barriers with neon on the docks, rails on the pass
 export function wall(ctx, kind, side) {
   const { PAL } = ctx;
@@ -113,7 +157,7 @@ export function wall(ctx, kind, side) {
 
 // ---------------------------------------------------------------- dressing
 export function dress(ctx) {
-  if (pass(ctx)) dressPass(ctx); else dressDocks(ctx);
+  if (pass(ctx)) dressPass(ctx); else if (H2(ctx)) DK.build(ctx, plan(ctx)); else dressDocks(ctx);
   cityAcrossTheBay(ctx);
 }
 
@@ -156,6 +200,7 @@ function dressPass(ctx) {
   const cabins = K.scatter(ctx, 14, (x, z) => { const h = hAt(x, z); if (h < 10 || ctx.edge(x, z) < 22 || ctx.edge(x, z) > 140) return false; const sl = Math.abs(hAt(x + 6, z) - hAt(x - 6, z)) + Math.abs(hAt(x, z + 6) - hAt(x, z - 6)); if (sl > 6 || !ctx.clear(x, z, 7, 4)) return false; return [x, z, 9 + R() * 5, 5 + R() * 3, 7 + R() * 3, R() * 6.28, C('#3a2a30'), 0.45]; });
   K.buildings(ctx, cabins, { name: 'cabins', floor: 2.8, bay: 2.2 });
   for (const c of cabins) ctx.glow(c[0], ctx.ground(c[0], c[1]) + c[3] + 1, c[1], PAL.sodium, 3);
+  if (H2(ctx)) { DK.build(ctx, plan(ctx)); return; } // 12-01: the harbour front in the port's own materials (harbourlay.js)
   // the harbour: containers, sheds, cranes, the quay (0.1.0's, kept)
   const boxesL = [], pal = containerPalette();
   for (let x = -230; x < 270; x += 6.6) {
@@ -295,7 +340,7 @@ export function titleShot() { return null; }
 // pools of light under the lamps and the windows, flags on the quay, steam from the ship and the warehouses' vents,
 // litter on the wind, and on the pass a better pine.
 export function dressFull(ctx) {
-  const { PAL } = ctx, R = ctx.R2, lite = ctx.lite, free = D.occupancy(ctx), level = ctx.course.seaLevel ?? -1.6;
+  const { PAL } = ctx, R = ctx.R2, lite = ctx.lite, free = D.occupancy(ctx), level = ctx.course.seaLevel ?? -1.6, H = H2(ctx), HP = H ? plan(ctx) : null; // (H, 12-01: the port is built by harbourdocks.js; what it brings itself is left out here)
   const pal = containerPalette(), kit = { fork: [], pal0: [], pal1: [], pal2: [], drum: [], spool: [], cone: [], bar: [], bol: [], tyre: [] };
   const flat = pass(ctx) ? (x, z) => ctx.harbourRect(x, z) && ctx.hAt(x, z) > 0 : (x, z) => ctx.hAt(x, z) > -0.7 && ctx.hAt(x, z) < -0.2;
   const T0 = ctx.track, roadZ = (x) => { let best = 1e9, bz = 0; for (let i = 0; i < T0.n; i += 2) { if (!ctx.harbourRect || !ctx.harbourRect(T0.x[i], T0.z[i])) continue; const d = Math.abs(T0.x[i] - x); if (d < best) { best = d; bz = T0.z[i]; } } return best < 6 ? bz : null; };
@@ -331,14 +376,14 @@ export function dressFull(ctx) {
     else if (Math.floor(s / 2.05) % 3 !== 2) { kit.tyre.push([p[0], p[2], R() * 6.28, 1, null]); free.take(p[0], p[2], 0.5); }
   }
   // bollards along the quay's edge, every 14 m
-  for (let k = 0; k < (lite ? 200 : 500) && kit.bol.length < (pass(ctx) ? 26 : 40); k++) {
+  for (let k = 0; !H && k < (lite ? 200 : 500) && kit.bol.length < (pass(ctx) ? 26 : 40); k++) {
     const { x0, z0, ext } = ctx.terrainBox, x = x0 + R() * ext, z = z0 + R() * ext;
     const h = ctx.hAt(x, z); if (!(h > -0.75 && h < -0.2) && !(pass(ctx) && Math.abs(z + 20) < 0.8 && ctx.harbourRect(x, z))) continue;
     let wet = false; for (let a = 0; a < 8 && !wet; a++) if (ctx.hAt(x + Math.cos(a * 0.785) * 5, z + Math.sin(a * 0.785) * 5) < -3) wet = true;
     if (!wet || !ctx.clear(x, z, 0.4, 1) || !free(x, z, 7)) continue;
     kit.bol.push([x, z, 0, 1, null]); free.take(x, z, 0.4);
   }
-  if (pass(ctx)) for (let x = -240; x < 290; x += 14) if (ctx.clear(x, -21, 0.4, 1) && free(x, -21, 0.5)) kit.bol.push([x, -21, 0, 1, null, 0.35]); // on the quay wall's top
+  if (pass(ctx) && !H) for (let x = -240; x < 290; x += 14) if (ctx.clear(x, -21, 0.4, 1) && free(x, -21, 0.5)) kit.bol.push([x, -21, 0, 1, null, 0.35]); // on the quay wall's top
   D.place(ctx, 'forklifts', P.forklift(), kit.fork, { aoH: 1.4 });
   D.place(ctx, 'pallets', P.pallets(0), kit.pal0); D.place(ctx, 'pallet-boxes', P.pallets(1), kit.pal1); D.place(ctx, 'pallet-stacks', P.pallets(2), kit.pal2, { aoH: 0.5 });
   D.place(ctx, 'drums', P.drum(), kit.drum, { aoH: 0.9 }); D.place(ctx, 'spools', P.spool(), kit.spool); D.place(ctx, 'cones', P.cone(), kit.cone, { aoH: 0.4 });
@@ -346,7 +391,7 @@ export function dressFull(ctx) {
   for (const f of kit.fork) ctx.glow(f[0] - Math.sin(f[2]) * 0.5, ctx.ground(f[0], f[1], 1) + 2.2, f[1] - Math.cos(f[2]) * 0.5, [1, 0.5, 0.1], 0.8, 1.7 + R());
   // ship-to-shore cranes on the quay, booms out over the water, trolleys running out and back
   const sts = [], used = ctx.placed.filter((p) => p.what === 'crane');
-  const quaySpots = pass(ctx) ? passSpots : (() => {
+  const quaySpots = pass(ctx) ? passSpots : H ? [] : (() => {
     const out = [];
     for (let t = 0; t < 900 && out.length < 3; t++) {
       const { x0, z0, ext } = ctx.terrainBox, x = x0 + R() * ext, z = z0 + R() * ext, h = ctx.hAt(x, z); if (h < -0.7 || h > -0.2) continue;
@@ -360,10 +405,10 @@ export function dressFull(ctx) {
   })();
   for (const [x, z, ry] of quaySpots) {
     const legs = legsOf(x, z, ry);
-    if (!legs.every(([lx, lz]) => ctx.clear(lx, lz, 1.6, 1.2) && (pass(ctx) || free(lx, lz, 1.4)) && ctx.hAt(lx, lz) > (pass(ctx) ? -4 : -0.75))) continue;
+    if (!legs.every(([lx, lz]) => ctx.clear(lx, lz, 1.6, 1.2) && (pass(ctx) || free(lx, lz, 1.4)) && (H || ctx.hAt(lx, lz) > (pass(ctx) ? -4 : -0.75)))) continue;
     if (used.some((u) => Math.hypot(u.x - x, u.z - z) < 30)) continue;
-    const y = Math.min(...legs.map(([lx, lz]) => ctx.ground(lx, lz, 1.3))) - 0.05;
-    sts.push([x, z, ry, 1, null, y]); for (const [lx, lz] of legs) { free.take(lx, lz, 1.4); ctx.placed.push({ x: lx, z: lz, r: 1.2, y0: y, what: 'sts crane leg' }); }
+    const y = H ? HP.deck - 0.03 : Math.min(...legs.map(([lx, lz]) => ctx.ground(lx, lz, 1.3))) - 0.05; // (the seaward legs stand on the quay's apron)
+    sts.push([x, z, ry, 1, null, y]); for (const [lx, lz] of legs) { free.take(lx, lz, 1.4); ctx.placed.push({ x: lx, z: lz, r: 1.2, y0: y, what: 'sts crane leg', hangs: H }); }
   }
   if (sts.length) {
     const M = P.stsCrane('#2f62b0', span);
@@ -384,22 +429,23 @@ export function dressFull(ctx) {
   D.place(ctx, 'light-towers', P.lightTower(), towers, { aoH: 1 });
   // pools of light: under the lamps, and the warm spill from the sheds' windows onto the ground
   D.lampPools(ctx, { k: 0.26 });
-  for (const S of ctx.placed) if (S.what === 'sheds' && ctx.edge(S.x, S.z) < 120) for (let q = 0; q < 3; q++) { const a = R() * 6.28, d = S.r * 0.62; ctx.pools.push([S.x + Math.cos(a) * d, S.z + Math.sin(a) * d, 9, 9, a, 0.3, [1, 0.72, 0.42]]); }
+  if (!H) for (const S of ctx.placed) if (S.what === 'sheds' && ctx.edge(S.x, S.z) < 120) for (let q = 0; q < 3; q++) { const a = R() * 6.28, d = S.r * 0.62; ctx.pools.push([S.x + Math.cos(a) * d, S.z + Math.sin(a) * d, 9, 9, a, 0.3, [1, 0.72, 0.42]]); }
   // flags on the quay by the start: four poles, colours, no words
   { const fl = [], poles = [], T = ctx.track;
     for (let k = 0; k < 4; k++) { const s = 30 + k * 7, i = Math.floor(T.wrapS(s) / T.step) % T.n, side = -1, p = T.point(s, side * (T.half[i] + 0.6 + 3.2)); if (!flat(p[0], p[2]) || !ctx.clear(p[0], p[2], 0.3, 1.5) || !free(p[0], p[2], 0.6)) continue; const y = ctx.ground(p[0], p[2], 0.2) - 0.05; poles.push([p[0], p[2], 0, 1, null, y]); free.take(p[0], p[2], 0.6); fl.push([p[0], y + 7.6, p[2], T.psi[i] + 0.9, 2.2, 1.3, [C('#ff3fa4'), C('#36f2ff'), C('#ffd23f'), C('#f4ecff')][k]]); }
     D.place(ctx, 'flag-poles', P.flagPole(), poles, { aoH: 2 }); D.flags(ctx, fl); }
   // the water: the lights over it laid along it toward you
-  D.streaks(ctx, D.streaksFromGlows(ctx, level, { share: lite ? 0.35 : 0.7 }));
+  if (!H || ctx.tier < 2) D.streaks(ctx, D.streaksFromGlows(ctx, level, { share: lite ? 0.35 : 0.7 })); // (high and up: the water mirrors the lights themselves, harbourwater.js)
   // steam: the ship's funnel and the warehouses' roof vents
   const steam = [];
-  for (const S of ctx.placed) if (S.what === 'sheds' && R() < 0.6) { const top = ctx.ground(S.x, S.z) + 10; steam.push([S.x + (R() - 0.5) * S.r * 0.6, top + 2, S.z + (R() - 0.5) * S.r * 0.6]); }
+  if (!H) for (const S of ctx.placed) if (S.what === 'sheds' && R() < 0.6) { const top = ctx.ground(S.x, S.z) + 10; steam.push([S.x + (R() - 0.5) * S.r * 0.6, top + 2, S.z + (R() - 0.5) * S.r * 0.6]); }
   const ship = ctx.root.getObjectByName('ship'); if (ship) { ship.geometry.computeBoundingBox(); const b = ship.geometry.boundingBox; steam.push([(b.min.x + b.max.x) / 2, b.max.y + 14, (b.min.z + b.max.z) / 2]); }
-  D.plumes(ctx, steam.slice(0, lite ? 4 : 10), { per: lite ? 6 : 10, height: 9, alpha: 0.22 });
+  if (!H) D.plumes(ctx, steam.slice(0, lite ? 4 : 10), { per: lite ? 6 : 10, height: 9, alpha: 0.22 });
   // litter on the wind
   D.drift(ctx, { kind: 'paper', count: lite ? 50 : 110, tint: [0.62, 0.5, 0.66], colors: [[1, 1, 1], [0.9, 0.86, 0.8], [0.8, 0.85, 0.95]] });
   // the pass: a better pine (the art, and a third card for body from every side)
   if (pass(ctx)) D.betterPines(ctx, ['pines'], D.pineArt2(ctx, { body: ['#2c5a50', '#15302c', '#0b1c1c'], tip: '#4a8070', rim: '#ff9a6a', cool: '#8a8ad8', seed: 31 }));
+  if (H) DK.life(ctx, HP);
   void PAL; void pal;
 }
 // signs' spill and the yards' floodlights stay as they were; the extra light is placed with the dressing (addLamp)

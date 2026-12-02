@@ -7,10 +7,10 @@
 //   mist       sheets of mist lying in the gorge and the valleys, drifting
 //   storm      a far storm's flicker behind the ranges
 //   fireflies  small lights that drift and blink at the forest's edge; embers over a fire
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.2';
-import { vnoise } from '../world.js?v=1.2.2';
-import { SAFE } from '../glsafe.js?v=1.2.2';
-import { COL, rng } from './alpineart.js?v=1.2.2';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.3';
+import { vnoise } from '../world.js?v=1.2.3';
+import { SAFE } from '../glsafe.js?v=1.2.3';
+import { COL, rng } from './alpineart.js?v=1.2.3';
 
 const g3 = (c) => `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
 const f = (n, d = 4) => Number(n).toFixed(d);
