@@ -1,15 +1,15 @@
 // DEGEN DRIFT: the achievements on screen (12-01): the grid of a hundred, one's detail, a pop, a results row, the summary of what a
 // save had already done, and the hundred percent. Fetched the first time one is needed (js/ach/live.js). Icons, numbers and two or
 // three words; a hidden one is a lock and its two words until it is earned.
-import { LIST, CATS, TIER_NAMES, byId } from './list.js?v=1.2.6';
-import * as E from './engine.js?v=1.2.6';
-import * as G from '../garage.js?v=1.2.6';
-import * as ART from '../art.js?v=1.2.6';
-import * as EM from '../emblems.js?v=1.2.6';
-import { STAR_MAX } from '../courses/index.js?v=1.2.6';
-import { count } from '../career.js?v=1.2.6';
-import { record } from '../duel/duelui.js?v=1.2.6';
-import { TROPHY } from './live.js?v=1.2.6';
+import { LIST, CATS, TIER_NAMES, byId } from './list.js?v=1.2.7';
+import * as E from './engine.js?v=1.2.7';
+import * as G from '../garage.js?v=1.2.7';
+import * as ART from '../art.js?v=1.2.7';
+import * as EM from '../emblems.js?v=1.2.7';
+import { STAR_MAX } from '../courses/index.js?v=1.2.7';
+import { count } from '../career.js?v=1.2.7';
+import { record } from '../duel/duelui.js?v=1.2.7';
+import { TROPHY } from './live.js?v=1.2.7';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => (n < 100 && n % 1 ? (Math.floor(n * 10) / 10).toFixed(1) : Math.floor(n).toLocaleString('en-US'));
@@ -25,6 +25,9 @@ const TAB_ICON = { road: 'km-42', stars: 'star-1', skill: 'chain-10', speed: 'ca
 // the number by a bar: what is there of what it takes
 const ofHtml = (s) => `<span class="num"><b>${fmt(s.have)}</b><small>/${fmt(s.n)}</small></span>`;
 // a 1 of 1 has nothing to count
+// 12-03: the view's toggle: the icon of the view it goes to
+const LIST_ICO = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h2M9 6h11M4 12h2M9 12h11M4 18h2M9 18h11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+const GRID_ICO = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>';
 const counts = (a) => a.n > 1;
 
 // ---- the small ones
@@ -41,7 +44,7 @@ export function sumHtml(p, list, I) {
 
 // ---- the screen
 export class Screen {
-  constructor(game, I) { this.g = game; this.ui = game.ui; this.I = I; this.cat = 'all'; this.sel = null; this.from = 'title'; }
+  constructor(game, I) { this.g = game; this.ui = game.ui; this.I = I; this.cat = 'all'; this.sel = null; this.from = 'title'; this.view = 'list'; }
   list() { return this.cat === 'all' ? LIST : LIST.filter((a) => a.cat === this.cat); }
   open(from = this.from) {
     const ui = this.ui; this.from = from === 'pause' ? 'pause' : 'title';
@@ -53,18 +56,23 @@ export class Screen {
   }
   draw() {
     const p = this.g.progress, n = E.got(p), all = LIST.length, done = E.complete(p), of = (c) => { const L = c === 'all' ? LIST : LIST.filter((a) => a.cat === c); return [L.filter((a) => this.st.get(a.id).got).length, L.length]; };
-    const tab = (id, icon, label) => { const [x, y] = of(id); return `<button class="achtab ${this.cat === id ? 'on' : ''} ${x === y ? 'done' : ''}" data-act="ach-tab" data-id="${id}" aria-label="${label}, ${x} of ${y}">${icon}<span class="num">${x}<small>/${y}</small></span></button>`; };
+    // 12-03 (ruling 67; the review's p2): the tabs named, All without a second count of the total beside it; a list (icon, name,
+    // goal) by default, the grid of icons a tap away
+    const tab = (id, icon, label) => { const [x, y] = of(id); return `<button class="achtab ${this.cat === id ? 'on' : ''} ${x === y ? 'done' : ''}" data-act="ach-tab" data-id="${id}" aria-label="${label}, ${x} of ${y}">${icon}<span class="achtw"><b>${label.toUpperCase()}</b>${id === 'all' ? '' : `<span class="num">${x}<small>/${y}</small></span>`}</span></button>`; };
+    const list = this.view === 'list', VIEW = list ? GRID_ICO : LIST_ICO;
     this.ui.el.innerHTML = `<div class="achs panel fp ${done ? 'full' : ''}">
       <div class="achhead"><button class="btn back achback" data-act="back" data-to="${this.from}" data-back>Back</button>
         <div class="achtotal">${done ? `<button class="achdone" data-act="ach-hundred" aria-label="100%">${ART.title('100%', 'atn', 'hot')}</button>` : ART.title(`${n}/${all}`, 'atn', 'gold2')}<div class="achbar"><i style="width:${(100 * n / all).toFixed(1)}%"></i></div></div>
-        <div class="achtabs">${tab('all', TROPHY, 'All')}${CATS.map((c) => tab(c.id, this.I.bare(byId(TAB_ICON[c.id]), 24), c.name)).join('')}</div></div>
-      <div class="achbody"><div class="pbody achgrid" role="listbox" aria-label="Achievements">${this.list().map((a) => this.cell(a)).join('')}</div><div class="achdet"></div></div></div>`;
+        <div class="achtabs">${tab('all', TROPHY, 'All')}${CATS.map((c) => tab(c.id, this.I.bare(byId(TAB_ICON[c.id]), 24), c.name)).join('')}</div>
+        <button class="icon-btn achview" data-act="ach-view" aria-label="${list ? 'Grid' : 'List'}">${VIEW}</button></div>
+      <div class="achbody"><div class="pbody achgrid${list ? ' list' : ''}" role="listbox" aria-label="Achievements">${this.list().map((a) => this.cell(a)).join('')}</div><div class="achdet"></div></div></div>`;
     if (!this.list().some((a) => a.id === this.sel)) this.sel = this.list()[0].id;
     this.pick(this.sel, true);
   }
   cell(a) {
     const s = this.st.get(a.id), hid = !!a.hint && !s.got;
-    return `<button class="achcell t${a.tier} ${s.got ? 'got' : ''}" data-act="ach-pick" data-id="${a.id}" role="option" aria-label="${esc(hid ? a.hint : a.name)}${s.got ? ', earned' : ''}">${this.I.icon(a, 54, { off: !s.got, hid })}${!s.got && !hid && counts(a) ? `<span class="achmini"><i style="width:${(100 * s.frac).toFixed(1)}%"></i></span>` : ''}${s.got ? `<span class="achtick">${CHECK}</span>` : ''}</button>`;
+    const words = this.view === 'list' ? `<span class="achtx"><b>${esc(hid ? a.hint : a.name)}</b><small>${hid ? EM.lock(12) : esc(a.goal)}</small></span>` : '';
+    return `<button class="achcell t${a.tier} ${s.got ? 'got' : ''}" data-act="ach-pick" data-id="${a.id}" role="option" aria-label="${esc(hid ? a.hint : a.name)}${s.got ? ', earned' : ''}">${this.I.icon(a, this.view === 'list' ? 44 : 54, { off: !s.got, hid })}${words}${!s.got && !hid && counts(a) ? `<span class="achmini"><i style="width:${(100 * s.frac).toFixed(1)}%"></i></span>` : ''}${s.got ? `<span class="achtick">${CHECK}</span>` : ''}</button>`;
   }
   pick(id, quiet = false) {
     this.sel = id; const el = this.ui.el, a = byId(id), s = this.st.get(id), hid = !!a.hint && !s.got;
@@ -82,6 +90,7 @@ export class Screen {
   act(a, d) {
     if (this.ui.name !== 'ach') return;
     if (a === 'ach-tab') { this.cat = d.id; this.draw(); } else if (a === 'ach-pick') this.pick(d.id);
+    else if (a === 'ach-view') { this.view = this.view === 'list' ? 'grid' : 'list'; this.draw(); }
   }
   // arrows and a pad's stick or cross move the pick (Q and E, LB and RB the tabs); Esc and B are the screen's Back (js/main.js)
   step(dx, dy) {

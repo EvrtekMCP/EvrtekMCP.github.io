@@ -30,19 +30,19 @@
 // chain carried into the next zone). The gas and the wheel come first on every device, so on a phone the pedal and the
 // stick are the first thing taught. The first play's READY comes when all six are done; the deal states the real goal
 // (stars open worlds; beating the seven foes wins the game). The tests and their arrows are as before.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.6';
-import { TUNING } from '../config.js?v=1.2.6';
-import { setLook, setDetail } from '../look.js?v=1.2.6';
-import { PRE, RAYS } from '../post.js?v=1.2.6';
-import { DriftScore } from '../scoring.js?v=1.2.6';
-import * as G from '../garage.js?v=1.2.6';
-import * as ART from '../art.js?v=1.2.6';
-import { taps } from '../loader.js?v=1.2.6';
-import * as K from '../scenery/props.js?v=1.2.6';
-import { buildPad } from './padworld.js?v=1.2.6';
-import { PadTrack, PadSurface, knockables, gapTo, sdf, TESTS } from './pad.js?v=1.2.6';
-import { keyName } from '../input.js?v=1.2.6';
-import * as ONB from '../onboard.js?v=1.2.6';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.7';
+import { TUNING } from '../config.js?v=1.2.7';
+import { setLook, setDetail } from '../look.js?v=1.2.7';
+import { PRE, RAYS } from '../post.js?v=1.2.7';
+import { DriftScore } from '../scoring.js?v=1.2.7';
+import * as G from '../garage.js?v=1.2.7';
+import * as ART from '../art.js?v=1.2.7';
+import { taps } from '../loader.js?v=1.2.7';
+import * as K from '../scenery/props.js?v=1.2.7';
+import { buildPad } from './padworld.js?v=1.2.7';
+import { PadTrack, PadSurface, knockables, gapTo, sdf, TESTS } from './pad.js?v=1.2.7';
+import { keyName } from '../input.js?v=1.2.7';
+import * as ONB from '../onboard.js?v=1.2.7';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const H = 1 / 120;
@@ -247,7 +247,7 @@ class Proving {
   // ---------------------------------------------------------------- driving
   start(opts = {}) {
     const g = this.g;
-    this.first = !!opts.first || ONB.firstPlay(g); this.back = opts.back === 'worlds' ? 'worlds' : 'title'; // (12-03)
+    this.first = !!opts.first || ONB.firstPlay(g); this.back = ['worlds', 'race'].includes(opts.back) ? opts.back : 'title'; // (12-03; 'race': a new career's first race, ruling 66)
     g.ui.clear(); g.leavePick(); g.setRoom(false); g.stageCar(g.progress.car);
     g.retune(); this.place();
     g.state = 'run'; g.quality.hold(2);
@@ -312,11 +312,11 @@ class Proving {
     if (e.type === 'wall') {
       const lost = g.score.chainValue;
       g.score.wipe('wall'); g.score.events.length = 0;
-      g.hud.pop(lost > 0 ? `Wall! Chain lost (${lost.toLocaleString('en-US')})` : 'Wall!', 'wipe');
+      g.hud.pop(lost > 0 ? `WALL HIT −${lost.toLocaleString('en-US')}` : 'WALL HIT', 'wipe'); // 12-03: the same three words as a race's (js/main.js)
       if (lost > 0) g.sound.ui('wipe');
       g.hud.flash(); g.flashT = 1;
     }
-    if (e.type === 'graze') { g.grazeFx(e); if (!(g.time - g.grazeT < 1.2)) { g.hud.pop('Brushed the wall', 'graze'); g.grazeT = g.time; } }
+    if (e.type === 'graze') { g.grazeFx(e); if (!(g.time - g.grazeT < 1.2)) { g.hud.pop('WALL BRUSH', 'graze'); g.grazeT = g.time; } }
     if (e.type === 'kiss') g.grazeFx(e);
   }
   // the score's moments as in a race (no achievements counted, no cameras here)
@@ -374,7 +374,7 @@ class Proving {
     if (a === 'garage' || a === 'exit') this.exit(a === 'garage' ? 'garage' : this.back);
     if (a === 'go' || a === 'more') g.resume();
     if (a === 'skip') this.exit(this.back);
-    if (a === 'race') this.exit('worlds');
+    if (a === 'race') this.exit(this.back === 'race' ? 'race' : 'worlds');
   }
   // a pad on the pause: up and down (the d-pad or the stick) move between the buttons, A presses one; B and Start are
   // the game's own (they resume, main.js frame). The keyboard's Tab and Enter work as on any page.
@@ -405,6 +405,7 @@ class Proving {
     ONB.done(g); // 12-03: the first play counts done however it is left (js/onboard.js)
     await g.busy('Leaving the proving grounds', async (step) => { this.restore(); await step(0.5); });
     if (to === 'garage') { g.enterGarage(); g.ui.garage(); g.sound.music('menu'); }
+    else if (to === 'race') ONB.firstRace(g); // 12-03 (ruling 66): a new career's first play leads straight into its first race
     else { g.toTitle(); if (to === 'worlds' && g.ui.name === 'title') g.ui.worlds(); }
   }
   // everything enter() changed, back as it was; the lot is disposed

@@ -5,15 +5,15 @@
 // beside the road (walls that step up, drops into washes, rubble aprons under every mesa, tablelands climbing in the
 // column's own benches), rock built on top of it (canyonrock.js), what grows (canyonflora.js), what stands there
 // once (canyonmarks.js, canyonkit.js) and the air (canyonair.js). The materials are canyonart.js.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.6';
-import { sstep, fbm, vnoise } from '../world.js?v=1.2.6';
-import * as ART from './canyonart.js?v=1.2.6';
-import * as Rock from './canyonrock.js?v=1.2.6';
-import * as Flora from './canyonflora.js?v=1.2.6';
-import * as Air from './canyonair.js?v=1.2.6';
-import * as Marks from './canyonmarks.js?v=1.2.6';
-import * as D from './detail.js?v=1.2.6';
-import { RAYS } from '../post.js?v=1.2.6';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.7';
+import { sstep, fbm, vnoise } from '../world.js?v=1.2.7';
+import * as ART from './canyonart.js?v=1.2.7';
+import * as Rock from './canyonrock.js?v=1.2.7';
+import * as Flora from './canyonflora.js?v=1.2.7';
+import * as Air from './canyonair.js?v=1.2.7';
+import * as Marks from './canyonmarks.js?v=1.2.7';
+import * as D from './detail.js?v=1.2.7';
+import { RAYS } from '../post.js?v=1.2.7';
 
 export const on = (ctx) => !!ctx.full && ctx.tier >= 1;
 export const BIOME = { flat: 0, wash: 1, cut: 2, town: 3, slot: 4, bench: 5, badland: 6 };

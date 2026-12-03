@@ -24,7 +24,7 @@
 // EVENTS, as they happen: on(type, fn) or on('*', fn); emit(type, data). data.p is the career.
 //   run     { course, region, score, stars, top, first, newBest, stats, car, clean, seconds }    a finished run
 //   duel    { course, foe, won, slips, outright, decider, car, legs }                            a finished duel
-//   slips   { foe, course, how: 'open' | 'stake' | 'won' | 'lost' | 'refused' | 'forfeit' | 'resume', car, value }
+//   slips   { foe, course, how: 'open' | 'stake' | 'won' | 'lost' | 'refused' | 'forfeit', car, value } ('resume', the free go after a crash, until 12-03)
 //   camera  { course, id, kmh, best }      kiss {}      level { from, to }      opened { list }
 //   car     { how: 'buy' | 'sell' | 'won' | 'lost' | 'pick', id }      part { cat, tier, car }      look { cos, opt, car }
 //   tune {}      repair {}      name {}      (12-01: a setup changed, once a visit; a repair; the garage's name changed)

@@ -13,13 +13,18 @@
 //             session, after a car pick or on a return (CONTINUE into the title)
 // A session that has been in the lot is not asked again either. The card lives on the menu screen it came up on (the
 // worlds after a pick, the title on a return), so a run, or any other screen, takes it away.
-import * as ART from './art.js?v=1.2.6';
+// 12-03 (ruling 66, the new-player review's M10: "Eight taps and two menus deep before the first metre of road"): a NEW
+// career goes from its pick (and the first play, when that is due) straight into its first race, DRYDOCK RUN, with no
+// world or course menu on the way; the card, when it is due, waits for the first menu the player lands on after it.
+import * as ART from './art.js?v=1.2.7';
+import { COURSES } from './courses/index.js?v=1.2.7';
 
 const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
 // the automated tests pick cars through the menus by the dozen and expect the worlds after: under ?test this is off
 // unless the URL asks for it (&onboard, tools/test/proving.mjs onboard)
 export const ON = !Q.has('test') || Q.has('onboard');
 let asked = false; // the card shown, or the lot visited, this session
+let due = false; // the card held back by a new career's first race, for the next menu landed on
 
 // at boot, once: what this device is (the caller saves the settings when this says it changed them)
 export function boot(settings, anySave) {
@@ -35,17 +40,23 @@ export function done(g) {
   if (!ON || g.settings.pgFirst === 'done') return;
   g.settings.pgFirst = 'done'; g.saveSettings();
 }
-// PICK YOUR RIDE on a new game, the car picked: a new player straight into the first play (its way out leads to the
-// worlds, where the pick was going); anyone else to the worlds, and the card if it is due
+// PICK YOUR RIDE, the car picked: a new player straight into the first play, and its way out straight into the first race
+// (12-03, ruling 66); any other new career straight into the first race; a career that has raced (a pick after its last car
+// went) to the worlds, and the card if it is due
 export function afterPick(ui) {
-  const g = ui.g;
+  const g = ui.g, p = g.progress, fresh = !p.runs && !Object.keys(p.best || {}).length;
   if (ON && g.settings.pgFirst === 'new') {
     asked = true;
-    g.openProvingGrounds({ first: true, back: 'worlds' }).then((ok) => { if (!ok) ui.worlds(); });
+    g.openProvingGrounds({ first: true, back: fresh ? 'race' : 'worlds' }).then((ok) => { if (!ok) { if (fresh) firstRace(g); else ui.worlds(); } });
     return;
   }
+  if (ON && fresh) { firstRace(g); due = true; return; } // (after: the title it passes through is no landing)
   ui.worlds(); offer(ui, 'worlds');
 }
+// a new career's first race: the first course, its tip screen, the lights (js/proving/proving.js exit('race') too)
+export function firstRace(g) { g.toTitle(); g.choose(COURSES[0].id); g.ui.launch('first', 'run'); }
+// a menu landed on (ui.js title and worlds): the card a first race held back, if it is still due
+export function landed(ui, where) { if (due && !ui.g.pg && ui.g.state === 'title') { due = false; offer(ui, where); } }
 // CONTINUE: a save loaded into the title
 export function returned(ui) { offer(ui, 'title'); }
 

@@ -2,16 +2,16 @@
 // what it is worth on a course (the ability rating against the course's difficulty), what a run pays, what repairs
 // cost, and the saved progress. Pure JS: the economy simulator (tools/economy.mjs) uses it too.
 // No pay-to-win: credits come from play only, and nothing is ever sold.
-import { TUNING } from './config.js?v=1.2.6';
-import { CARS, STARTERS, carById } from './data/cars.js?v=1.2.6';
-import { tally } from './career.js?v=1.2.6';
-import * as ST from './stats.js?v=1.2.6';
-import { CATEGORIES, COSMETICS, SETUP, category, cosmetic } from './data/upgrades.js?v=1.2.6';
-import { COURSES, REGIONS } from './courses/index.js?v=1.2.6';
-import { FOES } from './data/foes.js?v=1.2.6';
-import { SLOT_COUNT, META, activeSlot, slotKey, slotKeys, LEGACY } from './slots.js?v=1.2.6';
-import { STORE } from './store.js?v=1.2.6';
-import { valid as validName, check as checkName } from './playername.js?v=1.2.6';
+import { TUNING } from './config.js?v=1.2.7';
+import { CARS, STARTERS, carById } from './data/cars.js?v=1.2.7';
+import { tally } from './career.js?v=1.2.7';
+import * as ST from './stats.js?v=1.2.7';
+import { CATEGORIES, COSMETICS, SETUP, category, cosmetic } from './data/upgrades.js?v=1.2.7';
+import { COURSES, REGIONS } from './courses/index.js?v=1.2.7';
+import { FOES } from './data/foes.js?v=1.2.7';
+import { SLOT_COUNT, META, activeSlot, slotKey, slotKeys, LEGACY } from './slots.js?v=1.2.7';
+import { STORE } from './store.js?v=1.2.7';
+import { valid as validName, check as checkName } from './playername.js?v=1.2.7';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const PARTS = ['engine', 'fl', 'fr', 'rl', 'rr', 'body'];
@@ -113,7 +113,7 @@ export function runXp(p, result, course, duel = null) {
   const f = fit(L, course); mul(f.kind, f.mult, { by: f.by });
   if (duel) { if (duel.won && duel.firstWin) add('firstwin', P.firstDuelWin * base); }
   else {
-    if (!first.clear) add('first', P.firstClear * base);
+    if (!first.clear) add('first', P.firstClear * base, { finish: !result.stars && !result.top }); // 12-03: FIRST FINISH without a star
     if (result.stars > first.stars) add('newstar', (result.stars - first.stars) * P.firstStar * base, { n: result.stars - first.stars });
     if (result.top && !first.top) add('firstdeg', P.firstDegenerate * base);
   }
@@ -349,7 +349,7 @@ export function payout(p, result, course) {
   lines.push(['Points', ((result.score - cam) * E.perPoint + cam * (E.perCamPoint ?? E.perPoint)) * f]);
   if (result.stars > 0) lines.push([result.stars === 1 ? '1 star' : result.stars + ' stars', E.starPay[result.stars] * f]);
   if (result.top) lines.push([TUNING.scoring.topTierName, E.degeneratePay * f]);
-  if (!first.clear) lines.push(['First clear', E.firstClearPay * f]);
+  if (!first.clear) lines.push([result.stars || result.top ? 'First clear' : 'First finish', E.firstClearPay * f]); // 12-03: no star, no clear (the same pay)
   if (result.stars > first.stars) lines.push(['New stars', (result.stars - first.stars) * E.firstStarPay * f]);
   if (result.top && !first.top) lines.push(['First ' + TUNING.scoring.topTierName, E.firstDegeneratePay * f]);
   for (const l of lines) l[1] = Math.round(l[1]);

@@ -10,14 +10,14 @@
 //   Esc or a pad's B goes back to the course card instead.
 // Order: a new player gets the basics first, in order (BASICS: how to start a drift, the zone, the sweet spot, the
 // hold, the switchback); after them a random one, never one of the last RECENT shown. Settings > Show the tips again
-// starts the basics over. The phone's three show only on a phone.
+// starts the basics over. The phone's three show only on a phone (12-03: its stick and pedals first among the basics there).
 // Each tip is one short line, as a person would say it, and a small looping picture of the move in the interface's
 // colours (the colour-safe palette recolours the zones, as on the road, css .ldemo .zb/.zs); still for reduced motion.
-import * as ART from './art.js?v=1.2.6';
-import { keyName } from './input.js?v=1.2.6';
-import { VERSION } from './config.js?v=1.2.6';
-import { slotKey } from './slots.js?v=1.2.6';
-import { STORE } from './store.js?v=1.2.6';
+import * as ART from './art.js?v=1.2.7';
+import { keyName } from './input.js?v=1.2.7';
+import { VERSION } from './config.js?v=1.2.7';
+import { slotKey } from './slots.js?v=1.2.7';
+import { STORE } from './store.js?v=1.2.7';
 
 // 11-27 (5): Kalakar's tip pictures (art/tips/<id>.svg, 320x200, the slot's 8:5): fetched when a tip shows (not at
 // boot: they would cost the first visit 290 KB) and inlined in place of the drawn picture as soon as they arrive, so the
@@ -33,6 +33,9 @@ export const MIN_MS = 2500;  // the shortest the tip screen stays up: his "2 to 
 const GUARD_MS = 350;        // a tap this soon after it appears is the launch's own tap arriving late, not a skip
 const OLD = 'driftline.tips.v1', RECENT = 4; // 11-28 (ruling 43): kept per save slot (js/slots.js); with no slot, nothing is kept
 export const BASICS = ['start', 'zone', 'sweet', 'hold', 'switch'];
+// 12-03 (ruling 67; the new-player review's M4): on a phone the stick and the pedals come first (they had come by chance, race 6 or
+// later), then the five
+export const PHONE_BASICS = ['pstick', 'ppedals', ...BASICS];
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 const read = () => { try { const k = slotKey('tips'); const v = k && JSON.parse(STORE.getItem(k) || 'null'); if (v && typeof v.seq === 'number' && Array.isArray(v.recent)) return v; } catch (e) { /* none kept */ } return { seq: 0, recent: [] }; };
 const write = (s) => { try { const k = slotKey('tips'); if (k) STORE.setItem(k, JSON.stringify(s)); } catch (e) { /* not kept */ } };
@@ -176,7 +179,7 @@ const DEMO = {
     const drive = still() ? `<g transform="translate(99.5 59.5) rotate(-45)"><g transform="rotate(-30)">${SMOKE}${body()}</g></g>`
       : `<g><animateMotion dur="${D}s" ${LOOP} rotate="auto" path="${L}"/><g>${wide}<g transform="rotate(-30)">${SMOKE}${body()}</g>${sparks}</g></g>`;
     const score = still() ? txt(8, 26, '+4,600', 15, '#fff')
-      : series(D, [['+1,200', 0.12, 0.3], ['+2,900', 0.3, 0.48], ['+4,600', 0.48, hit]], (s) => txt(8, 26, s, 15, '#fff')) + seen(D, hit, 1, txt(8, 26, 'WALL!', 16, '#ff4f6a') + txt(8, 40, 'CHAIN LOST', 9, '#ff4f6a'));
+      : series(D, [['+1,200', 0.12, 0.3], ['+2,900', 0.3, 0.48], ['+4,600', 0.48, hit]], (s) => txt(8, 26, s, 15, '#fff')) + seen(D, hit, 1, txt(8, 26, 'WALL HIT', 16, '#ff4f6a') + txt(8, 40, 'CHAIN LOST', 9, '#ff4f6a'));
     return road(C, 36) + band(L, 16) + sweet(L) + wall + drive + score;
   },
   // the multiplier climbs to its top, ×10 in gold; the slide ends and the chain banks
@@ -281,6 +284,14 @@ export const TIPS = [
   { id: 'pways', phone: true, title: 'TILT OR SLIDE', text: () => 'Hate buttons? Tilt it. Settings.' },
 ];
 const byId = (id) => TIPS.find((t) => t.id === id);
+// 12-03 (ruling 67; the review's M3): under the line, the move in two or three plain words, and the keys as the player has them set
+// (a computer's; a phone's are on the screen)
+const LABEL = {
+  start: (c) => (c.touch ? 'HANDBRAKE + STEER' : `${c.keys.hand} + ${c.keys.left} / ${c.keys.right}`),
+  zone: () => 'SLIDE IN THE GLOW', sweet: (c) => `${c.pink.toUpperCase()} PAYS ×2`, hold: (c) => `STAY ON ${c.pink.toUpperCase()}`,
+  switch: (c) => (c.touch ? 'STEER THE OTHER WAY' : `${c.keys.left} ↔ ${c.keys.right}`),
+  pstick: () => 'LEFT THUMB STEERS', ppedals: () => 'RIGHT THUMB: GAS',
+};
 // 12-01 (ruling 63): what may show before a duel: nothing about zones, chains, the multiplier or cameras
 const DUEL_OK = new Set(['duel', 'start', 'damage', 'garage', 'pstick', 'ppedals', 'pways']);
 
@@ -291,12 +302,13 @@ export class Tips {
     try { STORE.removeItem(OLD); } catch (e) { /* nothing kept */ } // 11-17's three cards are gone
   }
   load() { this.s = read(); } // 11-28: the active slot's (main.js, as a slot is loaded)
+  basics() { return this.g.input.touch ? PHONE_BASICS : BASICS; }
   pool(duel = false) { const touch = this.g.input.touch; return TIPS.filter((t) => (!t.phone || touch) && (duel ? DUEL_OK.has(t.id) : !t.duel)); }
   // the basics in order, then any but the last RECENT shown
   next(duel = false) {
     const s = this.s; let tip, n = -1;
     if (duel) { const pool = this.pool(true), fresh = pool.filter((t) => !s.recent.includes(t.id) || t.id === 'duel'), from = fresh.length ? fresh : pool; tip = s.recent[0] === 'duel' ? from.filter((t) => t.id !== 'duel')[Math.floor(this.rand() * Math.max(1, from.length - 1))] || byId('duel') : byId('duel'); }
-    else if (s.seq < BASICS.length) { n = s.seq; tip = byId(BASICS[n]); s.seq++; }
+    else if (s.seq < this.basics().length) { n = s.seq; tip = byId(this.basics()[n]); s.seq++; }
     else {
       const pool = this.pool(), fresh = pool.filter((t) => !s.recent.includes(t.id)), from = fresh.length ? fresh : pool;
       tip = from[Math.floor(this.rand() * from.length) % from.length];
@@ -305,15 +317,15 @@ export class Tips {
     write(s);
     return { tip, n };
   }
-  peek() { return this.s.seq < BASICS.length ? BASICS[this.s.seq] : null; }
+  peek() { const B = this.basics(); return this.s.seq < B.length ? B[this.s.seq] : null; }
   // Settings > Show the tips again: the basics from the start
   again() { this.s = { seq: 0, recent: [] }; write(this.s); }
   get fresh() { return this.s.seq === 0; }
-  ctx() { const g = this.g, safe = g.settings && g.settings.palette === 'safe'; return { touch: g.input.touch, pink: safe ? 'amber' : 'pink', handKey: keyName(g.input.keysFor('hand')[0]).toUpperCase() }; }
+  ctx() { const g = this.g, safe = g.settings && g.settings.palette === 'safe'; return { touch: g.input.touch, pink: safe ? 'amber' : 'pink', handKey: keyName(g.input.keysFor('hand')[0]).toUpperCase(), keys: Object.fromEntries(['hand', 'left', 'right'].map((a) => [a, keyName(g.input.keysFor(a)[0]).toUpperCase()])) }; }
   html({ tip, n }) {
-    const c = this.ctx(), k = n >= 0 ? `THE BASICS &middot; ${n + 1} OF ${BASICS.length}` : 'TIP';
+    const c = this.ctx(), k = n >= 0 ? `THE BASICS &middot; ${n + 1} OF ${this.basics().length}` : 'TIP', lab = LABEL[tip.id] && LABEL[tip.id](c);
     return `<div class="ltip" data-tip="${tip.id}" role="group" aria-label="Tip"><svg class="ldemo" viewBox="0 0 160 100" aria-hidden="true">${DEMO[tip.id](c)}${still() ? '' : KEEP}</svg>
-      <div class="ltext"><div class="kicker">${k}</div>${ART.title(tip.title, 'ltitle')}<p>${tip.text(c)}</p></div></div>`;
+      <div class="ltext"><div class="kicker">${k}</div>${ART.title(tip.title, 'ltitle')}<p>${tip.text(c)}</p>${lab ? `<div class="lkeys">${lab}</div>` : ''}</div></div>`;
   }
 }
 

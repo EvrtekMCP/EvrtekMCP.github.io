@@ -80,6 +80,7 @@ div.boot-art { background:
 .note.tag { font-weight: 900; letter-spacing: 0.2em; font-size: 0.7rem; color: var(--cyan, #5ef2ff); }
 @media (max-height: 500px) and (min-height: 360px) and (orientation: landscape) { .ltip .ldemo { width: 17.2rem; height: 10.75rem; } } /* shorter screens keep the 15rem slot: the bigger one met the loader bar */
 .ltip .ltitle { height: 2rem; margin: 0.35rem 0 0.55rem; }
+.ltip .lkeys { display: inline-block; margin-top: 0.6rem; padding: 0.28rem 0.7rem; border-radius: 0.5rem; background: rgba(8,4,18,0.55); border: 1px solid rgba(54,242,255,0.45); color: var(--cyan); font-size: 0.86rem; font-weight: 900; letter-spacing: 0.12em; white-space: nowrap; } /* 12-03: the move in plain words, the keys by name */
 .ltip p { margin: 0; font-size: 1.3rem; line-height: 1.32; font-weight: 600; color: #f6f0ff; text-shadow: 0 1px 2px rgba(0,0,0,0.6); }
 .cb-safe .ldemo .zb { stroke: #3d8bff; } .cb-safe .ldemo .zs { stroke: #ffb000; } .cb-safe .ldemo .zsf { fill: #ffb000; }
 
@@ -144,7 +145,7 @@ html { font-size: clamp(13px, calc(0.55vw + 0.9 * var(--vh1, 1vh)), 19px); } /* 
 .chain-row { position: relative; }
 .spd { --pc: var(--cyan); --ps: 1; position: absolute; left: 100%; top: 50%; margin-left: 0.5rem; display: inline-flex; align-items: center; gap: 0.2rem; padding: 0.18rem 0.5rem 0.18rem 0.36rem; border-radius: 1rem; border: 1px solid var(--pc); background: rgba(8,4,20,0.66); color: var(--pc); font-size: 0.98rem; font-weight: 900; font-style: italic; line-height: 1; white-space: nowrap; text-shadow: 0 0 0.6rem var(--pc); box-shadow: 0 0 0.55rem -0.15rem var(--pc); transform: translateY(-50%) scale(var(--ps)); transform-origin: left center; transition: color 0.15s, border-color 0.15s, transform 0.12s; }
 .spd[hidden] { display: none; }
-.spd svg { width: 1.2rem; height: 0.75rem; overflow: visible; }
+.spd svg { width: 1.2rem; height: 0.75rem; overflow: visible; } .spd small { font-size: 0.5rem; font-style: normal; letter-spacing: 0.14em; opacity: 0.9; } /* 12-03 (ruling 67): the second ×, labelled: it is the speed's */
 .spd[data-pay="0"] { --pc: var(--bad); opacity: 0.9; } .spd[data-pay="1"] { --pc: var(--amber); } .spd[data-pay="2"] { --pc: var(--cyan); }
 .spd[data-pay="3"] { --pc: var(--pink); } .spd[data-pay="4"] { --pc: var(--gold); }
 .speed .num { transition: color 0.15s; }
@@ -158,8 +159,9 @@ html { font-size: clamp(13px, calc(0.55vw + 0.9 * var(--vh1, 1vh)), 19px); } /* 
 .pop { font-size: 1.4rem; font-weight: 900; font-style: italic; letter-spacing: 0.04em; animation: pop 1.3s forwards; text-shadow: 0 0 0.9rem currentColor, 0 2px 2px #000; }
 .pop.link { color: var(--amber); } .pop.bank { color: var(--good); } .pop.wipe { color: var(--bad); font-size: 1.6rem; } .pop.info { color: var(--cyan); font-size: 1rem; }
 .pop.switch { color: var(--pink); font-size: 1.75rem; letter-spacing: 0.08em; } .cb-safe .pop.switch { color: #ffb000; }
-.pop.graze { color: var(--cyan); font-size: 1.05rem; } /* 11-19: a graze kept the chain */
-.pop.kiss { color: var(--cyan); font-size: 1.45rem; letter-spacing: 0.06em; } /* 11-25: a wall kiss kept the chain and added to it */
+.pop.graze { color: #b9b0d4; font-size: 1.05rem; letter-spacing: 0.06em; } /* 11-19: a graze kept the chain; 12-03: WALL BRUSH, grey */
+.pop.kiss { color: var(--pink); font-size: 1.45rem; letter-spacing: 0.06em; } .cb-safe .pop.kiss { color: #ffb000; } /* 11-25: a wall kiss kept the chain and added to it; 12-03: pink */
+.pop.wipe { letter-spacing: 0.04em; } /* 12-03: WALL HIT, red */
 /* 11-30 (ruling 52) the straights: a speed camera's number and points (gold with a star for a new best), its flash, the chip and
    the digits coming to one; a switchback on a straight, hotter for each in a row, and the window's ring kicked full */
 .pop.cam { display: flex; align-items: center; justify-content: center; gap: 0.4rem; color: var(--cyan); font-size: 1.3rem; line-height: 1; white-space: nowrap; animation: pop 2s forwards; }
@@ -311,6 +313,9 @@ html { font-size: clamp(13px, calc(0.55vw + 0.9 * var(--vh1, 1vh)), 19px); } /* 
 .verdict.ok { color: var(--good); background: rgba(93,255,176,0.12); border: 1px solid rgba(93,255,176,0.5); }
 .verdict.warn { color: var(--amber); background: rgba(255,179,71,0.12); border: 1px solid rgba(255,179,71,0.5); }
 .verdict.bad { color: var(--bad); background: rgba(255,79,106,0.12); border: 1px solid rgba(255,79,106,0.5); }
+/* 12-03 (ruling 67): the level folded into the verdict, as what it does to the XP */
+.verdict .vxp { margin-left: 0.45rem; padding-left: 0.45rem; border-left: 1px solid currentColor; font-size: 0.92em; letter-spacing: 0.08em; white-space: nowrap; }
+.verdict .vxp.under { color: var(--gold); } .verdict .vxp.over { color: #a99ccc; }
 .stars { display: inline-flex; gap: 2px; vertical-align: middle; }
 
 /* title (over Portero's painting) */
@@ -691,7 +696,10 @@ html { font-size: clamp(13px, calc(0.55vw + 0.9 * var(--vh1, 1vh)), 19px); } /* 
 .stamps { position: absolute; inset: 0; pointer-events: none; }
 .stamp { position: absolute; width: 6.6rem; height: auto; opacity: 0; filter: drop-shadow(0 0.4rem 0.8rem rgba(0,0,0,0.6)); }
 .stamp.slam { animation: slam 0.5s cubic-bezier(.3,1.6,.5,1) forwards; }
-.stamp.s0 { right: 0; top: 0.2rem; --r: 7deg; } .stamp.s1 { right: 0.4rem; top: 5.4rem; --r: -6deg; } .stamp.s2 { right: 6.8rem; top: 0; --r: -4deg; } .stamp.s3 { right: 7rem; top: 5.2rem; --r: 5deg; }
+/* 12-03 (ruling 67; the review's p3, NEW BEST over FIRST CLEAR): two by two, each turned stamp's box clear of the next (a 5.4rem stamp
+   is 4.4rem tall, about 5.9 by 5.1 turned 7 degrees) */
+.stamp { width: 5.4rem; }
+.stamp.s0 { right: 0; top: 0.2rem; --r: 7deg; } .stamp.s1 { right: 0; top: 5.6rem; --r: -6deg; } .stamp.s2 { right: 6.3rem; top: 0.2rem; --r: -4deg; } .stamp.s3 { right: 6.3rem; top: 5.6rem; --r: 5deg; }
 @keyframes slam { 0% { opacity: 0; transform: scale(2.2) rotate(calc(var(--r) * 3)); } 60% { opacity: 1; transform: scale(0.94) rotate(var(--r)); } 100% { opacity: 1; transform: rotate(var(--r)); } }
 .bigstars .st img { position: absolute; inset: -18%; width: 136%; height: 136%; opacity: 0; transform: scale(0.4); transition: opacity 0.2s, transform 0.45s cubic-bezier(.2,1.8,.4,1); }
 .bigstars .st.lit img { opacity: 1; transform: none; }
@@ -733,7 +741,7 @@ html { font-size: clamp(13px, calc(0.55vw + 0.9 * var(--vh1, 1vh)), 19px); } /* 
 .duelres .rtag-art { width: 2.4rem; height: 2.4rem; vertical-align: middle; margin-right: 0.3rem; }
 .duelhud .rtag-art { width: 28px; height: 28px; vertical-align: middle; margin-right: 0.3rem; }
 .short .lvbar { width: 5rem; } .short .xpchips small { display: none; } .short .chip .lt { height: 0.8rem; }
-.short .stamp { width: 4.6rem; } .short .stamp.s1 { top: 3.7rem; } .short .stamp.s2 { right: 4.8rem; } .short .stamp.s3 { right: 4.9rem; top: 3.6rem; }
+.short .stamp { width: 4rem; } .short .stamp.s0, .short .stamp.s2 { top: 0.1rem; } .short .stamp.s1, .short .stamp.s3 { top: 4.1rem; } .short .stamp.s2, .short .stamp.s3 { right: 4.7rem; }
 .short .lvcore { width: 6rem; height: 4.2rem; } .short .lvburst { width: 10rem; height: 10rem; }
 .short .lvtitle .lt { height: 1.7rem; } .short .lvitem .carbadge { width: 5.5rem; } .short .lvitem .art { width: 2.6rem; height: 2.6rem; }
 .short .rtab .crest { width: 1.45rem; height: 1.45rem; } .short .carcard .carbadge { width: 7rem; }
@@ -767,6 +775,13 @@ html { font-size: clamp(13px, calc(0.55vw + 0.9 * var(--vh1, 1vh)), 19px); } /* 
 /* a part or a car the finger can put on the stage (the whole card), and the one being looked at */
 .part.tappable, .carcard.tappable { cursor: pointer; }
 .part.on { border-color: #b6ff3a; box-shadow: 0 0 1rem -0.3rem rgba(182,255,58,0.8); }
+/* 12-03: the parts a level still holds, one strip of small tiles under the rest (js/ui.js garage) */
+.plocks { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.4rem, 1fr)); gap: 0.4rem; }
+.part.mini { display: grid; grid-template-columns: 2.2rem 1fr; grid-template-rows: auto auto; gap: 0.15rem 0.45rem; align-items: center; padding: 0.4rem 0.5rem; cursor: pointer; background: rgba(255,255,255,0.02); }
+.part.mini .art { width: 2.2rem; height: 2.2rem; grid-row: span 2; opacity: 0.75; }
+.part.mini b { font-size: 0.7rem; font-weight: 900; font-style: italic; color: #cfc4ea; line-height: 1.1; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.part.mini .lockchip { justify-self: start; padding: 0.2rem 0.45rem; }
+.part.mini.pressed { transform: scale(0.97); }
 .carcard.view:not(.cur) { border-color: rgba(255,63,164,0.75); box-shadow: 0 0 1rem -0.35rem rgba(255,63,164,0.8); }
 .carcard.pressed, .part.tappable.pressed { transform: scale(0.985); }
 /* a lock where the buy button would be: not a button (the card under it takes the tap) */
@@ -908,7 +923,7 @@ button.lvitem { border: 1.5px solid rgba(160,120,255,0.4); border-radius: 0.9rem
 /* the table */
 .stake { width: min(58rem, 96vw); padding: 1rem 1.2rem; background: linear-gradient(rgba(14,6,30,0.94), rgba(14,6,30,0.96)) padding-box, linear-gradient(120deg, var(--c1), var(--c2)) border-box; }
 .phead2 { display: flex; align-items: center; gap: 0.9rem; } .phead2 .lt.stwho { height: 1.9rem; } .phead2 .stline { margin: 0.3rem 0 0; font-style: italic; color: #f0dcff; font-size: 0.95rem; } .phead2 .stslip { margin-left: auto; }
-.sttable { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 0.8rem; align-items: stretch; margin-top: 0.8rem; } .sttable.one { grid-template-columns: minmax(0, 26rem); justify-content: center; }
+.sttable { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 0.8rem; align-items: stretch; margin-top: 0.8rem; }
 .slcard { border: 1.5px solid rgba(255,255,255,0.12); border-radius: 1rem; padding: 0.6rem 0.8rem 0.7rem; background: linear-gradient(160deg, rgba(44,18,82,0.7), rgba(10,5,22,0.9)); display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
 .slcard.theirs { border-color: color-mix(in srgb, var(--c1) 60%, transparent); } .slcard.mine { border-color: rgba(255,63,164,0.6); }
 .slcard .carside { width: 100%; max-height: 8.5rem; } .slcard .slwho { display: flex; align-items: center; gap: 0.35rem; font-size: 0.62rem; letter-spacing: 0.24em; font-weight: 900; color: var(--dim); } .slcard .slname2 { display: flex; align-items: center; gap: 0.5rem; } .lt.slcn { height: 1.15rem; max-width: 100%; }
@@ -1001,6 +1016,10 @@ button.lvitem { border: 1.5px solid rgba(160,120,255,0.4); border-radius: 0.9rem
 .bmin { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.08rem 0.4rem; border-radius: 0.45rem; border: 1.5px solid currentColor; font-weight: 900; line-height: 1.1; }
 .bmin small { font-size: 0.5rem; letter-spacing: 0.16em; } .bmin b { font-size: 0.86rem; font-style: italic; }
 .bmin.ok { color: var(--good); background: rgba(16,58,36,0.6); } .bmin.short { color: var(--bad); background: rgba(64,8,22,0.6); }
+/* 12-03 (ruling 65): AT STAKE on a boss card, before the duel: the slip, the words, the car you would put up and its parts */
+.bstake { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.06rem 0.45rem 0.06rem 0.3rem; border-radius: 0.45rem; border: 1.5px solid #ff8ac6; background: linear-gradient(90deg, rgba(255,63,164,0.3), rgba(90,10,60,0.5)); color: #ffe2f1; font-weight: 900; line-height: 1.1; white-space: nowrap; }
+.bstake small { font-size: 0.5rem; letter-spacing: 0.16em; color: #ff8ac6; } .bstake b { font-size: 0.6rem; letter-spacing: 0.08em; }
+.bstake .carside { width: 2.7rem; height: 1.15rem; filter: drop-shadow(0 0.1rem 0.2rem rgba(0,0,0,0.6)); }
 .bwon { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.62rem; font-weight: 900; letter-spacing: 0.2em; color: var(--gold); }
 .bstate { display: flex; align-items: center; min-height: 1.4rem; } .bstate .verdict { margin-top: 0; }
 .bcar { display: inline-flex; align-items: center; gap: 0.35rem; min-width: 0; } .bosscard .lt.bcarn { height: 0.8rem; max-width: 100%; }
@@ -1013,7 +1032,7 @@ button.lvitem { border: 1.5px solid rgba(160,120,255,0.4); border-radius: 0.9rem
 .short .ccard.bosscard { grid-column: span 2; grid-template-columns: 9.4rem minmax(0, 1fr) auto; grid-template-areas: "stage num chips" "stage name chips" "stage title state"; column-gap: 0.7rem; row-gap: 0.12rem; }
 .short .bosscard .bstage { grid-area: stage; height: 3.4rem; } .short .bosscard .fport.bport { width: 3.4rem; } .short .bosscard .bprize .carside { max-height: 3rem; }
 .short .bosscard .bnum { grid-area: num; } .short .bosscard .bname { grid-area: name; } .short .bosscard .btitle { grid-area: title; }
-.short .bosscard .bchips { grid-area: chips; justify-content: flex-end; } .short .bosscard .bstate { grid-area: state; justify-content: flex-end; }
+.short .bosscard .bchips { grid-area: chips; justify-content: flex-end; flex-direction: column; align-items: flex-end; gap: 0.2rem; } /* 12-03: AT STAKE over MIN, so the name keeps its room */ .short .bosscard .bstate { grid-area: state; justify-content: flex-end; }
 .short .bosscard .ftn.bname { height: 1.15rem; } .short .bcrown svg { width: 20px; height: 20px; }
 /* the stake table: your car's worth against what the foe needs, one scale, a mark at the minimum */
 .stneed { margin-top: 0.7rem; display: grid; grid-template-columns: auto minmax(6rem, 1fr) auto auto; align-items: center; gap: 0.5rem 1rem; padding: 0.55rem 0.9rem; border-radius: 0.9rem; border: 2px solid currentColor; }
@@ -1086,6 +1105,15 @@ button.lvitem { border: 1.5px solid rgba(160,120,255,0.4); border-radius: 0.9rem
   background: rgba(8,4,18,0.72); border: 1px solid rgba(160,120,255,0.55); box-shadow: 0 2px 0 rgba(160,120,255,0.35); }
 .keycaps small { font-size: 0.55rem; font-weight: 900; letter-spacing: 0.22em; color: #e9e0ff; text-shadow: 0 1px 3px #000; }
 .short .menu .btn.go { min-width: 8.6rem; font-size: 1.05rem; }
+/* 12-03 (ruling 66): the title's CONTINUE, the last course's name under the word, straight into it; WORLDS beside it. Six in
+   the row on a phone: a little less air round each, so the row still fits a 667-wide screen */
+.menu .btn.go.cont { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.08rem; letter-spacing: 0.1em; font-size: 1.05rem; line-height: 1.05; max-width: 18rem; }
+.menu .btn.go.cont small { font-size: 0.56rem; letter-spacing: 0.32em; opacity: 0.9; }
+.menu .btn.go.cont span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.short .menu .btn.go.cont { min-width: 7rem; max-width: 9.2rem; font-size: 0.74rem; letter-spacing: 0.06em; white-space: normal; }
+.short .menu .btn.go.cont small { font-size: 0.48rem; }
+.short .menu .btn.go.cont span { white-space: normal; text-align: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } /* (a long name on two lines) */
+.short .title-wrap .menu.six { gap: 0.45rem; } .short .title-wrap .menu.six .btn:not(.go) { min-width: 0; padding-left: 0.75rem; padding-right: 0.75rem; letter-spacing: 0.14em; }
 /* the course card: the meter's two numbers, the targets as one, two and three stars */
 .meter .row b { color: #fff; font-size: 0.85rem; font-style: italic; margin-left: 0.15rem; }
 .tier .tstars { display: inline-flex; align-items: center; gap: 0.15rem; line-height: 0; }
@@ -1096,6 +1124,11 @@ button.lvitem { border: 1.5px solid rgba(160,120,255,0.4); border-radius: 0.9rem
 .rtile b i { font-size: 0.62rem; font-style: normal; color: var(--dim); margin-left: 0.12rem; } .rtile b i.lost { color: var(--bad); font-style: italic; font-size: 0.72rem; } .rtile b i.won { color: var(--gold); font-style: italic; font-size: 0.72rem; }
 .rtile small { font-size: 0.54rem; font-weight: 900; letter-spacing: 0.18em; color: var(--dim); white-space: nowrap; }
 .rtile.bad b { color: var(--bad); }
+.rtile.wrap b { white-space: normal; overflow: visible; line-height: 1.05; } .rtile.wrap b i.won { display: inline-block; margin-left: 0; } /* 12-03: the camera's points wrap under its speed */
+.bigstars { align-items: center; }
+.rgap { display: inline-flex; align-items: center; gap: 0.3rem; margin-left: 0.3rem; padding: 0.2rem 0.6rem; border-radius: 999px; background: rgba(8,4,18,0.5); border: 1px solid rgba(255,179,71,0.35); }
+.rgap .ico, .rgap svg { width: 0.95rem; height: 0.95rem; } .rgap b { font-size: 0.95rem; font-weight: 900; font-style: italic; color: var(--amber); } .rgap small { font-size: 0.56rem; font-weight: 900; letter-spacing: 0.16em; color: var(--dim); }
+.short .rgap { padding: 0.12rem 0.45rem; } .short .rgap b { font-size: 0.8rem; } .short .rgap small { font-size: 0.48rem; }
 .rwallet { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; margin-top: 0.7rem; padding-top: 0.6rem; border-top: 1px solid var(--line); }
 .rwallet .rcred, .rwallet .rcond { display: inline-flex; align-items: center; gap: 0.4rem; min-width: 0; }
 .rwallet .rcred b { color: var(--gold); font-size: 1.05rem; font-style: italic; } .rwallet small { font-size: 0.56rem; font-weight: 900; letter-spacing: 0.18em; color: var(--dim); }
@@ -1111,3 +1144,13 @@ button.lvitem { border: 1.5px solid rgba(160,120,255,0.4); border-radius: 0.9rem
 .part .fx.up { color: #b6ff3a; } .part .fx.down { color: #ff4f6a; }
 .cb-safe .part .fx.up { color: #6fa8ff; } .cb-safe .part .fx.down { color: #ffb000; }
 .repair b.hurt { color: var(--bad); }
+
+/* 12-03 (ruling 67; the new-player review's M7): the car shop's handling chip, in place of the three-sentence blurbs */
+.carcard .meta .nw { white-space: nowrap; }
+.carcard .chip.hand { display: inline-block; margin-top: 0.3rem; padding: 0.16rem 0.55rem; font-size: 0.62rem; letter-spacing: 0.16em; color: #bff8ff; border-color: rgba(54,242,255,0.55); background: rgba(54,242,255,0.1); }
+/* 12-03 (ruling 67; the review's M7): a setting's caption, its long text behind the (i) */
+.note.cap { display: flex; align-items: center; flex-wrap: wrap; gap: 0.45rem; }
+.ib { position: relative; flex: none; width: 1.45rem; height: 1.45rem; border-radius: 50%; border: 1px solid rgba(54,242,255,0.6); background: rgba(54,242,255,0.08); color: var(--cyan); font: italic 900 0.78rem/1 Georgia, serif; cursor: pointer; padding: 0; }
+.ib::after { content: ''; position: absolute; inset: -0.7rem; } /* (a thumb-sized target round a small mark) */
+.ib[aria-expanded="true"] { background: var(--cyan); color: #061018; }
+.note.more { margin-top: 0.25rem; }

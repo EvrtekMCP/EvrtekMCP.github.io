@@ -4,14 +4,14 @@
 //   level, an arrow for bonus or little), the lock (the padlock, the number it needs, a bar of how close), the XP count on
 //   a results screen with a chip for each thing that moved it, and the moments: the level-up (the burst, the badge, what
 //   opened), a region's splash, the boss's title card. The art is Kalakar's (js/emblems.js, js/ranks.js, art/...).
-import { VERSION } from './config.js?v=1.2.6';
-import * as G from './garage.js?v=1.2.6';
-import * as EM from './emblems.js?v=1.2.6';
-import * as ART from './art.js?v=1.2.6';
-import { rank, tierOf, toneOf } from './ranks.js?v=1.2.6';
-import { REGIONS } from './courses/index.js?v=1.2.6';
-import { carById, bodyOf } from './data/cars.js?v=1.2.6';
-import * as CB from './classbadges.js?v=1.2.6';
+import { VERSION } from './config.js?v=1.2.7';
+import * as G from './garage.js?v=1.2.7';
+import * as EM from './emblems.js?v=1.2.7';
+import * as ART from './art.js?v=1.2.7';
+import { rank, tierOf, toneOf } from './ranks.js?v=1.2.7';
+import { REGIONS } from './courses/index.js?v=1.2.7';
+import { carById, bodyOf } from './data/cars.js?v=1.2.7';
+import * as CB from './classbadges.js?v=1.2.7';
 
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 export const stamped = (p) => `${p}?v=${VERSION}`;
@@ -28,11 +28,13 @@ export function levelRow(p, { hex = 30, share = true, extra = '' } = {}) { // ex
   const I = G.levelInfo(p.xp);
   return `<div class="lvrow">${rank(I.level, hex)}<div class="lvbar" aria-label="Level ${I.level}"><i style="width:${pct(I.frac)}"></i></div>${share ? `<button class="icon-btn lvshare" data-act="share" aria-label="Brag">${EM.share(22)}</button>` : ''}${extra}</div>`;
 }
-// a course's suggested level range, coloured against your level: green in it, gold (up arrows) under it, grey over it
-export function rangeBadge(p, c) {
-  const r = G.range(c), f = G.fit(G.levelOf(p), c);
-  const em = f.kind === 'under' ? EM.under(16) : f.kind === 'over' ? EM.over(16) : EM.inRange(16);
-  return `<span class="lvr ${f.kind}">${em}${ART.title(`LV ${r.lo}-${r.hi}`, 'lvrt', f.kind === 'under' ? 'gold2' : f.kind === 'over' ? 'grey' : 'green')}</span>`;
+// 12-03 (ruling 67; the new-player review's M6: "one recommendation, not two: fold the level range into the verdict word"):
+// the word is the car against the course (Recommended, Tough, Very tough: garage.js verdict); the level against the course's
+// range is folded in as what it does to the XP, a number on the same chip: +n% XP under the range, -n% XP past it
+export function verdictHtml(p, c, cls = '') {
+  const v = G.verdict(G.rating(p), c.difficulty), f = G.fit(G.levelOf(p), c), n = Math.round(Math.abs(f.mult - 1) * 100);
+  const xp = f.kind === 'in' || !n ? '' : `<small class="vxp ${f.kind}">XP ${f.kind === 'under' ? '+' : '−'}${n}%</small>`;
+  return `<span class="verdict ${v.cls} ${cls}">${v.word}${xp}</span>`;
 }
 // a lock on stars: the padlock, the stars it needs, a bar of how close (12-01 later: stars alone; no foe stands on a lock)
 export function starLock(lock, cls = '') {
@@ -47,7 +49,7 @@ const CHIP = {
   deg: (s) => [EM.degenerate(22), `×${s.mult.toFixed(1)}`, 'hot', 'DEGENERATE'],
   under: (s) => [EM.under(22), `+${Math.round((s.mult - 1) * 100)}% XP`, 'gold2', 'UNDER-LEVEL'],
   over: (s) => [EM.over(22), `-${Math.round((1 - s.mult) * 100)}% XP`, 'grey', 'OVER-LEVEL'],
-  first: (s) => [EM.firstClear(22), `+${fmt(s.add)}`, 'cyan', 'FIRST CLEAR'],
+  first: (s) => [EM.firstClear(22), `+${fmt(s.add)}`, 'cyan', s.finish ? 'FIRST FINISH' : 'FIRST CLEAR'],
   newstar: (s) => [EM.star(22), `+${fmt(s.add)}`, 'gold2', s.n > 1 ? s.n + ' NEW ★' : 'NEW ★'],
   firstdeg: (s) => [EM.degenerate(22), `+${fmt(s.add)}`, 'hot', 'FIRST DEGENERATE'],
   duelwon: (s) => [EM.xp(22), `×${s.mult.toFixed(1)}`, 'pink', 'DUEL WON'],

@@ -2,21 +2,21 @@
 // the table (your car, theirs, what each counts for, hold to race), the foe's intro (a freeze-frame: streaks, the figure
 // slamming in, the name landing in two blows, its title, its line shouted on a plate, its car; under three seconds, a tap
 // sends it off; the lettering is js/duel/foetype.js, asked for here and never at boot), what happens to the car
-// after (theirs rolls in, or yours is driven away), the stake a crash left on the table, and the ending. Pictures and numbers;
+// after (theirs rolls in, or yours is driven away), and the ending. Pictures and numbers;
 // the only sentences are the foe's own lines and the one short warning on a hold button.
-import * as G from '../garage.js?v=1.2.6';
-import * as S from './slips.js?v=1.2.6';
-import * as ART from '../art.js?v=1.2.6';
-import * as EM from '../emblems.js?v=1.2.6';
-import * as CB from '../classbadges.js?v=1.2.6';
-import { BODIES } from '../carbodies.js?v=1.2.6';
-import { CATEGORIES } from '../data/upgrades.js?v=1.2.6';
-import { carById, bodyOf } from '../data/cars.js?v=1.2.6';
-import { FOES, foeById } from '../data/foes.js?v=1.2.6';
-import { COURSES, STAR_MAX } from '../courses/index.js?v=1.2.6';
-import { heroHtml, portraitHtml } from './foeart.js?v=1.2.6';
-import { rivalTag, stampImg, rank, starLock } from '../levelui.js?v=1.2.6';
-import { emit, tally, count } from '../career.js?v=1.2.6';
+import * as G from '../garage.js?v=1.2.7';
+import * as S from './slips.js?v=1.2.7';
+import * as ART from '../art.js?v=1.2.7';
+import * as EM from '../emblems.js?v=1.2.7';
+import * as CB from '../classbadges.js?v=1.2.7';
+import { BODIES } from '../carbodies.js?v=1.2.7';
+import { CATEGORIES } from '../data/upgrades.js?v=1.2.7';
+import { carById, bodyOf } from '../data/cars.js?v=1.2.7';
+import { FOES, foeById } from '../data/foes.js?v=1.2.7';
+import { COURSES, STAR_MAX } from '../courses/index.js?v=1.2.7';
+import { heroHtml, portraitHtml } from './foeart.js?v=1.2.7';
+import { rivalTag, stampImg, rank, starLock } from '../levelui.js?v=1.2.7';
+import { emit, tally, count } from '../career.js?v=1.2.7';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
@@ -25,7 +25,7 @@ const HOLD_MS = 1100;
 // the foes' lettering (js/duel/foetype.js and its stylesheet): asked for the first time a foe's name is wanted, so a first
 // visit never pays for it. Until it is in, a name stands in the menu's letters and is swapped where it stands
 let FT = null, asking = null;
-export const lettering = () => asking || (asking = import('./foetype.js?v=1.2.6').then((m) => m.ready.then(() => { FT = m; for (const e of document.querySelectorAll('.ftslot')) { const F = foeById(e.dataset.foe); if (F) e.outerHTML = m.compact(F, e.dataset.cls); } return m; })).catch(() => { asking = null; return null; }));
+export const lettering = () => asking || (asking = import('./foetype.js?v=1.2.7').then((m) => m.ready.then(() => { FT = m; for (const e of document.querySelectorAll('.ftslot')) { const F = foeById(e.dataset.foe); if (F) e.outerHTML = m.compact(F, e.dataset.cls); } return m; })).catch(() => { asking = null; return null; }));
 // a foe's name on one line, in its own lettering (the table, the course card, the call)
 export function foeName(F, cls = '', tone = 'hot') { if (FT) return FT.compact(F, cls); lettering(); return `<span class="ftslot" style="display:contents" data-foe="${F.id}" data-cls="${cls}">${ART.title(F.who, cls, tone)}</span>`; }
 // a pink slip: the sign of the stakes wherever it stands
@@ -48,12 +48,16 @@ export function needHtml(v, floor) {
 export const minChip = (p, F) => { const ok = S.fitFor(p, F).length > 0; return `<span class="bmin ${ok ? 'ok' : 'short'}">${CARIC(20)}<small>MIN</small><b class="num">${fmt(F.floor)}</b>${ok ? TICK(12) : EM.lock(12)}</span>`; };
 // 12-01 (later; Evrtek: "The boss fight should also be its own 'course' select ... It can share the same map but needs to be its
 // own card"): a world's foe as a card beside its four maps (js/courses/select.js): the portrait, the name in its lettering, the
-// title, the car it races for, SLIPS and the minimum; locked by stars as a course is; beaten, crowned and a rematch for fun; the last
+// title, the car it races for, what you put up (12-03, ruling 65: AT STAKE, your car and its parts) and the minimum; locked by stars as a course is; beaten, crowned and a rematch for fun; the last
 // one, the six it wants beaten first (the ending is all seven). A tap is the duel (ui.js boss), never a run
 export function bossCard(p, F, starN, tint) {
   const c = COURSES.find((x) => x.id === F.course), lock = G.courseLock(p, c, starN), won = S.beaten(p, F.id), owed = S.owed(p, F), C = carById(F.car.id);
   const six = F.boss ? FOES.filter((f) => !f.boss) : [];
-  const chips = won ? `<span class="bwon">${SlipsUI.crown(15)}<b>REMATCH</b></span>` : `<span class="dtag bslip">${SLIP(12)} SLIPS</span>${minChip(p, F)}`;
+  // 12-03 (ruling 65; Evrtek: "we need to say the risks of battling and losing"): before the duel, the car you would put up in its
+  // paint and the parts on it, under AT STAKE (the table's own pick when nothing is said: slips.js defaultStake)
+  const mine = S.defaultStake(p, F), [on, all] = partsOn(p, mine, true);
+  const chips = won ? `<span class="bwon">${SlipsUI.crown(15)}<b>REMATCH</b></span>`
+    : `<span class="bstake">${SLIP(13)}<small>AT STAKE</small>${ART.carSide(BODIES[bodyOf(mine)], G.looksOf(p, mine).paint, 'carside', 'bs' + F.id)}<b class="num">PARTS ${on}/${all}</b></span>${minChip(p, F)}`;
   const state = lock ? starLock(lock, 'verdict')
     : owed.length ? `<span class="bowed">${EM.lock(14)}${six.map((f) => `<i class="${S.beaten(p, f.id) ? 'got' : ''}">${rivalTag(f.id, 22)}</i>`).join('')}<b class="num">${six.length - owed.length}/${six.length}</b></span>`
     : `<span class="bcar">${ART.title(C.name, 'bcarn')}${CB.badge(C.type, 13)}</span>`;
@@ -66,14 +70,19 @@ export function bossCard(p, F, starN, tint) {
       <span class="bstate">${state}</span>
     </button>`;
 }
+// the parts on a car and all it can take: [on, all] (a car not yours: as it comes)
+function partsOn(p, id, own) {
+  const q = own ? p : { cars: {}, garage: [id], car: id }, st = G.carState(q, id);
+  let on = 0, all = 0; for (const cat of CATEGORIES) { const m = G.maxLevel(id, cat.id); all += m; on += Math.min(m, st.levels[cat.id] || 0); }
+  return [on, all];
+}
 // one car as the table shows it: from the side in its own paint, its name, class, what it counts for, its rating and its parts
 function carCard(p, id, own, value, cls, who) {
-  const c = carById(id), q = own ? p : { cars: {}, garage: [id], car: id }, lk = G.looksOf(own ? p : q, id), st = G.carState(q, id);
-  let on = 0, all = 0; for (const cat of CATEGORIES) { const m = G.maxLevel(id, cat.id); all += m; on += Math.min(m, st.levels[cat.id] || 0); }
+  const c = carById(id), q = own ? p : { cars: {}, garage: [id], car: id }, lk = G.looksOf(own ? p : q, id), [on, all] = partsOn(p, id, own);
   return `<div class="slcard ${cls}"><div class="slwho">${who}</div>${ART.carSide(BODIES[bodyOf(id)], lk.paint, 'carside', cls + id)}
     <div class="slname2">${ART.title(c.name, 'slcn')}${CB.badge(c.type, 15)}</div>
     <div class="slval num">${fmt(value)}</div>
-    <div class="slbits"><span class="chip">RATING ${G.rating(q, id, own)}</span><span class="chip slparts"><i style="width:${Math.round(100 * on / Math.max(1, all))}%"></i><b>${on}/${all}</b></span>${c.prize ? '<span class="chip one">ONE OF ONE</span>' : ''}</div></div>`;
+    <div class="slbits"><span class="chip">RATING ${G.rating(q, id, own)}</span><span class="chip slparts"><i style="width:${Math.round(100 * on / Math.max(1, all))}%"></i><b>PARTS ${on}/${all}</b></span>${c.prize ? '<span class="chip one">ONE OF ONE</span>' : ''}</div></div>`;
 }
 
 export class SlipsUI {
@@ -107,7 +116,7 @@ export class SlipsUI {
       : lock ? `<button class="btn primary" disabled>${starLock(lock)}</button>` : `<button class="btn primary" disabled>${EM.lock(14)} ${o.short ? `<span class="num">${fmt(o.floor)}</span>` : 'Race'}</button>`;
     ui.el.innerHTML = `<div class="stake panel fp" style="--c1:${F.c1};--c2:${F.c2}"><div class="phead2">${portraitHtml(F, 'fport')}<div>${foeName(F, 'stwho')}<p class="stline">${esc(F.line)}</p></div>${SLIP(34, 'stslip')}</div>
       <div class="pbody">${needHtml(o.value, o.floor)}${owed}${way}${strip}<div class="sttable">
-        ${carCard(p, o.car, true, o.value, 'mine', `${SLIP(15)}<span>YOURS</span>`)}
+        ${carCard(p, o.car, true, o.value, 'mine', `${SLIP(15)}<span>AT STAKE</span>`)}
         <div class="stvs">${ART.title('VS', 'stvst', 'gold2')}</div>
         ${carCard(p, o.prize, false, o.prizeValue, 'theirs', `${SLIP(15)}<span>${esc(F.who)}</span>`)}</div></div>
       <div class="pfoot">${btn}${way ? '' : '<button class="btn" data-act="garage">Garage</button>'}<button class="btn" data-act="back" data-to="courses" data-back>Back</button></div></div>`;
@@ -144,36 +153,16 @@ export class SlipsUI {
     };
     if (first) this.intro(F, go); else go();
   }
-  // ---------------------------------------------------------------- the stake a crash left on the table
-  interrupted(how) {
-    const ui = this.ui, g = this.g, p = g.progress, s = S.pendingOf(p), F = foeById(s.foe);
-    if (how === 'lost') { this.lose('gone', () => g.toTitle()); return; }
-    const c = COURSES.find((x) => x.id === F.course);
-    ui.clear(); ui.name = 'stake-left'; ui.el.classList.add('dim'); g.backdrop(true, true);
-    ui.el.innerHTML = `<div class="stake left panel fp" style="--c1:${F.c1};--c2:${F.c2}"><div class="phead2">${portraitHtml(F, 'fport')}<div>${foeName(F, 'stwho')}<p class="stline">${esc(c.name)}</p></div>${SLIP(34, 'stslip')}</div>
-      <div class="pbody"><div class="sttable one">${carCard(p, s.car, true, s.value, 'mine', `${SLIP(15)}<span>STILL ON THE TABLE</span>`)}</div></div>
-      <div class="pfoot"><button class="btn primary" data-act="stake-again">Race it</button><button class="btn hold" data-hold="fold" aria-label="Hold to give up the car"><i></i><span>Hold to hand it over</span></button><button class="btn" data-act="tostart" data-back>Back</button></div></div>`;
-    this.bindHold('fold', () => this.lose('quit', () => g.toTitle()));
-  }
-  // the free go: the course, and straight into it
-  again() {
-    const g = this.g, s = S.pendingOf(g.progress); if (!s) return;
-    g.choose(foeById(s.foe).course); this.armed = s.foe;
-    g.progress.car = s.car; if (g.carMesh.bodyId !== bodyOf(s.car)) g.refreshCar();
-    this.ui.launch('duel', 'duel');
-  }
-  // the lights (duelui.js start()): the stake on the table and saved, or the free go taken. Returns the foe, or null (no stake)
+  // the lights (duelui.js start()): the stake on the table and saved. Returns the foe, or null (no stake)
   lights(foeId) {
     const p = this.g.progress, armed = this.armed; this.armed = null;
     if (armed !== foeId) return null;
-    const left = S.pendingOf(p) && S.pendingOf(p).foe === foeId;
-    const ok = left ? S.resume(p) : S.begin(p, foeId, this.stake);
-    if (!ok) return null;
+    if (!S.begin(p, foeId, this.stake)) return null;
     G.saveProgress(p);
-    emit('slips', { p, foe: foeId, how: left ? 'resume' : 'stake', car: S.pendingOf(p).car, value: S.pendingOf(p).value });
+    emit('slips', { p, foe: foeId, how: 'stake', car: S.pendingOf(p).car, value: S.pendingOf(p).value });
     return foeId;
   }
-  // the stake gone without a finish (given up, quit, the page gone twice): settled and saved, then shown
+  // the stake gone without a finish (given up on the pause menu's hold): settled and saved, then shown
   lose(why, then) {
     const g = this.g, p = g.progress, r = S.settleLoss(p, why); if (!r) { then(); return; }
     G.saveProgress(p); g.refreshCar();

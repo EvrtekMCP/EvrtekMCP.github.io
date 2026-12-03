@@ -10,15 +10,15 @@
 // locked card shows the padlock, the stars it needs and how close you are (pictures and numbers, no sentences), and still
 // opens to look at. Picking opens its course card at once (11-18 (2): its world is built when a race on it launches, under the
 // tip screen, main.js launch). Drawn as plain DOM inside js/ui.js's screen.
-import { REGIONS, COURSES, DIFF_MAX, STAR_MAX } from './index.js?v=1.2.6';
-import { FOES } from '../data/foes.js?v=1.2.6';
-import * as S from '../duel/slips.js?v=1.2.6';
-import { SlipsUI, bossCard } from '../duel/slipsui.js?v=1.2.6';
-import { miniMap } from './route.js?v=1.2.6';
-import * as G from '../garage.js?v=1.2.6';
-import * as ART from '../art.js?v=1.2.6';
-import { crest, rangeBadge, starLock, levelRow } from '../levelui.js?v=1.2.6';
-import * as EM from '../emblems.js?v=1.2.6';
+import { REGIONS, COURSES, DIFF_MAX, STAR_MAX } from './index.js?v=1.2.7';
+import { FOES } from '../data/foes.js?v=1.2.7';
+import * as S from '../duel/slips.js?v=1.2.7';
+import { SlipsUI, bossCard } from '../duel/slipsui.js?v=1.2.7';
+import { miniMap } from './route.js?v=1.2.7';
+import * as G from '../garage.js?v=1.2.7';
+import * as ART from '../art.js?v=1.2.7';
+import { crest, verdictHtml, starLock, levelRow } from '../levelui.js?v=1.2.7';
+import * as EM from '../emblems.js?v=1.2.7';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
@@ -78,9 +78,9 @@ export function courseList(ui) {
       <span class="cnum">COURSE ${c.number}</span>
       ${ART.title(c.name, 'cname')}
       <span class="cdiff"><i style="width:${(100 * c.difficulty / DIFF_MAX).toFixed(1)}%"></i></span>
-      <span class="cmeta"><span class="num">${c.difficulty}</span>/${DIFF_MAX} &middot; ${courseKm(c).toFixed(1)} km</span>
+      <span class="cmeta">DIFFICULTY <span class="num">${c.difficulty}</span> &middot; ${courseKm(c).toFixed(1)} km</span>
       <span class="cbest">${stars(best ? best.stars : 0, best && best.top)}${best ? ` <span class="num">${fmt(best.score)}</span>` : ''}</span>
-      ${lock ? starLock(lock, 'verdict') : rangeBadge(p, c).replace('class="lvr ', 'class="verdict lvr ')}
+      ${lock ? starLock(lock, 'verdict') : verdictHtml(p, c)} <!-- 12-03 (ruling 67): the course card's one recommendation, here too -->
     </button>`;
   }).join('') + (W.foe ? bossCard(p, W.foe, starN, REGION_TINT[reg.id]) : '');
   // 11-16 (fit): the head stays put, the cards scroll if they must, and Back sits in a bar that never scrolls (on Evrtek's

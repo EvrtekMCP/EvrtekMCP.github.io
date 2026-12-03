@@ -2,46 +2,46 @@
 // countdown, run, pause, results), steps the car at a fixed 120 Hz, feeds the scoring, the effects, the sound and the
 // HUD, and renders. The car list is an array of drivers so a rival car (downhill duels) can join later: each driver is
 // a car, its mesh and where its inputs come from; 0.1.0 has the player alone.
-import * as THREE from '../vendor/three/three.module.min.js?v=1.2.6';
-import { TUNING, VERSION } from './config.js?v=1.2.6';
-import { installFog, PAL, sunDir } from './look.js?v=1.2.6';
-import { Reflections, LIVE_SIZE, COURSE_SIZE, ROOM_SIZE } from './reflect.js?v=1.2.6';
-import { SHARED as PAINT, setWorldLight } from './carpaint.js?v=1.2.6';
-import { Track } from './track.js?v=1.2.6';
-import { COURSES, courseById } from './courses/index.js?v=1.2.6';
-import { DUELS } from './duel/duel.js?v=1.2.6';
-import { Car } from './car.js?v=1.2.6';
-import { DriftScore, camRef } from './scoring.js?v=1.2.6';
-import * as G from './garage.js?v=1.2.6';
-import { activeSlot, setActive } from './slots.js?v=1.2.6';
-import { STORE, PREFIX } from './store.js?v=1.2.6';
-import { STARTERS, carById, bodyOf } from './data/cars.js?v=1.2.6';
-import * as S from './duel/slips.js?v=1.2.6';
-import { countRun, tally, emit } from './career.js?v=1.2.6';
-import { Achievements } from './ach/live.js?v=1.2.6';
-import { isStock, isTuned } from './ach/engine.js?v=1.2.6';
-import { buildWorld } from './world.js?v=1.2.6';
-import { GarageRoom, ROOM_AT, ROOM, DISC, TURNTABLE, NAME_BOARD, SHOP_SIGN } from './garageroom.js?v=1.2.6';
-import { signLines } from './playername.js?v=1.2.6';
-import { CarMesh, WET_VP } from './carmesh.js?v=1.2.6';
-import { Surface } from './carsurface.js?v=1.2.6';
-import { Smoke, Skids, Sparks, SpeedLines } from './fx.js?v=1.2.6';
-import { ChaseCam } from './camera.js?v=1.2.6';
-import { Post } from './post.js?v=1.2.6';
-import { Quality } from './quality.js?v=1.2.6';
-import { Input } from './input.js?v=1.2.6';
-import { Sound } from './sound.js?v=1.2.6';
-import { UI } from './ui.js?v=1.2.6';
-import { Hud } from './hud.js?v=1.2.6';
-import { Debug, loadTuning } from './debug.js?v=1.2.6';
-import { appIcon } from './art.js?v=1.2.6';
-import { colour as classColour } from './classbadges.js?v=1.2.6';
-import { Loader, painted } from './loader.js?v=1.2.6';
-import { TipScreen } from './tips.js?v=1.2.6';
-import { stamped } from './levelui.js?v=1.2.6';
-import { view, onFit } from './fit.js?v=1.2.6';
-import { DIAG, installNanView } from './glsafe.js?v=1.2.6';
-import * as ONB from './onboard.js?v=1.2.6';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.2.7';
+import { TUNING, VERSION } from './config.js?v=1.2.7';
+import { installFog, PAL, sunDir } from './look.js?v=1.2.7';
+import { Reflections, LIVE_SIZE, COURSE_SIZE, ROOM_SIZE } from './reflect.js?v=1.2.7';
+import { SHARED as PAINT, setWorldLight } from './carpaint.js?v=1.2.7';
+import { Track } from './track.js?v=1.2.7';
+import { COURSES, courseById } from './courses/index.js?v=1.2.7';
+import { DUELS } from './duel/duel.js?v=1.2.7';
+import { Car } from './car.js?v=1.2.7';
+import { DriftScore, camRef } from './scoring.js?v=1.2.7';
+import * as G from './garage.js?v=1.2.7';
+import { activeSlot, setActive } from './slots.js?v=1.2.7';
+import { STORE, PREFIX } from './store.js?v=1.2.7';
+import { STARTERS, carById, bodyOf } from './data/cars.js?v=1.2.7';
+import * as S from './duel/slips.js?v=1.2.7';
+import { countRun, tally, emit } from './career.js?v=1.2.7';
+import { Achievements } from './ach/live.js?v=1.2.7';
+import { isStock, isTuned } from './ach/engine.js?v=1.2.7';
+import { buildWorld } from './world.js?v=1.2.7';
+import { GarageRoom, ROOM_AT, ROOM, DISC, TURNTABLE, NAME_BOARD, SHOP_SIGN } from './garageroom.js?v=1.2.7';
+import { signLines } from './playername.js?v=1.2.7';
+import { CarMesh, WET_VP } from './carmesh.js?v=1.2.7';
+import { Surface } from './carsurface.js?v=1.2.7';
+import { Smoke, Skids, Sparks, SpeedLines } from './fx.js?v=1.2.7';
+import { ChaseCam } from './camera.js?v=1.2.7';
+import { Post } from './post.js?v=1.2.7';
+import { Quality } from './quality.js?v=1.2.7';
+import { Input } from './input.js?v=1.2.7';
+import { Sound } from './sound.js?v=1.2.7';
+import { UI } from './ui.js?v=1.2.7';
+import { Hud } from './hud.js?v=1.2.7';
+import { Debug, loadTuning } from './debug.js?v=1.2.7';
+import { appIcon } from './art.js?v=1.2.7';
+import { colour as classColour } from './classbadges.js?v=1.2.7';
+import { Loader, painted } from './loader.js?v=1.2.7';
+import { TipScreen } from './tips.js?v=1.2.7';
+import { stamped } from './levelui.js?v=1.2.7';
+import { view, onFit } from './fit.js?v=1.2.7';
+import { DIAG, installNanView } from './glsafe.js?v=1.2.7';
+import * as ONB from './onboard.js?v=1.2.7';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // 11-28 (5): the garage room's stand-in for a road under a car (level), PICK YOUR RIDE's middle place (the cars face
@@ -256,6 +256,7 @@ class Game {
     }
     if (how === 'back') { this.ui.slips.armed = null; if (S.pendingOf(this.progress)) this.toTitle(); else this.ui.course(); return false; } // (12-01: nothing was put up before the lights)
     if (kind === 'duel') { if (!this.ui.duel.start()) { this.ui.course(); return false; } } else this.startRun(); // (12-01: a duel that cannot start is no run)
+    if (kind !== 'duel' && this.progress.lastCourse !== course.id) { this.progress.lastCourse = course.id; G.saveProgress(this.progress); } // 12-03 (ruling 66): the title's CONTINUE
     return true;
   }
   // 11-16: something slow asked for by a tap (a course built, a car brought out, a duel set up): the loading screen
@@ -289,7 +290,7 @@ class Game {
     if (G.needsPick(this.progress)) { this.ui.openPick('courses'); return false; }
     let pg = null;
     try {
-      await this.busy('Opening the proving grounds', async (step) => { const M = await import('./proving/proving.js?v=1.2.6'); pg = await M.enter(this, step); });
+      await this.busy('Opening the proving grounds', async (step) => { const M = await import('./proving/proving.js?v=1.2.7'); pg = await M.enter(this, step); });
     } catch (e) { console.error(e); return false; }
     if (pg) pg.start(opts);
     return !!pg;
@@ -550,9 +551,9 @@ class Game {
   }
   toTitle() {
     if (!activeSlot()) { this.toStart(); return; } // 11-28: no career loaded: the start menu
-    this.fresh(); this.leftover = !this.duel && S.interrupted(this.progress); // 12-01 (ruling 55): a stake a crash left on the table: it is raced or handed over before anything else
+    this.fresh(); if (!this.duel && S.interrupted(this.progress)) G.saveProgress(this.progress); // 12-03 (ruling 65): a stake the page's going left on the table comes off it, quietly; the car stays yours
     this.leavePick(); this.setRoom(false); this.stageCar(this.progress.car);
-    this.state = 'title'; this.hud.show(false); this.showTouch(false); this.parkAtStart(); this.titleS = 30; if (this.leftover) this.ui.slips.interrupted(this.leftover); else this.ui.title(); this.sound.music('menu');
+    this.state = 'title'; this.hud.show(false); this.showTouch(false); this.parkAtStart(); this.titleS = 30; this.ui.title(); this.sound.music('menu');
     this.sound.setPaused(false); // 11-19 (2): Quit to menu from a paused race left the car's sound off (frame() follows it too)
     this.backdrop(true);
   }
@@ -774,7 +775,9 @@ class Game {
       const lost = this.score.chainValue;
       this.score.wipe('wall');
       this.score.events.length = 0;
-      this.hud.pop(lost > 0 ? `Wall! Chain lost (${lost.toLocaleString('en-US')})` : 'Wall!', 'wipe');
+      // 12-03 (ruling 67; the review's m5): the three kinds of wall contact by one name each, everywhere, and a colour each on the
+      // HUD: a WALL HIT red (the chain lost, its points with a minus), a WALL BRUSH grey (kept, nothing paid), a WALL KISS pink (paid)
+      this.hud.pop(lost > 0 ? `WALL HIT −${lost.toLocaleString('en-US')}` : 'WALL HIT', 'wipe');
       if (lost > 0) this.sound.ui('wipe');
       this.hud.flash(); this.flashT = 1;
     }
@@ -783,7 +786,7 @@ class Game {
     // 11-25: "Brushed the wall" (was "Kissed the wall"): the kiss is now its own thing, the flank laid on the wall (below)
     if (e.type === 'graze') {
       this.grazeFx(e); if (!coasting && this.run.odd) this.run.odd.brushes++;
-      if (!coasting && !(this.time - this.grazeT < 1.2)) { this.hud.pop('Brushed the wall', 'graze'); this.grazeT = this.time; }
+      if (!coasting && !(this.time - this.grazeT < 1.2)) { this.hud.pop('WALL BRUSH', 'graze'); this.grazeT = this.time; }
     }
     // 11-25 (Evrtek: "it should count as a wall kiss"): felt like a graze; its callout comes with the score's 'kiss'
     if (e.type === 'kiss') this.grazeFx(e);
@@ -934,7 +937,7 @@ class Game {
 
   // ---------------------------------------------------------------- test hooks (?test): never loaded for players
   async testHooks() {
-    const { Autopilot } = await import('./autopilot.js?v=1.2.6');
+    const { Autopilot } = await import('./autopilot.js?v=1.2.7');
     this.capture = params.has('capture');
     const g = this;
     // 11-28: the tests written before the slots drive one career from the start; with none loaded, their first call loads

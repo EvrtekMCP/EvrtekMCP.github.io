@@ -12,14 +12,15 @@
 //   - LOSE, quit, or leave: that car is gone, parts and looks with it. Credits, level, stars and every unlock stay. You drive
 //     the best of what is left; with nothing left you pick a basic starter, free (Evrtek 11-30: "Only the raced car").
 //   - WIN: the foe's own car, as it raced, one of one.
-//   - THE PAGE GONE in the middle (a crash, a closed tab): the stake was saved before the lights, so the career comes back
-//     with it still on the table: one free go at the whole race, and a second time gone is a loss.
+//   - THE PAGE GONE in the middle (a crash, a closed tab): the stake was saved before the lights; the career comes back with
+//     it off the table and the car still yours, and nothing on screen says so (12-03, ruling 65; Evrtek: "Don't describe the
+//     closed pages part but also don't count it as a loss"; until then a second time gone was a loss).
 // Every outcome is one change to the career, saved whole in one write (js/garage.js saveProgress), so a crash leaves the save
 // before it or after it, never between: never the car and the prize both gone, never both kept, never a save with no car.
-import * as G from '../garage.js?v=1.2.6';
-import { STARTERS, carById } from '../data/cars.js?v=1.2.6';
-import { FOES, foeById } from '../data/foes.js?v=1.2.6';
-import { tally } from '../career.js?v=1.2.6';
+import * as G from '../garage.js?v=1.2.7';
+import { STARTERS, carById } from '../data/cars.js?v=1.2.7';
+import { FOES, foeById } from '../data/foes.js?v=1.2.7';
+import { tally } from '../career.js?v=1.2.7';
 
 // the career's slips: won { foe: { t, runs, level } }, lost { foe: n }, met and staked { foe: 1 } (the intro shown), pending
 // (the stake on the table), gone [car ids lost]
@@ -52,19 +53,16 @@ export function begin(p, foeId, car = null) {
   if (car && !G.ownsCar(p, car)) return false;
   const o = offer(p, foeId, car); if (o.kind !== 'slips' || !o.ok) return false;
   p.car = o.car;
-  slipsOf(p).pending = { foe: foeId, car: o.car, value: o.value, tries: 1, t: Date.now() };
+  slipsOf(p).pending = { foe: foeId, car: o.car, value: o.value, t: Date.now() };
   slipsOf(p).staked[foeId] = 1; tally(p, 'slips'); tally(p, 'foe:' + foeId);
   return true;
 }
-// a career loaded with a stake on the table (the page went in the middle of the race): 'free' (one go at it again), 'lost'
-// (that go went too), or null. A stake that no longer makes sense (its car gone, its foe beaten) is taken off the table
+// a career loaded with a stake on the table (the page went in the middle of the race): taken off it, quietly, never a loss
+// (12-03, ruling 65). True when there was one (the caller saves)
 export function interrupted(p) {
-  const s = pendingOf(p); if (!s) return null;
-  if (!foeById(s.foe) || !G.ownsCar(p, s.car) || beaten(p, s.foe)) { delete p.slips.pending; return null; }
-  return s.tries >= 2 ? 'lost' : 'free';
+  if (!pendingOf(p)) return false;
+  delete p.slips.pending; return true;
 }
-// the free go, before its lights
-export function resume(p) { const s = pendingOf(p); if (!s || s.tries >= 2) return false; s.tries = 2; p.car = s.car; return true; }
 
 // ---- the outcomes
 export function settleWin(p) {
@@ -80,7 +78,7 @@ export function settleWin(p) {
   if (won) { p.champ = { t: Date.now(), runs: p.runs || 0, level: G.levelOf(p), seconds: Math.round((p.tally && p.tally.seconds) || 0), lost: Object.values(S.lost).reduce((a, n) => a + n, 0) }; tally(p, 'wins'); }
   return { foe: F, car: id, stake: s.car, champ: won };
 }
-// why: 'race' (beaten on the road), 'quit', 'gone' (the page went twice)
+// why: 'race' (beaten on the road), 'quit' (given up on the pause menu's hold)
 export function settleLoss(p, why = 'race') {
   const s = pendingOf(p); if (!s) return null;
   const F = foeById(s.foe), S = slipsOf(p), id = s.car, name = carById(id).name, look = G.looksOf(p, id), value = s.value;
