@@ -4,7 +4,7 @@
 // three assists: the counter-steer (front wheels follow the slide), the drift hold (keeps the angle where the player
 // asks for it) and the spin guard. Every number comes from the tune (config.js TUNING with the garage's parts and the
 // car's damage applied: garage.js deriveTune). Pure JS: the browser and the Node simulator share it.
-import { TUNING } from './config.js?v=1.2.4';
+import { TUNING } from './config.js?v=1.2.5';
 
 const DEG = Math.PI / 180, G = 9.81;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -37,6 +37,8 @@ export class Car {
     this.gear = 1; this.rpm = this.T.car.idleRpm; this.wheelSpin = 0; this.ws = 0; this.reverse = false; this.cut = 0;
     this.vRoad = 0; this.shiftT = 9; this.lastUp = true; this.overT = 0; this.slipping = true; this.launchT = 0; this.held = false; // the gearbox (gearbox() below; slipping, launchT: the launch clutch)
     this.intent = 0; this.liftT = 9; this.turnT = 0; this.bigT = 0; this.flickT = 9; this.flickSide = 0; this.calmT = 0; this.grip = 0; // launch grip (step)
+    this.flickPeak = 0; this.flickArm = null; this.sd = 0; // 12-02: the flick's first swing, its second waited for; the straight-line steadiness (step)
+    this.bigMem = 0; this.bigSide = 0; this.exitT = 0; this.exitGap = 0; this.exitOut = false; this.exitK = 0; this.quietT = 0; this.throwSide = 0; this.throwT = 0; // 12-02: its big steer let go, its way out, a swing
     this.aid = 0; this.gm = 0; // 11-25: the straight aid and the steering's grip mode (step)
     this.asks = this.asks || { hand: 0, stab: 0, flick: 0, big: 0 }; this.askWhy = this.askWhy || ''; // 11-26 (4): the asks, counted by kind
     this.spin = 0; this.slipF = 0; this.slipR = 0; this.alphaF = 0; this.alphaR = 0;
@@ -52,9 +54,10 @@ export class Car {
   }
   // 11-26 (4) calmer between the sections: 1 on the road between the drift zones, 0 inside a zone and within its margins
   // (assist.calmBefore m before its entry, calmAfter m past its exit), ramped over calmRamp m; 0 on a road with no zones
-  between(A) {
+  // (12-02: the margins can be given, for the straight-line steadiness below)
+  between(A, before = A.calmBefore ?? 40, after = A.calmAfter ?? 25, rampM = A.calmRamp ?? 20) {
     const Z = this.track.zones; if (!Z || !Z.length) return 0;
-    const s = this.s, ramp = Math.max(1, A.calmRamp ?? 20), before = A.calmBefore ?? 40, after = A.calmAfter ?? 25;
+    const s = this.s, ramp = Math.max(1, rampM);
     let near = 0;
     for (const z of Z) { const c = Math.min(this.track.ds(z.s0, s) + before, this.track.ds(s, z.s1) + after); if (c > -ramp) near = Math.max(near, sstep(-ramp, 0, c)); }
     return 1 - near;
@@ -176,7 +179,27 @@ export class Car {
     const mix = (a, b) => (b == null ? a : a + (b - a) * CB);
     const kickSteer = mix(A.kickSteer, A.calmKickSteer), flickSteer = mix(A.flickSteer, A.calmFlickSteer), flickGap = mix(A.flickGap, A.calmFlickGap), powerSteer = mix(A.powerSteer, A.calmPowerSteer);
     const aidSteer = mix(A.aidSteer, A.calmAidSteer), aidSteerOff = mix(A.aidSteerOff, A.calmAidSteerOff), aidSlipDeg = mix(A.aidSlipDeg, A.calmAidSlipDeg), aidSlipOffDeg = mix(A.aidSlipOffDeg, A.calmAidSlipOffDeg);
+    // 12-02 (Evrtek on 1.2.4, note 6: "The ability to drive straight on straight aways needs to be easier. Players are still
+    // falling into uncontrollable drifts while trying to drive in a straight line. if you want to do the swing back and forth
+    // you can but if you want to drive straight that needs be to easier"): the straight-line steadiness, SD, a player's car
+    // on the road outside the zones (from a zone's exit, ramped in over steadyRamp m, to steadyBefore m before the next
+    // zone's entry, where the zone's handling is back for the run-in; 0 on a road with no zones, as the calm). Measured
+    // (tools/straightline.mjs, drivers who only want to drive straight, flat out, on the 68 real straights of the 28
+    // courses): nearly every drift they fell into began with an ask the car read into a correction. A correction's overshoot
+    // (the wheel one way, then the other) passed for the flick, and a counter-steer held on a slide passed for the big
+    // steer (a power-over); either turned the straight aid and its traction control off, the rears spun up, and the drift
+    // hold took the tail to a full drift, which on the gas it then held at 24 deg or more whatever the wheel did. On the
+    // straights now: a flick is a real swing (the wheel past steadyFlickSteer both ways), a counter-steer is never an ask
+    // nor hands the straight aid over (only steering INTO a slide is), a slide nobody asked for is caught (the calm catch of
+    // 11-26 (4), here too, handing over as the wheel goes into a big steer: steadyCatchSteer..Off), and a drift steered out
+    // of on the gas comes straight (the way out, below). The handbrake, the kick, a real feint and a big steer into the
+    // slide start a drift as before (tools/straightline.mjs --asks); inside the zones and steadyBefore m before them nothing
+    // changes; the rival and the test driver (inp.ai) never have it. steady 0 is the handling of 1.2.4.
+    const SD = (A.steady || 0) > 0 && !inp.ai ? Math.min(1, A.steady) * this.between(A, A.steadyBefore ?? 40, A.steadyAfter ?? 0, A.steadyRamp ?? 15) : 0;
     const LG = A.launchGrip || 0, ab0 = Math.abs(this.beta);
+    // (12-02) the wheel as an ask reads it: a counter-steer on a straight (the wheel turned the way the car slides) is no ask
+    const counter = SD > 0.5 && this.steerIn * this.beta > 0 && ab0 > (A.steadyCounterDeg ?? 2) * DEG;
+    const stI = counter ? 0 : Math.abs(this.steerIn);
     let grip = 0, sa = 0, power = 0;
     if (LG > 0 || SA > 0) {
       const st = Math.abs(this.steerIn), cart = A.lowSpeedKmh;
@@ -187,33 +210,72 @@ export class Car {
       // 11-26 (4): each ask counted as it fires (this.asks, by kind), for tools/casual.mjs and the five-tap panel
       // (between the zones an ask also holds for intentKeep s from when it fires, so the slide it starts has time to grow
       // before the catch comes back: on a straight the old count had long run out, and the ask faded at once)
-      const ask = (why) => { if ((this.intent || 0) < 0.999) { this.asks[why] = (this.asks[why] || 0) + 1; this.askWhy = why; } this.intent = 1; if (CB > 0) this.calmT = Math.min(this.calmT || 0, A.intentKeep * (1 - CB)); };
+      // (12-02: on a straight too, SD, but not for the flick, the ask a correction is most often taken for: there the catch
+      // would take back the slide a handbrake, a kick or a big steer started while it was still growing)
+      const ask = (why) => { if ((this.intent || 0) < 0.999) { this.asks[why] = (this.asks[why] || 0) + 1; this.askWhy = why; } this.intent = 1; this.exitT = 0; this.exitOut = false; this.quietT = 0; if (why === 'flick') { this.throwSide = Math.sign(this.steerIn); this.throwT = 0; } const hold = Math.max(CB, why === 'flick' ? 0 : SD); if (hold > 0) this.calmT = Math.min(this.calmT || 0, A.intentKeep * (1 - hold)); };
       if (hand > 0.05 && kmh > cart) ask('hand');                          // the handbrake (not the line's hold)
       // the stab: the gas from off to flat quickly, with the wheel held turned (a key tap or a small touch never is)
       // (11-26 (4): between the zones a real steer and a quick re-press: the gas off no longer than calmKickLift s)
       const quick = CB < 0.5 || (this.lastOff || 0) <= (A.calmKickLift ?? 9);
       if (throttle > 0.75 && this.liftT < A.kickRise && this.turnT >= A.kickHold && kmh >= A.kickKmh && quick) ask('stab');
       // the flick: the wheel past flickSteer one way, then the other, within flickGap s
+      // (12-02: on a straight, past fsBig both ways: the first swing's peak, and the second once it gets there, within
+      // flickGap s of the turn; with fsBig = flickSteer, as in a zone, it fires on the turn itself, as it always did)
+      const fsBig = flickSteer + Math.max(0, (A.steadyFlickSteer ?? 0) - flickSteer) * SD;
       if (st >= flickSteer) {
         const side = Math.sign(this.steerIn);
-        if (this.flickSide && side !== this.flickSide && this.flickT < flickGap && kmh >= A.kickKmh) ask('flick');
+        if (this.flickSide && side !== this.flickSide && this.flickT < flickGap && kmh >= A.kickKmh && (SD <= 0 || (this.flickPeak || 0) >= fsBig - 1e-9)) this.flickArm = { side, t: 0 };
+        if (side !== this.flickSide) this.flickPeak = 0;
+        this.flickPeak = Math.max(this.flickPeak || 0, st);
         this.flickSide = side; this.flickT = 0;
       } else this.flickT = (this.flickT ?? 9) + dt;
+      const fa = this.flickArm;
+      if (fa) { if (Math.sign(this.steerIn) === fa.side && st >= fsBig - 1e-9) { this.flickArm = null; if (!(this.quietT > 0 && SD > 0.5)) ask('flick'); } else if (Math.sign(this.steerIn) !== fa.side || (fa.t += dt) > flickGap) this.flickArm = null; }
+      // (12-02: the side a flick threw the wheel to, while it stays there, steadySwingKeep s at most: a swing in progress)
+      if (this.throwSide && ((Math.sign(this.steerIn) !== this.throwSide && st > 0.1) || (this.throwT = (this.throwT || 0) + dt) > (A.steadySwingKeep ?? 1.5))) this.throwSide = 0;
       // a big steer held at speed (on the gas a power-over, off it a lift-off): asked for once the tail is out under it
-      this.bigT = st >= powerSteer ? (this.bigT ?? 0) + dt : 0;
-      power = this.bigT >= A.kickHold ? sstep(powerSteer, Math.max(0.95, powerSteer + 0.02), st) * sstep(A.kickKmh, A.kickKmh + 20, kmh) : 0;
-      if (power > 0.5 && ab0 > A.holdMinDeg * DEG) ask('big');
+      // (12-02: on a straight a counter-steer is not one: stI)
+      this.bigT = stI >= powerSteer ? (this.bigT ?? 0) + dt : 0;
+      power = this.bigT >= A.kickHold ? sstep(powerSteer, Math.max(0.95, powerSteer + 0.02), stI) * sstep(A.kickKmh, A.kickKmh + 20, kmh) : 0;
+      // (12-02: on a straight a big steer let go is still one for steadyBigKeep s, if the tail comes out under it: the wheel
+      // thrown over and back to the middle let the slide past holdMinDeg only after, and the catch took it back)
+      if (power > 0.5) { this.bigMem = A.steadyBigKeep ?? 0; this.bigSide = Math.sign(this.steerIn); } else this.bigMem = Math.max(0, (this.bigMem || 0) - dt);
+      const bigLate = SD > 0 && this.bigMem > 0 && Math.sign(this.beta) === -this.bigSide;
+      if ((power > 0.5 || bigLate) && ab0 > A.holdMinDeg * DEG && !(this.quietT > 0 && SD > 0.5 && Math.sign(this.steerIn) !== this.throwSide)) ask('big');
       // the ask lasts while the car slides (or the lever is pulled) and fades intentFade s after it straightens
       this.calmT = ab0 > A.intentDeg * DEG || hand > 0.05 ? 0 : (this.calmT ?? 0) + dt;
       if (this.calmT > A.intentKeep || kmh < cart) this.intent = Math.max(0, (this.intent || 0) - dt / A.intentFade);
+      // 12-02: the way out on a straight (SD, steadyExit). On the gas the drift hold kept a slide at 24 deg or more however
+      // hard the player counter-steered (only a lift let it go), so a drift fallen into on a straight ran on to the wall. Now
+      // a slide steered out of there on the gas (the wheel the way the car slides, past steadyExitSteer, for steadyExitHold s
+      // all told, gaps of steadyExitGap s allowed: a key is tapped; the gas past steadyExitGas) is a drift spent (exitOut): the
+      // hold aims straight (exitK, coming in over steadyExitFade s), and once the slide is under steadyExitDeg the ask fades
+      // (intentFade) and the catch and the traction control are back, the slide already small (let go at full angle the tyres
+      // bit at once and the tail snapped the other way). While spent, and steadyExitQuiet s after, the flick and the big steer
+      // do not ask there (the wheel unwinding is no swing), unless the wheel is still where a flick threw it (a swing on the
+      // gas: the way out swings the car through, and the throw's big steer takes the new side); the handbrake and the kick
+      // do, and any ask ends it. A switchback swung on a lift is never one (tools: the Carrier, the swings measured)
+      const exS = A.steadyExitSteer ?? 0.25, exitOn = SD * (A.steadyExit || 0) > 0.5 && (this.intent || 0) > 0 && hand < 0.05 && throttle >= (A.steadyExitGas ?? 0.5)
+        && this.steerIn * this.beta > 0 && ab0 > (A.steadyExitDeg ?? 12) * DEG && Math.abs(this.steerIn) >= exS;
+      if (exitOn) { this.exitT = (this.exitT || 0) + dt; this.exitGap = 0; }
+      else { this.exitGap = (this.exitGap || 0) + dt; if (this.exitGap > (A.steadyExitGap ?? 0.3) || (this.steerIn * this.beta < 0 && Math.abs(this.steerIn) >= exS)) this.exitT = 0; }
+      if (this.exitT >= (A.steadyExitHold ?? 0.35)) this.exitOut = true;
+      if (this.exitOut) {
+        this.quietT = A.steadyExitQuiet ?? 0;
+        if (ab0 < (A.steadyExitDeg ?? 12) * DEG) this.intent = Math.max(0, (this.intent || 0) - dt / A.intentFade);
+        if (!(this.intent > 0)) { this.exitOut = false; this.exitT = 0; }
+      } else this.quietT = Math.max(0, (this.quietT || 0) - dt);
+      this.exitK = Math.max(0, Math.min(1, (this.exitK || 0) + (this.exitOut ? dt : -dt) / Math.max(dt, A.steadyExitFade ?? 0.3)));
       grip = LG * (1 - sstep(A.gripFullKmh, Math.max(A.gripOffKmh, A.gripFullKmh + 1), kmh)) * (1 - (this.intent || 0)) * (1 - power);
       if (SA > 0) sa = Math.min(1, SA) * (1 - (this.intent || 0)) * (1 - power)
-        * (1 - sstep(aidSteer, Math.max(aidSteerOff, aidSteer + 0.01), st))
+        * (1 - sstep(aidSteer, Math.max(aidSteerOff, aidSteer + 0.01), stI)) // (12-02: a counter-steer on a straight keeps the aid)
         * (1 - sstep(aidSlipDeg * DEG, Math.max(aidSlipOffDeg, aidSlipDeg + 0.1) * DEG, ab0));
     }
     // 11-26 (4): the catch, between the zones while nothing is asked: gone the step an ask fires (intent is 1 at once)
-    const catchK = CB * (1 - (this.intent || 0)); // (a big steer alone does not end it: it becomes an ask once the tail is out, as in a zone)
-    this.grip = grip; this.aid = sa; this.cb = CB; this.catchK = catchK;
+    // 12-02: and on a straight outside the zones (SD), handing over as the wheel goes into a big steer (a counter-steer keeps it)
+    const sdCatch = SD > 0 ? SD * (A.steadyCatch ?? 1) * (1 - sstep(A.steadyCatchSteer ?? 0.5, Math.max(A.steadyCatchSteerOff ?? 0.8, (A.steadyCatchSteer ?? 0.5) + 0.01), stI)) : 0;
+    const catchK = Math.max(CB, sdCatch) * (1 - (this.intent || 0)); // (a big steer alone does not end it: it becomes an ask once the tail is out, as in a zone)
+    this.grip = grip; this.aid = sa; this.cb = CB; this.catchK = catchK; this.sd = SD;
 
     // ---- weight transfer: the longitudinal acceleration of the last step loads one axle and unloads the other
     const shift = C.transferScale * m * this.ax * C.cgHeight / L;
@@ -334,7 +396,8 @@ export class Car {
         // (launch grip above: grip is 0 in any chosen drift and at drift speed, so there the target is as it was)
         // (11-25: and the straight aid's, which has let go by aidSlipOffDeg, so in practice only a slide it has not yet released)
         // (11-26 (4): and between the zones with nothing asked, the catch's share: the slide is held toward straight)
-        const tgt = clamp(A.holdBaseDeg + A.holdThrottleDeg * throttle + A.holdSteerDeg * into, 0, A.guardDeg) * DEG * (1 - Math.max(grip, sa, catchK));
+        // (12-02: and a drift steered out of on a straight, exitK: the hold aims straight)
+        const tgt = clamp(A.holdBaseDeg + A.holdThrottleDeg * throttle + A.holdSteerDeg * into, 0, A.guardDeg) * DEG * (1 - Math.max(grip, sa, catchK, this.exitK || 0));
         const bdot = (ab - (this.prevAb ?? ab)) / dt;
         tq += -sg * on * A.driftHold * I * (A.holdK * (tgt - ab) - A.holdD * bdot);
       }

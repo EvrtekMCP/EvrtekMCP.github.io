@@ -14,10 +14,10 @@
 //   hull       the deck's underside: painted steel box girder (stiffeners, splices, grime), concrete wings, the catwalk,
 //              pools of light from the keel lamps, the storm's light from below
 // Every painted line is the exact share of the pixel it covers (city.js FILTER_GLSL), and fades to its mean far off.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.4';
-import { SAFE } from '../glsafe.js?v=1.2.4';
-import { FILTER_GLSL } from './city.js?v=1.2.4';
-import { photoSet } from './phototex.js?v=1.2.4';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.5';
+import { SAFE } from '../glsafe.js?v=1.2.5';
+import { FILTER_GLSL } from './city.js?v=1.2.5';
+import { photoSet } from './phototex.js?v=1.2.5';
 
 const g3 = (c) => `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
 const v3 = (v) => `vec3(${v.x.toFixed(4)}, ${v.y.toFixed(4)}, ${v.z.toFixed(4)})`;

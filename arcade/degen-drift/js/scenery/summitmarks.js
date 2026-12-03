@@ -4,17 +4,17 @@
 // there are); what moves (the cable car's cabins) is a second, small instanced draw. Nothing stands on the road: every
 // piece asks ctx.clear first, and everything is recorded in ctx.placed for the audit. The one thing over the road is
 // the avalanche gallery: its wall and columns stand outside the rails, its roof 6.4 m over the lane.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.4';
-import * as KIT from './summitkit.js?v=1.2.4';
-import * as AK from './alpinekit.js?v=1.2.4';
-import * as ART from './alpineart.js?v=1.2.4';
-import * as Tree from './alpinetree.js?v=1.2.4';
-import * as Rock from './alpinerock.js?v=1.2.4';
-import * as D from './detail.js?v=1.2.4';
-import * as P from './props.js?v=1.2.4';
-import { crag } from './summitrock.js?v=1.2.4';
-import { icicles } from './summitice.js?v=1.2.4';
-import { SB } from './summitalp.js?v=1.2.4';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.5';
+import * as KIT from './summitkit.js?v=1.2.5';
+import * as AK from './alpinekit.js?v=1.2.5';
+import * as ART from './alpineart.js?v=1.2.5';
+import * as Tree from './alpinetree.js?v=1.2.5';
+import * as Rock from './alpinerock.js?v=1.2.5';
+import * as D from './detail.js?v=1.2.5';
+import * as P from './props.js?v=1.2.5';
+import { crag } from './summitrock.js?v=1.2.5';
+import { icicles } from './summitice.js?v=1.2.5';
+import { SB } from './summitalp.js?v=1.2.5';
 
 // ---------------------------------------------------------------- stamping pieces into one lit mesh (alpinemarks.js's, with a mirror)
 class Stamp {

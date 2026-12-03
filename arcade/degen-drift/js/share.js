@@ -5,13 +5,13 @@
 // script, nothing about the player but the level, the stars and the car, and the link is always GAME_URL.
 // The card: Kalakar's share art (art/share, group G, the wordmark in it) with the player's rank badge, LEVEL N, the tier,
 // the stars, the car's badge and the credit line drawn where her SLOTS put them.
-import { GAME_URL, VERSION } from './config.js?v=1.2.4';
-import * as G from './garage.js?v=1.2.4';
-import { carById, bodyOf } from './data/cars.js?v=1.2.4';
-import { STAR_MAX } from './courses/index.js?v=1.2.4';
-import { rankSvg, PLATE } from './ranks.js?v=1.2.4';
-import { letters } from './art.js?v=1.2.4';
-import * as CB from './classbadges.js?v=1.2.4';
+import { GAME_URL, VERSION } from './config.js?v=1.2.5';
+import * as G from './garage.js?v=1.2.5';
+import { carById, bodyOf } from './data/cars.js?v=1.2.5';
+import { STAR_MAX } from './courses/index.js?v=1.2.5';
+import { rankSvg, PLATE } from './ranks.js?v=1.2.5';
+import { letters } from './art.js?v=1.2.5';
+import * as CB from './classbadges.js?v=1.2.5';
 
 // where things go on each card [x, y, w, h] (Kalakar's share.mjs SLOTS)
 const SLOTS = {

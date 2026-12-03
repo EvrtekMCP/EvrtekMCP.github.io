@@ -2,10 +2,10 @@
 // (the land steps up behind them: alpine.js), masonry retaining walls at the village edge, boulders and talus at their
 // feet and on the steep, and rock masses built in beds with ledges and overhangs (spires, crags, a natural arch, the
 // ribs of the waterfall's headwall). Faceted, lit per face at load, painted per pixel (alpineart.js rockMaterial).
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.4';
-import { fbm, vnoise } from '../world.js?v=1.2.4';
-import * as ART from './alpineart.js?v=1.2.4';
-import { BIOME, handOf } from './alpine.js?v=1.2.4';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.5';
+import { fbm, vnoise } from '../world.js?v=1.2.5';
+import * as ART from './alpineart.js?v=1.2.5';
+import { BIOME, handOf } from './alpine.js?v=1.2.5';
 
 // a growing list of flat-shaded triangles in the world's own space, lit per face as they are added
 export class Faces {

@@ -1017,8 +1017,10 @@ button.lvitem { border: 1.5px solid rgba(160,120,255,0.4); border-radius: 0.9rem
 .stneed.ok { color: var(--good); background: rgba(16,58,36,0.45); } .stneed.short { color: var(--bad); background: rgba(64,8,22,0.5); }
 .stneed .snum { display: flex; flex-direction: column; line-height: 1; } .stneed .snum small { font-size: 0.6rem; font-weight: 900; letter-spacing: 0.22em; color: var(--text); opacity: 0.8; }
 .stneed .snum b { font-size: 2rem; font-weight: 900; font-style: italic; margin-top: 0.15rem; } .stneed .snum.need b { color: var(--text); } .stneed .snum.need { text-align: right; align-items: flex-end; }
-.sgauge { position: relative; height: 2.1rem; } .sbar { position: absolute; left: 0; right: 0; top: 0.35rem; height: 0.75rem; border-radius: 0.4rem; background: rgba(255,255,255,0.1); overflow: hidden; }
-.sbar i { position: absolute; left: 0; top: 0; bottom: 0; background: currentColor; box-shadow: 0 0 0.8rem currentColor; }
+/* (12-02: its bar is .sgbar; as .sbar, 1.2.2 to 1.2.4, it took the garage's stat bars (statbars.js .sbar) out of the card and laid
+   all four on top of each other along the top edge of the screen: Evrtek's "collapsed on itself") */
+.sgauge { position: relative; height: 2.1rem; } .sgbar { position: absolute; left: 0; right: 0; top: 0.35rem; height: 0.75rem; border-radius: 0.4rem; background: rgba(255,255,255,0.1); overflow: hidden; }
+.sgbar i { position: absolute; left: 0; top: 0; bottom: 0; background: currentColor; box-shadow: 0 0 0.8rem currentColor; }
 .sgauge em { position: absolute; top: 0; width: 3px; height: 1.45rem; margin-left: -1.5px; background: #fff; border-radius: 2px; box-shadow: 0 0 0.4rem rgba(0,0,0,0.8); }
 .sgauge small { position: absolute; top: 1.45rem; transform: translateX(-50%); font-size: 0.56rem; font-weight: 900; letter-spacing: 0.18em; color: #fff; }
 .stneed .sverd { display: inline-flex; }
@@ -1029,6 +1031,80 @@ button.lvitem { border: 1.5px solid rgba(160,120,255,0.4); border-radius: 0.9rem
 .stowed { justify-content: center; display: flex; margin-top: 0.6rem; gap: 0.45rem; } .stowed b { font-size: 1.1rem; margin-left: 0.3rem; }
 .stake .pbody > .ststrip, .stake .pbody > .stway { margin-bottom: 0.1rem; }
 .short .stneed { margin-top: 0.35rem; padding: 0.3rem 0.6rem; gap: 0.2rem 0.7rem; } .short .stneed .snum b { font-size: 1.35rem; } .short .stneed .snum small { font-size: 0.5rem; }
-.short .sgauge { height: 1.7rem; } .short .sbar { height: 0.55rem; top: 0.3rem; } .short .sgauge em { height: 1.15rem; } .short .sgauge small { top: 1.15rem; font-size: 0.5rem; }
+.short .sgauge { height: 1.7rem; } .short .sgbar { height: 0.55rem; top: 0.3rem; } .short .sgauge em { height: 1.15rem; } .short .sgauge small { top: 1.15rem; font-size: 0.5rem; }
 .short .stneed .sverd svg { width: 20px; height: 20px; } .short .stway { margin-top: 0.35rem; gap: 0.4rem; } .short .stgap b { font-size: 1.1rem; }
 .stowed i.got .rtag-art { filter: none; }
+
+/* ---------------------------------------------------------------- 12-02: less on each screen (Evrtek on 1.2.4: "The menus system
+   is also too busy. For example, we don't need to see all the worlds in the same screen as the courses"). WORLDS: the seven
+   as big cards; a world: its courses alone, under its crest; the title: DRIVE big, the keys as caps, no sentences; the
+   course card's targets as stars; a results screen's numbers as tiles; the garage's parts by what they do to the bars */
+/* the worlds: four a row (the proving grounds an eighth when there is one), the crest big, the name in the lettering */
+.wlist { margin: auto; width: min(66rem, 96vw); padding: 1rem 1.2rem; gap: 0.7rem; }
+.wlist > .pbody { padding: 0.35rem; margin: -0.35rem; }
+.wst { display: inline-flex; align-items: center; gap: 0.25rem; font-weight: 900; white-space: nowrap; }
+.wst b { font-size: 1.05rem; font-style: italic; } .wst small { font-size: 0.72rem; color: var(--dim); font-weight: 800; }
+.wst .crown { margin-left: 0.2rem; }
+.chead .wst.total { padding: 0.2rem 0.75rem; border-radius: 1rem; background: rgba(8,4,18,0.5); border: 1px solid var(--line); }
+.wcards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.8rem; }
+.wcard { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.55rem; min-height: 12.5rem; padding: 1rem 0.6rem 0.85rem;
+  border-radius: 1.1rem; border: 1.5px solid rgba(255,255,255,0.08); color: var(--text); background: linear-gradient(160deg, rgba(44,18,82,0.92), rgba(14,7,30,0.94));
+  animation: rise 0.4s var(--ease) both; animation-delay: calc(var(--i, 0) * 0.04s); transition: border-color 0.15s, box-shadow 0.15s; }
+.wcard::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(ellipse 70% 55% at 50% 34%, var(--tint), transparent 70%); opacity: 0.2; }
+.wcard:hover, .wcard.cur { border-color: var(--tint); box-shadow: 0 0 1.8rem -0.6rem var(--tint); }
+.wcard.cur::before { opacity: 0.32; }
+.wcard.pressed { scale: 0.97; border-color: var(--tint); }
+.wcard .wcrest, .wcard .pgic { width: 5.8rem; height: 5.8rem; flex: none; filter: drop-shadow(0 0 0.7rem var(--tint)); }
+.wcard .lt.wname { height: 1.15rem; max-width: 100%; }
+.wcard .wmeta { min-height: 1.5rem; display: flex; align-items: center; justify-content: center; }
+.wcard.locked .wcrest { filter: grayscale(0.85) brightness(0.55); } .wcard.locked::before { opacity: 0.06; }
+.wcard .pgic { color: var(--cyan); }
+.wtag { font-size: 0.62rem; font-weight: 900; letter-spacing: 0.24em; color: var(--cyan); }
+@media (prefers-reduced-motion: reduce) { .wcard { animation: none; } }
+/* a world: its crest and name on top, its stars at the right; the cards as they were, without the LOADED tag */
+.clist .chead .whead { width: 2.7rem; height: 2.7rem; flex: none; filter: drop-shadow(0 0 0.5rem var(--tint)); }
+.clist .chead .lt.wtitle { height: 1.7rem; }
+.clist .chead > .wst, .clist .chead > .lockb { margin-left: auto; }
+.ccard.cur::after { content: none; }
+.ccard .cbest .stars svg { opacity: 1; }
+.short .wlist { padding: 0.6rem 0.8rem; gap: 0.45rem; }
+.short .wcards { gap: 0.45rem; }
+.short .wcard { min-height: 0; padding: 0.5rem 0.4rem 0.4rem; gap: 0.3rem; border-radius: 0.9rem; }
+.short .wcard .wcrest, .short .wcard .pgic { width: 3.5rem; height: 3.5rem; }
+.short .wcard .lt.wname { height: 0.85rem; }
+.short .wcard .wmeta { min-height: 1.2rem; }
+.short .clist .chead .whead { width: 2rem; height: 2rem; } .short .clist .chead .lt.wtitle { height: 1.25rem; }
+.tiny .wcard .wcrest, .tiny .wcard .pgic { width: 2.5rem; height: 2.5rem; } .tiny .wcard { gap: 0.2rem; padding: 0.35rem 0.3rem; }
+/* the title: DRIVE the big one; the keys as caps, a word under each (a computer only) */
+.menu .btn.go { min-width: 13rem; font-size: 1.25rem; letter-spacing: 0.2em; min-height: calc(var(--tap) * 1.2); }
+.keycaps { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.4rem; }
+.keycaps .kc { display: inline-flex; flex-direction: column; align-items: center; gap: 0.2rem; }
+.keycaps kbd { display: inline-block; margin: 0 0.1rem; min-width: 1.7rem; padding: 0.18rem 0.45rem; border-radius: 0.4rem; font: 900 0.72rem var(--font); letter-spacing: 0.12em; text-align: center; color: #fff;
+  background: rgba(8,4,18,0.72); border: 1px solid rgba(160,120,255,0.55); box-shadow: 0 2px 0 rgba(160,120,255,0.35); }
+.keycaps small { font-size: 0.55rem; font-weight: 900; letter-spacing: 0.22em; color: #e9e0ff; text-shadow: 0 1px 3px #000; }
+.short .menu .btn.go { min-width: 8.6rem; font-size: 1.05rem; }
+/* the course card: the meter's two numbers, the targets as one, two and three stars */
+.meter .row b { color: #fff; font-size: 0.85rem; font-style: italic; margin-left: 0.15rem; }
+.tier .tstars { display: inline-flex; align-items: center; gap: 0.15rem; line-height: 0; }
+/* results: the run's numbers as tiles (number first, a word or two under it); credits and condition on one line */
+.rtiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; margin-top: 0.6rem; }
+.rtile { display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; min-width: 0; padding: 0.35rem 0.55rem 0.4rem; border-radius: 0.65rem; background: rgba(8,4,18,0.45); border: 1px solid rgba(255,255,255,0.07); }
+.rtile b { font-size: 1.02rem; font-weight: 900; font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.rtile b i { font-size: 0.62rem; font-style: normal; color: var(--dim); margin-left: 0.12rem; } .rtile b i.lost { color: var(--bad); font-style: italic; font-size: 0.72rem; } .rtile b i.won { color: var(--gold); font-style: italic; font-size: 0.72rem; }
+.rtile small { font-size: 0.54rem; font-weight: 900; letter-spacing: 0.18em; color: var(--dim); white-space: nowrap; }
+.rtile.bad b { color: var(--bad); }
+.rwallet { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; margin-top: 0.7rem; padding-top: 0.6rem; border-top: 1px solid var(--line); }
+.rwallet .rcred, .rwallet .rcond { display: inline-flex; align-items: center; gap: 0.4rem; min-width: 0; }
+.rwallet .rcred b { color: var(--gold); font-size: 1.05rem; font-style: italic; } .rwallet small { font-size: 0.56rem; font-weight: 900; letter-spacing: 0.18em; color: var(--dim); }
+.rwallet .rcond b { font-size: 1rem; font-style: italic; } .rwallet .rcond.hit b { color: var(--bad); }
+.rwallet .rcond small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 12rem; }
+.icon-btn.homebtn svg { width: 50%; height: 50%; fill: none; color: var(--text); }
+.short .rtiles { gap: 0.3rem; margin-top: 0.35rem; } .short .rtile { padding: 0.2rem 0.4rem 0.25rem; } .short .rtile b { font-size: 0.85rem; } .short .rtile small { font-size: 0.48rem; letter-spacing: 0.12em; }
+.short .rwallet { margin-top: 0.4rem; padding-top: 0.35rem; }
+/* the garage: a part's next level as the bars would move, the two biggest moves */
+.part .pfx { display: flex; flex-wrap: wrap; gap: 0.2rem 0.7rem; min-height: 1.05rem; margin: 0.12rem 0 0.05rem; }
+.part .fx { font-size: 0.82rem; font-weight: 900; font-style: italic; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.part .fx small { font-size: 0.56rem; font-style: normal; letter-spacing: 0.16em; color: var(--dim); margin-left: 0.3rem; }
+.part .fx.up { color: #b6ff3a; } .part .fx.down { color: #ff4f6a; }
+.cb-safe .part .fx.up { color: #6fa8ff; } .cb-safe .part .fx.down { color: #ffb000; }
+.repair b.hurt { color: var(--bad); }

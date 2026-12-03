@@ -4,14 +4,14 @@
 //   level, an arrow for bonus or little), the lock (the padlock, the number it needs, a bar of how close), the XP count on
 //   a results screen with a chip for each thing that moved it, and the moments: the level-up (the burst, the badge, what
 //   opened), a region's splash, the boss's title card. The art is Kalakar's (js/emblems.js, js/ranks.js, art/...).
-import { VERSION } from './config.js?v=1.2.4';
-import * as G from './garage.js?v=1.2.4';
-import * as EM from './emblems.js?v=1.2.4';
-import * as ART from './art.js?v=1.2.4';
-import { rank, tierOf, toneOf } from './ranks.js?v=1.2.4';
-import { REGIONS } from './courses/index.js?v=1.2.4';
-import { carById, bodyOf } from './data/cars.js?v=1.2.4';
-import * as CB from './classbadges.js?v=1.2.4';
+import { VERSION } from './config.js?v=1.2.5';
+import * as G from './garage.js?v=1.2.5';
+import * as EM from './emblems.js?v=1.2.5';
+import * as ART from './art.js?v=1.2.5';
+import { rank, tierOf, toneOf } from './ranks.js?v=1.2.5';
+import { REGIONS } from './courses/index.js?v=1.2.5';
+import { carById, bodyOf } from './data/cars.js?v=1.2.5';
+import * as CB from './classbadges.js?v=1.2.5';
 
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 export const stamped = (p) => `${p}?v=${VERSION}`;
@@ -81,7 +81,7 @@ export function reveal(ui, root, X, delay = 0) {
   let i = 0, from = 0, t0 = 0;
   const run = (now) => {
     if (!box.isConnected) return; // the screen moved on: the count stops with it
-    const sg = segs[i]; if (!t0) { t0 = now; if (sg.step) { chips.insertAdjacentHTML('beforeend', chipHtml(sg.step)); const c = chips.lastElementChild; c.classList.add('pop'); ui.g.sound.ui(sg.step.mult != null && sg.step.mult < 1 ? 'click' : 'link', i); } }
+    const sg = segs[i]; if (!t0) { t0 = now; if (sg.step) { chips.insertAdjacentHTML('beforeend', chipHtml(sg.step)); const c = chips.lastElementChild; c.classList.add('pop'); ui.g.sound.ui('tally', sg.step.mult != null && sg.step.mult < 1 ? -1 : i); } } // 12-02: a tick, climbing (a penalty's dips)
     const k = Math.min(1, (now - t0) / sg.ms), e = 1 - Math.pow(1 - k, 3);
     show(Math.round(from + (sg.to - from) * e));
     if (k < 1) { requestAnimationFrame(run); return; }
@@ -132,6 +132,6 @@ export const regionName = (id) => (REGIONS.find((r) => r.id === id) || { name: i
 export function stampsHtml(list) { return `<div class="stamps">${list.map((n, i) => stampImg(n, 's' + i + ' ' + n)).join('')}</div>`; }
 export function slamStamps(ui, root, at) {
   const els = [...root.querySelectorAll('.stamps .stamp')];
-  els.forEach((el, i) => { const id = setTimeout(() => { if (!root.isConnected) return; el.classList.add('slam'); if (!still()) { const p = root.querySelector('.results'); if (p) { p.classList.remove('shake'); void p.offsetWidth; p.classList.add('shake'); } } ui.g.sound.ui(i ? 'bank' : 'bank'); }, still() ? 0 : at + i * 380); (ui.resTs ||= []).push(id); });
+  els.forEach((el, i) => { const id = setTimeout(() => { if (!root.isConnected) return; el.classList.add('slam'); if (!still()) { const p = root.querySelector('.results'); if (p) { p.classList.remove('shake'); void p.offsetWidth; p.classList.add('shake'); } } ui.g.sound.ui('stamp'); }, still() ? 0 : at + i * 380); (ui.resTs ||= []).push(id); });
 }
 export { rank, tierOf };

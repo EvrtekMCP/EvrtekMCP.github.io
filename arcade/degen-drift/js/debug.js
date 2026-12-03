@@ -1,9 +1,9 @@
 // DEGEN DRIFT: the hidden tuning panel (five taps on the version line on the title; nothing else opens it). Every number in
 // config.js TUNING gets a slider; changes apply live, are kept in this browser, and "Copy" puts the changed numbers on
 // the clipboard as JSON, ready to paste back into config.js. Telemetry runs along the top.
-import { TUNING, RANGES, DEFAULTS, getPath, setPath, diffFromDefaults, applyOverrides } from './config.js?v=1.2.4';
-import { DIAG, setDiag } from './glsafe.js?v=1.2.4';
-import { STORE } from './store.js?v=1.2.4';
+import { TUNING, RANGES, DEFAULTS, getPath, setPath, diffFromDefaults, applyOverrides } from './config.js?v=1.2.5';
+import { DIAG, setDiag } from './glsafe.js?v=1.2.5';
+import { STORE } from './store.js?v=1.2.5';
 
 const KEY = 'driftline.tuning.v1';
 const GROUPS = ['car', 'tires', 'steer', 'assist', 'wall', 'scoring', 'damage', 'nos', 'turbo', 'gearbox', 'camera', 'fx', 'economy', 'progression', 'reflect', 'world', 'sound']; // 11-26 (3): sound, New+'s layer switches and levels; 11-27 (4): progression (the levels)
@@ -35,7 +35,7 @@ export class Debug {
       // 11-26 (4): calmer between the sections (car.js step): off is the handling of 0.1.23
       if (a === 'calm') { TUNING.assist.calm = TUNING.assist.calm ? 0 : 1; this.save(); this.g.retune(); this.render(); }
       // 11-27 (4): everything open whatever the level and stars, for trying the late game (a tuning number: saved like the rest)
-      if (a === 'unlockall') { const P = TUNING.progression; P.unlockAll = P.unlockAll ? 0 : 1; this.save(); this.render(); const u = this.g.ui; if (u && /^(title|courses|course|garage)$/.test(u.name)) u[u.name === 'courses' ? 'courses' : u.name](); }
+      if (a === 'unlockall') { const P = TUNING.progression; P.unlockAll = P.unlockAll ? 0 : 1; this.save(); this.render(); const u = this.g.ui; if (u && /^(title|worlds|courses|course|garage)$/.test(u.name)) u[u.name === 'courses' ? 'courses' : u.name](); }
       // 11-26 (4): the diagnostic switches (js/glsafe.js), each kept and taking effect on a restart (the page reloads)
       if (a === 'nanview') { setDiag('nan', !DIAG.nan); location.reload(); }
       if (a === 'msaa') { setDiag('aa', !DIAG.aa); location.reload(); }

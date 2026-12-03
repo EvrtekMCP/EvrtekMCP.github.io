@@ -1,7 +1,7 @@
 // DRIFTLINE: every tuning number in one place. The hidden debug panel (F9, or ?debug) edits these live and can copy
 // the result back out as JSON; nothing else in the game hard-codes a feel number.
 // Units: metres, seconds, kilograms, newtons, radians unless the name says otherwise (Deg, Kmh).
-export const VERSION = '1.2.4';
+export const VERSION = '1.2.5';
 // 11-21 (Evrtek: "an on screen notice of what test version we're looking at"): the test build's number, shown with the
 // version on the title and in the pause menu (js/ui.js testLabel()). From test v18 the version's last number IS the test
 // number (v19 = 0.1.19). `node tools/release.mjs --bump X.Y.Z` sets both: 0.x.N gives N, 1.0.0 and on give null (no
@@ -133,6 +133,27 @@ export const TUNING = {
     calmCatchD: 2.5,         // ...and its swing damped (1/s)
     calmSteer: 0.5,          // its counter-steer: this share of the slide angle on the front wheels...
     calmSteerMaxDeg: 6,      // ...up to this many degrees
+    // 12-02 the straight-line steadiness (car.js step, Evrtek on 1.2.4: "if you want to do the swing back and forth you can
+    // but if you want to drive straight that needs be to easier"): a player's car on the road outside the zones
+    steady: 1,               // 1 = on; 0 = the handling of 1.2.4 (the tuning panel's slider); no player setting
+    steadyBefore: 40,        // m before a zone's entry the zone's own handling is back (the run-in to a corner)...
+    steadyAfter: 0,          // ...and m past a zone's exit it begins...
+    steadyRamp: 15,          // ...coming in over this many m
+    steadyFlickSteer: 0.6,   // a flick there is the wheel past this one way, then the other (a feint; a correction's overshoot is less)
+    steadyCounterDeg: 2,     // the wheel turned the way the car slides, past this much slide, is a counter-steer: never an ask there
+    steadyCatch: 1,          // the calm catch there too (its numbers: calmCatchK, calmCatchD, calmSteer, calmSteerMaxDeg, calmTc)...
+    steadyCatchSteer: 0.5,   // ...handing over from this much wheel into the slide...
+    steadyCatchSteerOff: 0.8, // ...gone by this much (a big steer is the player's)
+    steadyBigKeep: 0.3,      // s a big steer let go still asks, if the tail comes out under it (the wheel thrown over and back)
+    steadyExit: 1,           // the way out: a drift steered out of there on the gas is spent, the hold aims straight...
+    steadyExitSteer: 0.25,   // ...the wheel the way the car slides, past this much...
+    steadyExitHold: 0.35,    // ...for this many s all told, while the slide stays past steadyExitDeg (the counter-steer is not winning)...
+    steadyExitGap: 0.3,      // ...gaps of up to this many s allowed (a key is tapped)...
+    steadyExitGas: 0.8,      // ...on the gas past this (a lift and the counter-steer already take a drift out; a switchback on a lift is untouched)
+    steadyExitFade: 0.3,     // s the hold takes to aim straight...
+    steadyExitDeg: 12,       // ...and under this much slide the ask fades (intentFade), the catch and the traction control back
+    steadyExitQuiet: 1.0,    // s after it the flick and the big steer do not ask there (the wheel unwinding is no swing)...
+    steadySwingKeep: 1.5,    // ...but a big steer with the wheel still where a flick threw it, up to this many s, does (a swing on the gas)
   },
   wall: {
     restitution: 0.18,       // bounce off the wall
@@ -410,6 +431,12 @@ export const RANGES = {
   'assist.calmPowerSteer': [0.1, 0.95, 0.05], 'assist.calmAidSteer': [0.1, 1, 0.05], 'assist.calmAidSteerOff': [0.15, 1, 0.05],
   'assist.calmAidSlipDeg': [0, 30, 0.5], 'assist.calmAidSlipOffDeg': [1, 40, 0.5], 'assist.calmCatchK': [0, 60, 0.5], 'assist.calmCatchD': [0, 20, 0.25],
   'assist.calmSteer': [0, 1.5, 0.05], 'assist.calmSteerMaxDeg': [0, 20, 0.5], 'assist.calmTc': [0, 1, 0.05],
+  // 12-02 the straight-line steadiness: steady is the switch (1 on, 0 the handling of 1.2.4)
+  'assist.steady': [0, 1, 1], 'assist.steadyBefore': [0, 150, 1], 'assist.steadyAfter': [0, 150, 1], 'assist.steadyRamp': [1, 80, 1],
+  'assist.steadyFlickSteer': [0.1, 1, 0.05], 'assist.steadyCounterDeg': [0, 20, 0.5], 'assist.steadyCatch': [0, 1, 0.05],
+  'assist.steadyCatchSteer': [0.1, 1, 0.05], 'assist.steadyCatchSteerOff': [0.15, 1, 0.05],
+  'assist.steadyBigKeep': [0, 1, 0.05], 'assist.steadyExit': [0, 1, 1], 'assist.steadyExitSteer': [0.05, 1, 0.05], 'assist.steadyExitHold': [0, 1.5, 0.05], 'assist.steadyExitFade': [0.05, 1.5, 0.05],
+  'assist.steadyExitGas': [0, 1, 0.05], 'assist.steadyExitQuiet': [0, 3, 0.05], 'assist.steadyExitGap': [0, 1, 0.05], 'assist.steadyExitDeg': [0, 30, 0.5], 'assist.steadySwingKeep': [0, 4, 0.1],
   'steer.gripFromKmh': [0, 150, 1], 'steer.gripFullKmh': [1, 200, 1], 'steer.centreGain': [0.1, 1, 0.05],
   'steer.keyGripShare': [0.1, 1, 0.05], 'steer.modeLag': [0.02, 1, 0.01],
   'wall.restitution': [0, 0.8, 0.01], 'wall.scrub': [0.5, 1, 0.01],
