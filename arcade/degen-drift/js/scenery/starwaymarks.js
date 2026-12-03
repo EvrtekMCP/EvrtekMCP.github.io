@@ -10,13 +10,13 @@
 //                buoys, each course's landmarks, far skyways overhead with the pods on their rails
 // Nothing stands on the road: every free-standing thing asks ctx.clear and is recorded in ctx.placed (hangs: it floats
 // by design). What hangs under the deck is not recorded (it is part of the road) and is kept clear of every other level.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.5';
-import { colorGeom } from '../world.js?v=1.2.5';
-import * as D from './detail.js?v=1.2.5';
-import * as ART from './starwayart.js?v=1.2.5';
-import * as KIT from './starwaykit.js?v=1.2.5';
-import { air } from './starwayplan.js?v=1.2.5';
-import { RAYS } from '../post.js?v=1.2.5';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.6';
+import { colorGeom } from '../world.js?v=1.2.6';
+import * as D from './detail.js?v=1.2.6';
+import * as ART from './starwayart.js?v=1.2.6';
+import * as KIT from './starwaykit.js?v=1.2.6';
+import { air } from './starwayplan.js?v=1.2.6';
+import { RAYS } from '../post.js?v=1.2.6';
 
 const C = (h) => new THREE.Color(h);
 const CYAN = C('#4af4ff'), PINK = C('#ff4ab0'), MINT = C('#5affc8'), GOLD = C('#ffd36a'), RED = C('#ff2a2a');

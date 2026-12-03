@@ -12,12 +12,13 @@
 //   the twelve bodies (body: bodyOf(id)); never in the shop
 //   rating: [stock, fully built] ability rating; price: credits (about `runs` decent runs on the courses of the band
 //   before it: day 3, set against the fifteen courses by tools/economy.mjs)
-import { FOES } from './foes.js?v=1.2.5';
+import { FOES } from './foes.js?v=1.2.6';
 const ALL = [
   {
     id: 'kestrel', name: 'KESTREL', type: 'tuner', starter: true, cls: 'Street', engine: 'Turbo four', sound: 'turbo4', price: 6000, runs: 0, playable: true,
     blurb: 'Everybody\'s first. Light, and lives sideways.',
     feel: 'Forgives a lot. The slide holds itself, and the tail asks before it leaves.',
+    easy: true, // 12-03 (new-player review M8): PICK YOUR RIDE wears its feel's first words, the one beginner's signal there
     rating: [20, 55], partScale: 1.0, paint: '#68147f', // deep metallic violet (Portero's key art and 002 sheet)
     induction: { kind: 'turbo', name: 'Big turbo' },
     tune: {

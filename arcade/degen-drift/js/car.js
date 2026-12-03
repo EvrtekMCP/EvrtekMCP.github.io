@@ -4,7 +4,7 @@
 // three assists: the counter-steer (front wheels follow the slide), the drift hold (keeps the angle where the player
 // asks for it) and the spin guard. Every number comes from the tune (config.js TUNING with the garage's parts and the
 // car's damage applied: garage.js deriveTune). Pure JS: the browser and the Node simulator share it.
-import { TUNING } from './config.js?v=1.2.5';
+import { TUNING } from './config.js?v=1.2.6';
 
 const DEG = Math.PI / 180, G = 9.81;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -62,6 +62,16 @@ export class Car {
     for (const z of Z) { const c = Math.min(this.track.ds(z.s0, s) + before, this.track.ds(s, z.s1) + after); if (c > -ramp) near = Math.max(near, sstep(-ramp, 0, c)); }
     return 1 - near;
   }
+  // 12-03 the straightaways (track.js findStraightaways): how far into one s is, 0..1. From the zone's exit it comes in over
+  // assist.stIn m; it holds to stOutBefore + stOutRamp m before the next zone's entry and is gone by stOutBefore m before it,
+  // so the run-in to the next drift section is drift road again. 0 anywhere else, and on a road without straightaways.
+  straightaway(A) {
+    const W = this.track.straightaways; if (!W || !W.length) return 0;
+    const s = this.s, inM = Math.max(1, A.stIn ?? 20), ob = A.stOutBefore ?? 50, orM = Math.max(1, A.stOutRamp ?? 30);
+    let f = 0;
+    for (const w of W) { const d0 = this.track.ds(w.s0, s), d1 = this.track.ds(s, w.s1); if (d0 < 0 || d1 < 0 || d0 > w.len) continue; f = Math.max(f, Math.min(sstep(0, inM, d0), sstep(ob, ob + orM, d1))); }
+    return f;
+  }
   locate() {
     const q = this.track.closest(this.x, this.z, this.hint);
     this.hint = q.i; this.trackI = q.i; this.s = q.s; this.lat = q.lat;
@@ -105,6 +115,10 @@ export class Car {
     const beta = speed > 0.5 ? Math.atan2(w, Math.abs(u)) : 0;   // the slide angle: + when travel is left of the nose
     this.beta = u >= 0 ? beta : 0;
     const assistFade = sstep(A.lowSpeedKmh, A.lowSpeedKmh + 15, kmh) * (u > 0 ? 1 : 0);
+    // 12-03 the straightaway, ST (straightaway() above; a player's car only: inp.ai excludes the rival and the test driver).
+    // It changes one thing, the way out below; straightaway 0 is the handling of 1.2.5
+    const ST = (A.straightaway || 0) > 0 && !inp.ai ? Math.min(1, A.straightaway) * this.straightaway(A) : 0;
+    this.st = ST;
     const assist = S.counterAssist * clamp(beta, -S.counterMaxDeg * DEG, S.counterMaxDeg * DEG) * assistFade;
     // 11-26 (4) calmer between the sections: the catch's own counter-steer (its share from the last step, below), toward the
     // slide nobody asked for, between the zones only
@@ -255,11 +269,20 @@ export class Car {
       // do not ask there (the wheel unwinding is no swing), unless the wheel is still where a flick threw it (a swing on the
       // gas: the way out swings the car through, and the throw's big steer takes the new side); the handbrake and the kick
       // do, and any ask ends it. A switchback swung on a lift is never one (tools: the Carrier, the swings measured)
-      const exS = A.steadyExitSteer ?? 0.25, exitOn = SD * (A.steadyExit || 0) > 0.5 && (this.intent || 0) > 0 && hand < 0.05 && throttle >= (A.steadyExitGas ?? 0.5)
+      // 12-03 Evrtek, after 1.2.5: "The straight aways also don't feel any different in terms of regaining control of the car
+      // to bring it out of a drift." On a straightaway (ST) the way out takes the gas from stExitGas instead of steadyExitGas
+      // (half gas, a trigger or a slider half down), and past half way in a lift too (the gas at stExitLift or under: the
+      // keyboard's way out, a pedal let go); the counter-steer held stExitHold of steadyExitHold. Part gas under stExitGas, the
+      // swing's (the Carrier's 0.2 to 0.45: tools/test/straights.mjs, a chain carried down a straight), stays as it was.
+      // Measured (tools/straightline.mjs --scen recover): a slide caught on a lift, the pendulum of 1.2.5 (the hold took each
+      // new side, the gas back on spun the rears), is out in 1.2 s instead of never (94% of runs); the quiet after it is 12-02's
+      const exG = A.steadyExitGas ?? 0.5, stH = 1 - ST * (1 - (A.stExitHold ?? 1));
+      const exGas = throttle >= exG + ST * ((A.stExitGas ?? exG) - exG) || (ST > 0.5 && throttle <= (A.stExitLift ?? -1));
+      const exS = A.steadyExitSteer ?? 0.25, exitOn = SD * (A.steadyExit || 0) > 0.5 && (this.intent || 0) > 0 && hand < 0.05 && exGas
         && this.steerIn * this.beta > 0 && ab0 > (A.steadyExitDeg ?? 12) * DEG && Math.abs(this.steerIn) >= exS;
       if (exitOn) { this.exitT = (this.exitT || 0) + dt; this.exitGap = 0; }
       else { this.exitGap = (this.exitGap || 0) + dt; if (this.exitGap > (A.steadyExitGap ?? 0.3) || (this.steerIn * this.beta < 0 && Math.abs(this.steerIn) >= exS)) this.exitT = 0; }
-      if (this.exitT >= (A.steadyExitHold ?? 0.35)) this.exitOut = true;
+      if (this.exitT >= (A.steadyExitHold ?? 0.35) * stH) this.exitOut = true;
       if (this.exitOut) {
         this.quietT = A.steadyExitQuiet ?? 0;
         if (ab0 < (A.steadyExitDeg ?? 12) * DEG) this.intent = Math.max(0, (this.intent || 0) - dt / A.intentFade);

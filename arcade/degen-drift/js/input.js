@@ -7,9 +7,9 @@
 //              sits (higher = more). A gauge beside it shows the value it is reading and which of the three it uses.
 //   buttons  - plain GAS and BRAKE.
 // Steering on a phone: a floating stick under the left thumb, or tilt (the phone turned like a wheel).
-import { view } from './fit.js?v=1.2.5';
-import { TUNING } from './config.js?v=1.2.5';
-import { shapeStick } from './stick.js?v=1.2.5';
+import { view } from './fit.js?v=1.2.6';
+import { TUNING } from './config.js?v=1.2.6';
+import { shapeStick } from './stick.js?v=1.2.6';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // Day 4: every keyboard action can be moved (Settings > Keys); the arrows, E, P and Shift always work as well.
 export const ACTIONS = [
@@ -111,7 +111,8 @@ export class Input {
       if (phase === 'start') {
         const what = this.hit(t.clientX, t.clientY);
         // the HUD's pause button sits under this layer: pass its taps on
-        if (!what) { const pb = document.getElementById('pause-btn').getBoundingClientRect(); if (t.clientX >= pb.left - 8 && t.clientX <= pb.right + 8 && t.clientY >= pb.top - 8 && t.clientY <= pb.bottom + 8 && this.onPause) this.onPause(); continue; }
+        // (12-03: and a HUD button marked data-tpass, the proving grounds' SKIP: its tap passed on as a click)
+        if (!what) { const pb = document.getElementById('pause-btn').getBoundingClientRect(); if (t.clientX >= pb.left - 8 && t.clientX <= pb.right + 8 && t.clientY >= pb.top - 8 && t.clientY <= pb.bottom + 8 && this.onPause) this.onPause(); else { const x = document.elementsFromPoint(t.clientX, t.clientY).find((e) => e.dataset && e.dataset.tpass !== undefined); if (x) x.click(); } continue; }
         this.owners.set(id, what);
         if (what === 'stick') { this.stick = { id, x0: t.clientX, y0: t.clientY }; const r = this.el.steer.getBoundingClientRect(); this.el.ring.style.transform = `translate(${t.clientX - r.left - 60}px, ${t.clientY - r.top - 60}px)`; this.el.ring.classList.add('on'); this.el.steer.classList.add('held'); }
         if (what === 'gas') this.pressStart(t);

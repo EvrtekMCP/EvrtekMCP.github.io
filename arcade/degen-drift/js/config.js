@@ -1,7 +1,7 @@
 // DRIFTLINE: every tuning number in one place. The hidden debug panel (F9, or ?debug) edits these live and can copy
 // the result back out as JSON; nothing else in the game hard-codes a feel number.
 // Units: metres, seconds, kilograms, newtons, radians unless the name says otherwise (Deg, Kmh).
-export const VERSION = '1.2.5';
+export const VERSION = '1.2.6';
 // 11-21 (Evrtek: "an on screen notice of what test version we're looking at"): the test build's number, shown with the
 // version on the title and in the pause menu (js/ui.js testLabel()). From test v18 the version's last number IS the test
 // number (v19 = 0.1.19). `node tools/release.mjs --bump X.Y.Z` sets both: 0.x.N gives N, 1.0.0 and on give null (no
@@ -154,6 +154,16 @@ export const TUNING = {
     steadyExitDeg: 12,       // ...and under this much slide the ask fades (intentFade), the catch and the traction control back
     steadyExitQuiet: 1.0,    // s after it the flick and the big steer do not ask there (the wheel unwinding is no swing)...
     steadySwingKeep: 1.5,    // ...but a big steer with the wheel still where a flick threw it, up to this many s, does (a swing on the gas)
+    // 12-03 the straightaways (track.js findStraightaways, car.js straightaway(); Evrtek on 1.2.5: "during those areas only the
+    // handling can be changed slightly to favour controlled driving to make it easier to get the car back under control")
+    straightaway: 1,         // 1 = on; 0 = the handling of 1.2.5 (the tuning panel's slider); no player setting
+    straightawayMinM: 95,    // m: a gap between two zones this long or longer is a straightaway (the cameras' straight; read when a road is made)
+    stIn: 20,                // m past a zone's exit it is all there (from the exit)...
+    stOutBefore: 50,         // ...and m before the next zone's entry it is gone (the run-in is drift road again)...
+    stOutRamp: 30,           // ...going out over this many m before that
+    stExitGas: 0.5,          // the way out (steadyExit) there takes the gas from this (steadyExitGas elsewhere)...
+    stExitLift: 0.05,        // ...and a lift, the gas at this or under (part gas between, a swing's, does not)...
+    stExitHold: 0.5,         // ...and the counter-steer held this share of steadyExitHold
   },
   wall: {
     restitution: 0.18,       // bounce off the wall
@@ -437,6 +447,9 @@ export const RANGES = {
   'assist.steadyCatchSteer': [0.1, 1, 0.05], 'assist.steadyCatchSteerOff': [0.15, 1, 0.05],
   'assist.steadyBigKeep': [0, 1, 0.05], 'assist.steadyExit': [0, 1, 1], 'assist.steadyExitSteer': [0.05, 1, 0.05], 'assist.steadyExitHold': [0, 1.5, 0.05], 'assist.steadyExitFade': [0.05, 1.5, 0.05],
   'assist.steadyExitGas': [0, 1, 0.05], 'assist.steadyExitQuiet': [0, 3, 0.05], 'assist.steadyExitGap': [0, 1, 0.05], 'assist.steadyExitDeg': [0, 30, 0.5], 'assist.steadySwingKeep': [0, 4, 0.1],
+  // 12-03 the straightaways: straightaway is the switch (1 on, 0 the handling of 1.2.5); straightawayMinM is read when a road is made
+  'assist.straightaway': [0, 1, 1], 'assist.straightawayMinM': [40, 300, 5], 'assist.stIn': [1, 80, 1], 'assist.stOutBefore': [0, 150, 1],
+  'assist.stOutRamp': [1, 80, 1], 'assist.stExitGas': [0, 1, 0.05], 'assist.stExitLift': [0, 0.4, 0.01], 'assist.stExitHold': [0, 1, 0.05],
   'steer.gripFromKmh': [0, 150, 1], 'steer.gripFullKmh': [1, 200, 1], 'steer.centreGain': [0.1, 1, 0.05],
   'steer.keyGripShare': [0.1, 1, 0.05], 'steer.modeLag': [0.02, 1, 0.01],
   'wall.restitution': [0, 0.8, 0.01], 'wall.scrub': [0.5, 1, 0.01],

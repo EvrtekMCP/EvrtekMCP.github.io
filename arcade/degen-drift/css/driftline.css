@@ -784,6 +784,9 @@ html { font-size: clamp(13px, calc(0.55vw + 0.9 * var(--vh1, 1vh)), 19px); } /* 
 .pick .pstage { align-self: stretch; justify-self: stretch; min-height: 3rem; pointer-events: none; }
 .pick .pname .lt { height: 1.5rem; }
 .pick .pcls .clsbadge { height: 1.5rem; width: auto; }
+.pick .pcls { display: flex; align-items: center; gap: 0.45rem; } /* 12-03 (review M8): the beginner's chip beside the badge */
+.pick .peasy { font: 900 0.62rem var(--font); letter-spacing: 0.14em; white-space: nowrap; color: #0c2016; background: #3ddc84; padding: 0.2rem 0.45rem; border-radius: 0.4rem; box-shadow: 0 0 10px rgba(61,220,132,0.35); }
+.short .pick .peasy { font-size: 0.52rem; padding: 0.15rem 0.35rem; }
 .pick .sbars { width: 100%; margin-top: 0.2rem; }
 .pick .sbar { grid-template-columns: 5.9rem 1fr; } .pick .sbar .sd { display: none; }
 .pick .pback { position: absolute; left: calc(4rem + var(--sl)); top: calc(0.4rem + var(--st)); } /* clear of the top corner, where the Claude app floats its buttons */

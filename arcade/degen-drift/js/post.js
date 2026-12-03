@@ -12,8 +12,8 @@
 // PRE.fn is the world's own pass before the picture (planar.js: the mirror the wet road reads), run on every tier.
 // AUTO's way up to ULTRA starts here: while quality.js asks (QSTATE.probe) the frames that show the world are timed
 // on the GPU (EXT_disjoint_timer_query_webgl2, where the browser has it), and if the median leaves room it is told.
-import * as THREE from '../vendor/three/three.module.min.js?v=1.2.5';
-import { QSTATE } from './quality.js?v=1.2.5';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.2.6';
+import { QSTATE } from './quality.js?v=1.2.6';
 
 export const PRE = { fn: null };
 // 12-01 (ruling 54, the mountain): light shafts. A world that wants them sets RAYS (dir: where its low sun stands, col,

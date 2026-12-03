@@ -7,7 +7,7 @@
 // lane keeps its width; the walls step out. Internally the centre line the car, the walls and the zones use (x, z,
 // half) is the lane's centre pushed toward the outside by half the runoff, and laneOff / laneHalf say where the
 // painted lane sits on it. With no runoff the two are the same line.
-import { TUNING } from './config.js?v=1.2.5';
+import { TUNING } from './config.js?v=1.2.6';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const smooth = (t) => t * t * (3 - 2 * t);
@@ -103,6 +103,7 @@ export class Track {
     this._q = { i: 0, s: 0, lat: 0, f: 0, d2: 0 };
     this.zones = this.findZones(course.zones || {});
     this.cameras = this.findCameras(course.camAt); // 11-30 (ruling 52)
+    this.straightaways = this.findStraightaways(course.straightaways); // 12-03
   }
 
   wrapI(i) { const n = this.n; return ((i % n) + n) % n; }
@@ -211,6 +212,25 @@ export class Track {
     };
     const list = at ? at.map((s) => ({ s, c: cuts.find((c) => this.wrapS(s - c.s0) <= c.len) || { s0: s, len: 0, to: null, launch: false } })) : real.map((c) => ({ s: place(c), c }));
     return list.sort((x, y) => x.s - y.s).map(({ c, s }, id) => ({ id, s: this.wrapS(s), from: this.wrapS(c.s0), len: c.len, launch: c.launch, line: !c.to, zone: c.to ? c.to.id : -1, kind: kindAt(s) }));
+  }
+  // 12-03 (Evrtek on 1.2.5: "Let's designate areas of the courses as straight aways. And during those areas only the handling
+  // can be changed slightly to favour controlled driving to make it easier to get the car back under control. Then before you
+  // get to the next drift section the handling can loosen again so you're back to drifting"): the straightaways. Each is the
+  // road from one zone's exit to the next zone's entry where that gap is assist.straightawayMinM or longer (95 m: the
+  // yardstick the speed cameras call a straight, scoring.camMinGap; a shorter link between two zones stays drift road).
+  // { id, s0: the exit, s1: the next entry, len, from, to: the zones' ids }. The car ramps its straightaway handling in after
+  // s0 and out well before s1 (car.js straightaway()). Pure: from the road and the numbers alone, read when a road is made.
+  // course.straightaways overrides: [[s0, s1], ...] in metres along the road, or false for none.
+  findStraightaways(at) {
+    const L = this.length, Z = this.zones, minM = TUNING.assist.straightawayMinM ?? 95, out = [];
+    if (at === false) return out;
+    if (Array.isArray(at)) { for (const [a, b] of at) { const s0 = this.wrapS(a), len = this.wrapS(b - a); out.push({ id: out.length, s0, s1: this.wrapS(b), len, from: -1, to: -1 }); } return out; }
+    if (!Z.length) return out;
+    for (let k = 0; k < Z.length; k++) {
+      const a = Z[k], b = Z[(k + 1) % Z.length], s0 = this.wrapS(a.s0 + a.len), len = this.wrapS(b.s0 - s0);
+      if (len >= minM && len < L - 50) out.push({ id: out.length, s0, s1: this.wrapS(b.s0), len, from: a.id, to: b.id });
+    }
+    return out;
   }
   // where along a zone s sits: 0..1, or -1 if outside it
   zoneT(zn, s) { const d = this.ds(zn.s0, s); if (d < 0 || d > zn.len) return -1; return d / zn.len; }

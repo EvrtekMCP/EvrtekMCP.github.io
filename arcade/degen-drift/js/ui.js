@@ -4,42 +4,43 @@
 // never a system font; panels wear the key art's magenta-to-cyan edge; parts are illustrated; cars are drawn from their
 // own bodies; the results screen has its star and DEGENERATE moments; motion stops for reduced-motion. The garage's
 // actions call garage.js exactly as before (its logic is the cars builder's).
-import { VERSION, TEST_BUILD } from './config.js?v=1.2.5';
-import { STORE } from './store.js?v=1.2.5';
-import { CARS, PRIZES, CLASSES, STARTERS, carById, bodyOf } from './data/cars.js?v=1.2.5';
-import { foeById, foeOn } from './data/foes.js?v=1.2.5';
-import { CATEGORIES, COSMETICS, SETUP, SETUP_TABS, category } from './data/upgrades.js?v=1.2.5';
-import { BODIES } from './carbodies.js?v=1.2.5';
-import { REGIONS, COURSES, DIFF_MAX } from './courses/index.js?v=1.2.5';
-import { courseList, worldList, pick, mapSvg } from './courses/select.js?v=1.2.5'; // 12-02: the worlds, then a world's courses
-import * as G from './garage.js?v=1.2.5';
-import { ACTIONS, keyName } from './input.js?v=1.2.5';
-import * as ART from './art.js?v=1.2.5';
-import { Tips } from './tips.js?v=1.2.5';
-import { Ghost } from './ghost.js?v=1.2.5';
-import { Duel } from './duel/duelui.js?v=1.2.5';
-import { DUELS, RULES } from './duel/duel.js?v=1.2.5';
-import * as S from './duel/slips.js?v=1.2.5';
-import { SlipsUI, SLIP } from './duel/slipsui.js?v=1.2.5'; // 12-01 (ruling 55): racing for slips
-import { portraitHtml } from './duel/foeart.js?v=1.2.5';
-import { emit, tally } from './career.js?v=1.2.5';
-import { taps } from './loader.js?v=1.2.5';
-import { fsOK, isFs, toggleFs, iphoneHint } from './fit.js?v=1.2.5';
+import { VERSION, TEST_BUILD } from './config.js?v=1.2.6';
+import { STORE } from './store.js?v=1.2.6';
+import { CARS, PRIZES, CLASSES, STARTERS, carById, bodyOf } from './data/cars.js?v=1.2.6';
+import { foeById, foeOn } from './data/foes.js?v=1.2.6';
+import { CATEGORIES, COSMETICS, SETUP, SETUP_TABS, category } from './data/upgrades.js?v=1.2.6';
+import { BODIES } from './carbodies.js?v=1.2.6';
+import { REGIONS, COURSES, DIFF_MAX } from './courses/index.js?v=1.2.6';
+import { courseList, worldList, pick, mapSvg } from './courses/select.js?v=1.2.6'; // 12-02: the worlds, then a world's courses
+import * as G from './garage.js?v=1.2.6';
+import { ACTIONS, keyName } from './input.js?v=1.2.6';
+import * as ART from './art.js?v=1.2.6';
+import { Tips } from './tips.js?v=1.2.6';
+import { Ghost } from './ghost.js?v=1.2.6';
+import { Duel } from './duel/duelui.js?v=1.2.6';
+import { DUELS, RULES } from './duel/duel.js?v=1.2.6';
+import * as S from './duel/slips.js?v=1.2.6';
+import { SlipsUI, SLIP } from './duel/slipsui.js?v=1.2.6'; // 12-01 (ruling 55): racing for slips
+import { portraitHtml } from './duel/foeart.js?v=1.2.6';
+import { emit, tally } from './career.js?v=1.2.6';
+import { taps } from './loader.js?v=1.2.6';
+import { fsOK, isFs, toggleFs, iphoneHint } from './fit.js?v=1.2.6';
 // 11-27 (4), the levels: the emblems, the rank badges, the moments and the share button
-import * as EM from './emblems.js?v=1.2.5';
-import { levelRow, rangeBadge, starLock, levelLock, xpBlock, reveal, Moments, levelUpHtml, stampsHtml, slamStamps, carBadge, rivalTag, stamped, rank, tierOf, lvHex } from './levelui.js?v=1.2.5';
-import { Share } from './share.js?v=1.2.5';
+import * as EM from './emblems.js?v=1.2.6';
+import { levelRow, rangeBadge, starLock, levelLock, xpBlock, reveal, Moments, levelUpHtml, stampsHtml, slamStamps, carBadge, rivalTag, stamped, rank, tierOf, lvHex } from './levelui.js?v=1.2.6';
+import { Share } from './share.js?v=1.2.6';
 // 11-28, the garage build: the class badges (Kalakar's), the four bars
-import * as CB from './classbadges.js?v=1.2.5';
-import { barsHtml } from './statbars.js?v=1.2.5';
-import { BARS } from './stats.js?v=1.2.5'; // 12-02: the bars' names, on a part's chips
-import * as TF from './tunefigs.js?v=1.2.5'; // 11-30: tuning's readout
-import { complete } from './ach/engine.js?v=1.2.5'; // 12-01: the achievements (js/ach/live.js has the rest)
-import { TROPHY } from './ach/live.js?v=1.2.5';
+import * as CB from './classbadges.js?v=1.2.6';
+import { barsHtml } from './statbars.js?v=1.2.6';
+import { BARS } from './stats.js?v=1.2.6'; // 12-02: the bars' names, on a part's chips
+import * as TF from './tunefigs.js?v=1.2.6'; // 11-30: tuning's readout
+import { complete } from './ach/engine.js?v=1.2.6'; // 12-01: the achievements (js/ach/live.js has the rest)
+import { TROPHY } from './ach/live.js?v=1.2.6';
 // 11-28 (ruling 43): three save slots
-import { activeSlot, SLOT_COUNT } from './slots.js?v=1.2.5';
+import { activeSlot, SLOT_COUNT } from './slots.js?v=1.2.6';
 // 11-28 (6): the player's name (the garage's neon sign)
-import { check as checkName, owner, NAME_MAX } from './playername.js?v=1.2.5';
+import { check as checkName, owner, NAME_MAX } from './playername.js?v=1.2.6';
+import * as ONB from './onboard.js?v=1.2.6'; // 12-03: the first play's way in (a new game's pick, the invitation card)
 
 // 11-16 (fit): full screen, where the browser allows it (js/fit.js); the icon shows what a tap will do
 const FS_ICON = ['<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>'];
@@ -155,6 +156,8 @@ export class UI {
       case 'worlds': this.worlds(); break;
       case 'region': this.region = d.region; this.listPlace = null; this.courses(); break;
       case 'proving': { const f = this.provingGrounds(); if (f) f(); break; } // 12-02: the proving grounds' one way in (worldList)
+      case 'pginv': ONB.accept(this, d.where); break; // 12-03: the invitation card's Let's go and Not now (js/onboard.js)
+      case 'pginvx': ONB.dismiss(this); break;
       case 'pick': pick(this, d.id); break;
       case 'garage': if (G.needsPick(g.progress)) { this.openPick('garage'); break; } g.enterGarage(); this.garage(); break;
       // 11-30 (ruling 53): the car shop; tuning (its button in the garage) and its way back (a locked slider's, on the part that
@@ -186,7 +189,7 @@ export class UI {
       case 'nameskip': G.setName(g.progress, null); this.openPick('courses'); break;
       case 'nameback': g.toStart(); this.slots('new'); break;
       case 'namesave': { const v = this.nameValue(), c = G.setName(g.progress, v); if (!c.ok) { this.nameLive(); break; } G.saveProgress(g.progress); g.sound.ui('buy'); this.settings(this.from); emit('name', { p: g.progress }); break; }
-      case 'pickride': if (G.pickStarter(g.progress, d.car)) { emit('car', { p: g.progress, how: 'pick', id: d.car }); g.sound.ui('buy'); g.leavePick(); g.afterGarageChange(); if (this.pickNext !== 'courses') { const next = this.pickNext; g.toTitle(); this.act(next, {}); } else { g.toTitle(); this.worlds(); } } break;
+      case 'pickride': if (G.pickStarter(g.progress, d.car)) { emit('car', { p: g.progress, how: 'pick', id: d.car }); g.sound.ui('buy'); g.leavePick(); g.afterGarageChange(); if (this.pickNext !== 'courses') { const next = this.pickNext; g.toTitle(); this.act(next, {}); } else { g.toTitle(); ONB.afterPick(this); } } break; // (12-03: a new player into the first play, js/onboard.js)
       case 'view': this.view = d.car; this.sellAsk = this.sellAsk === d.car ? this.sellAsk : null; this.shop(); break; // 11-28: any car on the stage
       case 'part': this.preview = this.preview === d.cat ? null : d.cat; this.garage(); break; // 11-28: a part's change on the bars
       case 'settings': this.settings(d.from || 'title'); break;
@@ -303,7 +306,7 @@ export class UI {
     if (this.slotMode === 'new') { if (x.filled) return; this.delAsk = null; g.useSlot(n, true); this.nameAsk(); return; } // 11-28 (6): its name, then PICK YOUR RIDE
     if (!x.filled) return;
     this.delAsk = null;
-    const go = () => { g.useSlot(n); g.toTitle(); };
+    const go = () => { g.useSlot(n); g.toTitle(); ONB.returned(this); }; // (12-03: and the invitation card, if it is due)
     if (g.carMesh.bodyId === bodyOf(x.car)) { go(); return; }
     return this.busyWith('slot:' + n, () => g.busy('Bringing out the ' + carById(x.car).name, async () => go()));
   }
@@ -686,11 +689,12 @@ export class UI {
   }
   // Kalakar's header; the three starters side by side, each turning on the stage above its column (main.js pickCam lines
   // them up), its name, its class badge, its four bars (stock). One tap on a column picks it, free. No sentences.
+  // (12-03, the new-player review M8: the easy one wears its feel's first words beside its badge, FORGIVES A LOT)
   pickRide(next = 'courses') {
     this.clear(); this.name = 'pick'; this.pickNext = next;
     this.el.innerHTML = `<div class="pick"><div class="phead"><img class="pyr" src="${stamped('art/pick/pick-your-ride.svg')}" alt="PICK YOUR RIDE" draggable="false"></div>
       <div class="pcols">${STARTERS.map((c) => `<button class="pcol" data-act="pickride" data-car="${c.id}" aria-label="${esc(c.name)}"><span class="pstage"></span>
-        <span class="pinfo"><span class="pname">${ART.title(c.name, 'pnt')}</span><span class="pcls">${CB.badge(c.type, 24)}</span>${barsHtml(G.bars(this.g.progress, c.id), null, 'pbars')}</span></button>`).join('')}</div>
+        <span class="pinfo"><span class="pname">${ART.title(c.name, 'pnt')}</span><span class="pcls">${CB.badge(c.type, 24)}${c.easy ? `<span class="peasy">${esc(c.feel.split('.')[0].toUpperCase())}</span>` : ''}</span>${barsHtml(G.bars(this.g.progress, c.id), null, 'pbars')}</span></button>`).join('')}</div>
       <button class="btn back pback" data-act="pickback" data-back>Back</button></div>`;
   }
 
