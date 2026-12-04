@@ -12,11 +12,11 @@
 //   cloudSea         the sea of cloud under the summit: billows with depth (the eye's ray is walked to their tops),
 //                    cool crests, the dawn coming up through the thin places from beneath, the low sun's road
 //   aurora           curtains of light over SKYLINE RIDGE
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.7';
-import { SAFE } from '../glsafe.js?v=1.2.7';
-import { MIST } from './alpineart.js?v=1.2.7';
-import { FILTER_GLSL } from './city.js?v=1.2.7';
-import { photoSet } from './phototex.js?v=1.2.7';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.8';
+import { SAFE } from '../glsafe.js?v=1.2.8';
+import { MIST } from './alpineart.js?v=1.2.8';
+import { FILTER_GLSL } from './city.js?v=1.2.8';
+import { photoSet } from './phototex.js?v=1.2.8';
 
 const g3 = (c) => `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
 const C = (h) => new THREE.Color(h);

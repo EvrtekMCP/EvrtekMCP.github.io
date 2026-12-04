@@ -4,43 +4,43 @@
 // never a system font; panels wear the key art's magenta-to-cyan edge; parts are illustrated; cars are drawn from their
 // own bodies; the results screen has its star and DEGENERATE moments; motion stops for reduced-motion. The garage's
 // actions call garage.js exactly as before (its logic is the cars builder's).
-import { VERSION, TEST_BUILD } from './config.js?v=1.2.7';
-import { STORE } from './store.js?v=1.2.7';
-import { CARS, PRIZES, CLASSES, STARTERS, carById, bodyOf } from './data/cars.js?v=1.2.7';
-import { foeById, foeOn } from './data/foes.js?v=1.2.7';
-import { CATEGORIES, COSMETICS, SETUP, SETUP_TABS, category } from './data/upgrades.js?v=1.2.7';
-import { BODIES } from './carbodies.js?v=1.2.7';
-import { REGIONS, COURSES, DIFF_MAX } from './courses/index.js?v=1.2.7';
-import { courseList, worldList, pick, mapSvg } from './courses/select.js?v=1.2.7'; // 12-02: the worlds, then a world's courses
-import * as G from './garage.js?v=1.2.7';
-import { ACTIONS, keyName } from './input.js?v=1.2.7';
-import * as ART from './art.js?v=1.2.7';
-import { Tips } from './tips.js?v=1.2.7';
-import { Ghost } from './ghost.js?v=1.2.7';
-import { Duel } from './duel/duelui.js?v=1.2.7';
-import { DUELS, RULES } from './duel/duel.js?v=1.2.7';
-import * as S from './duel/slips.js?v=1.2.7';
-import { SlipsUI, SLIP } from './duel/slipsui.js?v=1.2.7'; // 12-01 (ruling 55): racing for slips
-import { portraitHtml } from './duel/foeart.js?v=1.2.7';
-import { emit, tally } from './career.js?v=1.2.7';
-import { taps } from './loader.js?v=1.2.7';
-import { fsOK, isFs, toggleFs, iphoneHint } from './fit.js?v=1.2.7';
+import { VERSION, TEST_BUILD } from './config.js?v=1.2.8';
+import { STORE, canSave } from './store.js?v=1.2.8';
+import { CARS, PRIZES, CLASSES, STARTERS, carById, bodyOf } from './data/cars.js?v=1.2.8';
+import { foeById, foeOn } from './data/foes.js?v=1.2.8';
+import { CATEGORIES, COSMETICS, SETUP, SETUP_TABS, category } from './data/upgrades.js?v=1.2.8';
+import { BODIES } from './carbodies.js?v=1.2.8';
+import { REGIONS, COURSES, DIFF_MAX } from './courses/index.js?v=1.2.8';
+import { courseList, worldList, pick, mapSvg } from './courses/select.js?v=1.2.8'; // 12-02: the worlds, then a world's courses
+import * as G from './garage.js?v=1.2.8';
+import { ACTIONS, keyName } from './input.js?v=1.2.8';
+import * as ART from './art.js?v=1.2.8';
+import { Tips } from './tips.js?v=1.2.8';
+import { Ghost } from './ghost.js?v=1.2.8';
+import { Duel } from './duel/duelui.js?v=1.2.8';
+import { DUELS, RULES } from './duel/duel.js?v=1.2.8';
+import * as S from './duel/slips.js?v=1.2.8';
+import { SlipsUI, SLIP } from './duel/slipsui.js?v=1.2.8'; // 12-01 (ruling 55): racing for slips
+import { portraitHtml } from './duel/foeart.js?v=1.2.8';
+import { emit, tally } from './career.js?v=1.2.8';
+import { taps } from './loader.js?v=1.2.8';
+import { fsOK, isFs, toggleFs, iphoneHint } from './fit.js?v=1.2.8';
 // 11-27 (4), the levels: the emblems, the rank badges, the moments and the share button
-import * as EM from './emblems.js?v=1.2.7';
-import { levelRow, verdictHtml, starLock, levelLock, xpBlock, reveal, Moments, levelUpHtml, stampsHtml, slamStamps, carBadge, rivalTag, stamped, rank, tierOf, lvHex } from './levelui.js?v=1.2.7';
-import { Share } from './share.js?v=1.2.7';
+import * as EM from './emblems.js?v=1.2.8';
+import { levelRow, verdictHtml, starLock, levelLock, xpBlock, reveal, Moments, levelUpHtml, stampsHtml, slamStamps, carBadge, rivalTag, stamped, rank, tierOf, lvHex } from './levelui.js?v=1.2.8';
+import { Share } from './share.js?v=1.2.8';
 // 11-28, the garage build: the class badges (Kalakar's), the four bars
-import * as CB from './classbadges.js?v=1.2.7';
-import { barsHtml } from './statbars.js?v=1.2.7';
-import { BARS } from './stats.js?v=1.2.7'; // 12-02: the bars' names, on a part's chips
-import * as TF from './tunefigs.js?v=1.2.7'; // 11-30: tuning's readout
-import { complete } from './ach/engine.js?v=1.2.7'; // 12-01: the achievements (js/ach/live.js has the rest)
-import { TROPHY } from './ach/live.js?v=1.2.7';
+import * as CB from './classbadges.js?v=1.2.8';
+import { barsHtml } from './statbars.js?v=1.2.8';
+import { BARS } from './stats.js?v=1.2.8'; // 12-02: the bars' names, on a part's chips
+import * as TF from './tunefigs.js?v=1.2.8'; // 11-30: tuning's readout
+import { complete } from './ach/engine.js?v=1.2.8'; // 12-01: the achievements (js/ach/live.js has the rest)
+import { TROPHY } from './ach/live.js?v=1.2.8';
 // 11-28 (ruling 43): three save slots
-import { activeSlot, SLOT_COUNT } from './slots.js?v=1.2.7';
+import { activeSlot, SLOT_COUNT } from './slots.js?v=1.2.8';
 // 11-28 (6): the player's name (the garage's neon sign)
-import { check as checkName, owner, NAME_MAX } from './playername.js?v=1.2.7';
-import * as ONB from './onboard.js?v=1.2.7'; // 12-03: the first play's way in (a new game's pick, the invitation card)
+import { check as checkName, owner, NAME_MAX } from './playername.js?v=1.2.8';
+import * as ONB from './onboard.js?v=1.2.8'; // 12-03: the first play's way in (a new game's pick, the invitation card)
 
 // 11-16 (fit): full screen, where the browser allows it (js/fit.js); the icon shows what a tap will do
 const FS_ICON = ['<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>'];
@@ -273,6 +273,7 @@ export class UI {
         <button class="btn" data-act="settings" data-from="start">Settings</button>
         ${fsButton()}
       </div>
+      ${canSave() ? '' : '<div class="nosave" role="status"><span aria-hidden="true">&#9888;</span> NOT SAVING</div>'}
       <div class="ver" data-act="ver">REIMERTEK STUDIOS &middot; ${testLabel() ? `<span class="testbuild">${testLabel()}</span>` : 'v' + VERSION}</div>
     </div>`;
   }
@@ -384,7 +385,9 @@ export class UI {
   // the button beside it. A career that has not raced yet (or whose last course is shut to it): DRIVE, the worlds
   lastCourse() {
     const g = this.g, p = g.progress; if (G.needsPick(p)) return null;
-    const c = COURSES.find((x) => x.id === p.lastCourse) || (Object.keys(p.best || {}).length ? g.course : null);
+    // 12-03 (Custos's 1.2.7 bug hunt, F6): a career from before 1.2.7 has no lastCourse; its own furthest course raced, never the
+    // course this page happens to have loaded (another slot's, after a switch)
+    const c = COURSES.find((x) => x.id === p.lastCourse) || [...COURSES].reverse().find((x) => p.best && p.best[x.id]) || null;
     return c && !G.courseLock(p, c) ? c : null;
   }
   driveButtons() {

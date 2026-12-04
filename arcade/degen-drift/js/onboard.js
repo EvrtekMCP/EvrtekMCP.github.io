@@ -16,8 +16,8 @@
 // 12-03 (ruling 66, the new-player review's M10: "Eight taps and two menus deep before the first metre of road"): a NEW
 // career goes from its pick (and the first play, when that is due) straight into its first race, DRYDOCK RUN, with no
 // world or course menu on the way; the card, when it is due, waits for the first menu the player lands on after it.
-import * as ART from './art.js?v=1.2.7';
-import { COURSES } from './courses/index.js?v=1.2.7';
+import * as ART from './art.js?v=1.2.8';
+import { COURSES } from './courses/index.js?v=1.2.8';
 
 const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
 // the automated tests pick cars through the menus by the dozen and expect the worlds after: under ?test this is off

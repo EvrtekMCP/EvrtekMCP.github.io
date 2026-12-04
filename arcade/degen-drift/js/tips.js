@@ -13,11 +13,11 @@
 // starts the basics over. The phone's three show only on a phone (12-03: its stick and pedals first among the basics there).
 // Each tip is one short line, as a person would say it, and a small looping picture of the move in the interface's
 // colours (the colour-safe palette recolours the zones, as on the road, css .ldemo .zb/.zs); still for reduced motion.
-import * as ART from './art.js?v=1.2.7';
-import { keyName } from './input.js?v=1.2.7';
-import { VERSION } from './config.js?v=1.2.7';
-import { slotKey } from './slots.js?v=1.2.7';
-import { STORE } from './store.js?v=1.2.7';
+import * as ART from './art.js?v=1.2.8';
+import { keyName } from './input.js?v=1.2.8';
+import { VERSION } from './config.js?v=1.2.8';
+import { slotKey } from './slots.js?v=1.2.8';
+import { STORE } from './store.js?v=1.2.8';
 
 // 11-27 (5): Kalakar's tip pictures (art/tips/<id>.svg, 320x200, the slot's 8:5): fetched when a tip shows (not at
 // boot: they would cost the first visit 290 KB) and inlined in place of the drawn picture as soon as they arrive, so the
@@ -37,7 +37,9 @@ export const BASICS = ['start', 'zone', 'sweet', 'hold', 'switch'];
 // later), then the five
 export const PHONE_BASICS = ['pstick', 'ppedals', ...BASICS];
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
-const read = () => { try { const k = slotKey('tips'); const v = k && JSON.parse(STORE.getItem(k) || 'null'); if (v && typeof v.seq === 'number' && Array.isArray(v.recent)) return v; } catch (e) { /* none kept */ } return { seq: 0, recent: [] }; };
+// 12-03 (Custos's 1.2.7 bug hunt, F1): the basics already shown are kept by name (done), not by place in a list, since a phone's
+// list (PHONE_BASICS) is two longer than a computer's. A record from before has only seq, a place in BASICS: it becomes those names
+const read = () => { try { const k = slotKey('tips'); const v = k && JSON.parse(STORE.getItem(k) || 'null'); if (v && typeof v.seq === 'number' && Array.isArray(v.recent)) { if (!Array.isArray(v.done)) v.done = BASICS.slice(0, Math.max(0, Math.min(v.seq, BASICS.length))); return v; } } catch (e) { /* none kept */ } return { seq: 0, recent: [], done: [] }; };
 const write = (s) => { try { const k = slotKey('tips'); if (k) STORE.setItem(k, JSON.stringify(s)); } catch (e) { /* not kept */ } };
 
 // ---------------------------------------------------------------- the pictures (160 x 100)
@@ -308,7 +310,7 @@ export class Tips {
   next(duel = false) {
     const s = this.s; let tip, n = -1;
     if (duel) { const pool = this.pool(true), fresh = pool.filter((t) => !s.recent.includes(t.id) || t.id === 'duel'), from = fresh.length ? fresh : pool; tip = s.recent[0] === 'duel' ? from.filter((t) => t.id !== 'duel')[Math.floor(this.rand() * Math.max(1, from.length - 1))] || byId('duel') : byId('duel'); }
-    else if (s.seq < this.basics().length) { n = s.seq; tip = byId(this.basics()[n]); s.seq++; }
+    else if (this.peek()) { const B = this.basics(), id = this.peek(); n = B.indexOf(id); tip = byId(id); s.done = [...s.done, id]; s.seq++; }
     else {
       const pool = this.pool(), fresh = pool.filter((t) => !s.recent.includes(t.id)), from = fresh.length ? fresh : pool;
       tip = from[Math.floor(this.rand() * from.length) % from.length];
@@ -317,10 +319,10 @@ export class Tips {
     write(s);
     return { tip, n };
   }
-  peek() { const B = this.basics(); return this.s.seq < B.length ? B[this.s.seq] : null; }
+  peek() { return this.basics().find((id) => !this.s.done.includes(id)) || null; }
   // Settings > Show the tips again: the basics from the start
-  again() { this.s = { seq: 0, recent: [] }; write(this.s); }
-  get fresh() { return this.s.seq === 0; }
+  again() { this.s = { seq: 0, recent: [], done: [] }; write(this.s); }
+  get fresh() { return this.s.done.length === 0; }
   ctx() { const g = this.g, safe = g.settings && g.settings.palette === 'safe'; return { touch: g.input.touch, pink: safe ? 'amber' : 'pink', handKey: keyName(g.input.keysFor('hand')[0]).toUpperCase(), keys: Object.fromEntries(['hand', 'left', 'right'].map((a) => [a, keyName(g.input.keysFor(a)[0]).toUpperCase()])) }; }
   html({ tip, n }) {
     const c = this.ctx(), k = n >= 0 ? `THE BASICS &middot; ${n + 1} OF ${this.basics().length}` : 'TIP', lab = LABEL[tip.id] && LABEL[tip.id](c);

@@ -2,17 +2,17 @@
 // basalt and obsidian, the road walled in stone with an ember seam along its crown, lava in the cracks of the land and down
 // the great cone, a lake of it under the bridges and inside the rim, steam off the vents, embers on the wind, the sea all
 // round with the fire laid across it. One draw a kind of thing; the lava is drawn by shaders (no textures of its own).
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.7';
-import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.2.7';
-import { SAFE } from '../glsafe.js?v=1.2.7';
-import * as K from './kit.js?v=1.2.7';
-import * as D from './detail.js?v=1.2.7';
-import * as P from './props.js?v=1.2.7';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.8';
+import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.2.8';
+import { SAFE } from '../glsafe.js?v=1.2.8';
+import * as K from './kit.js?v=1.2.8';
+import * as D from './detail.js?v=1.2.8';
+import * as P from './props.js?v=1.2.8';
 // 12-02 (ruling 61, the scenery uplift): medium tier and up with World detail Full, the art pass takes over the land,
 // the rock, the landmarks and the air (calderaland.js and its modules); the low tier and Classic stay as below
 // (loaded on demand, 12-02 round 2: a first visit does not download the art pass; prepare() fetches it before a build that needs it)
 let A = null;
-export async function prepare(course, o = {}) { if (!A && o.detail !== 'classic' && o.tier >= 1) A = await import('./calderaland.js?v=1.2.7'); }
+export async function prepare(course, o = {}) { if (!A && o.detail !== 'classic' && o.tier >= 1) A = await import('./calderaland.js?v=1.2.8'); }
 const art = (ctx) => !!A && A.on(ctx);
 
 const C = (h) => new THREE.Color(h);

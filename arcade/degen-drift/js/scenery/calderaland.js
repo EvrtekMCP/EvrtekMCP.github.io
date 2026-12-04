@@ -9,16 +9,16 @@
 // over as it goes), a deep crater with a lake of lava inside the rim. Rock on top of it (calderarock.js), what stands
 // there once (calderamarks.js, calderakit.js) and the air (calderaair.js). The materials are calderaart.js; which
 // ground lies where is one picture over the whole land (the zone map, painted here once the flows are traced).
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.7';
-import { sstep, fbm, vnoise } from '../world.js?v=1.2.7';
-import * as ART from './calderaart.js?v=1.2.7';
-import * as Rock from './calderarock.js?v=1.2.7';
-import * as Cut from './canyonrock.js?v=1.2.7';
-import * as Air from './calderaair.js?v=1.2.7';
-import * as Marks from './calderamarks.js?v=1.2.7';
-import * as Road from './calderaroad.js?v=1.2.7';
-import * as D from './detail.js?v=1.2.7';
-import { RAYS } from '../post.js?v=1.2.7';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.8';
+import { sstep, fbm, vnoise } from '../world.js?v=1.2.8';
+import * as ART from './calderaart.js?v=1.2.8';
+import * as Rock from './calderarock.js?v=1.2.8';
+import * as Cut from './canyonrock.js?v=1.2.8';
+import * as Air from './calderaair.js?v=1.2.8';
+import * as Marks from './calderamarks.js?v=1.2.8';
+import * as Road from './calderaroad.js?v=1.2.8';
+import * as D from './detail.js?v=1.2.8';
+import { RAYS } from '../post.js?v=1.2.8';
 
 export const on = (ctx) => !!ctx.full && ctx.tier >= 1;
 // (3 is the village's number in the mountain's cut builder: it builds masonry there, so the ruin, which has no cut, has it)
