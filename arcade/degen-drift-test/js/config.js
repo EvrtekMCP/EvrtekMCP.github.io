@@ -1,7 +1,7 @@
 // DRIFTLINE: every tuning number in one place. The hidden debug panel (F9, or ?debug) edits these live and can copy
 // the result back out as JSON; nothing else in the game hard-codes a feel number.
 // Units: metres, seconds, kilograms, newtons, radians unless the name says otherwise (Deg, Kmh).
-export const VERSION = '1.2.8-city1';
+export const VERSION = '1.2.8-city2';
 // 11-21 (Evrtek: "an on screen notice of what test version we're looking at"): the test build's number, shown with the
 // version on the title and in the pause menu (js/ui.js testLabel()). From test v18 the version's last number IS the test
 // number (v19 = 0.1.19). `node tools/release.mjs --bump X.Y.Z` sets both: 0.x.N gives N, 1.0.0 and on give null (no
@@ -426,7 +426,10 @@ export const TUNING = {
 
 // Where game sound goes (Dirigent 11-15): a second builder is making audio/driftaudio.js (ElevenLabs takes). Until it
 // lands this stays false and the synthesized placeholder plays; flip it to true in the commit that adds the module.
-export const SOUND = { driftaudio: true, module: '../audio/driftaudio.js' };
+// 12-03 (ruling 70, Evrtek: "there's still a harsh sound ... the title cards should have cooler sounds or even a little boss intro
+// music"): bank1203 1, the bank's soft take (soft-bank) where the harsh ui-bank played (0: ui-bank again); stings 1, each foe's own
+// intro sting on its title card, the music ducked under it (0: the four run sounds the card played before). Both: audio/driftaudio.js
+export const SOUND = { driftaudio: true, module: '../audio/driftaudio.js', bank1203: 1, stings: 1 };
 
 // Ranges for the debug panel: [min, max, step]. Anything not listed gets a range around its own value.
 export const RANGES = {

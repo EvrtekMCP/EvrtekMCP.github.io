@@ -4,43 +4,43 @@
 // never a system font; panels wear the key art's magenta-to-cyan edge; parts are illustrated; cars are drawn from their
 // own bodies; the results screen has its star and DEGENERATE moments; motion stops for reduced-motion. The garage's
 // actions call garage.js exactly as before (its logic is the cars builder's).
-import { VERSION, TEST_BUILD, cityMapOn } from './config.js?v=1.2.8-city1';
-import { STORE, canSave } from './store.js?v=1.2.8-city1';
-import { CARS, PRIZES, CLASSES, STARTERS, carById, bodyOf } from './data/cars.js?v=1.2.8-city1';
-import { foeById, foeOn } from './data/foes.js?v=1.2.8-city1';
-import { CATEGORIES, COSMETICS, SETUP, SETUP_TABS, category } from './data/upgrades.js?v=1.2.8-city1';
-import { BODIES } from './carbodies.js?v=1.2.8-city1';
-import { REGIONS, COURSES, DIFF_MAX } from './courses/index.js?v=1.2.8-city1';
-import { courseList, worldList, pick, mapSvg } from './courses/select.js?v=1.2.8-city1'; // 12-02: the worlds, then a world's courses
-import * as G from './garage.js?v=1.2.8-city1';
-import { ACTIONS, keyName } from './input.js?v=1.2.8-city1';
-import * as ART from './art.js?v=1.2.8-city1';
-import { Tips } from './tips.js?v=1.2.8-city1';
-import { Ghost } from './ghost.js?v=1.2.8-city1';
-import { Duel } from './duel/duelui.js?v=1.2.8-city1';
-import { DUELS, RULES } from './duel/duel.js?v=1.2.8-city1';
-import * as S from './duel/slips.js?v=1.2.8-city1';
-import { SlipsUI, SLIP } from './duel/slipsui.js?v=1.2.8-city1'; // 12-01 (ruling 55): racing for slips
-import { portraitHtml } from './duel/foeart.js?v=1.2.8-city1';
-import { emit, tally } from './career.js?v=1.2.8-city1';
-import { taps } from './loader.js?v=1.2.8-city1';
-import { fsOK, isFs, toggleFs, iphoneHint } from './fit.js?v=1.2.8-city1';
+import { VERSION, TEST_BUILD, cityMapOn } from './config.js?v=1.2.8-city2';
+import { STORE, canSave } from './store.js?v=1.2.8-city2';
+import { CARS, PRIZES, CLASSES, STARTERS, carById, bodyOf } from './data/cars.js?v=1.2.8-city2';
+import { foeById, foeOn } from './data/foes.js?v=1.2.8-city2';
+import { CATEGORIES, COSMETICS, SETUP, SETUP_TABS, category } from './data/upgrades.js?v=1.2.8-city2';
+import { BODIES } from './carbodies.js?v=1.2.8-city2';
+import { REGIONS, COURSES, DIFF_MAX } from './courses/index.js?v=1.2.8-city2';
+import { courseList, worldList, pick, mapSvg } from './courses/select.js?v=1.2.8-city2'; // 12-02: the worlds, then a world's courses
+import * as G from './garage.js?v=1.2.8-city2';
+import { ACTIONS, keyName } from './input.js?v=1.2.8-city2';
+import * as ART from './art.js?v=1.2.8-city2';
+import { Tips } from './tips.js?v=1.2.8-city2';
+import { Ghost } from './ghost.js?v=1.2.8-city2';
+import { Duel } from './duel/duelui.js?v=1.2.8-city2';
+import { DUELS, RULES } from './duel/duel.js?v=1.2.8-city2';
+import * as S from './duel/slips.js?v=1.2.8-city2';
+import { SlipsUI, SLIP } from './duel/slipsui.js?v=1.2.8-city2'; // 12-01 (ruling 55): racing for slips
+import { portraitHtml } from './duel/foeart.js?v=1.2.8-city2';
+import { emit, tally } from './career.js?v=1.2.8-city2';
+import { taps } from './loader.js?v=1.2.8-city2';
+import { fsOK, isFs, toggleFs, iphoneHint } from './fit.js?v=1.2.8-city2';
 // 11-27 (4), the levels: the emblems, the rank badges, the moments and the share button
-import * as EM from './emblems.js?v=1.2.8-city1';
-import { levelRow, verdictHtml, starLock, levelLock, xpBlock, reveal, Moments, levelUpHtml, stampsHtml, slamStamps, carBadge, rivalTag, stamped, rank, tierOf, lvHex } from './levelui.js?v=1.2.8-city1';
-import { Share } from './share.js?v=1.2.8-city1';
+import * as EM from './emblems.js?v=1.2.8-city2';
+import { levelRow, verdictHtml, starLock, levelLock, xpBlock, reveal, Moments, levelUpHtml, stampsHtml, slamStamps, carBadge, rivalTag, stamped, rank, tierOf, lvHex } from './levelui.js?v=1.2.8-city2';
+import { Share } from './share.js?v=1.2.8-city2';
 // 11-28, the garage build: the class badges (Kalakar's), the four bars
-import * as CB from './classbadges.js?v=1.2.8-city1';
-import { barsHtml } from './statbars.js?v=1.2.8-city1';
-import { BARS } from './stats.js?v=1.2.8-city1'; // 12-02: the bars' names, on a part's chips
-import * as TF from './tunefigs.js?v=1.2.8-city1'; // 11-30: tuning's readout
-import { complete } from './ach/engine.js?v=1.2.8-city1'; // 12-01: the achievements (js/ach/live.js has the rest)
-import { TROPHY } from './ach/live.js?v=1.2.8-city1';
+import * as CB from './classbadges.js?v=1.2.8-city2';
+import { barsHtml } from './statbars.js?v=1.2.8-city2';
+import { BARS } from './stats.js?v=1.2.8-city2'; // 12-02: the bars' names, on a part's chips
+import * as TF from './tunefigs.js?v=1.2.8-city2'; // 11-30: tuning's readout
+import { complete } from './ach/engine.js?v=1.2.8-city2'; // 12-01: the achievements (js/ach/live.js has the rest)
+import { TROPHY } from './ach/live.js?v=1.2.8-city2';
 // 11-28 (ruling 43): three save slots
-import { activeSlot, SLOT_COUNT } from './slots.js?v=1.2.8-city1';
+import { activeSlot, SLOT_COUNT } from './slots.js?v=1.2.8-city2';
 // 11-28 (6): the player's name (the garage's neon sign)
-import { check as checkName, owner, NAME_MAX } from './playername.js?v=1.2.8-city1';
-import * as ONB from './onboard.js?v=1.2.8-city1'; // 12-03: the first play's way in (a new game's pick, the invitation card)
+import { check as checkName, owner, NAME_MAX } from './playername.js?v=1.2.8-city2';
+import * as ONB from './onboard.js?v=1.2.8-city2'; // 12-03: the first play's way in (a new game's pick, the invitation card)
 
 // 11-16 (fit): full screen, where the browser allows it (js/fit.js); the icon shows what a tap will do
 const FS_ICON = ['<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>'];
@@ -83,7 +83,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 // 12-03 (ruling 68): the city map (js/city/map.js and its stylesheet), fetched the first time it is wanted, never at boot;
 // only while the switch is on (config.js cityMapOn)
 let cityP = null, CITY = null;
-const cityMap = () => (cityP ||= Promise.all([import('./city/map.js?v=1.2.8-city1'), new Promise((ok) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `css/citymap.css?v=${VERSION}`; l.onload = l.onerror = () => ok(); document.head.appendChild(l); })])
+const cityMap = () => (cityP ||= Promise.all([import('./city/map.js?v=1.2.8-city2'), new Promise((ok) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `css/citymap.css?v=${VERSION}`; l.onload = l.onerror = () => ok(); document.head.appendChild(l); })])
   .then(([m]) => (CITY = m), (e) => { cityP = null; throw e; }));
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 
@@ -165,6 +165,8 @@ export class UI {
       case 'proving': { const f = this.provingGrounds(); if (f) f(); break; } // 12-02: the proving grounds' one way in (worldList)
       case 'pginv': ONB.accept(this, d.where); break; // 12-03: the invitation card's Let's go and Not now (js/onboard.js)
       case 'pginvx': ONB.dismiss(this); break;
+      case 'godrift': ONB.goDrift(this); break; // 12-03 (ruling 69): a new game's choice (js/onboard.js choose)
+      case 'gopractice': ONB.goPractice(this); break;
       case 'pick': pick(this, d.id); break;
       case 'garage': if (G.needsPick(g.progress)) { this.openPick('garage'); break; } g.enterGarage(); this.garage(); break;
       // 11-30 (ruling 53): the car shop; tuning (its button in the garage) and its way back (a locked slider's, on the part that

@@ -289,6 +289,89 @@
    "gain": 0.741,
    "cutDb": 0.5,
    "hold": 0.545
+  },
+  "soft-bank": {
+   "dur": 0.94,
+   "ch": 2,
+   "group": "ui",
+   "take": 1,
+   "flavour": "mallet",
+   "gain": 0.661,
+   "cutDb": 0,
+   "set": "soft",
+   "only": "bank1203"
+  }
+ },
+ "stings": {
+  "mama-tsunami": {
+   "file": "sting-mama-tsunami",
+   "dur": 4.044,
+   "ch": 2,
+   "group": "sting",
+   "take": 1,
+   "flavour": "surge",
+   "gain": 0.785,
+   "cutDb": 1
+  },
+  "sidewinder": {
+   "file": "sting-sidewinder",
+   "dur": 4.14,
+   "ch": 2,
+   "group": "sting",
+   "take": 2,
+   "flavour": "desert",
+   "gain": 0.902,
+   "cutDb": 0.5
+  },
+  "timber": {
+   "file": "sting-timber",
+   "dur": 4.12,
+   "ch": 2,
+   "group": "sting",
+   "take": 2,
+   "flavour": "fall",
+   "gain": 0.7,
+   "cutDb": 0
+  },
+  "glitch": {
+   "file": "sting-glitch",
+   "dur": 3.85,
+   "ch": 2,
+   "group": "sting",
+   "take": 1,
+   "flavour": "byte",
+   "gain": 0.977,
+   "cutDb": 0.5
+  },
+  "halo": {
+   "file": "sting-halo",
+   "dur": 3.904,
+   "ch": 2,
+   "group": "sting",
+   "take": 2,
+   "flavour": "crown",
+   "gain": 0.822,
+   "cutDb": 1
+  },
+  "lava-lamp-larry": {
+   "file": "sting-lava-lamp-larry",
+   "dur": 3.758,
+   "ch": 2,
+   "group": "sting",
+   "take": 2,
+   "flavour": "disco",
+   "gain": 0.716,
+   "cutDb": 0.5
+  },
+  "the-degenerate": {
+   "file": "sting-the-degenerate",
+   "dur": 4.904,
+   "ch": 2,
+   "group": "sting",
+   "take": 1,
+   "flavour": "menace",
+   "gain": 0.989,
+   "cutDb": 0.5
   }
  }
 }

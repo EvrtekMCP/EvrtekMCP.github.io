@@ -10,12 +10,12 @@
 //                   the blue fire is the air's), a lava watch camp, a monitoring station
 //   RIM OF FIRE     the scientists' camp on the rim (tents, the van, the flood tower, the winch over the edge), gas
 //                   sensors round the rim, a viewing deck at the edge
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.8-city1';
-import * as KIT from './calderakit.js?v=1.2.8-city1';
-import * as AK from './alpinekit.js?v=1.2.8-city1';
-import * as D from './detail.js?v=1.2.8-city1';
-import * as P from './props.js?v=1.2.8-city1';
-import { spotOf } from './calderaland.js?v=1.2.8-city1';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.8-city2';
+import * as KIT from './calderakit.js?v=1.2.8-city2';
+import * as AK from './alpinekit.js?v=1.2.8-city2';
+import * as D from './detail.js?v=1.2.8-city2';
+import * as P from './props.js?v=1.2.8-city2';
+import { spotOf } from './calderaland.js?v=1.2.8-city2';
 
 class Stamp {
   constructor(ctx) { this.ctx = ctx; this.pos = []; this.col = []; this.amb = [0, 0, 0]; this.L = [0, 0, 0]; }

@@ -13,9 +13,9 @@
 // game is exactly the game without this module. By tier: LOW none (nothing fetched, the placeholders stay), MEDIUM
 // diff and nor drawn down to 512 px, HIGH and ULTRA all three at their own size (1024 at the most).
 // Mipmapped, anisotropy 8, repeating. Every request carries the version stamp.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.8-city1';
-import { VERSION } from '../config.js?v=1.2.8-city1';
-import { PHOTO_FILES } from './phototex-list.js?v=1.2.8-city1';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.8-city2';
+import { VERSION } from '../config.js?v=1.2.8-city2';
+import { PHOTO_FILES } from './phototex-list.js?v=1.2.8-city2';
 
 // the sets asked for so far (the city's; a region adds its own names: the list file is what makes one loadable)
 export const PHOTO_NAMES = ['red_brick_03', 'medieval_blocks_03', 'factory_wall', 'beige_wall_001', 'concrete_wall_003', 'concrete_layers_02', 'corrugated_iron', 'asphalt_02',

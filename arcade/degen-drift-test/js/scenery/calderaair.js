@@ -7,12 +7,12 @@
 //   steam            off the roadside vents, the hornitos, the fumaroles, the plant; LAZE where lava meets the sea
 //   the sea's edge   surf along every shore near the road, white on the black sand
 //   the rest         blue sulphur flames, embers on the wind, the fire laid across the water
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.8-city1';
-import { vnoise } from '../world.js?v=1.2.8-city1';
-import { SAFE } from '../glsafe.js?v=1.2.8-city1';
-import * as ART from './calderaart.js?v=1.2.8-city1';
-import * as D from './detail.js?v=1.2.8-city1';
-import { sparks } from './alpineair.js?v=1.2.8-city1';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.8-city2';
+import { vnoise } from '../world.js?v=1.2.8-city2';
+import { SAFE } from '../glsafe.js?v=1.2.8-city2';
+import * as ART from './calderaart.js?v=1.2.8-city2';
+import * as D from './detail.js?v=1.2.8-city2';
+import { sparks } from './alpineair.js?v=1.2.8-city2';
 
 const fogU = () => THREE.UniformsUtils.clone(THREE.UniformsLib.fog);
 const f = (n, d = 4) => Number(n).toFixed(d);

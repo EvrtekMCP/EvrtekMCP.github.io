@@ -1,12 +1,12 @@
 // DRIFTLINE region 3, Mountain pass: blue hour in the high forest. The last of the sun behind the ridge, a moon over
 // the snowfields, dense pines to the rails, rock cut faces on the uphill side, sodium lamps at the hairpins and in the
 // tunnels, concrete bridges over gorges with a river below, cabins with lit windows and a fire lookout on the ridge.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.8-city1';
-import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.2.8-city1';
-import * as K from './kit.js?v=1.2.8-city1';
-import * as D from './detail.js?v=1.2.8-city1';
-import * as P from './props.js?v=1.2.8-city1';
-import * as A from './alpine.js?v=1.2.8-city1'; // the mountain showpiece (ruling 54): medium and up under Full; below, 11-26's mountain as it was
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.8-city2';
+import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.2.8-city2';
+import * as K from './kit.js?v=1.2.8-city2';
+import * as D from './detail.js?v=1.2.8-city2';
+import * as P from './props.js?v=1.2.8-city2';
+import * as A from './alpine.js?v=1.2.8-city2'; // the mountain showpiece (ruling 54): medium and up under Full; below, 11-26's mountain as it was
 
 const C = (h) => new THREE.Color(h);
 

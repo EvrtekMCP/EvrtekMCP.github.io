@@ -10,15 +10,15 @@
 // locked card shows the padlock, the stars it needs and how close you are (pictures and numbers, no sentences), and still
 // opens to look at. Picking opens its course card at once (11-18 (2): its world is built when a race on it launches, under the
 // tip screen, main.js launch). Drawn as plain DOM inside js/ui.js's screen.
-import { REGIONS, COURSES, DIFF_MAX, STAR_MAX } from './index.js?v=1.2.8-city1';
-import { FOES } from '../data/foes.js?v=1.2.8-city1';
-import * as S from '../duel/slips.js?v=1.2.8-city1';
-import { SlipsUI, bossCard } from '../duel/slipsui.js?v=1.2.8-city1';
-import { miniMap } from './route.js?v=1.2.8-city1';
-import * as G from '../garage.js?v=1.2.8-city1';
-import * as ART from '../art.js?v=1.2.8-city1';
-import { crest, verdictHtml, starLock, levelRow } from '../levelui.js?v=1.2.8-city1';
-import * as EM from '../emblems.js?v=1.2.8-city1';
+import { REGIONS, COURSES, DIFF_MAX, STAR_MAX } from './index.js?v=1.2.8-city2';
+import { FOES } from '../data/foes.js?v=1.2.8-city2';
+import * as S from '../duel/slips.js?v=1.2.8-city2';
+import { SlipsUI, bossCard } from '../duel/slipsui.js?v=1.2.8-city2';
+import { miniMap } from './route.js?v=1.2.8-city2';
+import * as G from '../garage.js?v=1.2.8-city2';
+import * as ART from '../art.js?v=1.2.8-city2';
+import { crest, verdictHtml, starLock, levelRow } from '../levelui.js?v=1.2.8-city2';
+import * as EM from '../emblems.js?v=1.2.8-city2';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
@@ -83,6 +83,7 @@ export function courseList(ui) {
       ${lock ? starLock(lock, 'verdict') : verdictHtml(p, c)} <!-- 12-03 (ruling 67): the course card's one recommendation, here too -->
     </button>`;
   }).join('') + (W.foe ? bossCard(p, W.foe, starN, REGION_TINT[reg.id]) : '');
+  if (W.foe) SlipsUI.warm(g, W.foe); // 12-03 (ruling 70): its intro sting fetched while its card is up
   // 11-16 (fit): the head stays put, the cards scroll if they must, and Back sits in a bar that never scrolls (on Evrtek's
   // iPhone they were the last thing in a panel taller than the screen)
   return `<div class="clist panel fp" data-region="${reg.id}" style="--tint:${REGION_TINT[reg.id]}">
