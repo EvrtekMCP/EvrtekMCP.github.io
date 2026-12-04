@@ -8,6 +8,12 @@
 // outside lines: in wide at the turn-in, toward the inside at the apex, out wide again (raceLine below). The zones are still
 // how it knows where the corners are (they are the road's bends, found from its curvature); nothing is drawn or scored by
 // them in a duel. Without cfg.racing it drives the zone lines as before (the stars', walls' and scores' tools use it so).
+// 12-02 (the staircase, data/foes.js STAIRS): two more dials, so a foe can be driven gently as well as hard, by its hands alone
+// (never the physics, never a rubber band): cfg.keep, it keeps to its pace in a bend (over it, it lifts below the slide's
+// throttle and brushes the brake, where before the slide's floor of throttle carried it past: pace 0.6 was only 7 s a lap slower
+// than 0.99 on BLACKTIDE MARKET, measured), so a slow foe grips round and a fast one slides; and cfg.gas, the share of the
+// throttle it uses out of the bends and down the straights. Neither is set for the four bot stand-ins or the tools that drive
+// zone lines, so their numbers stand; tools/duels.mjs's people (average, skilled) use both, at a person's pace.
 const DEG = Math.PI / 180;
 const PASS_HALF = 5.9; // half the road's width it needs to go round you
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -45,6 +51,7 @@ export class Rival {
   constructor(track, cfg, seed = 1) {
     this.track = track; this.cfg = cfg; this.R = rng(seed); this.race = cfg.racing ? raceLine(track) : null;
     this.pace = cfg.pace ?? 1; this.angle = cfg.angle ?? 34; this.mistakes = cfg.mistakes ?? 0.2; this.vmax = (cfg.vmax ?? 400) / 3.6; // 12-01: vmax (km/h), as fast as it cares to go down a straight (a foe's car is quicker than anything in the shop: how hard it is driven is its dial, never the physics)
+    this.gas = cfg.gas ?? 1; this.keep = cfg.keep ? 0.3 : 0; // 12-02: the staircase's dials (above); keep: the most brake it brushes on in a slide
     this.kSteer = 4; this.kRate = 3; this.bias = 0.35; this.flickTime = 0.22;
     this.flick = 0; this.lastZone = -1; this.mistake = null; this.mt = 0; this.stuck = 0; this.off = 0;
     this.p = [0, 0, 0]; this.log = [];
@@ -117,6 +124,8 @@ export class Rival {
       if (this.mistake === 'wide') { bias = -0.05; extra = 0.12; }
       inp.steer = clamp((wDes - this.wv) * this.kRate + side * bias, -1, 1);
       inp.throttle = clamp(0.62 + (vTarget - v) * 0.1 + extra + (this.angle - 34) * 0.01, 0.32, 1);
+      // 12-02 keep: over its pace in the slide, off the throttle's floor (to 0.1 at 5 m/s over) and, 3 m/s over, the brake brushed
+      if (this.keep && v > vTarget + 1) { inp.throttle = Math.min(inp.throttle, clamp(0.32 - (v - vTarget - 1) * 0.05, 0.1, 0.32)); if (v > vTarget + 3) inp.brake = clamp((v - vTarget - 3) * 0.08, 0, this.keep); }
       // 11-18: eyes for the outside wall, now that the line rides it: a slide running wide of the line lifts, half the
       // throttle per metre (not when running wide is the mistake it is making)
       // (12-01, on the racing line too: wide of the bend's outside line, the wall's side; the racing line's swing toward the
@@ -134,6 +143,7 @@ export class Rival {
       const b = Math.abs(car.beta) / DEG;
       if (b > 6) inp.throttle = Math.min(inp.throttle, clamp(1 - (b - 6) / 14, 0.15, 1));
       if (b > 20) inp.throttle = Math.min(inp.throttle, 0.35);
+      inp.throttle *= this.gas; // 12-02: the share of the throttle it uses here (1: as before)
     }
     return inp;
   }

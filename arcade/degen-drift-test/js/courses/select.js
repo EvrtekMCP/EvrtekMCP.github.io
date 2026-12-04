@@ -1,20 +1,24 @@
-// DEGEN DRIFT: the course list. Seven worlds as tabs (12-01, ruling 55; five regions before), four courses each as cards, and the
-// world's foe as a fifth card beside them (12-01 later, Evrtek: "The boss fight should also be its own 'course' select"; js/duel/
-// slipsui.js bossCard): a course card is a small map of the road, the
-// name, the difficulty, the length, your best (stars and the Degenerate badge), and (11-27 (4), the levels) its suggested
-// level range coloured against yours. A region opens by stars; a locked tab and its cards show the padlock, the stars it
-// needs and how close you are (pictures and numbers, no sentences), and a locked card still opens to look at. Picking opens its
-// course card at once (11-18 (2): its world is built when a race on it launches, under the tip screen, main.js
-// launch). Drawn as plain DOM inside js/ui.js's screen.
-import { REGIONS, COURSES, DIFF_MAX } from './index.js?v=1.2.4-t1';
-import { FOES, foeOn } from '../data/foes.js?v=1.2.4-t1';
-import * as S from '../duel/slips.js?v=1.2.4-t1';
-import { SlipsUI, bossCard } from '../duel/slipsui.js?v=1.2.4-t1';
-import { miniMap } from './route.js?v=1.2.4-t1';
-import * as G from '../garage.js?v=1.2.4-t1';
-import * as ART from '../art.js?v=1.2.4-t1';
-import { crest, rangeBadge, starLock, levelRow } from '../levelui.js?v=1.2.4-t1';
-import * as EM from '../emblems.js?v=1.2.4-t1';
+// DEGEN DRIFT: the course list, as two screens (12-02, Evrtek on 1.2.4: "The menus system is also too busy. For example, we
+// don't need to see all the worlds in the same screen as the courses"):
+//   WORLDS  the seven as big cards (12-01, ruling 55): the world's crest, its name in the lettering, its stars (and a crown
+//           once its foe is beaten), or the padlock and the stars it needs (a locked world still opens, to look at). The
+//           current world is lit. One more card, when the game has one: the proving grounds (ui.js provingGrounds()).
+//   A WORLD its four courses as cards and its foe as a fifth beside them (12-01 later, Evrtek: "The boss fight should also be
+//           its own 'course' select"; js/duel/slipsui.js bossCard), under the world's crest and name; Garage (as the one list had) and Back (the worlds).
+// A course card is a small map of the road, the name, the difficulty, the length, your best (stars and the Degenerate badge;
+// three empty stars before a first run), and (11-27 (4), the levels) its suggested level range coloured against yours. A
+// locked card shows the padlock, the stars it needs and how close you are (pictures and numbers, no sentences), and still
+// opens to look at. Picking opens its course card at once (11-18 (2): its world is built when a race on it launches, under the
+// tip screen, main.js launch). Drawn as plain DOM inside js/ui.js's screen.
+import { REGIONS, COURSES, DIFF_MAX, STAR_MAX } from './index.js?v=1.2.8-city1';
+import { FOES } from '../data/foes.js?v=1.2.8-city1';
+import * as S from '../duel/slips.js?v=1.2.8-city1';
+import { SlipsUI, bossCard } from '../duel/slipsui.js?v=1.2.8-city1';
+import { miniMap } from './route.js?v=1.2.8-city1';
+import * as G from '../garage.js?v=1.2.8-city1';
+import * as ART from '../art.js?v=1.2.8-city1';
+import { crest, verdictHtml, starLock, levelRow } from '../levelui.js?v=1.2.8-city1';
+import * as EM from '../emblems.js?v=1.2.8-city1';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
@@ -33,35 +37,58 @@ export function mapSvg(c, w = 132, h = 84, cls = 'cmap') {
 }
 const stars = (n, top) => `<span class="stars">${[0, 1, 2].map((i) => ART.star(i < n, 13)).join('')}</span>${top ? ' <b class="deg">DEGENERATE</b>' : ''}`;
 
+// a world in numbers: its courses, the stars won there and the most there are, its lock (every course in it locked: the
+// first one's lock, the stars it needs), its foe and whether it is beaten
+export function worldOf(p, id, starN = G.starsOf(p)) {
+  const cs = COURSES.filter((c) => c.region === id), foe = FOES.find((f) => f.region === id);
+  const got = cs.reduce((a, c) => a + ((p.best[c.id] && p.best[c.id].stars) || 0), 0);
+  const lock = cs.every((c) => G.courseLock(p, c, starN)) ? G.courseLock(p, cs[0], starN) : null;
+  return { cs, foe, got, max: cs.length * 3, lock, won: !!(foe && S.beaten(p, foe.id)) };
+}
+const starCount = (got, max, won) => `<span class="wst">${EM.star(16)}<b class="num">${got}</b><small class="num">/${max}</small>${won ? SlipsUI.crown(16) : ''}</span>`;
+
+// 12-02: the one way into the proving grounds (a free-drive area another builder is making): a card on the worlds screen
+// that calls ui.provingGrounds() (js/ui.js: whichever of ui.openProvingGrounds, game.openProvingGrounds or
+// window.openProvingGrounds is a function), and is not drawn while none is
+const PG_ICON = '<svg class="pgic" viewBox="0 0 64 64" aria-hidden="true"><path d="M8 50h48" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity="0.5"/><path d="M24 50l6-34h4l6 34z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M26.5 37h11M28.3 27h7.4" stroke="currentColor" stroke-width="3"/><path d="M44 22c4 2 8 2 12 0M8 22c4-2 8-2 12 0" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" opacity="0.65"/></svg>';
+
+export function worldList(ui) {
+  const g = ui.g, p = g.progress, starN = G.starsOf(p), cur = ui.region || g.cardCourse.region;
+  const cards = REGIONS.map((r, i) => {
+    const W = worldOf(p, r.id, starN);
+    return `<button class="wcard ${r.id === cur ? 'cur' : ''} ${W.lock ? 'locked' : ''} ${W.won ? 'won' : ''}" data-act="region" data-region="${r.id}" style="--tint:${REGION_TINT[r.id]};--i:${i}" aria-label="${esc(r.name)}${W.lock ? ', locked' : ''}">
+      ${crest(r.id, 96, 'wcrest')}${ART.title(r.name.toUpperCase(), 'wname', W.lock ? 'grey' : 'chrome')}
+      <span class="wmeta">${W.lock ? starLock(W.lock) : starCount(W.got, W.max, W.won)}</span></button>`;
+  }).join('');
+  const pg = ui.provingGrounds() ? `<button class="wcard pg" data-act="proving" style="--tint:#36f2ff;--i:${REGIONS.length}" aria-label="Proving grounds">${PG_ICON}${ART.title('PROVING GROUNDS', 'wname', 'cyan')}<span class="wmeta"><span class="wtag">FREE DRIVE</span></span></button>` : '';
+  return `<div class="wlist panel fp">
+    <div class="chead">${ART.title('WORLDS')}${starCount(starN, STAR_MAX, false).replace('class="wst"', 'class="wst total"')}${levelRow(p, { share: false })}</div>
+    <div class="pbody"><div class="wcards">${cards}${pg}</div></div>
+    <div class="pfoot"><button class="btn back" data-act="title" data-back>Back</button></div>
+  </div>`;
+}
+
 export function courseList(ui) {
   const g = ui.g, p = g.progress, cur = g.cardCourse, starN = G.starsOf(p);
-  const region = ui.region || cur.region;
-  const tabs = REGIONS.map((r) => {
-    const cs = COURSES.filter((c) => c.region === r.id), lo = Math.min(...cs.map((c) => c.difficulty)), hi = Math.max(...cs.map((c) => c.difficulty));
-    const got = cs.reduce((a, c) => a + ((p.best[c.id] && p.best[c.id].stars) || 0), 0), lock = cs.every((c) => G.courseLock(p, c, starN)) ? G.courseLock(p, cs[0], starN) : null;
-    return `<button class="rtab ${r.id === region ? 'on' : ''} ${lock ? 'locked' : ''}" data-act="region" data-region="${r.id}" style="--tint:${REGION_TINT[r.id]}">${crest(r.id, 30)}<span class="rtx"><b>${esc(r.name)}</b><small>${lock ? `${EM.lock(12)}${lock.have}/${lock.stars} &#9733;` : `${got}/${cs.length * 3} &#9733;${S.beaten(p, (foeOn(cs[cs.length - 1].id) || {}).id) ? SlipsUI.crown(12) : ''}`}</small></span></button>`;
-  }).join('');
-  const reg = REGIONS.find((r) => r.id === region), foe = FOES.find((f) => f.region === region);
-  const cards = COURSES.filter((c) => c.region === region).map((c) => {
+  const region = ui.region || cur.region, reg = REGIONS.find((r) => r.id === region) || REGIONS[0], W = worldOf(p, reg.id, starN);
+  const cards = W.cs.map((c) => {
     const best = p.best[c.id], on = c.id === cur.id, lock = G.courseLock(p, c, starN);
     return `<button class="ccard ${on ? 'cur' : ''} ${lock ? 'locked' : ''}" data-act="pick" data-id="${c.id}" style="--tint:${REGION_TINT[c.region]}">
       ${mapSvg(c)}
       <span class="cnum">COURSE ${c.number}</span>
       ${ART.title(c.name, 'cname')}
       <span class="cdiff"><i style="width:${(100 * c.difficulty / DIFF_MAX).toFixed(1)}%"></i></span>
-      <span class="cmeta"><span class="num">${c.difficulty}</span>/${DIFF_MAX} &middot; ${courseKm(c).toFixed(1)} km</span>
-      <span class="cbest">${best ? `${stars(best.stars, best.top)} <span class="num">${fmt(best.score)}</span>` : '<span class="fresh">Not driven yet</span>'}</span>
-      ${lock ? starLock(lock, 'verdict') : rangeBadge(p, c).replace('class="lvr ', 'class="verdict lvr ')}
+      <span class="cmeta">DIFFICULTY <span class="num">${c.difficulty}</span> &middot; ${courseKm(c).toFixed(1)} km</span>
+      <span class="cbest">${stars(best ? best.stars : 0, best && best.top)}${best ? ` <span class="num">${fmt(best.score)}</span>` : ''}</span>
+      ${lock ? starLock(lock, 'verdict') : verdictHtml(p, c)} <!-- 12-03 (ruling 67): the course card's one recommendation, here too -->
     </button>`;
-  }).join('') + (foe ? bossCard(p, foe, starN, REGION_TINT[region]) : '');
-  // 11-16 (fit): the head and the region tabs stay put, the cards scroll if they must, and Garage and Back sit in a bar
-  // that never scrolls (on Evrtek's iPhone they were the last thing in a panel taller than the screen)
-  return `<div class="clist panel fp">
-    <div class="chead">${ART.title('CHOOSE A COURSE')}${levelRow(p, { share: false })}</div>
-    <div class="rtabs">${tabs}</div>
-    <div class="pbody"><div class="rblurb">${esc(reg ? reg.blurb : '')}</div>
-    <div class="ccards${foe ? ' five' : ''}">${cards}</div></div>
-    <div class="pfoot"><button class="btn" data-act="garage">Garage</button><button class="btn" data-act="title" data-back>Back</button></div>
+  }).join('') + (W.foe ? bossCard(p, W.foe, starN, REGION_TINT[reg.id]) : '');
+  // 11-16 (fit): the head stays put, the cards scroll if they must, and Back sits in a bar that never scrolls (on Evrtek's
+  // iPhone they were the last thing in a panel taller than the screen)
+  return `<div class="clist panel fp" data-region="${reg.id}" style="--tint:${REGION_TINT[reg.id]}">
+    <div class="chead">${crest(reg.id, 44, 'whead')}${ART.title(reg.name.toUpperCase(), 'wtitle')}${W.lock ? starLock(W.lock) : starCount(W.got, W.max, W.won)}</div>
+    <div class="pbody"><div class="ccards${W.foe ? ' five' : ''}">${cards}</div></div>
+    <div class="pfoot"><button class="btn" data-act="garage">Garage</button><button class="btn back" data-act="worlds" data-back>Back</button></div>
   </div>`;
 }
 

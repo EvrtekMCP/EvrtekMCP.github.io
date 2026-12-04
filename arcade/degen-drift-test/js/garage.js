@@ -2,16 +2,16 @@
 // what it is worth on a course (the ability rating against the course's difficulty), what a run pays, what repairs
 // cost, and the saved progress. Pure JS: the economy simulator (tools/economy.mjs) uses it too.
 // No pay-to-win: credits come from play only, and nothing is ever sold.
-import { TUNING } from './config.js?v=1.2.4-t1';
-import { CARS, STARTERS, carById } from './data/cars.js?v=1.2.4-t1';
-import { tally } from './career.js?v=1.2.4-t1';
-import * as ST from './stats.js?v=1.2.4-t1';
-import { CATEGORIES, COSMETICS, SETUP, category, cosmetic } from './data/upgrades.js?v=1.2.4-t1';
-import { COURSES, REGIONS } from './courses/index.js?v=1.2.4-t1';
-import { FOES } from './data/foes.js?v=1.2.4-t1';
-import { SLOT_COUNT, META, activeSlot, slotKey, slotKeys, LEGACY } from './slots.js?v=1.2.4-t1';
-import { STORE } from './store.js?v=1.2.4-t1';
-import { valid as validName, check as checkName } from './playername.js?v=1.2.4-t1';
+import { TUNING } from './config.js?v=1.2.8-city1';
+import { CARS, STARTERS, carById } from './data/cars.js?v=1.2.8-city1';
+import { tally } from './career.js?v=1.2.8-city1';
+import * as ST from './stats.js?v=1.2.8-city1';
+import { CATEGORIES, COSMETICS, SETUP, category, cosmetic } from './data/upgrades.js?v=1.2.8-city1';
+import { COURSES, REGIONS } from './courses/index.js?v=1.2.8-city1';
+import { FOES } from './data/foes.js?v=1.2.8-city1';
+import { SLOT_COUNT, META, activeSlot, slotKey, slotKeys, LEGACY } from './slots.js?v=1.2.8-city1';
+import { STORE } from './store.js?v=1.2.8-city1';
+import { valid as validName, check as checkName } from './playername.js?v=1.2.8-city1';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const PARTS = ['engine', 'fl', 'fr', 'rl', 'rr', 'body'];
@@ -113,7 +113,7 @@ export function runXp(p, result, course, duel = null) {
   const f = fit(L, course); mul(f.kind, f.mult, { by: f.by });
   if (duel) { if (duel.won && duel.firstWin) add('firstwin', P.firstDuelWin * base); }
   else {
-    if (!first.clear) add('first', P.firstClear * base);
+    if (!first.clear) add('first', P.firstClear * base, { finish: !result.stars && !result.top }); // 12-03: FIRST FINISH without a star
     if (result.stars > first.stars) add('newstar', (result.stars - first.stars) * P.firstStar * base, { n: result.stars - first.stars });
     if (result.top && !first.top) add('firstdeg', P.firstDegenerate * base);
   }
@@ -349,7 +349,7 @@ export function payout(p, result, course) {
   lines.push(['Points', ((result.score - cam) * E.perPoint + cam * (E.perCamPoint ?? E.perPoint)) * f]);
   if (result.stars > 0) lines.push([result.stars === 1 ? '1 star' : result.stars + ' stars', E.starPay[result.stars] * f]);
   if (result.top) lines.push([TUNING.scoring.topTierName, E.degeneratePay * f]);
-  if (!first.clear) lines.push(['First clear', E.firstClearPay * f]);
+  if (!first.clear) lines.push([result.stars || result.top ? 'First clear' : 'First finish', E.firstClearPay * f]); // 12-03: no star, no clear (the same pay)
   if (result.stars > first.stars) lines.push(['New stars', (result.stars - first.stars) * E.firstStarPay * f]);
   if (result.top && !first.top) lines.push(['First ' + TUNING.scoring.topTierName, E.firstDegeneratePay * f]);
   for (const l of lines) l[1] = Math.round(l[1]);
@@ -458,10 +458,15 @@ function seal12(s) {
   if (Object.keys(open).length) s.open = open;
   s.sealed12 = 1; return s;
 }
+// 12-03 (Custos's 1.2.7 bug hunt, F2): each slot keeps its own copy aside (it had been one key for all three, and the slot list
+// rewrote it on every draw while a slot could not be read). Outside the slot's own keys, so deleting a slot keeps it; written only
+// when it would change
+const backupKey = (n) => (n ? `driftline.backup.s${n}` : BACKUP);
+function keepAside(n, raw) { try { const k = backupKey(n); if (raw != null && STORE.getItem(k) !== raw) STORE.setItem(k, raw); } catch (e) { /* full */ } }
 const LS = () => { try { return globalThis.localStorage ? STORE : null; } catch (e) { return null; } };
-function readSaved(keys = [KEY, ...OLD_KEYS]) {
+function readSaved(keys = [KEY, ...OLD_KEYS], n = 0) {
   const ls = LS(); if (!ls) return null;
-  for (const k of keys) { const raw = ls.getItem(k); if (raw == null) continue; try { return { key: k, raw, s: JSON.parse(raw) }; } catch (e) { try { ls.setItem(BACKUP, raw); } catch (e2) { /* full */ } return null; } }
+  for (const k of keys) { const raw = ls.getItem(k); if (raw == null) continue; try { return { key: k, raw, s: JSON.parse(raw) }; } catch (e) { keepAside(n, raw); return null; } }
   return null;
 }
 // bring any saved shape up to now, filling every car's state from a fresh one (fields added later get their defaults)
@@ -471,6 +476,11 @@ export function migrate(s) {
   while (v < SAVE_VERSION) { if (!MIGRATE[v]) return null; s = MIGRATE[v](s); v = s.v; }
   seal12(s);
   const n = newProgress(), out = Object.assign(n, s, { v: SAVE_VERSION });
+  // 12-03 (Custos's 1.2.7 bug hunt, F3): a field of the wrong type (a hand-edited save, or a future bug) goes back to its default
+  // rather than breaking the slot menu or the payout
+  const obj = (x) => x && typeof x === 'object' && !Array.isArray(x), d = newProgress();
+  for (const f of ['best', 'firsts', 'cars', 'open', 'ach']) if (f in out && !obj(out[f])) out[f] = d[f] === undefined ? {} : d[f];
+  if (!Array.isArray(out.garage)) out.garage = ['kestrel'];
   out.cars = out.cars || {};
   out.garage = (out.garage || ['kestrel']).filter((id, i, arr) => carById(id).id === id && arr.indexOf(id) === i);
   if (!out.garage.length) out.garage = ['kestrel'];
@@ -490,10 +500,10 @@ export function migrate(s) {
 // ---- 11-28 (ruling 43): the slots. A slot's career, as saved (migrated forward and written back if it was older), or
 // null when the slot holds none (a save that cannot be read is kept aside under BACKUP and the slot reads empty)
 export function loadSlot(n) {
-  const k = slotKey('progress', n), found = k && readSaved([k]); if (!found) return null;
-  const out = migrate(JSON.parse(JSON.stringify(found.s)));
-  if (!out) { try { STORE.setItem(BACKUP, found.raw); } catch (e) { /* full */ } return null; }
-  if ((found.s && found.s.v) !== SAVE_VERSION) { try { STORE.setItem(BACKUP, found.raw); STORE.setItem(k, JSON.stringify(out)); } catch (e) { /* not saved; play on */ } }
+  const k = slotKey('progress', n), found = k && readSaved([k], n); if (!found) return null;
+  let out = null; try { out = migrate(JSON.parse(JSON.stringify(found.s))); } catch (e) { out = null; }
+  if (!out) { keepAside(n, found.raw); return null; }
+  if ((found.s && found.s.v) !== SAVE_VERSION) { keepAside(n, found.raw); try { STORE.setItem(k, JSON.stringify(out)); } catch (e) { /* not saved; play on */ } }
   return out;
 }
 // ---- 11-30 (ruling 52): the best speed at each of a course's cameras, in the career: cams[course] = { r: its road, k: [km/h] }.
@@ -517,12 +527,12 @@ export function slotInfo(n) {
   if (!p || !p.picked) return { n, filled: false };
   return { n, filled: true, level: levelOf(p), xp: p.xp, car: p.car, type: carById(p.car).type, stars: starsOf(p), last: p.last || 0, name: p.name || null, champ: !!p.champ, full: !!(p.ach && p.ach.full) };
 }
-export const slots = () => Array.from({ length: SLOT_COUNT }, (_, i) => slotInfo(i + 1));
+export const slots = () => Array.from({ length: SLOT_COUNT }, (_, i) => { try { return slotInfo(i + 1); } catch (e) { return { n: i + 1, filled: false }; } }); // (F3: one bad slot reads EMPTY, never stops the menu)
 export const firstEmpty = () => { const e = slots().find((x) => !x.filled); return e ? e.n : null; };
 // delete a slot: its career, duel record, tips and ghosts (the career kept aside under BACKUP, as an erase always was)
 export function deleteSlot(n) {
   const ls = LS(); if (!ls || !slotKey('progress', n)) return false;
-  try { const raw = ls.getItem(slotKey('progress', n)); if (raw) ls.setItem(BACKUP, raw); for (const k of slotKeys(ls, n)) ls.removeItem(k); } catch (e) { return false; }
+  try { const raw = ls.getItem(slotKey('progress', n)); if (raw) keepAside(n, raw); for (const k of slotKeys(ls, n)) ls.removeItem(k); } catch (e) { return false; }
   return true;
 }
 // Settings > Erase my progress: the active slot, deleted the same way

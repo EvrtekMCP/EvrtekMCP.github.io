@@ -6,10 +6,10 @@
 //           pools on a quay are finer than the land's. Returns the edge as points, for what stands along it.
 //   sea     the water itself (harbourart.js seaMaterial) and, on high and up, its mirror: before the picture the port
 //           is drawn once more from under the water's plane (planar.js) and the sea reads it.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.4-t1';
-import { Planar } from '../planar.js?v=1.2.4-t1';
-import { QSTATE } from '../quality.js?v=1.2.4-t1';
-import * as ART from './harbourart.js?v=1.2.4-t1';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.8-city1';
+import { Planar } from '../planar.js?v=1.2.8-city1';
+import { QSTATE } from '../quality.js?v=1.2.8-city1';
+import * as ART from './harbourart.js?v=1.2.8-city1';
 
 export function shore(ctx, P, { reach = ctx.tier >= 2 ? 230 : 150, g = 3 } = {}) {
   const B = ctx.bbox, cell = Math.max(P.cell, ctx.terrainBox.cell), C = g * 8, y = P.deck + 0.05, L = [0, 0, 0];

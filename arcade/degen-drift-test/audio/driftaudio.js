@@ -14,7 +14,7 @@
 // the gearbox clunk, interface sounds and fanfares are ElevenLabs recordings (audio/sfx). The music is whole
 // ElevenLabs takes, streamed in bar-line chunks after the game starts (audio/music), never at load.
 // Formats: Ogg Opus where the browser plays it, AAC in .mp4 otherwise (Safari). Every URL carries ?v=<version>: the
-// game's stamp when it imports this module stamped (driftaudio.js?v=1.2.4-t1), or opts.version.
+// game's stamp when it imports this module stamped (driftaudio.js?v=1.2.8-city1), or opts.version.
 //
 // THE GAME'S ADAPTER (js/sound.js) uses the module-level functions at the bottom instead: init({ context }) once, then
 // setEngine(preset, hints), setRPM(rpm, redline), setThrottle(t), setSlip(share 0..1), setSpeed(m/s), impact(kind,
@@ -92,7 +92,23 @@ const UI = {
   star: ['fanfare-star'], degenerate: ['fanfare-degenerate'], count: ['voice-3', 'voice-2', 'voice-1'], go: ['voice-go'], // 11-28: Adam's voice count (tools/sound/countdown-1128.mjs)
   camera: ['ui-camera'], // 11-30: a speed camera took the car's picture; 12-01: its own shutter and flash (tools/sound/camera-1201.mjs; the bank chime stood in)
   levelup: ['fanfare-levelup'], // 11-27: the level-up sting (tools/sound/levelup-1127.mjs: four Eleven takes, the neon swell shipped)
+  stamp: ['ui-bank'], tally: ['ui-link'], // 12-02: a results screen's stamps and XP chips have their own names (they played bank and link)
 };
+// 12-02 (Evrtek after 1.2.4: the level-ups and menu clicks "harsh", the results screens' sounds too): the soft set, new Eleven
+// takes (tools/sound/ui-1202.mjs: picked by measurement, level-matched under the 1.2.4 sounds as played, sfx.json gain).
+// It is the default; ?sfx=classic plays the 1.2.4 files instead (sfx.json set: each set fetches only its own)
+const SOFT_UI = { click: ['soft-click-1', 'soft-click-2'], back: ['soft-click-2'], star: ['soft-star'], degenerate: ['soft-degenerate'], levelup: ['soft-levelup'], stamp: ['soft-stamp'], tally: ['soft-tally'] };
+const UI_SET = (() => { try { return new URLSearchParams(location.search).get('sfx') === 'classic' ? 'classic' : 'soft'; } catch (e) { return 'soft'; } })();
+// 12-02 (Evrtek: the results screens' sounds "smash together as new sounds are trying to fire before the previous ones are
+// finished"): the celebrations take turns. p is the priority. One that plays holds the floor until its tail point (sfx.json
+// hold: 9 dB under its peak for good; else the hold here); one asked for meanwhile waits in line (the line ordered by
+// priority, first come first served within one) and gives up after wait s, when its moment on screen has gone by. A higher
+// one asked for over a lower one fades the lower out in 0.15 s and plays at once (it is the screen's big moment: the flash,
+// the level); a lower one asked for under a higher one is dropped, and so are the line's lower ones when a higher one joins.
+// Ticks (p 1: the XP chips) never wait: they play only on a free floor, one each gap s at most, quietly. Every other sound
+// (a run's, the countdown, a click) plays at once, as before. The music dips gently (SEQ_DUCK) while any of them sounds.
+const SEQ = { degenerate: { p: 3, hold: 0.55, wait: 3 }, levelup: { p: 3, hold: 0.6, wait: 4 }, star: { p: 2, hold: 0.37, wait: 1.2 }, stamp: { p: 2, hold: 0.25, wait: 0.9 }, tally: { p: 1, gap: 0.18 } };
+const SEQ_DUCK = 0.6;
 const UI_ALIAS = { wipe: 'lost', buy: 'purchase', select: 'click', hover: 'click' };
 // 11-27: 'menu', 'race' and 'boss' are pools (music.json pools, Evrtek's picks): each call picks one at random, and a
 // pool deals every track once before any repeats. A manifest without pools falls back to the 0.1.0 loops.
@@ -110,7 +126,8 @@ export function duelTrack(o) {
   return who ? DUEL_MUSIC[who] : null;
 }
 const OLD_POOLS = { menu: ['garage'], race: ['race1', 'race2'], boss: ['race1', 'race2'] };
-const UI_GAIN = { click: 0.45, back: 0.4, purchase: 0.7, upgrade: 0.75, zone: 0.55, sweet: 0.6, link: 0.6, bank: 0.7, camera: 1.25, lost: 0.7, star: 0.85, degenerate: 0.9, levelup: 0.9, count: 0.8, go: 0.85 };
+// (12-02: a sound whose sfx.json entry carries a gain, the soft set's, plays at that one)
+const UI_GAIN = { click: 0.45, back: 0.4, purchase: 0.7, upgrade: 0.75, zone: 0.55, sweet: 0.6, link: 0.6, bank: 0.7, camera: 1.25, lost: 0.7, star: 0.85, degenerate: 0.9, levelup: 0.9, count: 0.8, go: 0.85, stamp: 0.7, tally: 0.6 };
 // 11-21 (the launch hum, measured: tools/sound/launch-1121.mjs): the GO take is one held tone, 370 Hz with every
 // harmonic, flat for 0.65 s, and it began exactly as the car could move: at 0.7 it was the loudest thing at the start,
 // 8-14 dB over the car (12-23 dB through a phone's speaker), in the engine's own register. It now plays as long as a
@@ -120,7 +137,9 @@ const UI_LEN = {}, UI_FADE = 0.06; // 11-28: the voice GO plays whole (the old t
 // ui-click-2 is a steady 349 + 701 Hz tone at full level for a third of a second, ui-click-1 a 525 Hz one: a phone's
 // speaker rattles on both. On a phone the clicks go through a steep high-pass, quieter, and the long tone ends early;
 // the takes and every other device's click are untouched. (ui-click-1's AAC also overshot by 3 dB: re-encoded)
-const PHONE_CLICK = { hz: 620, gain: { 'ui-click-1': 0.5, 'ui-click-2': 0.34 }, len: 0.07, fade: 0.07 };
+// 12-02: the soft clicks are round tocks near 1 kHz with nothing under 400 Hz: the high-passes take 1.5 dB of them, so they keep
+// their own gain there (0: the sfx.json gain); they are 0.12 s long, so the cut leaves them whole
+const PHONE_CLICK = { hz: 620, gain: { 'ui-click-1': 0.5, 'ui-click-2': 0.34, 'soft-click-1': 0, 'soft-click-2': 0 }, len: 0.07, fade: 0.07 };
 const phoneSpeaker = () => { try { return matchMedia('(hover: none) and (pointer: coarse)').matches; } catch (e) { return false; } };
 const IMPACT = { scrape: ['hit-scrape-1', 'hit-scrape-2', 'hit-scrape-3'], swipe: ['hit-swipe-1', 'hit-swipe-2', 'hit-swipe-3'], crunch: ['hit-crunch-1', 'hit-crunch-2', 'hit-crunch-3'] };
 const IMPACT_ALIAS = { light: 'scrape', graze: 'scrape', side: 'swipe', hard: 'crunch', headon: 'crunch', 'head-on': 'crunch' }; // graze: 11-19, a touch forgiven (game builder)
@@ -144,7 +163,12 @@ export function createDriftAudio(opts = {}) {
   // 11-26 (3): New+'s switches and levels (js/config.js TUNING.sound's names), the region, the walls, the low tier
   let plusSet = Object.assign({}, opts.plus || {}), region = opts.region || 'harbour', acoustic = { wl: 7, wr: 7, kind: 0, given: false }, tierLite = false, spaceKind = 'open';
   let dirty = false, carSpec = { id: opts.engine || 'six', ups: opts.upgrades || [], over: opts.car || {} };
-  let meterFn = null, duckHit = 0, duckFan = 0, duckLevel = 1, nosOn = false, nosSrc = null, nosGain = null;
+  let meterFn = null, duckHit = 0, duckLevel = 1, nosOn = false, nosSrc = null, nosGain = null;
+  // 12-02: the interface set (opts.uiSet for a renderer or a test) and the celebrations' turns (SEQ): the line, who holds the
+  // floor and until when, what is sounding (for the fade and the dip), the last tick, and a log of it all (uiLog())
+  const uiSet = opts.uiSet === 'classic' || opts.uiSet === 'soft' ? opts.uiSet : UI_SET;
+  const line = [], floorHs = [], uiLog = [];
+  let floorUntil = 0, floorP = 0, floorName = '', soundUntil = 0, lastTick = -1, pumpT = 0, dipT = 0;
   let player = null, wantTrack = null, cfg = null, chain = 0, decks = {}, lastDealt = {}, musicSeq = 0, metaP = null, shiftSeen = false, revLast = 0, revT = 0, autoShiftT = 0;
   let engineMode = modeOf(opts.engineSound), recCar = null, recGen = 0, recTimer = null, gears = null, takes2 = null, takes2Bufs = null;
   let lite = opts.lite != null ? !!opts.lite : null; // null: decided when the car starts (the main-thread fallback is lite)
@@ -495,7 +519,8 @@ export function createDriftAudio(opts = {}) {
 
   async function loadSfx() {
     sfxMeta = await (await fetch(url('sfx/sfx.json'))).json();
-    await Promise.all(Object.keys(sfxMeta.sounds).map(async (id) => {
+    await Promise.all(Object.keys(sfxMeta.sounds).filter((id) => !sfxMeta.sounds[id].set || sfxMeta.sounds[id].set === uiSet).map(async (id) => { // 12-02: only this set's
+
       try { buffers.set(id, await fetchBuffer('sfx/' + id)); } catch (e) { console.warn('driftaudio: ' + id + ' did not load', e); }
     }));
   }
@@ -529,12 +554,13 @@ export function createDriftAudio(opts = {}) {
     if (recCar) recCar.update(ctl);
     duck();
   }
-  // the music ducks a little under a big slide at speed, the engine near the limiter, a crash; more under a fanfare
+  // the music ducks a little under a big slide at speed, the engine near the limiter, a crash; and (12-02: gently, to SEQ_DUCK,
+  // was 0.4) while a celebration sounds
   function duck() {
     if (!nodes) return;
     const slide = Math.min(1, Math.max(0, (ctl.slip - 8) / 30)) * Math.min(1, ctl.speed / 25);
     const heavy = Math.max(slide, ctl.throttle * Math.pow(Math.min(1, ctl.rpm / ((carSpec.over.redlineRpm) || 7800)), 6), duckHit);
-    let target = (1 - 0.3 * heavy) * (duckFan ? 0.4 : 1) * (paused ? 0.5 : 1);
+    let target = (1 - 0.3 * heavy) * (ctx.currentTime < soundUntil ? SEQ_DUCK : 1) * (paused ? 0.5 : 1);
     if (Math.abs(target - duckLevel) > 0.02) { duckLevel = target; nodes.duck.gain.setTargetAtTime(target, ctx.currentTime, 0.25); }
   }
 
@@ -590,23 +616,84 @@ export function createDriftAudio(opts = {}) {
   }
   function ui(name, opt) {
     name = UI_ALIAS[name] || name;
-    const list = UI[name]; if (!list) return;
+    if (!UI[name] || !nodes) return;
+    if (name === 'count') hush('a race'); // the countdown: what waited for a results screen is not wanted now
+    const q = SEQ[name];
+    if (q && ctx) { seq(name, opt, q); return; }
+    fire(name, opt);
+  }
+  // play one interface sound now (its set's file, gain and rate); the handle, with its id, or null
+  function fire(name, opt) {
+    const list = (uiSet === 'soft' && SOFT_UI[name]) || UI[name];
     let rate = 1;
     if (name === 'link') { // each link climbs a step; given a step, it uses that
       chain = opt == null ? chain + 1 : Math.round(opt);
       const n = Math.max(0, Math.min(LINK_STEPS.length - 1, chain)); rate = Math.pow(2, LINK_STEPS[n] / 12);
     }
+    if (name === 'tally') { // 12-02: an XP chip: the soft tick climbs a semitone a chip (to a fifth), a penalty's chip dips; the classic link its old steps
+      const s = opt == null ? 0 : Math.round(opt);
+      rate = uiSet === 'soft' ? Math.pow(2, (s < 0 ? -3 : Math.min(7, s)) / 12) : Math.pow(2, LINK_STEPS[Math.max(0, Math.min(LINK_STEPS.length - 1, s))] / 12);
+    }
     if (name === 'bank' || name === 'lost') chain = 0;
     const id = name === 'click' ? pick('click', list) : name === 'count' && opt >= 1 && opt <= 3 ? list[3 - Math.round(opt)] : list[0];
-    const phone = nodes.click && PHONE_CLICK.gain[id];
-    const g = phone || UI_GAIN[name] || 0.6, h = play(id, { bus: phone ? nodes.click : nodes.ui, gain: g, rate });
+    const m = sfxMeta && sfxMeta.sounds[id], base = (m && m.gain) || UI_GAIN[name] || 0.6;
+    const phone = nodes.click && id in PHONE_CLICK.gain ? PHONE_CLICK.gain[id] || base : 0;
+    const g = phone || base, h = play(id, { bus: phone ? nodes.click : nodes.ui, gain: g, rate });
     if (h && phone) { const t = ctx.currentTime + PHONE_CLICK.len; h.gain.gain.setValueAtTime(g, t); h.gain.gain.linearRampToValueAtTime(0, t + PHONE_CLICK.fade); h.src.stop(t + PHONE_CLICK.fade + 0.01); }
     if (h && UI_LEN[name]) { const t = ctx.currentTime + UI_LEN[name]; h.gain.gain.setValueAtTime(g, t); h.gain.gain.linearRampToValueAtTime(0, t + UI_FADE); h.src.stop(t + UI_FADE + 0.01); }
-    if (name === 'star' || name === 'degenerate' || name === 'levelup') { // the fanfare sits on top of the music for its length
-      const len = ((sfxMeta && sfxMeta.sounds[id]) || { dur: 2 }).dur; // (12-01: asked for before the sounds were in, it threw)
-      duckFan++; duck(); setTimeout(() => { duckFan = Math.max(0, duckFan - 1); duck(); }, len * 900);
-    }
+    if (h) { h.id = id; h.rate = rate; }
+    return h;
   }
+  // ---- 12-02: the celebrations take turns (SEQ) --------------------------------------------------------------------
+  function seqNote(what, name, why, id) { uiLog.push({ t: +ctx.currentTime.toFixed(3), what, name, id: id || null, why: why || null }); if (uiLog.length > 240) uiLog.shift(); }
+  function seq(name, opt, q) {
+    const now = ctx.currentTime, held = now < floorUntil;
+    seqNote('ask', name);
+    if (q.p === 1) { // a tick: on a free floor only, and not too often
+      if (held) { seqNote('drop', name, 'under ' + floorName); return; }
+      if (now - lastTick < q.gap) { seqNote('drop', name, 'too soon'); return; }
+      lastTick = now; start(name, opt, q); return;
+    }
+    if (held && floorP > q.p) { seqNote('drop', name, 'under ' + floorName); return; }
+    if (held && q.p > floorP) { // the big moment: at once, the lesser one fades and the lesser ones waiting go
+      fadeFloor(name); for (let i = line.length - 1; i >= 0; i--) if (line[i].q.p < q.p) { seqNote('drop', line[i].name, 'behind ' + name); line.splice(i, 1); }
+      start(name, opt, q); if (line.length) pumpLater(); return;
+    }
+    if (!held && !line.length) { start(name, opt, q); return; }
+    for (let i = line.length - 1; i >= 0; i--) if (line[i].q.p < q.p) { seqNote('drop', line[i].name, 'behind ' + name); line.splice(i, 1); }
+    line.push({ name, opt, q, at: now }); line.sort((a, b) => b.q.p - a.q.p || a.at - b.at);
+    seqNote('queue', name); pumpLater();
+  }
+  function pumpLater() { clearTimeout(pumpT); pumpT = setTimeout(pump, Math.max(0, floorUntil - ctx.currentTime) * 1000 + 5); }
+  function pump() {
+    pumpT = 0; const now = ctx.currentTime;
+    if (now < floorUntil - 0.004) { pumpLater(); return; }
+    while (line.length) { const j = line.shift(); if (now - j.at > j.q.wait) { seqNote('drop', j.name, 'stale'); continue; } start(j.name, j.opt, j.q); break; }
+    if (line.length) pumpLater();
+  }
+  function start(name, opt, q) {
+    const h = fire(name, opt); if (!h) { seqNote('drop', name, 'not ready'); return; }
+    const now = ctx.currentTime, m = (sfxMeta && sfxMeta.sounds[h.id]) || {}, len = (m.dur || 1) / h.rate;
+    seqNote('play', name, null, h.id);
+    if (q.p < 2) return;
+    floorUntil = now + (m.hold != null ? m.hold : q.hold) / h.rate; floorP = q.p; floorName = name;
+    for (let i = floorHs.length - 1; i >= 0; i--) if (floorHs[i].end <= now) floorHs.splice(i, 1);
+    floorHs.push({ h, end: now + len, name });
+    soundUntil = Math.max(soundUntil, now + len); duck();
+    clearTimeout(dipT); dipT = setTimeout(duck, (soundUntil - now) * 1000 + 30);
+  }
+  // a higher one came: the ones sounding fade out in 0.15 s, and the floor is its
+  function fadeFloor(by) {
+    const t = ctx.currentTime;
+    for (const x of floorHs) if (x.end > t) {
+      const gp = x.h.gain.gain; gp.cancelScheduledValues(t); gp.setValueAtTime(gp.value, t); gp.linearRampToValueAtTime(0, t + 0.15);
+      try { x.h.src.stop(t + 0.16); } catch (e) { /* already stopping */ }
+      x.end = t + 0.16; seqNote('fade', x.name, 'for ' + by, x.h.id);
+    }
+    floorUntil = 0; floorP = 0;
+  }
+  // the screen changed (a race, another track): what waited in line is let go (what sounds plays out)
+  function hush(why) { if (!line.length) return; for (const j of line) seqNote('drop', j.name, why); line.length = 0; clearTimeout(pumpT); pumpT = 0; }
 
   // ---- music: whole takes, streamed in bar-line chunks -------------------------------------------------------
   class Player {
@@ -725,6 +812,7 @@ export function createDriftAudio(opts = {}) {
   }
   async function music(track, o) {
     track = MUSIC_ALIAS[track] || track;
+    if (track !== 'results') hush('the music changed'); // 12-02: a new screen: the celebrations still waiting are not for it
     const duel = track === 'duel'; // 12-01
     const seq = ++musicSeq;
     if (track && !musicMeta) {
@@ -850,6 +938,7 @@ export function createDriftAudio(opts = {}) {
     setActive(on) { active = !!on; if (carPort) carPort.postMessage({ type: 'active', on: active }); if (recCar) recCar.setActive(active); if (nodes) nodes.car.gain.setTargetAtTime(active && !paused ? 1 : 0, ctx.currentTime, 0.05); },
     setPaused(p) { paused = !!p; if (nodes) nodes.car.gain.setTargetAtTime(active && !paused ? 1 : 0, ctx.currentTime, 0.08); if (paused) nos(false); duck(); },
     shift, impact, nos, ui, music, prepareMusic, voice,
+    uiLog: () => uiLog.slice(), get uiSet() { return uiSet; }, // 12-02: the celebrations' turns, asked, played, waited, dropped (tools/test/uiseq.mjs)
     setVolume, getVolume: (ch) => vol[ch], setMuted, toggleMute() { setMuted(!muted); return muted; }, get muted() { return muted; },
     setMix(k, v) { if (k in mix) { mix[k] = +v; if (nodes && nodes[k]) nodes[k].gain.setTargetAtTime(mix[k], ctx.currentTime, 0.03); } },
     // 11-26 (4): the output's health, cheap enough for twice a second: bad (a NaN or an infinity reached the speaker's feed)

@@ -30,7 +30,7 @@
 //     swingGapM past the last one paid, so weaving in place, circling, backing up and riding a stretch again pay nothing.
 //     A chain begun on a straight takes the +1s only once a zone has fed it, so weaving the straights alone is worth little.
 // Pure JS; every number lives in TUNING.scoring.
-import { TUNING } from './config.js?v=1.2.4-t1';
+import { TUNING } from './config.js?v=1.2.8-city1';
 
 const DEG = 180 / Math.PI;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -209,7 +209,7 @@ export class DriftScore {
     const pts = Sc.swingPoints * Math.min(this.row, Sc.swingRowMax) * speedFactor(kmh) * angleFactor(this.swingPeak);
     this.acc += pts; this.linkOpen = true; this.linkT = Sc.linkWindow;
     this.stats.swings++; this.stats.swingPts += pts;
-    if (this.lastZoneId < 0) this.events.push({ type: 'switch', mult: this.mult, add: 0, start: !live });
+    if (this.lastZoneId < 0 || !live) this.events.push({ type: 'switch', mult: this.mult, add: 0, start: !live });
     Object.assign(this.events[this.events.length - 1], { style: Math.round(pts), row: this.row });
   }
 

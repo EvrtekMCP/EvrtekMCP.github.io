@@ -1,7 +1,7 @@
 // DRIFTLINE: every tuning number in one place. The hidden debug panel (F9, or ?debug) edits these live and can copy
 // the result back out as JSON; nothing else in the game hard-codes a feel number.
 // Units: metres, seconds, kilograms, newtons, radians unless the name says otherwise (Deg, Kmh).
-export const VERSION = '1.2.4-t1';
+export const VERSION = '1.2.8-city1';
 // 11-21 (Evrtek: "an on screen notice of what test version we're looking at"): the test build's number, shown with the
 // version on the title and in the pause menu (js/ui.js testLabel()). From test v18 the version's last number IS the test
 // number (v19 = 0.1.19). `node tools/release.mjs --bump X.Y.Z` sets both: 0.x.N gives N, 1.0.0 and on give null (no
@@ -9,6 +9,17 @@ export const VERSION = '1.2.4-t1';
 export const TEST_BUILD = true;
 // 11-27 (4), the share button (js/share.js): the game's one address, the only link a shared level ever carries
 export const GAME_URL = 'https://reimertek.com/arcade/degen-drift/';
+// 12-03 (ruling 68): the city map (js/city/map.js) in place of the WORLDS cards. 0: the cards stay the way in, as they are,
+// until Evrtek approves the map; 1: the map for everyone. On a test build (tools/stage.mjs --test) or the bench on this PC
+// (127.0.0.1, localhost) the address can say for that visit: ?city=1 the map, ?city=0 the cards. The live game ignores it.
+export const UI_FLAGS = { cityMap: 0 };
+export function cityMapOn() {
+  try {
+    const q = new URLSearchParams(location.search).get('city');
+    if (q !== null && (TEST_BUILD != null || /^(127\.0\.0\.1|localhost)$/.test(location.hostname))) return q !== '0';
+  } catch (e) { /* no page: a tool in Node */ }
+  return !!UI_FLAGS.cityMap;
+}
 
 export const TUNING = {
   car: {
@@ -133,6 +144,37 @@ export const TUNING = {
     calmCatchD: 2.5,         // ...and its swing damped (1/s)
     calmSteer: 0.5,          // its counter-steer: this share of the slide angle on the front wheels...
     calmSteerMaxDeg: 6,      // ...up to this many degrees
+    // 12-02 the straight-line steadiness (car.js step, Evrtek on 1.2.4: "if you want to do the swing back and forth you can
+    // but if you want to drive straight that needs be to easier"): a player's car on the road outside the zones
+    steady: 1,               // 1 = on; 0 = the handling of 1.2.4 (the tuning panel's slider); no player setting
+    steadyBefore: 40,        // m before a zone's entry the zone's own handling is back (the run-in to a corner)...
+    steadyAfter: 0,          // ...and m past a zone's exit it begins...
+    steadyRamp: 15,          // ...coming in over this many m
+    steadyFlickSteer: 0.6,   // a flick there is the wheel past this one way, then the other (a feint; a correction's overshoot is less)
+    steadyCounterDeg: 2,     // the wheel turned the way the car slides, past this much slide, is a counter-steer: never an ask there
+    steadyCatch: 1,          // the calm catch there too (its numbers: calmCatchK, calmCatchD, calmSteer, calmSteerMaxDeg, calmTc)...
+    steadyCatchSteer: 0.5,   // ...handing over from this much wheel into the slide...
+    steadyCatchSteerOff: 0.8, // ...gone by this much (a big steer is the player's)
+    steadyBigKeep: 0.3,      // s a big steer let go still asks, if the tail comes out under it (the wheel thrown over and back)
+    steadyExit: 1,           // the way out: a drift steered out of there on the gas is spent, the hold aims straight...
+    steadyExitSteer: 0.25,   // ...the wheel the way the car slides, past this much...
+    steadyExitHold: 0.35,    // ...for this many s all told, while the slide stays past steadyExitDeg (the counter-steer is not winning)...
+    steadyExitGap: 0.3,      // ...gaps of up to this many s allowed (a key is tapped)...
+    steadyExitGas: 0.8,      // ...on the gas past this (a lift and the counter-steer already take a drift out; a switchback on a lift is untouched)
+    steadyExitFade: 0.3,     // s the hold takes to aim straight...
+    steadyExitDeg: 12,       // ...and under this much slide the ask fades (intentFade), the catch and the traction control back
+    steadyExitQuiet: 1.0,    // s after it the flick and the big steer do not ask there (the wheel unwinding is no swing)...
+    steadySwingKeep: 1.5,    // ...but a big steer with the wheel still where a flick threw it, up to this many s, does (a swing on the gas)
+    // 12-03 the straightaways (track.js findStraightaways, car.js straightaway(); Evrtek on 1.2.5: "during those areas only the
+    // handling can be changed slightly to favour controlled driving to make it easier to get the car back under control")
+    straightaway: 1,         // 1 = on; 0 = the handling of 1.2.5 (the tuning panel's slider); no player setting
+    straightawayMinM: 95,    // m: a gap between two zones this long or longer is a straightaway (the cameras' straight; read when a road is made)
+    stIn: 20,                // m past a zone's exit it is all there (from the exit)...
+    stOutBefore: 50,         // ...and m before the next zone's entry it is gone (the run-in is drift road again)...
+    stOutRamp: 30,           // ...going out over this many m before that
+    stExitGas: 0.5,          // the way out (steadyExit) there takes the gas from this (steadyExitGas elsewhere)...
+    stExitLift: 0.05,        // ...and a lift, the gas at this or under (part gas between, a swing's, does not)...
+    stExitHold: 0.5,         // ...and the counter-steer held this share of steadyExitHold
   },
   wall: {
     restitution: 0.18,       // bounce off the wall
@@ -288,8 +330,10 @@ export const TUNING = {
     // went up to keep the pace the foes used to hold (tools/economy.mjs): canyon and mountain on two stars a map (8, 16; a third star
     // in the first hour is a wall for the average player), neon to caldera a little higher (was 7 / 14 / 25 / 37 / 49 / 61). A course
     // open under 1.2's gates stays open (garage.js migrate, sealed12)
-    regionStars: { harbour: 0, canyon: 8, mountain: 16, neon: 26, summit: 38, caldera: 52, starway: 61 },
-    courseStars: { 'blacktide-market': 5, 'snakebite-spine': 12, 'sawblade-drop': 23, 'feedback-loop': 35, 'cloudbreak-crown': 47, 'rim-of-fire': 59, 'last-exit': 72 }, // 11-28 (ruling 42): was 40; the new lines brought the average player's boss to 5 h 57, under the 7 h - 15% floor (6 h 17 now; the prodigy's 1 h 07-1 h 11 unchanged)
+    // 12-03 (ruling 64, the new-player review M5: "Drop the stars"): canyon 8 -> 6, BLACKTIDE MARKET 5 -> 3. Two stars on all four
+    // Harbour maps was a new player's first wall; one star a map now opens Blacktide, and six the canyon. Later gates as they were
+    regionStars: { harbour: 0, canyon: 6, mountain: 16, neon: 26, summit: 38, caldera: 52, starway: 61 },
+    courseStars: { 'blacktide-market': 3, 'snakebite-spine': 12, 'sawblade-drop': 23, 'feedback-loop': 35, 'cloudbreak-crown': 47, 'rim-of-fire': 59, 'last-exit': 72 }, // 11-28 (ruling 42): was 40; the new lines brought the average player's boss to 5 h 57, under the 7 h - 15% floor (6 h 17 now; the prodigy's 1 h 07-1 h 11 unchanged)
     // cars by level (still bought with credits)... 11-28 (the garage build): twelve, four a class (TUNER, MUSCLE, EURO); the
     // three starters at level 1 (one picked free, PICK YOUR RIDE; the other two at their starter price)
     cars: { kestrel: 0, brawler: 0, stahl: 0, tengu: 10, vanta: 14, halberd: 22, orbit: 28, kaiser: 38, mauler: 40, spectre: 50, zenith: 62, warlord: 64 },
@@ -410,6 +454,15 @@ export const RANGES = {
   'assist.calmPowerSteer': [0.1, 0.95, 0.05], 'assist.calmAidSteer': [0.1, 1, 0.05], 'assist.calmAidSteerOff': [0.15, 1, 0.05],
   'assist.calmAidSlipDeg': [0, 30, 0.5], 'assist.calmAidSlipOffDeg': [1, 40, 0.5], 'assist.calmCatchK': [0, 60, 0.5], 'assist.calmCatchD': [0, 20, 0.25],
   'assist.calmSteer': [0, 1.5, 0.05], 'assist.calmSteerMaxDeg': [0, 20, 0.5], 'assist.calmTc': [0, 1, 0.05],
+  // 12-02 the straight-line steadiness: steady is the switch (1 on, 0 the handling of 1.2.4)
+  'assist.steady': [0, 1, 1], 'assist.steadyBefore': [0, 150, 1], 'assist.steadyAfter': [0, 150, 1], 'assist.steadyRamp': [1, 80, 1],
+  'assist.steadyFlickSteer': [0.1, 1, 0.05], 'assist.steadyCounterDeg': [0, 20, 0.5], 'assist.steadyCatch': [0, 1, 0.05],
+  'assist.steadyCatchSteer': [0.1, 1, 0.05], 'assist.steadyCatchSteerOff': [0.15, 1, 0.05],
+  'assist.steadyBigKeep': [0, 1, 0.05], 'assist.steadyExit': [0, 1, 1], 'assist.steadyExitSteer': [0.05, 1, 0.05], 'assist.steadyExitHold': [0, 1.5, 0.05], 'assist.steadyExitFade': [0.05, 1.5, 0.05],
+  'assist.steadyExitGas': [0, 1, 0.05], 'assist.steadyExitQuiet': [0, 3, 0.05], 'assist.steadyExitGap': [0, 1, 0.05], 'assist.steadyExitDeg': [0, 30, 0.5], 'assist.steadySwingKeep': [0, 4, 0.1],
+  // 12-03 the straightaways: straightaway is the switch (1 on, 0 the handling of 1.2.5); straightawayMinM is read when a road is made
+  'assist.straightaway': [0, 1, 1], 'assist.straightawayMinM': [40, 300, 5], 'assist.stIn': [1, 80, 1], 'assist.stOutBefore': [0, 150, 1],
+  'assist.stOutRamp': [1, 80, 1], 'assist.stExitGas': [0, 1, 0.05], 'assist.stExitLift': [0, 0.4, 0.01], 'assist.stExitHold': [0, 1, 0.05],
   'steer.gripFromKmh': [0, 150, 1], 'steer.gripFullKmh': [1, 200, 1], 'steer.centreGain': [0.1, 1, 0.05],
   'steer.keyGripShare': [0.1, 1, 0.05], 'steer.modeLag': [0.02, 1, 0.01],
   'wall.restitution': [0, 0.8, 0.01], 'wall.scrub': [0.5, 1, 0.01],

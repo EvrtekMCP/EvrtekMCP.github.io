@@ -4,47 +4,51 @@
 // never a system font; panels wear the key art's magenta-to-cyan edge; parts are illustrated; cars are drawn from their
 // own bodies; the results screen has its star and DEGENERATE moments; motion stops for reduced-motion. The garage's
 // actions call garage.js exactly as before (its logic is the cars builder's).
-import { VERSION, TEST_BUILD } from './config.js?v=1.2.4-t1';
-import { STORE } from './store.js?v=1.2.4-t1';
-import { CARS, PRIZES, CLASSES, STARTERS, carById, bodyOf } from './data/cars.js?v=1.2.4-t1';
-import { foeById, foeOn } from './data/foes.js?v=1.2.4-t1';
-import { CATEGORIES, COSMETICS, SETUP, SETUP_TABS, category } from './data/upgrades.js?v=1.2.4-t1';
-import { BODIES } from './carbodies.js?v=1.2.4-t1';
-import { REGIONS, COURSES, DIFF_MAX } from './courses/index.js?v=1.2.4-t1';
-import { courseList, pick, mapSvg } from './courses/select.js?v=1.2.4-t1';
-import * as G from './garage.js?v=1.2.4-t1';
-import { ACTIONS, keyName } from './input.js?v=1.2.4-t1';
-import * as ART from './art.js?v=1.2.4-t1';
-import { Tips } from './tips.js?v=1.2.4-t1';
-import { Ghost } from './ghost.js?v=1.2.4-t1';
-import { Duel } from './duel/duelui.js?v=1.2.4-t1';
-import { DUELS, RULES } from './duel/duel.js?v=1.2.4-t1';
-import * as S from './duel/slips.js?v=1.2.4-t1';
-import { SlipsUI, SLIP } from './duel/slipsui.js?v=1.2.4-t1'; // 12-01 (ruling 55): racing for slips
-import { portraitHtml } from './duel/foeart.js?v=1.2.4-t1';
-import { emit, tally } from './career.js?v=1.2.4-t1';
-import { taps } from './loader.js?v=1.2.4-t1';
-import { fsOK, isFs, toggleFs, iphoneHint } from './fit.js?v=1.2.4-t1';
+import { VERSION, TEST_BUILD, cityMapOn } from './config.js?v=1.2.8-city1';
+import { STORE, canSave } from './store.js?v=1.2.8-city1';
+import { CARS, PRIZES, CLASSES, STARTERS, carById, bodyOf } from './data/cars.js?v=1.2.8-city1';
+import { foeById, foeOn } from './data/foes.js?v=1.2.8-city1';
+import { CATEGORIES, COSMETICS, SETUP, SETUP_TABS, category } from './data/upgrades.js?v=1.2.8-city1';
+import { BODIES } from './carbodies.js?v=1.2.8-city1';
+import { REGIONS, COURSES, DIFF_MAX } from './courses/index.js?v=1.2.8-city1';
+import { courseList, worldList, pick, mapSvg } from './courses/select.js?v=1.2.8-city1'; // 12-02: the worlds, then a world's courses
+import * as G from './garage.js?v=1.2.8-city1';
+import { ACTIONS, keyName } from './input.js?v=1.2.8-city1';
+import * as ART from './art.js?v=1.2.8-city1';
+import { Tips } from './tips.js?v=1.2.8-city1';
+import { Ghost } from './ghost.js?v=1.2.8-city1';
+import { Duel } from './duel/duelui.js?v=1.2.8-city1';
+import { DUELS, RULES } from './duel/duel.js?v=1.2.8-city1';
+import * as S from './duel/slips.js?v=1.2.8-city1';
+import { SlipsUI, SLIP } from './duel/slipsui.js?v=1.2.8-city1'; // 12-01 (ruling 55): racing for slips
+import { portraitHtml } from './duel/foeart.js?v=1.2.8-city1';
+import { emit, tally } from './career.js?v=1.2.8-city1';
+import { taps } from './loader.js?v=1.2.8-city1';
+import { fsOK, isFs, toggleFs, iphoneHint } from './fit.js?v=1.2.8-city1';
 // 11-27 (4), the levels: the emblems, the rank badges, the moments and the share button
-import * as EM from './emblems.js?v=1.2.4-t1';
-import { levelRow, rangeBadge, starLock, levelLock, xpBlock, reveal, Moments, levelUpHtml, stampsHtml, slamStamps, carBadge, rivalTag, stamped, rank, tierOf, lvHex } from './levelui.js?v=1.2.4-t1';
-import { Share } from './share.js?v=1.2.4-t1';
+import * as EM from './emblems.js?v=1.2.8-city1';
+import { levelRow, verdictHtml, starLock, levelLock, xpBlock, reveal, Moments, levelUpHtml, stampsHtml, slamStamps, carBadge, rivalTag, stamped, rank, tierOf, lvHex } from './levelui.js?v=1.2.8-city1';
+import { Share } from './share.js?v=1.2.8-city1';
 // 11-28, the garage build: the class badges (Kalakar's), the four bars
-import * as CB from './classbadges.js?v=1.2.4-t1';
-import { barsHtml } from './statbars.js?v=1.2.4-t1';
-import * as TF from './tunefigs.js?v=1.2.4-t1'; // 11-30: tuning's readout
-import { complete } from './ach/engine.js?v=1.2.4-t1'; // 12-01: the achievements (js/ach/live.js has the rest)
-import { TROPHY } from './ach/live.js?v=1.2.4-t1';
+import * as CB from './classbadges.js?v=1.2.8-city1';
+import { barsHtml } from './statbars.js?v=1.2.8-city1';
+import { BARS } from './stats.js?v=1.2.8-city1'; // 12-02: the bars' names, on a part's chips
+import * as TF from './tunefigs.js?v=1.2.8-city1'; // 11-30: tuning's readout
+import { complete } from './ach/engine.js?v=1.2.8-city1'; // 12-01: the achievements (js/ach/live.js has the rest)
+import { TROPHY } from './ach/live.js?v=1.2.8-city1';
 // 11-28 (ruling 43): three save slots
-import { activeSlot, SLOT_COUNT } from './slots.js?v=1.2.4-t1';
+import { activeSlot, SLOT_COUNT } from './slots.js?v=1.2.8-city1';
 // 11-28 (6): the player's name (the garage's neon sign)
-import { check as checkName, owner, NAME_MAX } from './playername.js?v=1.2.4-t1';
+import { check as checkName, owner, NAME_MAX } from './playername.js?v=1.2.8-city1';
+import * as ONB from './onboard.js?v=1.2.8-city1'; // 12-03: the first play's way in (a new game's pick, the invitation card)
 
 // 11-16 (fit): full screen, where the browser allows it (js/fit.js); the icon shows what a tap will do
 const FS_ICON = ['<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>'];
 const fsLabel = () => (isFs() ? 'Leave full screen' : 'Full screen');
 const fsButton = () => (fsOK() ? `<button class="icon-btn fsbtn" data-act="fs" aria-label="${fsLabel()}" title="${fsLabel()}">${FS_ICON[isFs() ? 1 : 0]}</button>` : '');
 const HINT_KEY = 'driftline.fshint';
+// 12-02: a results screen's way to the menu, an icon beside its three buttons (a house: the title)
+const HOME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5L12 4l8.5 7.5M6 10v9.5h4.5v-5h3v5H18V10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const hintGone = () => { try { return STORE.getItem(HINT_KEY) === '1'; } catch (e) { return false; } };
 
 // 11-30 (ruling 53, Evrtek: "separate the garage from the new vehicles ... any tuning should be a separate menus system from
@@ -76,6 +80,11 @@ export function ago(t, now = Date.now()) {
   const d = new Date(t); return MONTHS[d.getMonth()] + ' ' + d.getDate();
 }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// 12-03 (ruling 68): the city map (js/city/map.js and its stylesheet), fetched the first time it is wanted, never at boot;
+// only while the switch is on (config.js cityMapOn)
+let cityP = null, CITY = null;
+const cityMap = () => (cityP ||= Promise.all([import('./city/map.js?v=1.2.8-city1'), new Promise((ok) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `css/citymap.css?v=${VERSION}`; l.onload = l.onerror = () => ok(); document.head.appendChild(l); })])
+  .then(([m]) => (CITY = m), (e) => { cityP = null; throw e; }));
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 
 export class UI {
@@ -143,10 +152,19 @@ export class UI {
   // a race launched from a menu goes behind the tip screen (main.js launch); the same button again is the same launch
   launch(act, kind) { return this.busyWith(act + ':', () => this.g.launch(kind)); }
   act(a, d) {
+    this.inputAt = performance.now(); // 12-02: a pad's button too (partFx waits for quiet)
     const g = this.g;
     switch (a) {
-      case 'drive': if (G.needsPick(g.progress)) { this.openPick('courses'); break; } this.courses(); break; // 11-28: a new profile picks its ride first
-      case 'region': this.region = d.region; this.courses(); break;
+      case 'drive': if (G.needsPick(g.progress)) { this.openPick('courses'); break; } this.worlds(); break; // 11-28: a new profile picks its ride first
+      case 'golast': { const c = this.lastCourse(); if (!c) { this.worlds(); break; } g.choose(c.id); this.launch('golast', 'run'); break; } // 12-03 (ruling 66)
+      // 12-02 (Evrtek on 1.2.4: "we don't need to see all the worlds in the same screen as the courses"): Drive opens the
+      // worlds; a world tapped opens its courses; their Back returns to the worlds
+      case 'worlds': this.worlds(); break;
+      case 'region': this.region = d.region; this.listPlace = null; this.courses(); break;
+      case 'citylock': if (CITY) CITY.shake(this, d.region); break; // 12-03 (ruling 68): a locked district on the city map opens nothing
+      case 'proving': { const f = this.provingGrounds(); if (f) f(); break; } // 12-02: the proving grounds' one way in (worldList)
+      case 'pginv': ONB.accept(this, d.where); break; // 12-03: the invitation card's Let's go and Not now (js/onboard.js)
+      case 'pginvx': ONB.dismiss(this); break;
       case 'pick': pick(this, d.id); break;
       case 'garage': if (G.needsPick(g.progress)) { this.openPick('garage'); break; } g.enterGarage(); this.garage(); break;
       // 11-30 (ruling 53): the car shop; tuning (its button in the garage) and its way back (a locked slider's, on the part that
@@ -161,7 +179,6 @@ export class UI {
       // 11-28 (ruling 43): the start menu and the save slots
       case 'newgame': this.delAsk = null; this.slots('new'); break;
       case 'continue': this.delAsk = null; this.slots('continue'); break;
-      case 'options': this.settings('start'); break;
       case 'tostart': this.delAsk = null; g.toStart(); break;
       case 'slot': this.openSlot(Number(d.id)); break;
       case 'slotdel': {
@@ -178,7 +195,7 @@ export class UI {
       case 'nameskip': G.setName(g.progress, null); this.openPick('courses'); break;
       case 'nameback': g.toStart(); this.slots('new'); break;
       case 'namesave': { const v = this.nameValue(), c = G.setName(g.progress, v); if (!c.ok) { this.nameLive(); break; } G.saveProgress(g.progress); g.sound.ui('buy'); this.settings(this.from); emit('name', { p: g.progress }); break; }
-      case 'pickride': if (G.pickStarter(g.progress, d.car)) { emit('car', { p: g.progress, how: 'pick', id: d.car }); g.sound.ui('buy'); g.leavePick(); g.afterGarageChange(); if (this.pickNext !== 'courses') { const next = this.pickNext; g.toTitle(); this.act(next, {}); } else { g.toTitle(); this.courses(); } } break;
+      case 'pickride': if (G.pickStarter(g.progress, d.car)) { emit('car', { p: g.progress, how: 'pick', id: d.car }); g.sound.ui('buy'); g.leavePick(); g.afterGarageChange(); if (this.pickNext !== 'courses') { const next = this.pickNext; g.toTitle(); this.act(next, {}); } else { g.toTitle(); ONB.afterPick(this); } } break; // (12-03: a new player into the first play, js/onboard.js)
       case 'view': this.view = d.car; this.sellAsk = this.sellAsk === d.car ? this.sellAsk : null; this.shop(); break; // 11-28: any car on the stage
       case 'part': this.preview = this.preview === d.cat ? null : d.cat; this.garage(); break; // 11-28: a part's change on the bars
       case 'settings': this.settings(d.from || 'title'); break;
@@ -192,11 +209,10 @@ export class UI {
       case 'boss': { const F = foeById(d.foe); if (!F) break; g.choose(F.course); this.region = F.region; this.slips.open(F.id); break; }
       // 12-01 (ruling 55): a world's last map: for slips until its foe is beaten (js/duel/slipsui.js), friendly after (a result's Rematch)
       case 'duel': { const c = g.cardCourse; if (!G.courseLock(g.progress, c) && DUELS[c.id]) this.slips.open(DUELS[c.id].foe); break; }
-      case 'stake-again': this.slips.again(); break;
       case 'stakecar': this.slips.table(d.foe, d.car); break;
       case 'share': this.share.go(g.progress); tally(g.progress, 'shares'); emit('share', { p: g.progress }); break; // 11-27 (4): the phone's share sheet, or the clipboard
       case 'duel-next': this.duel.next(); break;
-      case 'back': if (d.to === 'pause') this.pause(); else if (d.to === 'course') this.course(); else if (d.to === 'courses') this.courses(); else if (d.to === 'stake' && this.slips.foe) this.slips.table(this.slips.foe); else g.toTitle(); break;
+      case 'back': if (d.to === 'pause') this.pause(); else if (d.to === 'course') this.course(); else if (d.to === 'courses') this.courses(); else if (d.to === 'worlds') this.worlds(); else if (d.to === 'stake' && this.slips.foe) this.slips.table(this.slips.foe); else g.toTitle(); break;
       case 'tab': this.garageTab = d.tab; this.preview = null; this.wear = null; this.garage(); break;
       case 'buy': if (G.buyLevel(g.progress, d.cat)) { emit('part', { p: g.progress, cat: d.cat, tier: G.carState(g.progress).levels[d.cat], car: g.progress.car }); g.sound.ui('buy'); g.afterGarageChange(); this.preview = null; } this.garage(); break;
       // 11-29 (ruling 49, Evrtek: "a view first before you commit to the purchase"): a look not owned goes on the car to
@@ -225,6 +241,7 @@ export class UI {
       // day 4 (cars builder): move a key; Esc keeps the old one
       case 'rebind': { const b = this.el.querySelector(`[data-act="rebind"][data-a="${d.a}"]`); if (b) b.textContent = 'Press a key'; g.input.capture((code) => { if (code) g.setSetting('keys', Object.assign({}, g.settings.keys, { [d.a]: code })); this.settings(this.from); }); break; }
       case 'keys-reset': g.setSetting('keys', {}); this.settings(this.from); break;
+      case 'info': { const m = this.el.querySelector(`.note.more[data-i="${d.i}"]`), b = this.el.querySelector(`.ib[data-i="${d.i}"]`); if (m) { m.hidden = !m.hidden; if (b) b.setAttribute('aria-expanded', String(!m.hidden)); } break; } // 12-03: a setting's long text, behind its (i)
       case 'tips-again': this.tips.again(); d.done = '1'; this.settings(this.from); break;
       case 'tilt-centre': g.input.centreTilt(); break;
       case 'reset-progress': if (d.sure === '1') { g.resetProgress(); this.settings(this.from); } else { d.sure = '1'; this.el.querySelector('[data-act="reset-progress"]').dataset.sure = '1'; this.el.querySelector('[data-act="reset-progress"]').textContent = 'Tap again to erase'; } break;
@@ -250,8 +267,8 @@ export class UI {
 
   // ------------------------------------------------------------------ 11-28 (ruling 43): the start menu
   // Evrtek: "the game should start with a menu that has New Game, Continue, and options". Over Portero's painting, as the
-  // title: NEW GAME, CONTINUE (only with a slot filled), OPTIONS (Settings), the version line (its five taps open the
-  // testing panel). No sentences.
+  // title: NEW GAME, CONTINUE (only with a slot filled), SETTINGS, the version line (its five taps open the testing panel).
+  // No sentences. 12-03 (ruling 66, the review's M10): "Options" and "Settings" were one screen under two names; Settings now
   start() {
     this.clear(); this.name = 'start'; this.g.backdrop(true);
     const any = G.slots().some((x) => x.filled);
@@ -259,9 +276,10 @@ export class UI {
       <div class="menu">
         <button class="btn ${any ? '' : 'primary'}" data-act="newgame">New game</button>
         ${any ? '<button class="btn primary" data-act="continue">Continue</button>' : ''}
-        <button class="btn" data-act="options">Options</button>
+        <button class="btn" data-act="settings" data-from="start">Settings</button>
         ${fsButton()}
       </div>
+      ${canSave() ? '' : '<div class="nosave" role="status"><span aria-hidden="true">&#9888;</span> NOT SAVING</div>'}
       <div class="ver" data-act="ver">REIMERTEK STUDIOS &middot; ${testLabel() ? `<span class="testbuild">${testLabel()}</span>` : 'v' + VERSION}</div>
     </div>`;
   }
@@ -295,7 +313,7 @@ export class UI {
     if (this.slotMode === 'new') { if (x.filled) return; this.delAsk = null; g.useSlot(n, true); this.nameAsk(); return; } // 11-28 (6): its name, then PICK YOUR RIDE
     if (!x.filled) return;
     this.delAsk = null;
-    const go = () => { g.useSlot(n); g.toTitle(); };
+    const go = () => { g.useSlot(n); g.toTitle(); ONB.returned(this); }; // (12-03: and the invitation card, if it is due)
     if (g.carMesh.bodyId === bodyOf(x.car)) { go(); return; }
     return this.busyWith('slot:' + n, () => g.busy('Bringing out the ' + carById(x.car).name, async () => go()));
   }
@@ -331,35 +349,79 @@ export class UI {
   // ------------------------------------------------------------------ title
   title() {
     this.clear(); this.name = 'title'; this.g.backdrop(true);
-    const p = this.g.progress, best = p.best[this.g.course.id];
+    const p = this.g.progress;
     const touch = this.g.input.touch;
     // over Portero's painting: the boot screen's wordmark and tagline stay in the calm top third; the menu sits in the
     // dark band at the bottom, clear of the car. 11-16: full screen beside it where the browser allows it; on an iPhone
     // in Safari (which does not), one quiet line saying how to get it.
+    // 12-02 (Evrtek on 1.2.4: the menus "too busy"): DRIVE the big one; the last course's best and the controls sentence
+    // gone (the list has every best; a phone's controls are on its screen in a run); on a computer the keys as caps
     const hint = iphoneHint() && !hintGone() ? '<div class="fshint">For full screen: Share &rarr; Add to Home Screen<button data-act="fshint-x" aria-label="Dismiss">&times;</button></div>' : '';
     this.el.innerHTML = `<div class="title-wrap on-art">
       ${complete(p) ? `<div class="champrow full">${SlipsUI.crown(30)}${ART.title('100%', 'chmp', 'hot')}${SlipsUI.crown(30)}</div>` : p.champ ? `<div class="champrow">${SlipsUI.crown(26)}${ART.title('GAME WON', 'chmp', 'gold2')}</div>` : ''}${levelRow(p, { extra: this.g.ach ? this.g.ach.button() : '' }).replace('class="lvrow"', `class="lvrow ${complete(p) ? 'full' : ''}"`)}
-      <div class="menu">
-        <button class="btn primary" data-act="drive">Drive</button>
+      <div class="menu${this.lastCourse() ? ' six' : ''}">
+        ${this.driveButtons()}
         <button class="btn" data-act="garage">Garage</button>
         <button class="btn" data-act="shop">Car shop</button>
         <button class="btn" data-act="settings" data-from="title">Settings</button>
         <button class="btn back tback" data-act="tostart" data-back>Back</button>
         ${fsButton()}
       </div>
-      <div class="foot">${best ? `Best on ${esc(this.g.course.name)}: <b class="num">${fmt(best.score)}</b> ${this.starRow(best.stars, best.top)}<br>` : ''}
-        ${touch ? 'Phone sideways. Left thumb steers, right thumb works the pedals and the handbrake.' : this.keyHint()}</div>
+      ${touch ? '' : this.keyHint()}
       ${hint}<div class="ver" data-act="ver">REIMERTEK STUDIOS &middot; ${testLabel() ? `<span class="testbuild">${testLabel()}</span>` : 'v' + VERSION}</div>
     </div>`;
+    ONB.landed(this, 'title');
+    if (cityMapOn()) cityMap().catch(() => {}); // 12-03: fetched while the title is up, so WORLDS does not wait for it
   }
-  // day 4 (cars builder): the title's key line names the keys the player has set (Settings > Keys), not the defaults
+  // day 4 (cars builder): the title's keys are the ones the player has set (Settings > Keys), not the defaults. 12-02: as caps,
+  // a word under each (the arrows always drive too: Settings > Keys says so)
   keyHint() {
     const k = (a) => keyName(this.g.input.keysFor(a)[0]), four = ['up', 'left', 'down', 'right'].map(k);
-    return `${four.join(four.every((x) => x.length === 1) ? '' : ' ')} or arrows to drive, ${k('hand')} for the handbrake, ${k('reset')} to reset, ${k('pause')} to pause.`;
+    const cap = (keys, word) => `<span class="kc">${keys.map((x) => `<kbd>${esc(x)}</kbd>`).join('')}<small>${word}</small></span>`;
+    return `<div class="keycaps">${cap(four.every((x) => x.length === 1) ? [four.join('')] : four, 'DRIVE')}${cap([k('hand')], 'HANDBRAKE')}${cap([k('reset')], 'RESET')}${cap([k('pause')], 'PAUSE')}</div>`;
   }
-  starRow(n, top) { let s = '<span class="stars">'; for (let i = 0; i < 3; i++) s += ART.star(i < n, 14); return s + '</span>' + (top ? ' <b style="color:var(--gold)">DEGENERATE</b>' : ''); }
 
-  // ------------------------------------------------------------------ the course list (js/courses/select.js draws it)
+  // ------------------------------------------------------------------ 12-02: the worlds (js/courses/select.js draws it)
+  worlds() {
+    if (cityMapOn()) { this.city(); return; } // 12-03 (ruling 68): the city map, behind its switch
+    this.clear(); this.name = 'worlds'; this.el.classList.add('dim');
+    this.el.innerHTML = worldList(this);
+    ONB.landed(this, 'worlds');
+  }
+  // 12-03 (ruling 68): the worlds as districts of one city (js/city/map.js). The same screen to the rest of the game (its name
+  // is 'worlds'; a district opens its courses, their Back comes here); the painting stands behind it so the 3D world rests.
+  // If the map cannot be fetched, the cards
+  city() {
+    const show = () => {
+      this.clear(); this.name = 'worlds'; this.el.classList.add('city'); this.g.backdrop(true, true);
+      this.el.innerHTML = CITY.cityHtml(this); CITY.mountCity(this);
+      ONB.landed(this, 'worlds');
+    };
+    if (CITY) { show(); return; }
+    this.busyWith('city:', () => cityMap().then(show, () => { this.clear(); this.name = 'worlds'; this.el.classList.add('dim'); this.el.innerHTML = worldList(this); }));
+  }
+  // 12-03 (ruling 66, the review's M10: "Returning: CONTINUE, slot, title, DRIVE, WORLDS, world, card, START"): the title's
+  // first button is the course this career last raced, straight into it (the tip screen, then the lights); the worlds are
+  // the button beside it. A career that has not raced yet (or whose last course is shut to it): DRIVE, the worlds
+  lastCourse() {
+    const g = this.g, p = g.progress; if (G.needsPick(p)) return null;
+    // 12-03 (Custos's 1.2.7 bug hunt, F6): a career from before 1.2.7 has no lastCourse; its own furthest course raced, never the
+    // course this page happens to have loaded (another slot's, after a switch)
+    const c = COURSES.find((x) => x.id === p.lastCourse) || [...COURSES].reverse().find((x) => p.best && p.best[x.id]) || null;
+    return c && !G.courseLock(p, c) ? c : null;
+  }
+  driveButtons() {
+    const c = this.lastCourse();
+    return c ? `<button class="btn primary go cont" data-act="golast" aria-label="Continue: ${esc(c.name)}"><small>CONTINUE</small><span>${esc(c.name)}</span></button><button class="btn" data-act="drive">Worlds</button>`
+      : '<button class="btn primary go" data-act="drive">Drive</button>';
+  }
+  // 12-02: the proving grounds (a free-drive area, built on its own branch): its one way in is a card on the worlds screen,
+  // drawn only while one of these is a function, and a tap on it calls that function (bound to its owner)
+  provingGrounds() {
+    for (const o of [this, this.g, typeof window !== 'undefined' ? window : null]) if (o && typeof o.openProvingGrounds === 'function') return () => o.openProvingGrounds();
+    return null;
+  }
+  // ------------------------------------------------------------------ a world's courses (js/courses/select.js draws it)
   courses() {
     this.clear(); this.name = 'courses'; this.el.classList.add('dim');
     this.el.innerHTML = courseList(this);
@@ -373,7 +435,7 @@ export class UI {
     this.clear(); this.name = 'course'; this.el.classList.add('dim');
     // 11-18 (2): the chosen course (its world is built when a race on it launches); until then Portero's painting
     // stands behind its card rather than another course's world
-    const g = this.g, c = g.cardCourse, track = g.cardTrack(), p = g.progress, rate = G.rating(p), v = G.verdict(rate, c.difficulty), best = p.best[c.id], region = REGIONS.find((r) => r.id === c.region), lock = G.courseLock(p, c);
+    const g = this.g, c = g.cardCourse, track = g.cardTrack(), p = g.progress, rate = G.rating(p), best = p.best[c.id], region = REGIONS.find((r) => r.id === c.region), lock = G.courseLock(p, c);
     if (g.chosen) g.backdrop(true, true);
     const tierRow = (label, pts, got, icon, cls = '') => `<div class="tier ${got ? 'got' : ''} ${cls}">${icon}<span>${label}</span><span class="pts num">${fmt(pts)}</span></div>`;
     // 11-29 (ruling 48): the targets light by what was earned (the stars and DEGENERATE the list shows), not by the best score
@@ -381,7 +443,9 @@ export class UI {
     const bs = best ? best.score : 0, bst = best ? best.stars : 0, btop = !!(best && best.top);
     // 11-16 (fit): the card's two columns scroll as one body; its actions sit in a bar under them that never scrolls.
     // 12-01 (later; Evrtek: "The boss fight should also be its own 'course' select"): a world's last map is a course card like
-    // the rest; its foe's duel is the boss card beside it on the list (js/duel/slipsui.js bossCard), the one way in
+    // the rest; its foe's duel is the boss card beside it on the list (js/duel/slipsui.js bossCard), the one way in.
+    // 12-02 (Evrtek: the menus "too busy"): the course's sentence gone (its map says it), the meter's labels cut to the car and
+    // the course with their numbers, the targets as one, two and three stars
     this.el.innerHTML = `<div class="card panel fp"><div class="pbody">
       <div>
         <div class="kicker">${esc(region ? region.name.toUpperCase() : '')} &middot; COURSE ${c.number || 1} OF ${COURSES.length}</div>
@@ -390,17 +454,14 @@ export class UI {
           <span class="fact"><b class="num">${(track.length / 1000).toFixed(2)}</b>KM</span>
           <span class="fact"><b class="num">${track.zones.length}</b>ZONES</span>
           <span class="fact"><b class="num">${c.difficulty}</b>DIFFICULTY</span></div>
-        <p class="blurb">${esc(c.blurb)}</p>
-        <div class="meter"><div class="row"><span>YOUR ${esc(carById(p.car).name)} ${CB.badge(carById(p.car).type, 14)} &middot; RATING ${rate}</span><span class="num">COURSE ${c.difficulty}</span></div>
+        <div class="meter"><div class="row"><span>${esc(carById(p.car).name)} ${CB.badge(carById(p.car).type, 14)} RATING <b class="num">${rate}</b></span><span>DIFFICULTY <b class="num">${c.difficulty}</b></span></div>
           <div class="bar"><i style="width:${(100 * c.difficulty / DIFF_MAX).toFixed(1)}%;background:linear-gradient(90deg,#ffb347,#ff4f6a)"></i><b style="left:calc(${(100 * Math.min(rate, DIFF_MAX) / DIFF_MAX).toFixed(1)}% - 1px)"></b></div>
-          <span class="verdict ${v.cls}">${v.word}</span> ${lock ? starLock(lock) : rangeBadge(p, c)}</div>
+          ${lock ? starLock(lock) : verdictHtml(p, c)}</div>
       </div>
       <div>
         <div class="kicker">TARGETS${best ? ` &middot; BEST <span class="num">${fmt(bs)}</span>` : ''}</div>
         <div class="tiers">
-          ${tierRow('One star', c.stars[0], bst >= 1, ART.star(bst >= 1))}
-          ${tierRow('Two stars', c.stars[1], bst >= 2, ART.star(bst >= 2))}
-          ${tierRow('Three stars', c.stars[2], bst >= 3, ART.star(bst >= 3))}
+          ${[1, 2, 3].map((n) => tierRow(`<span class="tstars" role="img" aria-label="${['One star', 'Two stars', 'Three stars'][n - 1]}">${ART.star(bst >= n, 20).repeat(n)}</span>`, c.stars[n - 1], bst >= n, '')).join('')}
           ${tierRow('DEGENERATE', c.degenerate, btop, ART.degenerateBadge('tierbadge').replace('<svg', '<svg width="20" height="20"'), 'deg')}
         </div>
         ${this.ghost.has(c) ? '<p class="note tag">GHOST ON</p>' : ''}
@@ -453,7 +514,7 @@ export class UI {
         <div class="stats pay">${r.pay.lines.map(([l, x]) => `<span>${esc(l)}</span><span>+${x.toLocaleString('en-US')}</span>`).join('')}<span><b>Total</b></span><span class="total num">+${r.pay.total.toLocaleString('en-US')}</span></div>
         <div class="stats" style="margin-top:0.6rem"><span>Credits</span><span class="num" style="color:var(--gold)">${this.g.progress.credits.toLocaleString('en-US')}</span><span>Condition</span><span>${G.condition(this.g.progress)}%</span></div>
       </div></div>
-      <div class="pfoot">${G.needsPick(this.g.progress) ? '<button class="btn primary" data-act="drive">Pick your ride</button>' : `<button class="btn primary" data-act="duel">${!won && r.slips ? SLIP(16) + ' ' : ''}Rematch</button>`}<button class="btn" data-act="garage">Garage</button><button class="btn" data-act="drive" data-back>Courses</button><button class="btn" data-act="title">Menu</button></div></div>`;
+      <div class="pfoot">${G.needsPick(this.g.progress) ? '<button class="btn primary" data-act="drive">Pick your ride</button>' : `<button class="btn primary" data-act="duel">${!won && r.slips ? SLIP(16) + ' ' : ''}Rematch</button>`}<button class="btn" data-act="back" data-to="courses" data-back>Courses</button><button class="btn" data-act="garage">Garage</button>${this.menuBtn()}</div></div>`;
     const flash = this.el.querySelector('.degflash');
     const go = () => { if (this.name !== 'duel-result') return; if (won) { flash.classList.add('go'); this.g.sound.ui('degenerate'); } else this.g.sound.ui('wipe'); };
     const id = setTimeout(go, still() ? 0 : 450); (this.resTs ||= []).push(id);
@@ -475,9 +536,16 @@ export class UI {
     let list = '';
     if (tab === 'perf') {
       const rc = G.repairCost(p), pc = G.patchCost(p);
-      list += `<div class="repair">${ART.conditionCar(st.damage, 44, 80)}<div><b>Condition ${cond}%</b>
-        <div class="note">${cond >= 100 ? 'Not a scratch on it. Yet.' : 'Damage costs you grip, steering or power, up to 15%.'}</div>
+      // 12-02 (Evrtek: the menus "too busy"; show, don't explain): the condition row is the car drawn by its damage, the
+      // figure and the two repairs; each part says what it does as the bars would move (+n HANDLING), worked out a few a frame
+      // after the list is up (each is a drive in the physics) and kept; its sentence is the row's tooltip
+      const fx = this.fxFor(p);
+      list += `<div class="repair">${ART.conditionCar(st.damage, 44, 80)}<div><b class="${cond < 100 ? 'hurt' : ''}">Condition ${cond}%</b>
         ${cond < 100 ? `<div class="rb"><button class="btn small cyan" data-act="repair" data-patch="0" ${p.credits < rc ? 'disabled' : ''}>Full repair ${fmt(rc)}</button><button class="btn small" data-act="repair" data-patch="1" ${p.credits < pc ? 'disabled' : ''}>Patch up ${fmt(pc)}</button></div>` : ''}</div></div>`;
+      // 12-03 (ruling 67; the review's m4, the first visit a wall of padlocks): the parts a player can fit (or save for) first, one
+      // row each; the ones a level still holds back folded into one strip of small tiles under them, the soonest first (a tap
+      // still previews one on the bars). A shortfall reads as one: −700, not NEED 700
+      const held = [];
       for (const c of CATEGORIES) {
         const max = G.maxLevel(p.car, c.id); if (!max) continue;
         const lv = st.levels[c.id], nxt = G.nextLevel(p, c.id), price = nxt ? G.levelPrice(p.car, c.id, nxt) : 0;
@@ -486,10 +554,12 @@ export class UI {
         const pips = Array.from({ length: max }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('');
         // the whole row previews its next level on the bars (locked by level or money too); buying stays on the button
         const lock = nxt && G.partLocked(p, c.id, nxt);
-        list += `<div class="part ${c.band === 'big' ? 'big' : ''} ${nxt ? 'tappable' : ''} ${this.preview === c.id ? 'on' : ''}" ${nxt ? `data-act="part" data-cat="${c.id}"` : ''}>${ART.partArt(c.id === 'induction' && car.induction.kind === 'super' ? 'super' : c.art)}
-          <div><h3>${esc(lvl ? lvl.name : have.name)}</h3><p>${esc(lvl ? lvl.blurb : 'Maxed out. This car can\'t take any more.')}</p><div class="pips">${pips}</div></div>
-          <div class="price">${lvl ? (lock ? `<span class="num">${fmt(price)}</span><br><span class="btn small lockchip">${levelLock(G.partLevel(c.id, nxt))}</span>` : `<span class="num">${fmt(price)}</span><br><button class="btn small ${p.credits >= price ? 'primary' : ''}" data-act="buy" data-cat="${c.id}" ${p.credits < price ? 'disabled' : ''}>${p.credits >= price ? 'Fit' : 'Need ' + fmt(price - p.credits)}</button>`) : '<span class="maxed">MAXED</span>'}</div></div>`;
+        if (lock) { const n = G.partLevel(c.id, nxt), nm = esc(lvl.name); held.push({ n, html: `<div class="part mini ${this.preview === c.id ? 'on' : ''}" data-act="part" data-cat="${c.id}" title="${esc(lvl.blurb)}" role="button" aria-label="${nm}, level ${n}">${ART.partArt(c.id === 'induction' && car.induction.kind === 'super' ? 'super' : c.art)}<b>${nm}</b><span class="btn small lockchip">${levelLock(n)}</span></div>` }); continue; }
+        list += `<div class="part ${c.band === 'big' ? 'big' : ''} ${nxt ? 'tappable' : ''} ${this.preview === c.id ? 'on' : ''}" ${nxt ? `data-act="part" data-cat="${c.id}"` : ''} title="${esc(lvl ? lvl.blurb : have.blurb)}">${ART.partArt(c.id === 'induction' && car.induction.kind === 'super' ? 'super' : c.art)}
+          <div><h3>${esc(lvl ? lvl.name : have.name)}</h3>${nxt ? `<p class="pfx" data-fx="${c.id}">${fx.has(c.id) ? fx.get(c.id) : ''}</p>` : ''}<div class="pips">${pips}</div></div>
+          <div class="price">${lvl ? (lock ? `<span class="num">${fmt(price)}</span><br><span class="btn small lockchip">${levelLock(G.partLevel(c.id, nxt))}</span>` : `<span class="num">${fmt(price)}</span><br><button class="btn small ${p.credits >= price ? 'primary' : ''}" data-act="buy" data-cat="${c.id}" ${p.credits < price ? 'disabled' : ''}>${p.credits >= price ? 'Fit' : '−' + fmt(price - p.credits)}</button>`) : '<span class="maxed">MAXED</span>'}</div></div>`;
       }
+      if (held.length) list += `<div class="plocks">${held.sort((a, b) => a.n - b.n).map((h) => h.html).join('')}</div>`;
     } else {
       for (const c of COSMETICS) {
         const opts = c.options.slice(0, carById(p.car).levels[c.id] || c.options.length);
@@ -499,7 +569,7 @@ export class UI {
           const bg = c.id === 'paint' ? (o.value || car.paint) : c.id === 'smoke' ? o.value : c.id === 'glow' ? (o.value || '#222') : '#1a1030';
           const label = c.id === 'rims' ? o.name.split(' ')[0] : '';
           return `<button class="sw ${on ? 'on' : ''} ${tid === o.id ? 'try' : ''}" style="background:${bg}" title="${esc(o.name)}" aria-label="${esc(o.name)}" data-act="cos" data-cos="${c.id}" data-opt="${o.id}">${label}${owned ? '' : `<span class="tag">${fmt(price)}</span>`}</button>`;
-        }).join('')}</div></div><div class="price">${tr ? `<span class="num">${fmt(tp)}</span><br><button class="btn small ${p.credits >= tp ? 'primary' : ''}" data-act="buycos" data-cos="${c.id}" data-opt="${tid}" ${p.credits < tp ? 'disabled' : ''}>${p.credits >= tp ? 'Buy' : 'Need ' + fmt(tp - p.credits)}</button>` : ''}</div></div>`;
+        }).join('')}</div></div><div class="price">${tr ? `<span class="num">${fmt(tp)}</span><br><button class="btn small ${p.credits >= tp ? 'primary' : ''}" data-act="buycos" data-cos="${c.id}" data-opt="${tid}" ${p.credits < tp ? 'disabled' : ''}>${p.credits >= tp ? 'Buy' : '−' + fmt(tp - p.credits)}</button>` : ''}</div></div>`;
       }
     }
     const now = G.bars(p, p.car), next = this.preview ? G.bars(p, p.car, { cat: this.preview }) : null;
@@ -511,6 +581,37 @@ export class UI {
       `<div class="tabs"><button class="tab ${tab === 'perf' ? 'on' : ''}" data-act="tab" data-tab="perf">Performance</button><button class="tab ${tab === 'looks' ? 'on' : ''}" data-act="tab" data-tab="looks">Looks</button></div>`, list, again);
     const strip = this.el.querySelector('.gcars'), cur = strip.querySelector('.cur');
     if (cur) strip.scrollLeft = cur.offsetLeft - strip.offsetLeft - (strip.clientWidth - cur.offsetWidth) / 2;
+    if (tab === 'perf') this.partFx(p);
+  }
+  // 12-02: what each part's next level does to the four bars, as chips (the two biggest moves), kept per car and state so a
+  // redraw shows them at once. Each is a drive or two in the physics (js/stats.js: about 5 to 20 ms on a computer, several
+  // times that on a slow phone) and cannot be cut in half, so they are worked out only while nobody is pressing anything
+  // (0.6 s quiet), one at a time, and left the moment a finger, a key or a pad button goes down: a tap never waits behind
+  // more than the one under way (tools/test/menutaps.mjs phone --cpu 4: 0.76 s on the first tap in the garage without this)
+  fxFor(p) {
+    const st = G.carState(p), key = JSON.stringify([p.car, st.levels, st.damage, st.setup]);
+    if (!this.fx || this.fx.key !== key) this.fx = { key, chips: new Map() };
+    return this.fx.chips;
+  }
+  partFx(p) {
+    const token = (this.fxTok = (this.fxTok || 0) + 1), memo = this.fxFor(p);
+    const todo = [...this.el.querySelectorAll('.pfx[data-fx]')].filter((e) => !memo.has(e.dataset.fx));
+    if (!todo.length) return;
+    if (!this.fxIn) { this.fxIn = true; for (const t of ['pointerdown', 'touchstart', 'keydown']) addEventListener(t, () => { this.inputAt = performance.now(); }, { capture: true, passive: true }); }
+    this.inputAt = performance.now(); // the tap that opened the garage counts
+    const quiet = () => performance.now() - (this.inputAt || 0) > 600;
+    const chip = (now, next) => BARS.map(({ id, name }) => ({ name, n: Math.round(next[id] - now[id]) })).filter((x) => x.n).sort((a, b) => Math.abs(b.n) - Math.abs(a.n)).slice(0, 2)
+      .map((x) => `<b class="fx ${x.n > 0 ? 'up' : 'down'}">${x.n > 0 ? '+' : '−'}${Math.abs(x.n)}<small>${x.name}</small></b>`).join('');
+    const step = () => {
+      if (token !== this.fxTok || this.name !== 'garage') return; // moved on, or drawn again
+      if (quiet()) {
+        const el = todo.shift(), cat = el.dataset.fx;
+        if (!memo.has(cat)) memo.set(cat, chip(G.bars(p, p.car), G.bars(p, p.car, { cat })));
+        if (el.isConnected) el.innerHTML = memo.get(cat);
+      }
+      if (todo.length) setTimeout(step, quiet() ? 40 : 200);
+    };
+    setTimeout(step, 650);
   }
   // the room's screens, drawn the same: the stage (the car's name, class, chips, bars; its foot) and the panel (head, what
   // stands under it, the list, where it was if it is drawn again)
@@ -528,8 +629,9 @@ export class UI {
       </div></div>`;
     if (again && this.listTops && this.listTops[this.listKey] != null) { const L = this.el.querySelector('.glist'); if (L) L.scrollTop = this.listTops[this.listKey]; }
   }
+  menuBtn() { return `<button class="icon-btn homebtn" data-act="title" aria-label="Menu" title="Menu">${HOME}</button>`; } // 12-02
   creditsHtml() { return `<div class="credits num">${fmt(this.g.progress.credits)}<small>CREDITS</small></div>`; }
-  roomFrom() { const f = this.g.garageFrom; return f === 'course' || f === 'courses' || f === 'stake' ? f : 'title'; } // 11-18 (2): back where it was opened (12-01 later: a stake table's GARAGE and CAR SHOP come back to it)
+  roomFrom() { const f = this.g.garageFrom; return f === 'course' || f === 'courses' || f === 'stake' || f === 'worlds' ? f : 'title'; } // (12-03: the city map's garage and car shop come back to it) // 11-18 (2): back where it was opened (12-01 later: a stake table's GARAGE and CAR SHOP come back to it)
   // a row brought to the middle of the list
   toMiddle(sel) { const L = this.el.querySelector('.glist'), r = L && L.querySelector(sel); if (!r) return; const a = L.getBoundingClientRect(), b = r.getBoundingClientRect(); L.scrollTop += (b.top + b.bottom - a.top - a.bottom) / 2; }
   showPart(cat) { this.toMiddle(`.part[data-cat="${cat}"]`); }
@@ -553,14 +655,14 @@ export class UI {
         const act = mine
           ? `<span class="maxed">${ask && cur ? 'DRIVE ' + esc(carById(G.nextDrive(p, c.id)).name) : cur ? 'DRIVING' : 'OWNED'}</span>${G.canSell(p, c.id) ? `<br><button class="btn small sell ${ask ? 'primary' : ''}" data-act="sellcar" data-car="${c.id}">${ask ? 'Sure?' : 'Sell'} <b class="num">${fmt(G.saleValue(p, c.id))}</b></button>` : ''}`
           : gated ? `<span class="num">${fmt(c.price)}</span><br><span class="btn small lockchip">${levelLock(G.carLevel(c.id))}</span>`
-          : `<span class="num">${fmt(c.price)}</span><br><button class="btn small ${p.credits >= c.price ? 'primary' : ''}" data-act="buycar" data-car="${c.id}" ${p.credits < c.price ? 'disabled' : ''}>${p.credits >= c.price ? 'Buy' : 'Need ' + fmt(c.price - p.credits)}</button>`;
+          : `<span class="num">${fmt(c.price)}</span><br><button class="btn small ${p.credits >= c.price ? 'primary' : ''}" data-act="buycar" data-car="${c.id}" ${p.credits < c.price ? 'disabled' : ''}>${p.credits >= c.price ? 'Buy' : '−' + fmt(c.price - p.credits)}</button>`;
         list += `<div class="carcard tappable ${cur ? 'cur' : ''} ${mine ? '' : 'locked'} ${vid === c.id ? 'view' : ''}" data-act="view" data-car="${c.id}">${gated ? carBadge(c.id, true) : ART.carSide(BODIES[bodyOf(c.id)] || BODIES.kestrel, mine ? G.looksOf(p, c.id).paint : c.paint, 'carside', c.id)}
-            <div>${ART.title(c.name)}<div class="meta">${CB.badge(c.type, 16, gated ? 'dim' : '')}${c.prize ? `<span class="chip one">ONE OF ONE</span>` : ''}<span>${esc(c.engine.toUpperCase())} &middot; RATING ${mine ? G.rating(p, c.id) + ' / ' : ''}${r0}&ndash;${r1}</span></div>
-              <div class="rbar"><i style="left:${r0}%;width:${r1 - r0}%"></i></div><p class="note">${esc(c.blurb)} <i>${esc(c.feel)}</i></p></div>
+            <div>${ART.title(c.name)}<div class="meta">${CB.badge(c.type, 16, gated ? 'dim' : '')}${c.prize ? `<span class="chip one">ONE OF ONE</span>` : ''}<span>${esc(c.engine.toUpperCase())} &middot; <span class="nw">RATING ${mine ? G.rating(p, c.id) : r0}</span> &middot; <span class="nw">MAX ${r1}</span></span></div>
+              <div class="rbar"><i style="left:${r0}%;width:${r1 - r0}%"></i></div><span class="chip hand">${esc(c.handling || '')}</span></div>
             <div class="price">${act}</div></div>`;
       }
     }
-    const chips = `<span class="chip">${esc(car.engine.toUpperCase())}</span><span class="chip">RATING ${own ? G.rating(p, vid) : car.rating[0] + '&ndash;' + car.rating[1]}</span>${vid !== p.car ? `<span class="chip vs">VS ${esc(carById(p.car).name)}</span>` : ''}`;
+    const chips = `<span class="chip">${esc(car.engine.toUpperCase())}</span><span class="chip">RATING ${own ? G.rating(p, vid) : car.rating[0]}</span><span class="chip">MAX ${car.rating[1]}</span>${vid !== p.car ? `<span class="chip vs">VS ${esc(carById(p.car).name)}</span>` : ''}`;
     this.room('shop', car, chips, barsHtml(G.bars(p, p.car), vid !== p.car ? G.bars(p, vid) : null, 'gbars'), `<button class="btn back" data-act="back" data-to="${this.roomFrom()}" data-back>Back</button>`,
       `${ART.title('CAR SHOP')}${levelRow(p, { hex: 26 })}${this.creditsHtml()}`, '', list, again);
     if (jump) this.toMiddle('.carcard.view');
@@ -631,11 +733,12 @@ export class UI {
   }
   // Kalakar's header; the three starters side by side, each turning on the stage above its column (main.js pickCam lines
   // them up), its name, its class badge, its four bars (stock). One tap on a column picks it, free. No sentences.
+  // (12-03, the new-player review M8: the easy one wears its feel's first words beside its badge, FORGIVES A LOT)
   pickRide(next = 'courses') {
     this.clear(); this.name = 'pick'; this.pickNext = next;
     this.el.innerHTML = `<div class="pick"><div class="phead"><img class="pyr" src="${stamped('art/pick/pick-your-ride.svg')}" alt="PICK YOUR RIDE" draggable="false"></div>
       <div class="pcols">${STARTERS.map((c) => `<button class="pcol" data-act="pickride" data-car="${c.id}" aria-label="${esc(c.name)}"><span class="pstage"></span>
-        <span class="pinfo"><span class="pname">${ART.title(c.name, 'pnt')}</span><span class="pcls">${CB.badge(c.type, 24)}</span>${barsHtml(G.bars(this.g.progress, c.id), null, 'pbars')}</span></button>`).join('')}</div>
+        <span class="pinfo"><span class="pname">${ART.title(c.name, 'pnt')}</span><span class="pcls">${CB.badge(c.type, 24)}${c.easy ? `<span class="peasy">${esc(c.feel.split('.')[0].toUpperCase())}</span>` : ''}</span>${barsHtml(G.bars(this.g.progress, c.id), null, 'pbars')}</span></button>`).join('')}</div>
       <button class="btn back pback" data-act="pickback" data-back>Back</button></div>`;
   }
 
@@ -645,23 +748,25 @@ export class UI {
     const g = this.g, s = this.g.settings, touch = this.g.input.touch;
     const seg = (key, opts) => `<div class="seg">${opts.map(([v, l]) => `<button class="${String(s[key] ?? (key === 'ghost' ? true : '')) === String(v) ? 'on' : ''}" data-act="set" data-key="${key}" data-val="${v}">${l}</button>`).join('')}</div>`;
     const P = this.g.input.press;
+    // 12-03 (ruling 67; the new-player review's M7: "settings: one 2-4 word caption per option, the long text behind an (i)")
+    let ni = 0; const info = (cap, long) => { const i = ni++; return `<div class="note cap">${cap}<button class="ib" data-act="info" data-i="${i}" aria-label="More" aria-expanded="false">i</button></div><div class="note more" data-i="${i}" hidden>${long}</div>`; };
     this.el.innerHTML = `<div class="sheet panel fp">${ART.title('SETTINGS')}<div class="pbody">
       ${activeSlot() ? `<div class="opt"><label>Name</label><div><div class="namerow"><label class="namebox small">${this.nameInput(g.progress.name || '', 'NO NAME')}</label><button class="btn small" data-act="namesave" disabled>Save</button></div><div class="nsign small" aria-hidden="true"></div><div class="nmsg" role="status" aria-live="polite"></div></div></div>` : ''}<!-- 11-28 (6): the loaded slot's name -->
       ${touch ? `<div class="opt"><label>Throttle</label><div>${seg('throttle', [['buttons', 'Gas &amp; brake'], ['slider', 'Slider'], ['pressure', 'More thumb']])}
-        <div class="note">${s.throttle === 'pressure' ? 'Press harder, or mash more thumb on it, for more gas. The gauge by the pad shows what your phone is reading. ' + (P.forceSeen ? 'This phone reads real pressure. Nice.' : P.radiusSeen ? 'This phone only reads how much thumb is down. Roll more thumb onto the pad.' : 'Nothing read yet. Give the pad a squeeze in a run.') : s.throttle === 'slider' ? 'Thumb up the bar for more gas. Let go to lift.' : 'Hold GAS. It\'s flat out or nothing.'}</div></div></div>
-      <div class="opt"><label>Steering</label><div>${seg('steer', [['stick', 'Thumb stick'], ['tilt', 'Tilt']])}${s.steer === 'tilt' ? '<div class="row-btns"><button class="btn small" data-act="tilt-centre">Centre tilt here</button></div><div class="note">Steer with the whole phone, like a wheel. It re-centres at the start of every run.</div>' : ''}</div></div>
+        ${info(s.throttle === 'pressure' ? 'Press harder, more gas' : s.throttle === 'slider' ? 'Thumb up, more gas' : 'Flat out or nothing', s.throttle === 'pressure' ? 'Press harder, or mash more thumb on it, for more gas. The gauge by the pad shows what your phone is reading. ' + (P.forceSeen ? 'This phone reads real pressure. Nice.' : P.radiusSeen ? 'This phone only reads how much thumb is down. Roll more thumb onto the pad.' : 'Nothing read yet. Give the pad a squeeze in a run.') : s.throttle === 'slider' ? 'Thumb up the bar for more gas. Let go to lift.' : 'Hold GAS. It\'s flat out or nothing.')}</div></div>
+      <div class="opt"><label>Steering</label><div>${seg('steer', [['stick', 'Thumb stick'], ['tilt', 'Tilt']])}${s.steer === 'tilt' ? '<div class="row-btns"><button class="btn small" data-act="tilt-centre">Centre tilt here</button></div>' + info('Steer with the phone', 'Steer with the whole phone, like a wheel. It re-centres at the start of every run.') : ''}</div></div>
       ${s.throttle === 'pressure' ? `<div class="opt"><label>Pressure from</label>${seg('pressure', [['auto', 'Auto'], ['force', 'Force'], ['area', 'Contact size'], ['position', 'Thumb height']])}</div>` : ''}` : ''}
-      <div class="opt"><label>Quality</label><div>${seg('quality', [['auto', 'Auto'], ['low', 'Low'], ['med', 'Medium'], ['high', 'High']].concat(touch ? [] : [['ultra', 'Ultra']]))}<div class="note">Auto starts High on a computer and Medium on a phone, then trims resolution, down to Low if it must, to hold 60 frames a second.${touch ? '' : ' Ultra is for a strong graphics card: a sharper picture, finer glow and reflections. Auto only picks it when it has measured room to spare.'}</div></div></div>
-      ${(() => { const v = g.reflectMode ? g.reflectMode() : 'off'; return `<div class="opt"><label>Car reflections</label><div><div class="seg">${[['off', 'Off'], ['course', 'Course'], ['live', 'Live']].map(([k, l]) => `<button class="${v === k ? 'on' : ''}" data-act="set" data-key="reflect" data-val="${k}">${l}</button>`).join('')}</div><div class="note">Live puts the street lamps sliding over the paint and glass as you go. Course paints in the view from the start line, easier on an old phone. Off is bare paint. Live by default on Medium and High, Course on Low.</div></div></div>`; })()}<!-- 11-26 -->
-      ${(() => { const v = s.world === 'classic' ? 'classic' : 'full'; return `<div class="opt"><label>World detail</label><div><div class="seg">${[['classic', 'Classic'], ['full', 'Full']].map(([k, l]) => `<button class="${v === k ? 'on' : ''}" data-act="set" data-key="world" data-val="${k}">${l}</button>`).join('')}</div><div class="note">Full brings beat-up roads, better light, moving clouds and more junk at the roadside, some of it moving. Classic is the old look. Low quality gets a lighter Full.</div></div></div>`; })()}<!-- 11-26 (graphics uplift part 2) -->
+      <div class="opt"><label>Quality</label><div>${seg('quality', [['auto', 'Auto'], ['low', 'Low'], ['med', 'Medium'], ['high', 'High']].concat(touch ? [] : [['ultra', 'Ultra']]))}${info('Auto holds 60 fps', 'Auto starts High on a computer and Medium on a phone, then trims resolution, down to Low if it must, to hold 60 frames a second.' + (touch ? '' : ' Ultra is for a strong graphics card: a sharper picture, finer glow and reflections. Auto only picks it when it has measured room to spare.'))}</div></div>
+      ${(() => { const v = g.reflectMode ? g.reflectMode() : 'off'; return `<div class="opt"><label>Car reflections</label><div><div class="seg">${[['off', 'Off'], ['course', 'Course'], ['live', 'Live']].map(([k, l]) => `<button class="${v === k ? 'on' : ''}" data-act="set" data-key="reflect" data-val="${k}">${l}</button>`).join('')}</div>${info('Off runs fastest', 'Live puts the street lamps sliding over the paint and glass as you go. Course paints in the view from the start line, easier on an old phone. Off is bare paint. Live by default on Medium and High, Course on Low.')}</div></div>`; })()}<!-- 11-26 -->
+      ${(() => { const v = s.world === 'classic' ? 'classic' : 'full'; return `<div class="opt"><label>World detail</label><div><div class="seg">${[['classic', 'Classic'], ['full', 'Full']].map(([k, l]) => `<button class="${v === k ? 'on' : ''}" data-act="set" data-key="world" data-val="${k}">${l}</button>`).join('')}</div>${info('Full: more on the roadside', 'Full brings beat-up roads, better light, moving clouds and more junk at the roadside, some of it moving. Classic is the old look. Low quality gets a lighter Full.')}</div></div>`; })()}<!-- 11-26 (graphics uplift part 2) -->
       <div class="opt"><label>Sound</label><div>${seg('sound', [[true, 'On'], [false, 'Off']])}<div class="vols">${[['master', 'Everything'], ['music', 'Music'], ['sfx', 'Car and effects']].map(([ch, n]) => `<label class="sl"><span>${n}</span><input type="range" min="0" max="1" step="0.05" value="${(s.vol && s.vol[ch] != null) ? s.vol[ch] : 0.8}" data-vol="${ch}" aria-label="${n} volume"></label>`).join('')}</div></div></div>
-      ${(() => { const v = s.engineSound === 'classic' || s.engineSound === 'recorded' || s.engineSound === 'new' ? s.engineSound : 'newplus'; return `<div class="opt"><label>Engine sound</label><div><div class="seg">${[['newplus', 'New+'], ['new', 'New'], ['recorded', 'Recorded'], ['classic', 'Classic']].map(([k, l]) => `<button class="${v === k ? 'on' : ''}" data-act="set" data-key="engineSound" data-val="${k}">${l}</button>`).join('')}</div><div class="note">New+ is New with the intake and the engine's guts in it too, every tire on its own voice, and the walls, tunnels and city throwing it back. New builds each engine from its firing pulses and its pipes. Recorded is real engine and tire tape, KESTREL only. Classic is the original sound.</div></div></div>`; })()}<!-- 11-17, 11-18, 11-26 (3) (sound builder) -->
-      <div class="opt"><label>Tire smoke</label><div>${seg('smoke', [['full', 'Full'], ['less', 'Less'], ['min', 'Light']])}<div class="note">Less smoke is easier on an old phone. It is also less fun.</div></div></div>
-      <div class="opt"><label>Zone colours</label><div>${seg('palette', [['neon', 'Cyan and pink'], ['safe', 'Blue and amber']])}<div class="note">Blue and amber stay apart for the common kinds of colour blindness.</div></div></div>
-      <div class="opt"><label>Ghost</label><div>${seg('ghost', [[true, 'On'], [false, 'Off']])}<div class="note">Your best run on each course rides along, see-through. Something to beat.</div></div></div>
-      ${activeSlot() ? `<div class="opt"><label>Tips</label><div><button class="btn small" data-act="tips-again" ${this.tips.fresh ? 'disabled' : ''}>${this.tips.fresh ? 'The basics come first next race' : 'Show the tips again'}</button><div class="note">A tip shows while each race loads. Hit this to start over from the basics.</div></div></div>` : ''}
+      ${(() => { const v = s.engineSound === 'classic' || s.engineSound === 'recorded' || s.engineSound === 'new' ? s.engineSound : 'newplus'; return `<div class="opt"><label>Engine sound</label><div><div class="seg">${[['newplus', 'New+'], ['new', 'New'], ['recorded', 'Recorded'], ['classic', 'Classic']].map(([k, l]) => `<button class="${v === k ? 'on' : ''}" data-act="set" data-key="engineSound" data-val="${k}">${l}</button>`).join('')}</div>${info('New+ is the fullest', "New+ is New with the intake and the engine's guts in it too, every tire on its own voice, and the walls, tunnels and city throwing it back. New builds each engine from its firing pulses and its pipes. Recorded is real engine and tire tape, KESTREL only. Classic is the original sound.")}</div></div>`; })()}<!-- 11-17, 11-18, 11-26 (3) (sound builder) -->
+      <div class="opt"><label>Tire smoke</label><div>${seg('smoke', [['full', 'Full'], ['less', 'Less'], ['min', 'Light']])}${info('Light: easier on phones', 'Less smoke is easier on an old phone. It is also less fun.')}</div></div>
+      <div class="opt"><label>Zone colours</label><div>${seg('palette', [['neon', 'Cyan and pink'], ['safe', 'Blue and amber']])}${info('Blue and amber: colour-blind safe', 'Blue and amber stay apart for the common kinds of colour blindness.')}</div></div>
+      <div class="opt"><label>Ghost</label><div>${seg('ghost', [[true, 'On'], [false, 'Off']])}${info('Race your best run', 'Your best run on each course rides along, see-through. Something to beat.')}</div></div>
+      ${activeSlot() ? `<div class="opt"><label>Tips</label><div><button class="btn small" data-act="tips-again" ${this.tips.fresh ? 'disabled' : ''}>${this.tips.fresh ? 'The basics come first next race' : 'Show the tips again'}</button>${info('Back to the basics', 'A tip shows while each race loads. Hit this to start over from the basics.')}</div></div>` : ''}
       <div class="opt"><label>FPS readout</label>${seg('fps', [[true, 'On'], [false, 'Off']])}</div>
-      ${!touch ? `<div class="opt"><label>Keys</label><div class="keys"><div class="keymap">${ACTIONS.map(([a, n]) => `<span>${n}</span><button class="btn small" data-act="rebind" data-a="${a}">${keyName(g.input.keysFor(a)[0])}</button>`).join('')}</div><div class="note">The arrows, E (nitrous), P (pause) and Shift (reset) always work too. <button class="btn small" data-act="keys-reset">Reset keys</button></div>A gamepad works too: left stick, triggers, A handbrake, B nitrous, Y reset.</div></div>` : ''}
+      ${!touch ? `<div class="opt"><label>Keys</label><div class="keys"><div class="keymap">${ACTIONS.map(([a, n]) => `<span>${n}</span><button class="btn small" data-act="rebind" data-a="${a}">${keyName(g.input.keysFor(a)[0])}</button>`).join('')}</div><div class="note cap"><button class="btn small" data-act="keys-reset">Reset keys</button></div>${info('Arrows always drive', 'The arrows, E (nitrous), P (pause) and Shift (reset) always work too. A gamepad works too: left stick, triggers, A handbrake, B nitrous, Y reset.')}</div></div>` : ''}
       ${activeSlot() ? '<div class="opt"><label>Progress</label><div><button class="btn small" data-act="reset-progress">Erase my progress</button></div></div>' : ''}</div>
       <div class="pfoot"><button class="btn primary" data-act="back" data-to="${from}" data-back>Done</button></div></div>`;
     if (activeSlot()) this.nameLive(); // 11-28 (6)
@@ -683,22 +788,26 @@ export class UI {
     this.clear(); this.name = 'results'; this.el.classList.add('dim');
     const g = this.g, c = g.course, p = g.progress;
     const ghostSaved = this.ghost.end(r);
-    const dmg = r.hits.length ? r.hits.map((h) => G.PART_NAMES[h.part]).filter((v, i, a) => a.indexOf(v) === i).join(', ') : 'none';
+    const dmg = r.hits.map((h) => G.PART_NAMES[h.part]).filter((v, i, a) => a.indexOf(v) === i).join(', ');
+    // 12-02 (Evrtek: the menus "too busy"): the run's numbers as tiles, the number first and a word or two under it (a camera's
+    // only when there was one); credits and the car's condition on one line, the car drawn by its damage, what broke named only
+    // when something did; the way out to the menu an icon beside Again, Courses and Garage
+    const tile = (v, w, cls = '') => `<span class="rtile ${cls}"><b class="num">${v}</b><small>${w}</small></span>`;
+    // 12-03 (ruling 67; the new-player review): a finish without a star says FINISHED and how far the first star was (never SENT IT
+    // and a FIRST CLEAR stamp over three empty stars); the stamps sit apart; the camera's tile wraps, never cut off; the walls
+    // tile names what it counts (a WALL HIT, as the HUD says it)
+    const gap = !r.stars && !r.top ? Math.max(1, Math.ceil(c.stars[0] - r.score)) : 0;
     this.el.innerHTML = `<div class="degflash"></div><div class="results panel fp"><div class="pbody">
       <div>
         <div class="kicker">${esc(c.name)}</div>
-        ${ART.title(r.top ? 'DEGENERATE RUN' : r.stars >= 3 ? 'THREE STARS' : 'SENT IT', 'rtitle', r.top || r.stars >= 3 ? 'gold' : 'chrome')}
+        ${ART.title(r.top ? 'DEGENERATE RUN' : r.stars >= 3 ? 'THREE STARS' : r.stars ? 'SENT IT' : 'FINISHED', 'rtitle', r.top || r.stars >= 3 ? 'gold' : 'chrome')}
         <div class="score-big num" id="r-score">0</div>
-        <div class="bigstars">${[0, 1, 2].map((i) => `<span class="st" data-i="${i}">${ART.star(false, 46)}<img src="${stamped('art/stamps/stamp-star.svg')}" alt=""></span>`).join('')}</div>
-        ${stampsHtml([r.newBest && 'new-best', r.first && 'first-clear', r.top && 'degenerate', r.boss && 'boss-down'].filter(Boolean))}
-        <div class="stats">
-          <span>Best chain</span><span>${fmt(r.stats.bestChain)}</span>
-          <span>Top multiplier</span><span>&times;${r.stats.maxMult}</span>
-          <span>Links</span><span>${r.stats.links}</span>
-          ${r.stats.cams ? `<span>Speed camera${r.stats.cams > 1 ? 's' : ''}</span><span>${Math.round(r.stats.camBest)} km/h &middot; +${fmt(r.stats.camPts)}</span>` : ''}
-          <span>Time in zones (sweet spot)</span><span>${r.stats.zoneTime.toFixed(1)} s (${r.stats.sweetTime.toFixed(1)} s)</span>
-          <span>Wall hits</span><span>${r.stats.walls}${r.stats.wiped ? ' &middot; lost ' + fmt(r.stats.wiped) : ''}</span>
-          <span>Lap time</span><span>${r.time}</span>
+        <div class="bigstars">${[0, 1, 2].map((i) => `<span class="st" data-i="${i}">${ART.star(false, 46)}<img src="${stamped('art/stamps/stamp-star.svg')}" alt=""></span>`).join('')}${gap ? `<span class="rgap">${EM.star(15)}<b class="num">${fmt(gap)}</b><small>TO GO</small></span>` : ''}</div>
+        ${stampsHtml([r.newBest && 'new-best', r.first && r.stars && 'first-clear', r.top && 'degenerate', r.boss && 'boss-down'].filter(Boolean))}
+        <div class="rtiles">
+          ${tile(fmt(r.stats.bestChain), 'BEST CHAIN')}${tile('&times;' + r.stats.maxMult, 'MULTIPLIER')}${tile(r.stats.links, 'LINKS')}${tile(r.time, 'LAP')}
+          ${tile(r.stats.zoneTime.toFixed(1) + '<i>s</i>', 'IN ZONE')}${tile(r.stats.sweetTime.toFixed(1) + '<i>s</i>', 'SWEET SPOT')}${tile(r.stats.walls + (r.stats.wiped ? ` <i class="lost">&minus;${fmt(r.stats.wiped)}</i>` : ''), 'WALL HITS', r.stats.walls ? 'bad' : '')}
+          ${r.stats.cams ? tile(`${Math.round(r.stats.camBest)}<i>km/h</i> <i class="won">+${fmt(r.stats.camPts)}</i>`, r.stats.cams > 1 ? 'CAMERAS' : 'CAMERA', 'wrap') : ''}
         </div>
         ${ghostSaved ? '<p class="note tag">NEW GHOST</p>' : ''}
       </div>
@@ -706,9 +815,9 @@ export class UI {
         ${r.xp ? xpBlock(r.xp) : ''}${this.g.ach.rowHtml()}
         <div class="kicker">PAYOUT</div>
         <div class="stats pay">${r.pay.lines.map(([l, v]) => `<span>${esc(l)}</span><span>+${fmt(v)}</span>`).join('')}<span><b>Total</b></span><span class="total num" id="r-pay">0</span></div>
-        <div class="stats" style="margin-top:0.6rem"><span>Credits</span><span class="num" style="color:var(--gold)">${fmt(p.credits)}</span><span>What you broke</span><span>${esc(dmg)}</span><span>Condition</span><span>${G.condition(p)}%</span></div>
+        <div class="rwallet"><span class="rcred"><b class="num">${fmt(p.credits)}</b><small>CREDITS</small></span><span class="rcond ${dmg ? 'hit' : ''}">${ART.conditionCar(G.carState(p).damage, 16, 29)}<b class="num">${G.condition(p)}%</b>${dmg ? `<small>${esc(dmg.toUpperCase())}</small>` : ''}</span></div>
       </div></div>
-      <div class="pfoot"><button class="btn primary" data-act="retry">Again</button><button class="btn" data-act="garage">Garage</button><button class="btn" data-act="drive" data-back>Courses</button><button class="btn" data-act="title">Menu</button></div></div>`;
+      <div class="pfoot"><button class="btn primary" data-act="retry">Again</button><button class="btn" data-act="back" data-to="courses" data-back>Courses</button><button class="btn" data-act="garage">Garage</button>${this.menuBtn()}</div></div>`;
     // the score and the pay count up; then the stars land one by one; then the stamps slam down (DEGENERATE with its flash
     // and fanfare); then the XP counts in, chip by chip, and a level crossed brings the level-up; then whatever the stars
     // opened (a region's splash, the boss's title card)

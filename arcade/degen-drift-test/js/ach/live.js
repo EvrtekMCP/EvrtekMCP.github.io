@@ -7,13 +7,13 @@
 //   a SUMMARY, once, when a save first meets the achievements (or a build adds some): never a pop for each;
 //   the HUNDRED: its full screen, once, as soon as nothing else is up.
 // The icons, the screen and their style (js/ach/icons.js, screen.js, css/ach.css) are fetched the first time one is needed.
-import { VERSION } from '../config.js?v=1.2.4-t1';
-import * as G from '../garage.js?v=1.2.4-t1';
-import { activeSlot } from '../slots.js?v=1.2.4-t1';
-import { on, emit, tally, most, count } from '../career.js?v=1.2.4-t1';
-import { record } from '../duel/duelui.js?v=1.2.4-t1';
-import { LIST } from './list.js?v=1.2.4-t1';
-import * as E from './engine.js?v=1.2.4-t1';
+import { VERSION } from '../config.js?v=1.2.8-city1';
+import * as G from '../garage.js?v=1.2.8-city1';
+import { activeSlot } from '../slots.js?v=1.2.8-city1';
+import { on, emit, tally, most, count } from '../career.js?v=1.2.8-city1';
+import { record } from '../duel/duelui.js?v=1.2.8-city1';
+import { LIST } from './list.js?v=1.2.8-city1';
+import * as E from './engine.js?v=1.2.8-city1';
 
 const POP_MS = 3000;
 // the ones that can be earned in the middle of a run, by the counter they read
@@ -24,7 +24,7 @@ export const TROPHY = '<svg class="ico trophy" viewBox="0 0 24 24" aria-hidden="
 let kit = null, style = null;
 const css = () => (style ||= new Promise((ok) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `css/ach.css?v=${VERSION}`; l.onload = () => ok(true); l.onerror = () => { style = null; l.remove(); ok(false); }; document.head.appendChild(l); }));
 // the art and the screens, once: { icons, screen }, or null if they would not come (tried again next time)
-export function load() { return (kit ||= Promise.all([import('./icons.js?v=1.2.4-t1'), import('./screen.js?v=1.2.4-t1'), css()]).then(([icons, screen]) => ({ icons, screen })).catch((e) => { console.warn('achievements', e && e.message); kit = null; return null; })); }
+export function load() { return (kit ||= Promise.all([import('./icons.js?v=1.2.8-city1'), import('./screen.js?v=1.2.8-city1'), css()]).then(([icons, screen]) => ({ icons, screen })).catch((e) => { console.warn('achievements', e && e.message); kit = null; return null; })); }
 
 export class Achievements {
   constructor(game) {
@@ -118,7 +118,7 @@ export class Achievements {
     const k = await load(); if (!k || !el.isConnected) return;
     el.innerHTML = k.screen.rowHtml(list, k.icons);
     const chips = [...el.children];
-    chips.forEach((c, i) => { const id = setTimeout(() => { if (!c.isConnected) return; c.classList.add('in'); this.g.sound.ui(list[i] && list[i].tier === 4 ? 'degenerate' : 'star'); }, delay + i * 420); (this.g.ui.resTs ||= []).push(id); });
+    chips.forEach((c, i) => { const id = setTimeout(() => { if (!c.isConnected) return; c.classList.add('in'); this.g.sound.ui(list[i] && list[i].tier === 4 ? 'star' : 'tally', i); }, delay + i * 420); (this.g.ui.resTs ||= []).push(id); }); // 12-02: the row ticks under the stars and stamps (a top-tier one chimes)
   }
   // the one summary of what a save had already done
   async summary() {

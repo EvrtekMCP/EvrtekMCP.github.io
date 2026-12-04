@@ -24,3 +24,6 @@ export function copyOnce(pre) {
 }
 if (PREFIX) { try { copyOnce(PREFIX); } catch (e) { /* storage blocked or full: what was copied stays, the rest is tried again next start */ } }
 export const STORE = makeStore(PREFIX);
+// 12-03 (Custos's 1.2.7 bug hunt, F4): can this browser keep anything? (blocked storage or a full one: the game plays on, nothing
+// is kept, and the start menu says so with one small chip)
+export function canSave() { try { const k = 'driftline.probe'; STORE.setItem(k, '1'); STORE.removeItem(k); return true; } catch (e) { return false; } }

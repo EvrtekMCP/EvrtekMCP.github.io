@@ -12,12 +12,14 @@
 //   the twelve bodies (body: bodyOf(id)); never in the shop
 //   rating: [stock, fully built] ability rating; price: credits (about `runs` decent runs on the courses of the band
 //   before it: day 3, set against the fifteen courses by tools/economy.mjs)
-import { FOES } from './foes.js?v=1.2.4-t1';
+import { FOES } from './foes.js?v=1.2.8-city1';
 const ALL = [
   {
     id: 'kestrel', name: 'KESTREL', type: 'tuner', starter: true, cls: 'Street', engine: 'Turbo four', sound: 'turbo4', price: 6000, runs: 0, playable: true,
     blurb: 'Everybody\'s first. Light, and lives sideways.',
     feel: 'Forgives a lot. The slide holds itself, and the tail asks before it leaves.',
+    handling: 'FORGIVING', // 12-03 (ruling 67): the car shop's chip, in place of the blurb (the review's M7)
+    easy: true, // 12-03 (new-player review M8): PICK YOUR RIDE wears its feel's first words, the one beginner's signal there
     rating: [20, 55], partScale: 1.0, paint: '#68147f', // deep metallic violet (Portero's key art and 002 sheet)
     induction: { kind: 'turbo', name: 'Big turbo' },
     tune: {
@@ -32,6 +34,7 @@ const ALL = [
     id: 'vanta', name: 'VANTA', type: 'euro', cls: 'Street', engine: 'Straight six', sound: 'i6', price: 12000, runs: 10, playable: true,
     blurb: 'Silky straight six. Screams to the limiter.',
     feel: 'Steady in a long slide, and it tells you before it lets go.',
+    handling: 'STEADY', // 12-03 (ruling 67): the car shop's chip, in place of the blurb (the review's M7)
     rating: [30, 65], partScale: 1.1, paint: '#1b2b57', // midnight navy (Portero's 002 sheet)
     induction: { kind: 'turbo', name: 'Turbo kit' },
     tune: {
@@ -46,6 +49,7 @@ const ALL = [
     id: 'halberd', name: 'HALBERD', type: 'muscle', cls: 'Sport', engine: 'V8', sound: 'v8', price: 29000, runs: 22, playable: true,
     blurb: 'Fat V8 smoke show. Plant it and vanish.',
     feel: 'Lazy to turn in. Then you touch the throttle and the whole block goes up in smoke.',
+    handling: 'LAZY', // 12-03 (ruling 67): the car shop's chip, in place of the blurb (the review's M7)
     rating: [42, 78], partScale: 1.25, paint: '#8c0c18', // candy red (Portero's 002 sheet)
     induction: { kind: 'super', name: 'Supercharger' },
     tune: {
@@ -60,6 +64,7 @@ const ALL = [
     id: 'orbit', name: 'ORBIT', type: 'tuner', cls: 'Sport', engine: 'Rotary', sound: 'rotary', price: 42000, runs: 30, playable: true,
     blurb: 'Rotary. Never stops revving. Bites lazy hands.',
     feel: 'Twitchy. Keep it screaming and catch it early, or go meet a wall.',
+    handling: 'TWITCHY', // 12-03 (ruling 67): the car shop's chip, in place of the blurb (the review's M7)
     rating: [48, 82], partScale: 1.35, paint: '#aabc16', // acid lime (Portero's 002 sheet)
     induction: { kind: 'turbo', name: 'Turbo kit' },
     tune: {
@@ -76,6 +81,7 @@ const ALL = [
     id: 'spectre', name: 'SPECTRE', type: 'tuner', cls: 'Pro', engine: 'Twin-turbo V6', sound: 'v6tt', price: 77000, runs: 48, playable: true,
     blurb: 'Big power, zero patience. Sloppy goes home on a tow.',
     feel: 'Grips like crazy, then snaps. Less help catching it, so be quick.',
+    handling: 'SNAPPY', // 12-03 (ruling 67): the car shop's chip, in place of the blurb (the review's M7)
     rating: [62, 92], partScale: 1.5, paint: '#e6e9ef', // white under the magenta and cyan livery (Portero's 002 sheet)
     induction: { kind: 'turbo', name: 'Hybrid turbos' },
     tune: {
@@ -90,6 +96,7 @@ const ALL = [
     id: 'zenith', name: 'ZENITH', type: 'euro', cls: 'Pro', engine: 'Flat six', sound: 'flat6', price: 108000, runs: 75, playable: true,
     blurb: 'Endgame. A flat-six screaming behind your head.',
     feel: 'Engine out back and traction for days. Whatever angle you dare, it holds.',
+    handling: 'SURE-FOOTED', // 12-03 (ruling 67): the car shop's chip, in place of the blurb (the review's M7)
     rating: [74, 100], partScale: 2.0, paint: '#303136', // gunmetal (Portero's 002 sheet)
     induction: { kind: 'super', name: 'Supercharger' },
     tune: {
@@ -108,6 +115,7 @@ const ALL = [
     id: 'tengu', name: 'TENGU', type: 'tuner', cls: 'Street', engine: 'Turbo four', sound: 'turbo4s', price: 12000, runs: 10, playable: true,
     blurb: 'Four doors, one bad idea. The boost hits like a slap.',
     feel: 'Heavier than it looks. Wait for the boost, then hang on.',
+    handling: 'TURBO LAG', // 12-03 (ruling 67): the car shop's chip, in place of the blurb (the review's M7)
     rating: [30, 65], partScale: 1.1, paint: '#e0571c', // tangerine
     induction: { kind: 'turbo', name: 'Bigger turbo' },
     tune: {
@@ -122,6 +130,7 @@ const ALL = [
     id: 'brawler', name: 'BRAWLER', type: 'muscle', starter: true, cls: 'Street', engine: 'Old V8', sound: 'v8old', price: 6000, runs: 0, playable: true,
     blurb: 'Old-school V8. All torque, no manners.',
     feel: 'Heavy and lazy. Lean on it and it smokes the whole street.',
+    handling: 'HEAVY', // 12-03 (ruling 67): the car shop's chip, in place of the blurb (the review's M7)
     rating: [20, 55], partScale: 1.0, paint: '#1a7f86', // teal under twin white stripes
     induction: { kind: 'super', name: 'Blower' },
     tune: {
@@ -136,6 +145,7 @@ const ALL = [
     id: 'mauler', name: 'MAULER', type: 'muscle', cls: 'Sport', engine: 'Supercharged V8', sound: 'v8sc', price: 52000, runs: 36, playable: true,
     blurb: 'Supercharged V8. The whine is the warning.',
     feel: 'Big shove, big weight. Steer it with your right foot.',
+    handling: 'BIG SHOVE', // 12-03 (ruling 67): the car shop's chip, in place of the blurb (the review's M7)
     rating: [55, 86], partScale: 1.4, paint: '#e8a20c', // amber under black stripes
     induction: { kind: 'super', name: 'Bigger blower' },
     tune: {
@@ -150,6 +160,7 @@ const ALL = [
     id: 'warlord', name: 'WARLORD', type: 'muscle', cls: 'Pro', engine: 'Big-block V8', sound: 'v8big', price: 112000, runs: 75, playable: true,
     blurb: 'Big-block endgame. It does not do subtle.',
     feel: 'A wall of torque on fat rubber. Hold the angle and it holds the road.',
+    handling: 'GRIPPY', // 12-03 (ruling 67): the car shop's chip, in place of the blurb (the review's M7)
     rating: [74, 100], partScale: 2.0, paint: '#141418', // black under the gold pinstripe
     induction: { kind: 'super', name: 'Twin blowers' },
     tune: {
@@ -164,6 +175,7 @@ const ALL = [
     id: 'stahl', name: 'STAHL', type: 'euro', starter: true, cls: 'Street', engine: 'Straight six', sound: 'six2', price: 6000, runs: 0, playable: true,
     blurb: 'Boxy six-pot sedan. Built like a bank vault.',
     feel: 'Long and steady. It tells you before it lets go.',
+    handling: 'SMOOTH', // 12-03 (ruling 67): the car shop's chip, in place of the blurb (the review's M7)
     rating: [20, 55], partScale: 1.0, paint: '#7a1430', // maroon
     induction: { kind: 'turbo', name: 'Turbo kit' },
     tune: {
@@ -178,6 +190,7 @@ const ALL = [
     id: 'kaiser', name: 'KAISER', type: 'euro', cls: 'Sport', engine: 'Twin-turbo six', sound: 'sixtt', price: 52000, runs: 36, playable: true,
     blurb: 'Twin-turbo six coupe. Autobahn manners, alley-fight attitude.',
     feel: 'Planted till you ask. Then it slides like it was born there.',
+    handling: 'PLANTED', // 12-03 (ruling 67): the car shop's chip, in place of the blurb (the review's M7)
     rating: [55, 86], partScale: 1.4, paint: '#1f4a3a', // deep green
     induction: { kind: 'turbo', name: 'Hybrid turbos' },
     tune: {
@@ -202,7 +215,7 @@ export const PRIZES = FOES.map((f) => {
   const C = f.car, body = ALL.find((c) => c.id === C.body), base = ALL.find((c) => c.id === (C.base || C.body));
   const tune = JSON.parse(JSON.stringify(base.tune || {}));
   if (base !== body) Object.assign(tune.car, { wheelbase: body.tune.car.wheelbase, frontWeight: body.tune.car.frontWeight });
-  return Object.assign({}, base, { id: C.id, name: C.name, type: body.type, body: body.id, prize: f.id, starter: false, price: C.price, sale: C.sale, runs: 0, rating: C.rating, paint: C.look.paint, look: C.look, plate: C.plate, blurb: C.blurb, feel: C.feel,
+  return Object.assign({}, base, { id: C.id, name: C.name, type: body.type, body: body.id, prize: f.id, starter: false, price: C.price, sale: C.sale, runs: 0, rating: C.rating, paint: C.look.paint, look: C.look, plate: C.plate, blurb: C.blurb, feel: C.feel, handling: C.handling,
     fitted: C.fitted, bonus: C.bonus, tune, levels: Object.assign({}, base.levels, Object.fromEntries(Object.entries(C.fitted).map(([k, n]) => [k, Math.max(n, base.levels[k] || 0)]))) });
 });
 export const carById = (id) => CARS.find((c) => c.id === id) || PRIZES.find((c) => c.id === id) || CARS[0];

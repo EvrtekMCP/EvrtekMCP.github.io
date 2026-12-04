@@ -86,13 +86,17 @@
    "dur": 0.48,
    "ch": 2,
    "group": "ui",
-   "take": 1
+   "take": 1,
+   "set": "classic",
+   "hold": 0.08
   },
   "ui-click-2": {
    "dur": 0.48,
    "ch": 2,
    "group": "ui",
-   "take": 1
+   "take": 1,
+   "set": "classic",
+   "hold": 0.185
   },
   "ui-purchase": {
    "dur": 1,
@@ -128,7 +132,8 @@
    "dur": 1.05,
    "ch": 2,
    "group": "ui",
-   "take": 1
+   "take": 1,
+   "hold": 0.798
   },
   "ui-lost": {
    "dur": 1.48,
@@ -152,20 +157,26 @@
    "dur": 2.48,
    "ch": 2,
    "group": "fanfare",
-   "take": 1
+   "take": 1,
+   "set": "classic",
+   "hold": 1.493
   },
   "fanfare-degenerate": {
    "dur": 3.195,
    "ch": 2,
    "group": "fanfare",
-   "take": 2
+   "take": 2,
+   "set": "classic",
+   "hold": 2.827
   },
   "fanfare-levelup": {
    "dur": 2.709,
    "ch": 2,
    "group": "fanfare",
    "take": 1,
-   "flavour": "neon"
+   "flavour": "neon",
+   "set": "classic",
+   "hold": 1.255
   },
   "voice-3": {
    "dur": 1.206,
@@ -201,6 +212,83 @@
    "group": "ui",
    "take": 3,
    "flavour": "strobe"
+  },
+  "soft-click-1": {
+   "dur": 0.206,
+   "ch": 2,
+   "group": "ui",
+   "take": 1,
+   "flavour": "wood",
+   "set": "soft",
+   "gain": 0.452,
+   "cutDb": 0.5,
+   "hold": 0.031
+  },
+  "soft-click-2": {
+   "dur": 0.172,
+   "ch": 2,
+   "group": "ui",
+   "take": 3,
+   "flavour": "wood",
+   "set": "soft",
+   "gain": 0.452,
+   "cutDb": 0.5,
+   "hold": 0.038
+  },
+  "soft-tally": {
+   "dur": 0.118,
+   "ch": 2,
+   "group": "ui",
+   "take": 1,
+   "flavour": "blip",
+   "set": "soft",
+   "gain": 0.398,
+   "cutDb": 0,
+   "hold": 0.047
+  },
+  "soft-stamp": {
+   "dur": 0.292,
+   "ch": 2,
+   "group": "ui",
+   "take": 1,
+   "flavour": "book",
+   "set": "soft",
+   "gain": 0.7,
+   "cutDb": 0.5,
+   "hold": 0.032
+  },
+  "soft-star": {
+   "dur": 0.932,
+   "ch": 2,
+   "group": "ui",
+   "take": 2,
+   "flavour": "pad",
+   "set": "soft",
+   "gain": 0.684,
+   "cutDb": 0,
+   "hold": 0.372
+  },
+  "soft-levelup": {
+   "dur": 1.726,
+   "ch": 2,
+   "group": "ui",
+   "take": 1,
+   "flavour": "swell",
+   "set": "soft",
+   "gain": 0.668,
+   "cutDb": 0.5,
+   "hold": 0.565
+  },
+  "soft-degenerate": {
+   "dur": 1.678,
+   "ch": 2,
+   "group": "ui",
+   "take": 1,
+   "flavour": "rise",
+   "set": "soft",
+   "gain": 0.741,
+   "cutDb": 0.5,
+   "hold": 0.545
   }
  }
 }

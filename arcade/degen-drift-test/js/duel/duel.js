@@ -21,16 +21,18 @@
 //     points; that leg alone decides.
 //   - The rival is a car like yours (same physics, its own tune and parts) driven by rival.js on a racing line (a duel draws no
 //     drift zones and scores none), with the odd mistake you can pounce on. It never gets help from the physics.
-import { TUNING } from '../config.js?v=1.2.4-t1';
-import * as G from '../garage.js?v=1.2.4-t1';
-import { CATEGORIES } from '../data/upgrades.js?v=1.2.4-t1';
-import { FOES } from '../data/foes.js?v=1.2.4-t1';
+import { TUNING } from '../config.js?v=1.2.8-city1';
+import * as G from '../garage.js?v=1.2.8-city1';
+import { CATEGORIES } from '../data/upgrades.js?v=1.2.8-city1';
+import { FOES, STAIRS } from '../data/foes.js?v=1.2.8-city1';
 
 // who you race on each world's last map (js/data/foes.js): 12-01 (ruling 55), seven foes in their own one-off cars, the ones
-// you win from them. A rival's strength is its car, its pace and how often it gets a corner wrong. Win rates by the stand-in at
-// four skills, at the level and in the build of the world (tools/duels.mjs): WORKBENCH 12-01 (ruling 63). (The friendly three of
-// day 4 to 11-28, SIDEWINDER on DUST DEVIL, TIMBER on CEDAR and HALO on CLOUDBREAK, are in git.)
-export const DUELS = Object.fromEntries(FOES.map((f) => [f.course, { foe: f.id, rival: f.car.id, who: f.who, paint: f.car.look.paint, parts: null, pace: f.pace, angle: f.angle, mistakes: f.mistakes, vmax: f.vmax, line: f.card, racing: true }]));
+// you win from them. A rival's strength is its car and how hard it drives it: 12-02, its step on the staircase (data/foes.js
+// STAIRS: pace, which sets its throttle too (gas), mistakes, top speed; keep: it keeps to its pace in a bend). Win rates by
+// the stand-ins, people's thumbs and the foe's own hands, in the car a player has when the foe comes up (tools/duels.mjs):
+// WORKBENCH 12-02. (The friendly three of day 4 to 11-28, SIDEWINDER on DUST DEVIL, TIMBER on CEDAR and HALO on CLOUDBREAK,
+// are in git.)
+export const DUELS = Object.fromEntries(FOES.map((f) => { const S = STAIRS[f.step - 1]; return [f.course, { foe: f.id, rival: f.car.id, who: f.who, paint: f.car.look.paint, parts: null, step: S.step, pace: S.pace, gas: S.pace, keep: 1, angle: f.angle, mistakes: S.mistakes, vmax: S.top ?? undefined, line: f.card, racing: true }]; }));
 export const RULES = {
   pts: 10,           // points a second for each metre of lead past the dead band
   dead: 3,           // m: closer than this the two are level and nobody banks

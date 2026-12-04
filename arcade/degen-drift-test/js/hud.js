@@ -22,9 +22,9 @@
 // feeds it exactly as before. Extras hang off it without main.js: the best run's ghost and a duel (ui.js attaches
 // them) get every frame of a run through update(). (11-18 (2): the first-run tip card that hung here is gone; the tips
 // are on a race's loading screen, js/tips.js.)
-import * as ART from './art.js?v=1.2.4-t1';
-import { TUNING } from './config.js?v=1.2.4-t1';
-import { view } from './fit.js?v=1.2.4-t1';
+import * as ART from './art.js?v=1.2.8-city1';
+import { TUNING } from './config.js?v=1.2.8-city1';
+import { view } from './fit.js?v=1.2.8-city1';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
@@ -54,7 +54,7 @@ const MARKUP = `
         <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" class="mtrack"/><circle cx="32" cy="32" r="27" class="mfill" id="h-ring" transform="rotate(-90 32 32)"/></svg>
         <span class="mult num" id="h-mult">×1</span>
       </div>
-      <span class="spd" id="h-spd" hidden><svg viewBox="0 0 24 15" aria-hidden="true"><path d="M3 13 A9 9 0 0 1 21 13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity="0.55"/><path id="h-spdn" d="M12 13 L12 5.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="13" r="1.9" fill="currentColor"/></svg><b class="num" id="h-spdx">×1</b></span>
+      <span class="spd" id="h-spd" hidden><svg viewBox="0 0 24 15" aria-hidden="true"><path d="M3 13 A9 9 0 0 1 21 13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity="0.55"/><path id="h-spdn" d="M12 13 L12 5.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="13" r="1.9" fill="currentColor"/></svg><small>SPEED</small><b class="num" id="h-spdx">×1</b></span>
     </div>
     <div class="state" id="h-state"></div>
   </div>
