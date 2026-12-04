@@ -7,15 +7,15 @@
 //   (real buttons, so Tab and Enter reach them). An open district glows in its colour with its stars; a locked one is
 //   dimmed under a padlock and the stars it needs, and a tap on it only shakes its padlock. Its foe waits at its landmark:
 //   the portrait once the district is open, a dark figure before.
-import { VIEW, LAND, BREAKWATER, PIERS, ISLAND, CRATER, STORM, RIVERS, TERRAIN, heightAt, DISTRICTS, ROADS, GRID, PLACES, roadPts, placeCourse } from './plan.js?v=1.2.8-city2';
-import { REGIONS, COURSES, STAR_MAX } from '../courses/index.js?v=1.2.8-city2';
-import { REGION_TINT, worldOf } from '../courses/select.js?v=1.2.8-city2';
-import * as G from '../garage.js?v=1.2.8-city2';
-import * as ART from '../art.js?v=1.2.8-city2';
-import * as EM from '../emblems.js?v=1.2.8-city2';
-import { crest, starLock, levelRow } from '../levelui.js?v=1.2.8-city2';
-import { SlipsUI } from '../duel/slipsui.js?v=1.2.8-city2';
-import { portraitHtml, figure } from '../duel/foeart.js?v=1.2.8-city2';
+import { VIEW, LAND, BREAKWATER, PIERS, ISLAND, CRATER, STORM, RIVERS, TERRAIN, heightAt, DISTRICTS, ROADS, GRID, PLACES, roadPts, placeCourse } from './plan.js?v=1.2.8-city3';
+import { REGIONS, COURSES, STAR_MAX } from '../courses/index.js?v=1.2.8-city3';
+import { REGION_TINT, worldOf } from '../courses/select.js?v=1.2.8-city3';
+import * as G from '../garage.js?v=1.2.8-city3';
+import * as ART from '../art.js?v=1.2.8-city3';
+import * as EM from '../emblems.js?v=1.2.8-city3';
+import { crest, starLock, levelRow } from '../levelui.js?v=1.2.8-city3';
+import { SlipsUI } from '../duel/slipsui.js?v=1.2.8-city3';
+import { portraitHtml, figure } from '../duel/foeart.js?v=1.2.8-city3';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };

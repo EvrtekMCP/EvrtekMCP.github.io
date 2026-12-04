@@ -1,7 +1,7 @@
 // DRIFTLINE: every tuning number in one place. The hidden debug panel (F9, or ?debug) edits these live and can copy
 // the result back out as JSON; nothing else in the game hard-codes a feel number.
 // Units: metres, seconds, kilograms, newtons, radians unless the name says otherwise (Deg, Kmh).
-export const VERSION = '1.2.8-city2';
+export const VERSION = '1.2.8-city3';
 // 11-21 (Evrtek: "an on screen notice of what test version we're looking at"): the test build's number, shown with the
 // version on the title and in the pause menu (js/ui.js testLabel()). From test v18 the version's last number IS the test
 // number (v19 = 0.1.19). `node tools/release.mjs --bump X.Y.Z` sets both: 0.x.N gives N, 1.0.0 and on give null (no
@@ -12,11 +12,15 @@ export const GAME_URL = 'https://reimertek.com/arcade/degen-drift/';
 // 12-03 (ruling 68): the city map (js/city/map.js) in place of the WORLDS cards. 0: the cards stay the way in, as they are,
 // until Evrtek approves the map; 1: the map for everyone. On a test build (tools/stage.mjs --test) or the bench on this PC
 // (127.0.0.1, localhost) the address can say for that visit: ?city=1 the map, ?city=0 the cards. The live game ignores it.
+// A test build with no ?city shows the map (12-04, below).
 export const UI_FLAGS = { cityMap: 0 };
 export function cityMapOn() {
   try {
     const q = new URLSearchParams(location.search).get('city');
     if (q !== null && (TEST_BUILD != null || /^(127\.0\.0\.1|localhost)$/.test(location.hostname))) return q !== '0';
+    // 12-04: the private test link IS the map version, so the map is on there by default: the installed web app opens its
+    // manifest's start_url, which drops ?city=1 (Evrtek saw the old cards there). ?city=0 still shows the cards.
+    if (TEST_BUILD === true) return true;
   } catch (e) { /* no page: a tool in Node */ }
   return !!UI_FLAGS.cityMap;
 }
