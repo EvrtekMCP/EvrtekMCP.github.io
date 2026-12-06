@@ -1,10 +1,13 @@
 /* DEGEN DRIFT: THE CITY MAP (12-03, ruling 68; js/city/map.js). Fetched with the map, never at boot. The art is a canvas;
-   these are the plates over it (a district's crest, name and stars; the garage, the car shop, the proving grounds), the
-   foes' pins, the head (the stars won, the level) and Back. Phone first: html.short (430 px tall or less) and html.tiny. */
+   these are the labels over it (a district's crest, name and stars; the garage, the car shop, the proving grounds as pins),
+   their leader lines, the foes' pins, the head (the stars won, the level) and Back. Phone first: html.short (430 px tall or
+   less) and html.tiny. 12-05: a label is a transparent button 44 px at least (the tap), its tag (.cpv) drawn inside it;
+   three weights: the district last played, the open ones, the shut ones as one quiet line. */
 .citymap { position: absolute; inset: 0; overflow: hidden; background: #0b0618; touch-action: none; }
 .citymap .cmart { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.citymap .cmhit { position: absolute; left: 0; top: 0; overflow: visible; }
-.citymap:not(.ready) .cplate, .citymap:not(.ready) .cboss { visibility: hidden; }
+.citymap .cmhit, .citymap .cmlead { position: absolute; left: 0; top: 0; overflow: visible; }
+.citymap .cmlead { z-index: 1; pointer-events: none; }
+.citymap:not(.ready) .cplate, .citymap:not(.ready) .cboss, .citymap:not(.ready) .cmlead { visibility: hidden; }
 
 /* a district's shape: the whole of it is the tap; the one last played breathes in its colour */
 .chit { fill: rgba(0, 0, 0, 0); stroke: none; cursor: pointer; transition: fill 0.15s; }
@@ -14,40 +17,55 @@
 [data-act].chit.pressed { scale: none; filter: none; fill: rgba(255, 255, 255, 0.08); }
 @keyframes cpulse { 0%, 100% { stroke-opacity: 0.25; } 50% { stroke-opacity: 0.85; } }
 
-/* the plates */
-.cplate { position: absolute; left: 0; top: 0; z-index: 2; display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.75rem 0.3rem 0.35rem; margin: 0;
-  border-radius: 0.85rem; border: 1.5px solid var(--tint, var(--cyan)); background: linear-gradient(180deg, rgba(30, 12, 62, 0.88), rgba(10, 5, 24, 0.9));
-  box-shadow: 0 0 1.3rem -0.35rem var(--tint, var(--cyan)), 0 0.4rem 1rem rgba(0, 0, 0, 0.5); color: #fff; white-space: nowrap; transition: filter 0.15s; }
-.cplate:hover { filter: brightness(1.15); }
-.cplate:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.cplate .ccrest { width: 2.7rem; height: 2.7rem; flex: none; filter: drop-shadow(0 0 0.45rem var(--tint)); }
-.cplate .cpt { display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; }
-.cplate .lt.cpn { height: 1.05rem; display: block; }
-.cplate .cpm { display: flex; align-items: center; min-height: 1.1rem; }
-.cplate .wst b { font-size: 0.95rem; } .cplate .wst small { font-size: 0.66rem; }
-.cplate .lockb .lt { height: 0.78rem; } .cplate .lockb .lkbar { width: 2.6rem; }
-.cplate.cur { box-shadow: 0 0 1.8rem -0.2rem var(--tint), 0 0.4rem 1rem rgba(0, 0, 0, 0.5); }
-.cplate.locked { border-color: rgba(190, 180, 220, 0.4); border-style: dashed; background: rgba(8, 4, 18, 0.86); box-shadow: 0 0.4rem 1rem rgba(0, 0, 0, 0.5); }
-.cplate.locked .ccrest { filter: grayscale(0.9) brightness(0.5); }
-/* the places: an icon and the name, cyan (the garage, the lot) and gold (the shop) */
-.cplate.place { --tint: var(--cyan); padding: 0.32rem 0.7rem 0.32rem 0.45rem; gap: 0.4rem; }
-.cplate.place svg:not(.lt) { width: 1.85rem; height: 1.85rem; flex: none; color: var(--cyan); filter: drop-shadow(0 0 0.35rem rgba(54, 242, 255, 0.7)); }
-.cplate.place .lt.cpn { height: 0.95rem; }
-.cplate.cpl-shop { --tint: #ffd36a; } .cplate.cpl-shop svg:not(.lt) { color: #ffd36a; filter: drop-shadow(0 0 0.35rem rgba(255, 211, 106, 0.7)); }
-/* a place has no ground to tap, so its plate takes a finger a little past its edge (a phone's plate is about 24 px tall) */
-.cplate.place::after { content: ""; position: absolute; inset: -0.5rem -0.25rem; }
+/* the leader lines: a label out over open water tied back to its district by a thin line and a dot on its ground */
+.cmlead path { fill: none; stroke: var(--tint); stroke-width: 1.4; stroke-opacity: 0.85; stroke-linecap: round; filter: drop-shadow(0 0 2px var(--tint)); }
+.cmlead circle { fill: var(--tint); stroke: #0b0618; stroke-width: 1.2; }
+.cmlead .locked path { stroke: rgba(200, 190, 230, 0.5); filter: none; } .cmlead .locked circle { fill: rgba(200, 190, 230, 0.6); }
+
+/* the labels: the button is the tap area (44 px at least, nothing drawn); the tag inside it is what is seen */
+.cplate { position: absolute; left: 0; top: 0; z-index: 2; margin: 0; padding: 0; border: 0; background: none; color: #fff; font: inherit;
+  min-width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center; white-space: nowrap; }
+.cplate .cpv { display: flex; align-items: center; gap: 0.45rem; padding: 0.22rem 0.7rem 0.22rem 0.3rem; border-radius: 0.8rem;
+  border: 1.5px solid var(--tint, var(--cyan)); background: linear-gradient(180deg, rgba(30, 12, 62, 0.84), rgba(10, 5, 24, 0.88));
+  box-shadow: 0 0 1rem -0.45rem var(--tint, var(--cyan)), 0 0.3rem 0.8rem rgba(0, 0, 0, 0.45); transition: filter 0.15s; }
+.cplate:hover .cpv { filter: brightness(1.15); }
+.cplate:focus-visible { outline: none; } .cplate:focus-visible .cpv { outline: 2px solid #fff; outline-offset: 2px; }
+.cplate .ccrest { width: 2.3rem; height: 2.3rem; flex: none; filter: drop-shadow(0 0 0.4rem var(--tint)); }
+.cplate .cpt { display: flex; flex-direction: column; align-items: flex-start; gap: 0.16rem; }
+.cplate .lt.cpn { height: 0.98rem; display: block; }
+.cplate .cpm { display: flex; align-items: center; gap: 0.25rem; }
+.cplate .wst b { font-size: 0.9rem; } .cplate .wst small { font-size: 0.62rem; }
+/* the district last played: the brightest */
+.cplate.cur .cpv { border-width: 2px; box-shadow: 0 0 1.4rem 0 var(--tint), 0 0.3rem 0.8rem rgba(0, 0, 0, 0.45); }
+/* a shut district: one quiet line, no card (the padlock, the name in grey, the stars it needs) */
+.cplate.locked .cpv { gap: 0.35rem; padding: 0.18rem 0.55rem 0.18rem 0.4rem; border: 0; border-radius: 0.6rem; background: rgba(8, 4, 18, 0.62); box-shadow: none; }
+.cplate.locked .lk { display: flex; } .cplate.locked .lk svg { width: 1rem; height: 1rem; opacity: 0.85; }
+.cplate.locked .lt.cpn { height: 0.78rem; opacity: 0.85; }
+.cplate.locked .cpm { gap: 0.12rem; } .cplate.locked .cpm .lt { height: 0.74rem; } .cplate.locked .cpm svg:not(.lt) { width: 0.8rem; height: 0.8rem; }
+/* the places: a round pin where the place stands, its name beside it; the placer lays the two out by hand inside the
+   button (js/city/map.js placeLabels), so the name can go right, left, or under or over the pin anywhere along it */
+.cplate.place { --tint: var(--cyan); display: block; }
+.cplate.place .cpv { position: absolute; display: block; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.cplate.place .cpin, .cplate.place .cpnw { position: absolute; left: 0; top: 0; }
+.cplate.place .cpin { width: 2.2rem; height: 2.2rem; flex: none; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid var(--tint);
+  background: rgba(8, 4, 18, 0.9); box-shadow: 0 0 0.8rem -0.15rem var(--tint); }
+.cplate.place .cpin svg { width: 66%; height: 66%; color: var(--tint); filter: drop-shadow(0 0 0.3rem var(--tint)); }
+.cplate.place .cpnw { display: flex; width: max-content; padding: 0.14rem 0.4rem; border-radius: 0.45rem; background: rgba(8, 4, 18, 0.7); }
+.cplate.place .lt.cpn { height: 0.8rem; }
+.cplate.cpl-shop { --tint: #ffd36a; }
 .cplate.rise { animation: cprise 0.42s var(--ease) both; animation-delay: calc(var(--i, 0) * 35ms); }
 @keyframes cprise { from { opacity: 0; transform: translateY(0.5rem) scale(0.94); } }
 /* a locked district tapped: its padlock says no */
 .cplate.shake { animation: cshake 0.42s ease-out; }
-.cplate.shake .lockb svg:first-child { animation: cshakel 0.42s ease-out; }
+.cplate.shake .lk svg { animation: cshakel 0.42s ease-out; }
 @keyframes cshake { 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
 @keyframes cshakel { 30%, 70% { filter: drop-shadow(0 0 0.5rem #ff4f6a) brightness(1.6); } }
 
-/* the foes, waiting at their landmarks: the portrait in its colours; a dark figure while the district is shut */
+/* the foes, waiting at their landmarks: the portrait in its colours; a dark figure, smaller, while the district is shut */
 .cboss { position: absolute; z-index: 1; width: 2.7rem; height: 2.7rem; margin: -1.35rem 0 0 -1.35rem; pointer-events: none; }
+.cboss.locked { width: 2rem; height: 2rem; margin: -1rem 0 0 -1rem; opacity: 0.8; }
 .cboss .fport { width: 100%; height: 100%; border-radius: 50%; border: 2px solid var(--c1); box-shadow: 0 0 0 2px rgba(8, 4, 18, 0.9), 0 0 0.9rem -0.1rem var(--c2); }
-.cboss.locked .fport { border-color: rgba(190, 180, 220, 0.45); box-shadow: 0 0 0 2px rgba(8, 4, 18, 0.9); background: #0d0818; }
+.cboss.locked .fport { border-color: rgba(190, 180, 220, 0.4); box-shadow: 0 0 0 2px rgba(8, 4, 18, 0.9); background: #0d0818; }
 .cboss.locked .fport svg { filter: brightness(0.16) saturate(0); }
 .cboss .crown { position: absolute; left: 50%; top: -0.75rem; transform: translateX(-50%); }
 
@@ -57,17 +75,25 @@
 .cmhead .wst b { font-size: 1.05rem; } .cmhead .lvbar { width: 5.5rem; }
 .cmfoot { position: absolute; z-index: 3; left: calc(var(--sl) + 0.8rem); bottom: calc(var(--sb) + 0.55rem); }
 
-/* a phone held sideways */
-.short .cplate { gap: 0.32rem; padding: 0.18rem 0.5rem 0.18rem 0.22rem; border-radius: 0.65rem; }
-.short .cplate .ccrest { width: 1.75rem; height: 1.75rem; }
-.short .cplate .lt.cpn { height: 0.72rem; }
-.short .cplate .cpt { gap: 0.1rem; }
-.short .cplate .cpm { min-height: 0.85rem; }
-.short .cplate .wst b { font-size: 0.74rem; } .short .cplate .wst small { font-size: 0.56rem; } .short .cplate .wst svg { width: 0.75rem; height: 0.75rem; }
-.short .cplate .lockb { gap: 0.2rem; } .short .cplate .lockb .lt { height: 0.6rem; } .short .cplate .lockb svg { width: 0.72rem; height: 0.72rem; } .short .cplate .lockb .lkbar { width: 1.5rem; } .short .cplate .lockb small { font-size: 0.54rem; }
-.short .cplate.place { padding: 0.2rem 0.5rem 0.2rem 0.3rem; } .short .cplate.place svg:not(.lt) { width: 1.3rem; height: 1.3rem; } .short .cplate.place .lt.cpn { height: 0.66rem; }
-.short .cboss { width: 1.9rem; height: 1.9rem; margin: -0.95rem 0 0 -0.95rem; } .short .cboss .crown { width: 0.85rem; height: 0.85rem; top: -0.55rem; }
+/* a phone held sideways: smaller tags (the buttons round them stay 44 px) */
+.short .cplate .cpv { gap: 0.28rem; padding: 0.12rem 0.45rem 0.12rem 0.16rem; border-radius: 0.6rem; border-width: 1px; }
+.short .cplate.cur .cpv { border-width: 1.5px; }
+.short .cplate .ccrest { width: 1.55rem; height: 1.55rem; }
+.short .cplate .lt.cpn { height: 0.7rem; }
+.short .cplate .cpt { gap: 0.08rem; }
+.short .cplate .cpm { gap: 0.15rem; }
+.short .cplate .wst b { font-size: 0.72rem; } .short .cplate .wst small { font-size: 0.54rem; } .short .cplate .wst svg { width: 0.7rem; height: 0.7rem; }
+.short .cplate .cpm .crown { width: 0.7rem; height: 0.7rem; }
+.short .cplate.locked .cpv { gap: 0.22rem; padding: 0.1rem 0.4rem 0.1rem 0.3rem; border-radius: 0.45rem; }
+.short .cplate.locked .lk svg { width: 0.74rem; height: 0.74rem; }
+.short .cplate.locked .lt.cpn { height: 0.6rem; }
+.short .cplate.locked .cpm .lt { height: 0.58rem; } .short .cplate.locked .cpm svg:not(.lt) { width: 0.62rem; height: 0.62rem; }
+.short .cplate.place .cpin { width: 1.5rem; height: 1.5rem; border-width: 1px; }
+.short .cplate.place .cpnw { padding: 0.08rem 0.28rem; border-radius: 0.35rem; }
+.short .cplate.place .lt.cpn { height: 0.6rem; }
+.short .cboss { width: 1.75rem; height: 1.75rem; margin: -0.875rem 0 0 -0.875rem; } .short .cboss .crown { width: 0.8rem; height: 0.8rem; top: -0.55rem; }
+.short .cboss.locked { width: 1.2rem; height: 1.2rem; margin: -0.6rem 0 0 -0.6rem; } .short .cboss.locked .fport { border-width: 1.5px; }
 .short .cmhead { padding: 0.15rem 0.6rem 0.15rem 0.35rem; gap: 0.55rem; } .short .cmhead .lvbar { width: 3.6rem; } .short .cmhead .wst b { font-size: 0.88rem; }
 .short .cmfoot .btn { min-height: max(40px, 2.5rem); padding: 0.4rem 1rem; font-size: 0.75rem; }
-.tiny .cplate .ccrest { width: 1.45rem; height: 1.45rem; } .tiny .cplate .lt.cpn { height: 0.62rem; }
-@media (prefers-reduced-motion: reduce) { .chit.cur { animation: none; stroke-opacity: 0.7; } .cplate.rise, .cplate.shake, .cplate.shake .lockb svg:first-child { animation: none; } }
+.tiny .cplate .ccrest { width: 1.25rem; height: 1.25rem; } .tiny .cplate .lt.cpn { height: 0.58rem; }
+@media (prefers-reduced-motion: reduce) { .chit.cur { animation: none; stroke-opacity: 0.7; } .cplate.rise, .cplate.shake, .cplate.shake .lk svg { animation: none; } }

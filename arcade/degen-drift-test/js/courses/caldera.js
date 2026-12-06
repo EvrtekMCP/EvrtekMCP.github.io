@@ -1,7 +1,7 @@
 // DRIFTLINE region 6, Caldera (12-01, ruling 55): a volcanic island at night. Black rock and obsidian, lava for street
 // lamps, steam, and the sea on every side. Drawn on a map (route.js buildPath): corners as metres east, metres north,
 // the bend's radius and, where it matters, the road's height. k2 a lava tube, k3 a bridge over a lava river.
-import { course } from './route.js?v=1.2.8-city3';
+import { course } from './route.js?v=1.2.9-city4';
 
 export const CINDER = course({
   id: 'cinder-coast', name: 'CINDER COAST', region: 'caldera', difficulty: 98, scenery: 'caldera', startOffset: -90,

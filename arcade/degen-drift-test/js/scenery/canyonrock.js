@@ -3,9 +3,9 @@
 // same pale ledge runs round every mass at the same height, as it does in the land's shader. Road cuts and slot walls
 // are the mountain's one-skin cuts (alpinerock.js cuts) on either hand; arches and boulders are the mountain's too.
 // Everything is flat-shaded faces lit per face at load (alpinerock.js Faces) and painted by canyonart.js rockMaterial.
-import { vnoise } from '../world.js?v=1.2.8-city3';
-import * as Rock from './alpinerock.js?v=1.2.8-city3';
-import { bedY } from './canyonart.js?v=1.2.8-city3';
+import { vnoise } from '../world.js?v=1.2.9-city4';
+import * as Rock from './alpinerock.js?v=1.2.9-city4';
+import { bedY } from './canyonart.js?v=1.2.9-city4';
 
 // a mass's outline: its girth at angle a (bays and lobes); the land heaps its rubble to the same line (canyonland.js)
 export const outline = (seed, lobe, a) => { const ca = Math.cos(a), sa = Math.sin(a), bay = vnoise(ca * 6.1 + seed * 5, sa * 6.1 - seed); return 1 + lobe * 2 * (vnoise(ca * 1.3 + seed, sa * 1.3 + seed * 2) - 0.5) + 0.24 * (vnoise(ca * 3.1 + seed * 3, sa * 3.1) - 0.5) - 0.2 * Math.max(0, bay - 0.58) / 0.42; }; // (lobes, then bays cut into them)

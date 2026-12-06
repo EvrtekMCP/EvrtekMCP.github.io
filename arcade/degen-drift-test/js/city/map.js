@@ -3,19 +3,25 @@
 // the landmarks, and the garage, the car shop and the proving grounds as places. Shown in place of the WORLDS cards while
 // the switch is on (js/config.js cityMapOn; js/ui.js worlds()); fetched the first time it is wanted, never at boot.
 //   The art is one canvas, drawn once per size (no image files; the crests and the foes' portraits are the game's own).
-//   Over it: an SVG of the districts' shapes (a tap anywhere in one is a tap on it), and a plate per district and place
+//   Over it: an SVG of the districts' shapes (a tap anywhere in one is a tap on it), and a label per district and place
 //   (real buttons, so Tab and Enter reach them). An open district glows in its colour with its stars; a locked one is
 //   dimmed under a padlock and the stars it needs, and a tap on it only shakes its padlock. Its foe waits at its landmark:
 //   the portrait once the district is open, a dark figure before.
-import { VIEW, LAND, BREAKWATER, PIERS, ISLAND, CRATER, STORM, RIVERS, TERRAIN, heightAt, DISTRICTS, ROADS, GRID, PLACES, roadPts, placeCourse } from './plan.js?v=1.2.8-city3';
-import { REGIONS, COURSES, STAR_MAX } from '../courses/index.js?v=1.2.8-city3';
-import { REGION_TINT, worldOf } from '../courses/select.js?v=1.2.8-city3';
-import * as G from '../garage.js?v=1.2.8-city3';
-import * as ART from '../art.js?v=1.2.8-city3';
-import * as EM from '../emblems.js?v=1.2.8-city3';
-import { crest, starLock, levelRow } from '../levelui.js?v=1.2.8-city3';
-import { SlipsUI } from '../duel/slipsui.js?v=1.2.8-city3';
-import { portraitHtml, figure } from '../duel/foeart.js?v=1.2.8-city3';
+//   12-05 (Evrtek: "the map on a phone especially is cluttered where all the name cards seem to be too close together.
+//   this makes it feel off"): the labels in three weights (the district last played, the open ones, the shut ones as one
+//   quiet line); the garage, the car shop and the proving grounds as round pins where they stand, their names beside them;
+//   every label placed where it covers the least of the drawing (placeLabels), tied back to its district by a short leader
+//   line when it had to go out over open water; on a phone's small map only the district last played draws its courses
+//   in full. Every label is a tap area of 44 px at least, and no two of them touch.
+import { VIEW, LAND, BREAKWATER, PIERS, ISLAND, CRATER, STORM, RIVERS, TERRAIN, heightAt, DISTRICTS, ROADS, GRID, PLACES, roadPts, placeCourse } from './plan.js?v=1.2.9-city4';
+import { REGIONS, COURSES, STAR_MAX } from '../courses/index.js?v=1.2.9-city4';
+import { REGION_TINT, worldOf } from '../courses/select.js?v=1.2.9-city4';
+import * as G from '../garage.js?v=1.2.9-city4';
+import * as ART from '../art.js?v=1.2.9-city4';
+import * as EM from '../emblems.js?v=1.2.9-city4';
+import { crest, levelRow } from '../levelui.js?v=1.2.9-city4';
+import { SlipsUI } from '../duel/slipsui.js?v=1.2.9-city4';
+import { portraitHtml, figure } from '../duel/foeart.js?v=1.2.9-city4';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
@@ -30,6 +36,10 @@ const ICON = {
   proving: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 50h48" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" opacity="0.5"/><path d="M24 50l6-34h4l6 34z" fill="rgba(8,4,18,0.8)" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round"/><path d="M26.5 37h11M28.3 27h7.4" stroke="currentColor" stroke-width="3.4"/></svg>',
 };
 const PLACE_TITLE = { garage: ['GARAGE', 'cyan'], shop: ['CAR SHOP', 'gold2'], proving: ['PROVING GROUNDS', 'cyan'] };
+// a map this small (pixels a metre) is a phone's: fewer courses drawn (courseLook)
+const SMALL_K = 0.06;
+// the canyon's mesas: [x, y, width, height] in metres
+const MESAS = [[400, 4900, 700, 380], [2500, 4500, 420, 300], [300, 6900, 650, 420], [2700, 7300, 600, 380], [1100, 8300, 800, 300], [2900, 6400, 380, 260]];
 
 // ---- the state of each district for a career
 function stateOf(ui) {
@@ -43,16 +53,20 @@ function stateOf(ui) {
 // ---- the screen's DOM (js/ui.js puts it in the screen, then calls mount)
 export function cityHtml(ui) {
   const p = ui.g.progress, S = stateOf(ui), regions = Object.fromEntries(REGIONS.map((r) => [r.id, r]));
+  // a district's label (the button is the tap area, 44 px at least; .cpv inside it is what is seen). Open: the crest, the
+  // name, the stars (a crown once its foe is beaten). Shut: one quiet line, the padlock, the name in grey, the stars it needs
   const plates = DISTRICTS.map((d, i) => {
-    const r = regions[d.id], s = S.D[d.id], tint = REGION_TINT[d.id];
-    const meta = s.lock ? starLock(s.lock) : `<span class="wst">${EM.star(15)}<b class="num">${s.got}</b><small class="num">/${s.max}</small>${s.won ? SlipsUI.crown(15) : ''}</span>`;
+    const r = regions[d.id], s = S.D[d.id], tint = REGION_TINT[d.id], name = r.name.toUpperCase();
     const label = `${r.name}${s.lock ? `, locked: ${s.lock.stars} stars` : `, ${s.got} of ${s.max} stars`}`;
-    return `<button class="cplate dist${s.lock ? ' locked' : ''}${s.cur ? ' cur' : ''}${s.won ? ' won' : ''}" data-act="${s.lock ? 'citylock' : 'region'}" data-region="${d.id}" data-k="${d.id}" style="--tint:${tint};--i:${i}" aria-label="${esc(label)}">
-      ${crest(d.id, 40, 'ccrest')}<span class="cpt">${ART.title(r.name.toUpperCase(), 'cpn', s.lock ? 'grey' : 'chrome')}<span class="cpm">${meta}</span></span></button>`;
+    const tag = s.lock
+      ? `<span class="lk">${EM.lock(16)}</span>${ART.title(name, 'cpn', 'grey')}<span class="cpm">${ART.title(String(s.lock.stars), 'lkt', 'lilac')}${EM.star(14)}</span>`
+      : `${crest(d.id, 40, 'ccrest')}<span class="cpt">${ART.title(name, 'cpn', 'chrome')}<span class="cpm"><span class="wst">${EM.star(15)}<b class="num">${s.got}</b><small class="num">/${s.max}</small></span>${s.won ? SlipsUI.crown(15) : ''}</span></span>`;
+    return `<button class="cplate dist${s.lock ? ' locked' : ''}${s.cur ? ' cur' : ''}${s.won ? ' won' : ''}" data-act="${s.lock ? 'citylock' : 'region'}" data-region="${d.id}" data-k="${d.id}" style="--tint:${tint};--i:${i}" aria-label="${esc(label)}"><span class="cpv">${tag}</span></button>`;
   }).join('');
+  // a place's label: a round pin standing where the place is, its name beside it (where, placeLabels chooses)
   const places = PLACES.filter((pl) => pl.id !== 'proving' || ui.provingGrounds()).map((pl, i) => {
     const [t, tone] = PLACE_TITLE[pl.id];
-    return `<button class="cplate place cpl-${pl.id}" data-act="${pl.act}" data-k="${pl.id}" style="--i:${DISTRICTS.length + i}" aria-label="${esc(t.charAt(0) + t.slice(1).toLowerCase())}">${ICON[pl.id]}${ART.title(t, 'cpn', tone)}</button>`;
+    return `<button class="cplate place cpl-${pl.id}" data-act="${pl.act}" data-k="${pl.id}" style="--i:${DISTRICTS.length + i}" aria-label="${esc(t.charAt(0) + t.slice(1).toLowerCase())}"><span class="cpv"><span class="cpin">${ICON[pl.id]}</span><span class="cpnw">${ART.title(t, 'cpn', tone)}</span></span></button>`;
   }).join('');
   const bosses = DISTRICTS.map((d) => {
     const s = S.D[d.id], f = s.foe; if (!f) return '';
@@ -63,6 +77,7 @@ export function cityHtml(ui) {
   return `<div class="citymap" data-state="${S.key}">
     <canvas class="cmart" aria-hidden="true"></canvas>
     <svg class="cmhit" aria-hidden="true"></svg>
+    <svg class="cmlead" aria-hidden="true"></svg>
     <div class="cmpins">${bosses}</div>
     <div class="cmplates">${plates}${places}</div>
     <div class="cmhead">${total}${levelRow(p, { share: false, hex: 26 })}</div>
@@ -158,7 +173,7 @@ function draw(canvas, F, S) {
   // the canyon: mesas, flat tops of red rock
   {
     const R = rng(7);
-    for (const [mx, my, w, hgt] of [[400, 4900, 700, 380], [2500, 4500, 420, 300], [300, 6900, 650, 420], [2700, 7300, 600, 380], [1100, 8300, 800, 300], [2900, 6400, 380, 260]]) {
+    for (const [mx, my, w, hgt] of MESAS) {
       const pts = []; for (let a = 0; a < 10; a++) { const t = a / 10 * Math.PI * 2, j = 0.8 + 0.35 * R(); pts.push([mx + Math.cos(t) * w / 2 * j, my + Math.sin(t) * hgt / 2 * j]); }
       poly(ctx, F, pts); ctx.fillStyle = 'rgba(255,122,60,0.2)'; ctx.fill(); ctx.lineWidth = 1.2 * s; ctx.strokeStyle = 'rgba(255,170,110,0.5)'; ctx.stroke();
     }
@@ -267,10 +282,12 @@ function draw(canvas, F, S) {
     ctx.lineWidth = 1 * s; ctx.strokeStyle = 'rgba(190,240,255,0.7)'; ctx.stroke();
     for (const t of [t1, t2]) { ctx.fillStyle = 'rgba(220,250,255,0.95)'; ctx.fillRect(F.X(t[0]) - 1.5 * s, F.Y(t[1]) - 7 * s, 3 * s, 10 * s); }
   }
-  // every course's own road, where it lies, in its district's colour (a course still shut: grey and dashed)
+  // every course's own road, where it lies, in its district's colour (a course still shut: grey and dashed). On a phone's
+  // small map, only the district last played in full; the other open ones faintly, the shut ones not at all (courseLook)
   for (const c of COURSES) {
-    const pts = placeCourse(c); if (!pts) continue;
-    const shut = S.C[c.id], tint = REGION_TINT[c.region];
+    const look = courseLook(c, S, F.k < SMALL_K), pts = look && placeCourse(c); if (!pts) continue;
+    const shut = look === 'shut', tint = REGION_TINT[c.region];
+    if (look === 'faint') { poly(ctx, F, pts); ctx.lineWidth = 1.1 * s; ctx.strokeStyle = rgba(tint, 0.34); ctx.stroke(); continue; }
     poly(ctx, F, pts); ctx.lineWidth = 3.4 * s; ctx.strokeStyle = 'rgba(8,4,18,0.65)'; ctx.stroke();
     ctx.setLineDash(shut ? [2.5 * s, 2.5 * s] : []); ctx.lineWidth = 1.5 * s; ctx.strokeStyle = shut ? 'rgba(200,190,230,0.45)' : tint; ctx.stroke(); ctx.setLineDash([]);
     ctx.beginPath(); ctx.arc(F.X(pts[0][0]), F.Y(pts[0][1]), 1.9 * s, 0, Math.PI * 2); ctx.fillStyle = shut ? 'rgba(220,210,240,0.5)' : '#fff'; ctx.fill();
@@ -292,6 +309,13 @@ function draw(canvas, F, S) {
   vg.addColorStop(0, 'rgba(5,2,12,0)'); vg.addColorStop(1, 'rgba(5,2,12,0.5)');
   ctx.fillStyle = vg; ctx.fillRect(0, 0, F.W, F.H);
 }
+// how the map draws a course: 'full', 'shut' (grey, dashed), 'faint' or not at all (null). A computer's map: all of them,
+// full or shut. A phone's small map (12-05): the district last played in full, the other open ones faint, the shut none
+function courseLook(c, S, small) {
+  const d = S.D[c.region]; if (!d) return null;
+  if (!small || d.cur) return S.C[c.id] ? 'shut' : 'full';
+  return d.lock ? null : 'faint';
+}
 const inPoly = (pts, x, y) => { let a = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) a = !a; } return a; };
 
 // the landmarks, small and in the district's colour
@@ -308,40 +332,231 @@ function landmark(ctx, kind, X, Y, s, tint) {
   ctx.restore();
 }
 
-// ---- the hit areas (an SVG of the districts' shapes) and the plates' places
+// ---- the hit areas (an SVG of the districts' shapes), the foes' pins, the labels' places
 function hits(svg, F, S) {
   svg.setAttribute('viewBox', `0 0 ${F.W} ${F.H}`); svg.setAttribute('width', F.W); svg.setAttribute('height', F.H);
   const pts = (P) => P.map(([x, y]) => F.X(x).toFixed(1) + ',' + F.Y(y).toFixed(1)).join(' ');
   svg.innerHTML = DISTRICTS.map((d) => { const st = S.D[d.id]; return `<polygon class="chit${st.lock ? ' locked' : ''}${st.cur ? ' cur' : ''}" data-act="${st.lock ? 'citylock' : 'region'}" data-region="${d.id}" points="${pts(d.poly)}" style="--tint:${REGION_TINT[d.id]}"/>`; }).join('');
 }
-function placePlates(el, F) {
-  const at = {}; for (const d of DISTRICTS) at[d.id] = d.label; for (const pl of PLACES) at[pl.id] = pl.label;
-  const R = [];
-  for (const b of el.querySelectorAll('.cplate')) {
-    const p = at[b.dataset.k]; if (!p) continue;
-    const w = b.offsetWidth, h = b.offsetHeight;
-    R.push({ b, x: F.X(p[0]) - w / 2, y: F.Y(p[1]) - h / 2, w, h });
-  }
-  // keep them apart and on the screen: a few passes pushing overlapping pairs apart along the shorter way out
-  const clamp = (r) => { r.x = Math.min(Math.max(r.x, F.safe.l), F.safe.r - r.w); r.y = Math.min(Math.max(r.y, F.safe.t), F.safe.b - r.h); };
-  const head = el.querySelector('.cmhead'), foot = el.querySelector('.cmfoot .btn');
-  const fixed = [head, foot].filter(Boolean).map((e) => { const a = e.getBoundingClientRect(), o = el.getBoundingClientRect(); return { x: a.left - o.left - 3, y: a.top - o.top - 3, w: a.width + 6, h: a.height + 6, fixed: true }; });
-  for (let pass = 0; pass < 24; pass++) {
-    let moved = false;
-    for (const r of R) clamp(r);
-    const all = R.concat(fixed);
-    for (let i = 0; i < R.length; i++) for (let j = 0; j < all.length; j++) {
-      const a = R[i], b = all[j]; if (a === b || (j < R.length && j <= i)) continue;
-      const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) + 3, oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) + 3;
-      if (ox <= 0 || oy <= 0) continue;
-      moved = true;
-      const push = b.fixed ? 1 : 0.5;
-      if (oy <= ox) { const dir = a.y + a.h / 2 < b.y + b.h / 2 ? -1 : 1; a.y += dir * oy * push; if (!b.fixed) b.y -= dir * oy * 0.5; }
-      else { const dir = a.x + a.w / 2 < b.x + b.w / 2 ? -1 : 1; a.x += dir * ox * push; if (!b.fixed) b.x -= dir * ox * 0.5; }
+// ---- where the labels go (12-05). First the drawing, read as a coarse grid of cells: how busy each one is (the coast,
+// the roads, the courses drawn, the landmarks, the districts' edges, the docks, the downtown blocks, the mesas) and whose
+// ground it is (a district's index, or -1: the bay, the open sea, the land between districts). Summed-area tables, so a
+// label's cost anywhere is a few lookups
+const clampN = (v, a, b) => Math.min(Math.max(v, a), b);
+function readMap(F, S) {
+  const small = F.k < SMALL_K, cs = Math.max(4, Math.round(Math.max(F.W, F.H) / 180)), nx = Math.ceil(F.W / cs), ny = Math.ceil(F.H / cs), N = nx * ny;
+  const busy = new Float32Array(N), terr = new Int8Array(N).fill(-1), s = Math.max(0.7, Math.min(1.35, F.k / 0.06)), px = (m) => m * F.k;
+  // a polygon (in metres) filled into the grid by scanlines, even-odd as inPoly: f(q) for every cell whose middle is in it
+  const xs = [], fill = (poly, f) => {
+    const P = poly.map(([x, y]) => [F.X(x), F.Y(y)]);
+    for (let j = 0; j < ny; j++) {
+      const y = (j + 0.5) * cs; xs.length = 0;
+      for (let a = 0, b = P.length - 1; a < P.length; b = a++) { const [xa, ya] = P[a], [xb, yb] = P[b]; if ((ya > y) !== (yb > y)) xs.push(xa + (y - ya) * (xb - xa) / (yb - ya)); }
+      xs.sort((u, v) => u - v);
+      for (let n = 0; n + 1 < xs.length; n += 2) for (let i = Math.max(0, Math.ceil(xs[n] / cs - 0.5)), e = Math.min(nx - 1, Math.ceil(xs[n + 1] / cs - 0.5) - 1); i <= e; i++) f(j * nx + i);
     }
-    if (!moved) break;
+  };
+  for (let d = 0; d < DISTRICTS.length; d++) fill(DISTRICTS[d].poly, (q) => { if (terr[q] < 0) terr[q] = d; }); // (the first district a cell is in)
+  // the busy ground under the lines (texture, which a label may cover far sooner than a line): the container yard,
+  // downtown's lit blocks
+  const land = new Uint8Array(N), downtown = DISTRICTS.findIndex((d) => d.id === GRID.district);
+  fill(LAND, (q) => { land[q] = 1; });
+  for (let q = 0; q < N; q++) if (land[q] && terr[q] === downtown) busy[q] = 0.08;
+  fill([[3500, 1800], [5200, 1800], [5200, 3700], [3500, 3700]], (q) => { if (land[q]) busy[q] = 0.12; });
+  // a mark: every cell within r px of (X, Y) at least w busy
+  const dot = (X, Y, r, w) => {
+    const i0 = Math.max(0, Math.floor((X - r) / cs)), i1 = Math.min(nx - 1, Math.floor((X + r) / cs)), j0 = Math.max(0, Math.floor((Y - r) / cs)), j1 = Math.min(ny - 1, Math.floor((Y + r) / cs));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (busy[j * nx + i] < w) busy[j * nx + i] = w;
+  };
+  const line = (pts, r, w, close = false) => {
+    const P = pts.map(([x, y]) => [F.X(x), F.Y(y)]); if (close) P.push(P[0]);
+    for (let n = 1; n < P.length; n++) {
+      const [ax, ay] = P[n - 1], [bx, by] = P[n], m = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / (cs * 0.5)));
+      for (let t = 0; t <= m; t++) dot(ax + (bx - ax) * t / m, ay + (by - ay) * t / m, r, w);
+    }
+  };
+  for (const [mx, my, w, h] of MESAS) dot(F.X(mx), F.Y(my), px(Math.max(w, h) / 2), 0.2);
+  dot(F.X(STORM.x), F.Y(STORM.y), px(STORM.r * 0.7), 0.25);
+  dot(F.X(CRATER.x), F.Y(CRATER.y), px(CRATER.r * 1.6), 0.6);
+  line(LAND, 1, 0.5, true); line(ISLAND, 1, 0.5, true); line(BREAKWATER, 1, 0.6); for (const p of PIERS) line(p, 1, 0.6);
+  for (const r of RIVERS) line(r.pts, 1, 0.4);
+  for (const y of [1950, 2600, 3200, 3900]) dot(F.X(5250 + (y - 2600) * 0.12) + Math.max(7, px(240)) / 2, F.Y(y), Math.max(5, px(140)), 0.8); // the cranes
+  for (const r of ROADS) { const p = roadPts(r); if (r.loop) p.push(p[0]); line(p, r.kind === 'freeway' || r.kind === 'sky' ? 2 : 1, r.kind === 'local' ? 0.6 : 1); }
+  for (const c of COURSES) { const look = courseLook(c, S, small), pts = look && placeCourse(c); if (pts) line(pts, look === 'faint' ? 0 : 1, look === 'faint' ? 0.5 : 1.5, true); }
+  for (const d of DISTRICTS) { const shut = !!S.D[d.id].lock; line(d.poly, shut ? 0 : 1, shut ? 0.3 : 0.7, true); dot(F.X(d.landmarkAt[0]), F.Y(d.landmarkAt[1]), 12 * s, 2); }
+  const pg = PLACES.find((q) => q.id === 'proving'); if (pg && pg.lot) line(pg.lot, 1, 0.6, true);
+  // summed-area tables: what the busy grid and each district's ground (and no district's) hold over any rectangle
+  const W1 = nx + 1, sat = (src, v) => {
+    const T = new Float32Array(W1 * (ny + 1));
+    for (let j = 0; j < ny; j++) { let row = 0; for (let i = 0, q = j * nx; i < nx; i++, q++) { row += v === undefined ? src[q] : (src[q] === v ? 1 : 0); T[(j + 1) * W1 + i + 1] = T[j * W1 + i + 1] + row; } }
+    return T;
+  };
+  // how far each place is from a district's ground, in px (0 on it): two chamfer passes over a grid of twice the cell
+  // (a soft cost, so it need not be finer; the seven of these were most of the reading's time at the finer grid)
+  const nx2 = Math.ceil(nx / 2), ny2 = Math.ceil(ny / 2), N2 = nx2 * ny2, near = (d) => {
+    const D = new Float32Array(N2).fill(1e9), a = cs * 2, b = a * 1.414;
+    for (let q = 0; q < N; q++) if (terr[q] === d) D[((q / nx | 0) >> 1) * nx2 + ((q % nx) >> 1)] = 0;
+    for (let j = 0; j < ny2; j++) for (let i = 0; i < nx2; i++) {
+      const q = j * nx2 + i; let v = D[q];
+      if (i > 0 && D[q - 1] + a < v) v = D[q - 1] + a;
+      if (j > 0) { if (D[q - nx2] + a < v) v = D[q - nx2] + a; if (i > 0 && D[q - nx2 - 1] + b < v) v = D[q - nx2 - 1] + b; if (i < nx2 - 1 && D[q - nx2 + 1] + b < v) v = D[q - nx2 + 1] + b; }
+      D[q] = v;
+    }
+    for (let j = ny2 - 1; j >= 0; j--) for (let i = nx2 - 1; i >= 0; i--) {
+      const q = j * nx2 + i; let v = D[q];
+      if (i < nx2 - 1 && D[q + 1] + a < v) v = D[q + 1] + a;
+      if (j < ny2 - 1) { if (D[q + nx2] + a < v) v = D[q + nx2] + a; if (i < nx2 - 1 && D[q + nx2 + 1] + b < v) v = D[q + nx2 + 1] + b; if (i > 0 && D[q + nx2 - 1] + b < v) v = D[q + nx2 - 1] + b; }
+      D[q] = v;
+    }
+    return D;
+  };
+  const M = { cs, nx, ny, busy: sat(busy), own: DISTRICTS.map((_, d) => sat(terr, d)), none: sat(terr, -1), near: DISTRICTS.map((_, d) => near(d)) };
+  M.at = (D, x, y) => D[clampN(Math.floor(y / (2 * cs)), 0, ny2 - 1) * nx2 + clampN(Math.floor(x / (2 * cs)), 0, nx2 - 1)];
+  // a rectangle (x, y, w, h in px): the cells it covers (span sets i0, i1, j0, j1, and returns how many), then what a
+  // table holds over them; no arrays made, as the placer asks this tens of thousands of times
+  let i0 = 0, i1 = 0, j0 = 0, j1 = 0;
+  M.span = (x, y, w, h) => { i0 = clampN(Math.floor(x / cs), 0, nx); i1 = clampN(Math.ceil((x + w) / cs), 0, nx); j0 = clampN(Math.floor(y / cs), 0, ny); j1 = clampN(Math.ceil((y + h) / cs), 0, ny); return (i1 - i0) * (j1 - j0); };
+  M.over = (T) => T[j1 * W1 + i1] - T[j0 * W1 + i1] - T[j1 * W1 + i0] + T[j0 * W1 + i0];
+  return M;
+}
+
+// Then the labels, most important first: the places (each pin stands where its place is; only where its name goes round
+// it is chosen), the district last played, the other open ones, the shut ones. Each takes the spot near its own ground
+// that covers the least of the drawing. Its tag may never leave the safe part of the screen or cover the head, Back, a foe
+// or a place's pin; its tap area may never touch another's, the head or Back. Two more passes let the first ones settle
+// round the rest. A district's label standing mostly off its own ground (out over the bay, the sea) is tied to it by a
+// leader line.
+function placeLabels(el, F, S) {
+  const M = readMap(F, S), small = F.k < SMALL_K, o = el.getBoundingClientRect(), safe = F.safe, PEN = 1e5;
+  const R = small ? 160 : 240, COARSE = small ? 12 : 18, FINE = small ? 3 : 4, D0 = small ? 14 : 22, GAP = small ? 3 : 5, AIR = small ? 28 : 36;
+  const rel = (e, m) => { const a = e.getBoundingClientRect(); return { x: a.left - o.left - m, y: a.top - o.top - m, w: a.width + 2 * m, h: a.height + 2 * m }; };
+  const move = (r, x, y) => ({ x: r.x + x, y: r.y + y, w: r.w, h: r.h }), grow = (r, m) => ({ x: r.x - m, y: r.y - m, w: r.w + 2 * m, h: r.h + 2 * m });
+  const head = rel(el.querySelector('.cmhead'), 4), back = rel(el.querySelector('.cmfoot .btn'), 4), block = [head, back];
+  for (const f of el.querySelectorAll('.cboss')) {
+    const r = rel(f, 3), c = f.querySelector('.crown');
+    if (c) { const q = rel(c, 2), top = Math.min(r.y, q.y); r.h += r.y - top; r.y = top; }
+    block.push(r);
   }
-  for (const r of R) { clamp(r); r.b.style.left = r.x.toFixed(1) + 'px'; r.b.style.top = r.y.toFixed(1) + 'px'; }
+  const L = [];
+  for (const b of el.querySelectorAll('.cplate')) {
+    const k = b.dataset.k, d = DISTRICTS.findIndex((q) => q.id === k), pl = PLACES.find((q) => q.id === k);
+    if (d >= 0) L.push({ b, k, d, cur: S.D[k].cur, lock: !!S.D[k].lock, ax: F.X(DISTRICTS[d].label[0]), ay: F.Y(DISTRICTS[d].label[1]) });
+    else if (pl) L.push({ b, k, place: true, ax: F.X(pl.at[0]), ay: F.Y(pl.at[1]) });
+  }
+  const rank = (l) => (l.place ? 0 : l.cur ? 1 : l.lock ? 3 : 2);
+  L.sort((a, b) => rank(a) - rank(b));
+  // each label's shapes, as rectangles about its point: the tap area H, the tag V, the part of it that covers the drawing
+  // T. A district has one, about the middle of its tag, which may go anywhere. A place's point is its pin, which stays;
+  // its name may go right of it, left, or under or over it anywhere from flush with its right edge to flush with its left
+  for (const l of L) {
+    const b = l.b, v = b.querySelector('.cpv');
+    if (!l.place) {
+      const w = b.offsetWidth, h = b.offsetHeight, V = { x: v.offsetLeft - w / 2, y: v.offsetTop - h / 2, w: v.offsetWidth, h: v.offsetHeight };
+      l.shapes = [{ H: { x: -w / 2, y: -h / 2, w, h }, V, T: V, cost: 0 }];
+      continue;
+    }
+    const pw = b.querySelector('.cpin').offsetWidth, t = b.querySelector('.cpnw'), tw = t.offsetWidth, th = t.offsetHeight, r = pw / 2, g = small ? 2 : 3;
+    const pin = { x: -r, y: -r, w: pw, h: pw };
+    l.pin = grow(move(pin, l.ax, l.ay), 3); block.push(l.pin);
+    const spots = [[r + g, -th / 2, 0], [-r - g - tw, -th / 2, 1.5]];
+    const a = r - tw, z = -r, n = Math.max(2, Math.round(Math.abs(z - a) / 5));
+    for (let i = 0; i <= n; i++) { const dx = a + (z - a) * i / n, off = 1.5 * Math.abs(dx + tw / 2) / Math.max(1, Math.abs(z - a) / 2); spots.push([dx, r + g, 3 + off], [dx, -r - g - th, 3 + off]); }
+    l.shapes = spots.map(([dx, dy, cost]) => {
+      const T = { x: dx, y: dy, w: tw, h: th }, x0 = Math.min(pin.x, T.x), y0 = Math.min(pin.y, T.y), V = { x: x0, y: y0, w: Math.max(pin.x + pin.w, T.x + T.w) - x0, h: Math.max(pin.y + pin.h, T.y + T.h) - y0 };
+      const H = { x: V.x - Math.max(0, 44 - V.w) / 2, y: V.y - Math.max(0, 44 - V.h) / 2, w: Math.max(44, V.w), h: Math.max(44, V.h) };
+      return { H, V, T, cost, pin };
+    });
+  }
+  const placed = [];
+  // what a spot costs (the label's shape sh about the point px, py, plus extra), or Infinity once it is past `bound`; plain
+  // numbers throughout, as this is asked a few thousand times a label
+  const hits = (x, y, w, h, r) => x < r.x + r.w && r.x < x + w && y < r.y + r.h && r.y < y + h;
+  const judge = (l, sh, px, py, extra, bound) => {
+    let c = extra + sh.cost;
+    const hx = sh.H.x + px, hy = sh.H.y + py, hw = sh.H.w, hh = sh.H.h, vx = sh.V.x + px, vy = sh.V.y + py, vw = sh.V.w, vh = sh.V.h;
+    // the tag inside the safe part of the screen, its (transparent) tap area on the screen
+    if (vx < safe.l || vy < safe.t || vx + vw > safe.r || vy + vh > safe.b || hx < 0 || hy < 0 || hx + hw > F.W || hy + hh > F.H) c += 2 * PEN;
+    if (hits(hx, hy, hw, hh, head) || hits(hx, hy, hw, hh, back)) c += PEN;
+    for (const r of block) if (r !== l.pin && hits(vx - 2, vy - 2, vw + 4, vh + 4, r)) c += PEN;
+    for (const p of placed) if (hits(hx - GAP, hy, hw + 2 * GAP, hh, p.H)) c += PEN; // (a little air between two tap areas side by side)
+    if (hits(vx - AIR, vy - AIR, vw + 2 * AIR, vh + 2 * AIR, head) || hits(vx - AIR, vy - AIR, vw + 2 * AIR, vh + 2 * AIR, back)) c += 40; // (not huddled by the head or Back)
+    if (c >= bound) return Infinity;
+    M.span(sh.T.x + px - 2, sh.T.y + py - 2, sh.T.w + 4, sh.T.h + 4); c += M.over(M.busy);
+    if (!l.place) {
+      // a district's label: another district's ground under it (confusing) far worse than open water; and how far it
+      // stands off its own ground (from its nearest corner or middle)
+      const n = M.span(vx - 2, vy - 2, vw + 4, vh + 4), own = M.over(M.own[l.d]), none = M.over(M.none), N = M.near[l.d];
+      const off = Math.min(M.at(N, vx, vy), M.at(N, vx + vw, vy), M.at(N, vx, vy + vh), M.at(N, vx + vw, vy + vh), M.at(N, vx + vw / 2, vy + vh / 2)) / D0;
+      c += (n - own - none) * 1.2 + none * 0.3 + off * off;
+    }
+    return c;
+  };
+  const put = (l) => {
+    let best = { c: Infinity, sh: l.shapes[0], px: l.ax, py: l.ay };
+    const take = (sh, px, py, extra) => { const c = judge(l, sh, px, py, extra, best.c); if (c < best.c) best = { c, sh, px, py }; };
+    if (l.place) for (const sh of l.shapes) take(sh, l.ax, l.ay, 0);
+    else {
+      // a district: every spot within R of its middle, coarsely, then finely round the best few (and where it stood
+      // before, so a later pass never leaves it worse); a gentle pull towards its middle, so it does not wander off to an
+      // edge of its own ground
+      const sh = l.shapes[0], pull = (dx, dy) => (Math.hypot(dx, dy) / (2.5 * D0)) ** 2, top = [];
+      for (let dy = -R; dy <= R; dy += COARSE) for (let dx = -R; dx <= R; dx += COARSE) {
+        if (Math.hypot(dx, dy) > R) continue;
+        const c = judge(l, sh, l.ax + dx, l.ay + dy, pull(dx, dy), Infinity);
+        if (top.length < 4 || c < top[3].c) { top.push({ c, dx, dy }); top.sort((a, b) => a.c - b.c); top.length = Math.min(top.length, 4); }
+      }
+      if (l.at) take(sh, l.at.px, l.at.py, pull(l.at.px - l.ax, l.at.py - l.ay));
+      for (const t of top) for (let ey = -COARSE + FINE; ey < COARSE; ey += FINE) for (let ex = -COARSE + FINE; ex < COARSE; ex += FINE) take(sh, l.ax + t.dx + ex, l.ay + t.dy + ey, pull(t.dx + ex, t.dy + ey));
+    }
+    const { sh, px, py } = best;
+    l.at = { c: best.c, sh, px, py, H: move(sh.H, px, py), V: move(sh.V, px, py) };
+    placed.push({ l, H: l.at.H });
+  };
+  for (const l of L) put(l);
+  for (let pass = 0; pass < 2; pass++) for (const l of L) { placed.splice(placed.findIndex((p) => p.l === l), 1); put(l); }
+  const px = (v) => v.toFixed(1) + 'px';
+  for (const l of L) {
+    const { H, sh } = l.at, b = l.b;
+    b.style.left = px(H.x); b.style.top = px(H.y);
+    if (!l.place) continue;
+    // a place: its button the tap area, the tag in it, the pin and the name where they were chosen to go
+    const v = b.querySelector('.cpv'), U = sh.V;
+    b.style.width = px(H.w); b.style.height = px(H.h);
+    Object.assign(v.style, { left: px(U.x - sh.H.x), top: px(U.y - sh.H.y), width: px(U.w), height: px(U.h) });
+    Object.assign(b.querySelector('.cpin').style, { left: px(sh.pin.x - U.x), top: px(sh.pin.y - U.y) });
+    Object.assign(b.querySelector('.cpnw').style, { left: px(sh.T.x - U.x), top: px(sh.T.y - U.y) });
+  }
+  // the leader lines. A district's tag is at home when a quarter of it stands on its own ground, or some of it does and
+  // more of it than on any other district's (it sits astride its own edge, the rest over open water). Any other is tied
+  // to its ground by a leader: from the tag to a dot just inside the district's edge, where that edge is nearest
+  const svg = el.querySelector('.cmlead'), lines = [], onIt = (d, x, y) => inPoly(d.poly, (x - F.ox) / F.k, (F.oy - y) / F.k);
+  svg.setAttribute('viewBox', `0 0 ${F.W} ${F.H}`); svg.setAttribute('width', F.W); svg.setAttribute('height', F.H);
+  for (const l of L) {
+    if (l.place) continue;
+    const V = l.at.V, d = DISTRICTS[l.d];
+    let on = 0; const other = DISTRICTS.map(() => 0);
+    for (let i = 0; i < 7; i++) for (let j = 0; j < 3; j++) {
+      const x = V.x + V.w * (i + 0.5) / 7, y = V.y + V.h * (j + 0.5) / 3;
+      if (onIt(d, x, y)) on++; else { const q = DISTRICTS.findIndex((e) => onIt(e, x, y)); if (q >= 0) other[q]++; }
+    }
+    if (on >= 6 || (on >= 1 && on > Math.max(...other))) continue;
+    const P = d.poly.map(([x, y]) => [F.X(x), F.Y(y)]), cx = V.x + V.w / 2, cy = V.y + V.h / 2;
+    let e = null;
+    for (let i = 0; i < P.length; i++) {
+      const [ax, ay] = P[i], [bx, by] = P[(i + 1) % P.length], dx = bx - ax, dy = by - ay, t = clampN(((cx - ax) * dx + (cy - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+      const qx = ax + t * dx, qy = ay + t * dy, dd = Math.hypot(qx - cx, qy - cy); if (!e || dd < e.d) e = { d: dd, x: qx, y: qy };
+    }
+    // a few pixels on, towards the district's middle, until the dot is on its ground
+    const ux = l.ax - e.x, uy = l.ay - e.y, ul = Math.hypot(ux, uy) || 1;
+    let tx = e.x, ty = e.y;
+    let sx = 0, sy = 0;
+    for (let n = 1; n <= 10; n++) {
+      tx = e.x + ux / ul * 4 * n; ty = e.y + uy / ul * 4 * n; sx = clampN(tx, V.x, V.x + V.w); sy = clampN(ty, V.y, V.y + V.h);
+      if (n >= 2 && onIt(d, tx, ty) && Math.hypot(tx - sx, ty - sy) >= 6) break; // (and long enough to be seen)
+    }
+    lines.push(`<g class="cld${l.lock ? ' locked' : ''}" data-k="${l.k}" style="--tint:${REGION_TINT[d.id]}"><path d="M${sx.toFixed(1)} ${sy.toFixed(1)}L${tx.toFixed(1)} ${ty.toFixed(1)}"/><circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="${small ? 2.2 : 3}"/></g>`);
+  }
+  svg.innerHTML = lines.join('');
 }
 function placePins(el, F) {
   for (const d of DISTRICTS) { const pin = el.querySelector(`[data-k="boss-${d.id}"]`); if (pin) { pin.style.left = F.X(d.boss[0]).toFixed(1) + 'px'; pin.style.top = F.Y(d.boss[1]).toFixed(1) + 'px'; } }
@@ -355,7 +570,7 @@ export function mountCity(ui) {
     if (!el.isConnected) { removeEventListener('resize', onR); return; }
     const F = fitOf(el); if (F.W < 10 || F.H < 10) return;
     el.style.setProperty('--k', F.k.toFixed(5));
-    draw(el.querySelector('.cmart'), F, S); hits(el.querySelector('.cmhit'), F, S); placePins(el, F); placePlates(el, F);
+    draw(el.querySelector('.cmart'), F, S); hits(el.querySelector('.cmhit'), F, S); placePins(el, F); placeLabels(el, F, S);
     el.classList.add('ready');
   };
   let t = 0; const onR = () => { clearTimeout(t); t = setTimeout(lay, 60); };

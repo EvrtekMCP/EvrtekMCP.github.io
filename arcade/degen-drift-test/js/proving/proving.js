@@ -30,19 +30,19 @@
 // chain carried into the next zone). The gas and the wheel come first on every device, so on a phone the pedal and the
 // stick are the first thing taught. The first play's READY comes when all six are done; the deal states the real goal
 // (stars open worlds; beating the seven foes wins the game). The tests and their arrows are as before.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.8-city3';
-import { TUNING } from '../config.js?v=1.2.8-city3';
-import { setLook, setDetail } from '../look.js?v=1.2.8-city3';
-import { PRE, RAYS } from '../post.js?v=1.2.8-city3';
-import { DriftScore } from '../scoring.js?v=1.2.8-city3';
-import * as G from '../garage.js?v=1.2.8-city3';
-import * as ART from '../art.js?v=1.2.8-city3';
-import { taps } from '../loader.js?v=1.2.8-city3';
-import * as K from '../scenery/props.js?v=1.2.8-city3';
-import { buildPad } from './padworld.js?v=1.2.8-city3';
-import { PadTrack, PadSurface, knockables, gapTo, sdf, TESTS } from './pad.js?v=1.2.8-city3';
-import { keyName } from '../input.js?v=1.2.8-city3';
-import * as ONB from '../onboard.js?v=1.2.8-city3';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.9-city4';
+import { TUNING } from '../config.js?v=1.2.9-city4';
+import { setLook, setDetail } from '../look.js?v=1.2.9-city4';
+import { PRE, RAYS } from '../post.js?v=1.2.9-city4';
+import { DriftScore } from '../scoring.js?v=1.2.9-city4';
+import * as G from '../garage.js?v=1.2.9-city4';
+import * as ART from '../art.js?v=1.2.9-city4';
+import { taps } from '../loader.js?v=1.2.9-city4';
+import * as K from '../scenery/props.js?v=1.2.9-city4';
+import { buildPad } from './padworld.js?v=1.2.9-city4';
+import { PadTrack, PadSurface, knockables, gapTo, sdf, TESTS } from './pad.js?v=1.2.9-city4';
+import { keyName } from '../input.js?v=1.2.9-city4';
+import * as ONB from '../onboard.js?v=1.2.9-city4';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const H = 1 / 120;

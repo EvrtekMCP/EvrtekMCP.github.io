@@ -3,10 +3,10 @@
 // road is built: a trunk with bark, limbs in whorls (some missing, none the same length), needle boughs hung on the
 // limbs, dead stubs under the crown. Beyond that the atlas cards stand as before (a tree is one or the other for good:
 // nothing pops). One geometry per kind and seed, instanced; one material for bark and needles.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.8-city3';
-import { SAFE } from '../glsafe.js?v=1.2.8-city3';
-import { MIST, rng } from './alpineart.js?v=1.2.8-city3';
-import { photoSet } from './phototex.js?v=1.2.8-city3';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.9-city4';
+import { SAFE } from '../glsafe.js?v=1.2.9-city4';
+import { MIST, rng } from './alpineart.js?v=1.2.9-city4';
+import { photoSet } from './phototex.js?v=1.2.9-city4';
 
 const g3 = (c) => `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
 const f = (n, d = 4) => Number(n).toFixed(d);
