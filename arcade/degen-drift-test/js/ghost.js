@@ -3,11 +3,11 @@
 // translucent cyan car driving your best line beside you, at the same moment of the lap. Settings can turn it off.
 // Two draws (a see-through body and its edges), no physics, nothing to collide with. Fed by the HUD every frame of a
 // run and told the result by the results screen, so main.js knows nothing of it.
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.0';
-import { BODIES, outlineOf } from './carbodies.js?v=1.3.0';
-import { bodyOf } from './data/cars.js?v=1.3.0';
-import { slotKey } from './slots.js?v=1.3.0';
-import { STORE } from './store.js?v=1.3.0';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.3.0-store1';
+import { BODIES, outlineOf } from './carbodies.js?v=1.3.0-store1';
+import { bodyOf } from './data/cars.js?v=1.3.0-store1';
+import { slotKey } from './slots.js?v=1.3.0-store1';
+import { STORE } from './store.js?v=1.3.0-store1';
 
 const KEY = (id) => slotKey('ghost.' + id); // 11-28 (ruling 43): each save slot keeps its own ghosts (js/slots.js); null with no slot
 const DT = 0.1, TAU = Math.PI * 2;
@@ -56,6 +56,9 @@ export class Ghost {
   // every frame of a run (the HUD calls it)
   frame(car, sc, run) {
     const g = this.g; if (g.state !== 'run' && g.state !== 'countdown') return;
+    // 12-06 (ruling 74, Evrtek: "There's no reason to have a track ghost appear on a duel run"): a duel leg shows no ghost and
+    // records none (a leg is never a run's best); the next run on the course starts its recording afresh
+    if (g.duel && g.duel.active) { this.mesh.visible = false; this.rec = null; return; }
     if (this.course !== g.course.id || !this.rec || run.time < this.lastT - 0.5) this.begin();
     this.lastT = run.time;
     // record, relative to the start line so the numbers stay small (0.1 m, and the heading in 1/5000 rad)

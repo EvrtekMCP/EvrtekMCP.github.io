@@ -10,23 +10,23 @@
 // DriftScore.zones; a run on the same course has them as ever), and the panel is a tug of war: both totals pulling a knot
 // toward whoever leads on points, the gap on the road in metres with its arrow, a heartbeat as it gets close, colours that
 // follow who is winning, a bar filling toward clear-away. Numbers and icons, no sentences.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0';
-import { TUNING } from '../config.js?v=1.3.0';
-import { Car } from '../car.js?v=1.3.0';
-import { CarMesh } from '../carmesh.js?v=1.3.0';
-import { Surface } from '../carsurface.js?v=1.3.0';
-import { carById, bodyOf } from '../data/cars.js?v=1.3.0';
-import { foeById } from '../data/foes.js?v=1.3.0';
-import * as G from '../garage.js?v=1.3.0';
-import * as S from './slips.js?v=1.3.0';
-import { countDuel, emit, tally, most } from '../career.js?v=1.3.0';
-import { DUELS, RULES, Leg, verdict, suddenDeath, playerLeads, duelPay, carTune, carProgress } from './duel.js?v=1.3.0';
-import { Rival } from './rival.js?v=1.3.0';
-import { RivalVoice } from './voice.js?v=1.3.0';
-import { view } from '../fit.js?v=1.3.0';
-import { stamped } from '../levelui.js?v=1.3.0';
-import { slotKey } from '../slots.js?v=1.3.0';
-import { STORE } from '../store.js?v=1.3.0';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0-store1';
+import { TUNING } from '../config.js?v=1.3.0-store1';
+import { Car } from '../car.js?v=1.3.0-store1';
+import { CarMesh } from '../carmesh.js?v=1.3.0-store1';
+import { Surface } from '../carsurface.js?v=1.3.0-store1';
+import { carById, bodyOf } from '../data/cars.js?v=1.3.0-store1';
+import { foeById } from '../data/foes.js?v=1.3.0-store1';
+import * as G from '../garage.js?v=1.3.0-store1';
+import * as S from './slips.js?v=1.3.0-store1';
+import { countDuel, emit, tally, most } from '../career.js?v=1.3.0-store1';
+import { DUELS, RULES, Leg, verdict, suddenDeath, playerLeads, duelPay, carTune, carProgress } from './duel.js?v=1.3.0-store1';
+import { Rival } from './rival.js?v=1.3.0-store1';
+import { RivalVoice } from './voice.js?v=1.3.0-store1';
+import { view } from '../fit.js?v=1.3.0-store1';
+import { stamped } from '../levelui.js?v=1.3.0-store1';
+import { slotKey } from '../slots.js?v=1.3.0-store1';
+import { STORE } from '../store.js?v=1.3.0-store1';
 
 const H = 1 / 120;
 // 11-28 (ruling 43): each save slot keeps its own duel record (js/slots.js); with no slot, none
@@ -217,7 +217,7 @@ export class Duel {
     if (ev.type === 'contact' && ev.fault === 'player') { g.hud.pop('Contact: −' + fmt(ev.pts), 'wipe'); g.hud.flash(); g.sound.impact('hard', Math.min(1, ev.speed / 8)); this.kick('d-you'); }
     else if (ev.type === 'contact') g.sound.impact('scrape', Math.min(1, ev.speed / 10));
     else if ((ev.type === 'chase' || ev.type === 'rchase') && ev.how === 'tick') { const e = this.e['c-num']; if (ev.n > 0) { e.textContent = ev.n; e.classList.remove('hit'); void e.offsetWidth; e.classList.add('hit'); g.sound.ui(ev.type === 'rchase' ? 'count' : ev.n > 1 ? 'link' : 'sweet', ev.type === 'rchase' ? Math.min(3, ev.n) : 6 - ev.n); } }
-    else if (ev.type === 'chase' || ev.type === 'rchase') g.sound.ui('wipe');
+    else if (ev.type === 'chase' || ev.type === 'rchase') { g.sound.ui('wipe'); if (ev.how === 'off' && ev.t > 0.2) this.snapBack(ev.type, ev.t); }
     // 12-01 (ruling 63): the turning points. On the road: by (link), got by (lost). On points: the knot crossing the middle
     // (bank yours, lost theirs; not twice inside a second with the road's). Clear-away in reach: a chime for you
     else if (ev.type === 'pass') { g.hud.pop('Passed!', 'link'); g.sound.ui('link'); this.lostT = 0; }
@@ -227,6 +227,15 @@ export class Duel {
     else if (ev.type === 'clear' && ev.how === 'on' && ev.side > 0) g.sound.ui('sweet');
     else if (ev.type === 'counting') this.kick('d-tug');
     else if (ev.type === 'rivalFinished') g.hud.pop(this.cfg().who + ' is home', 'info');
+  }
+  // 12-06 (ruling 74): the count broken (consecutive: back to nothing). The ring, at what it had filled, drains in a blink in
+  // red and the number shakes, then it goes; a new count takes over at once if it starts again
+  snapBack(type, t) {
+    const e = this.e, C = TUNING.chase, ring = e['c-ring'], box = e['h-chase'];
+    box.hidden = false; box.classList.toggle('riv', type === 'rchase'); box.classList.remove('wait', 'drain');
+    ring.style.transition = 'none'; ring.style.strokeDashoffset = (314.2 * (1 - Math.min(1, t / C.seconds))).toFixed(1);
+    void box.offsetWidth; box.classList.add('drain'); ring.style.transition = ''; ring.style.strokeDashoffset = '314.2';
+    this.snapUntil = performance.now() + 560;
   }
   lost() { const now = performance.now(); if (now - (this.lostT || 0) > 1000) { this.g.sound.ui('wipe'); this.lostT = now; } }
   kick(id) { const el = this.e[id]; el.classList.remove('kick'); void el.offsetWidth; el.classList.add('kick'); }
@@ -281,8 +290,11 @@ export class Duel {
     const here = leg.clearOn(); if (m.here !== here) { m.here = here; e['d-out'].hidden = !here; }
     attr('side', e['d-out'], 'side', L >= 0 ? 'you' : 'riv'); attr('arm', e['d-out'], 'arm', here && leg.counting && leg.progress() >= K.from && (!K.points || Math.sign(bal) === Math.sign(L)) ? (leg.clearSide ? 'hold' : '1') : '0');
     // 12-01: the chase leg's countdown, big: the ring empties as the count runs; it dims while the count waits (red: the rival's)
-    const C = TUNING.chase; e['h-chase'].hidden = !(ch && !leg.done);
-    if (ch) { e['c-ring'].style.strokeDashoffset = (314.2 * Math.min(1, ch.t / C.seconds)).toFixed(1); e['h-chase'].classList.toggle('wait', ch.wait); e['h-chase'].classList.toggle('riv', ch === leg.rchase); }
+    // 12-06 (ruling 74): the ring FILLS as the count runs (it emptied before); broken, it snaps back to empty (snapBack)
+    const C = TUNING.chase, snapping = !ch && this.snapUntil > performance.now();
+    if (!snapping && this.snapUntil) { this.snapUntil = 0; e['h-chase'].classList.remove('drain'); }
+    e['h-chase'].hidden = !((ch || snapping) && !leg.done);
+    if (ch) { if (this.snapUntil) { this.snapUntil = 0; e['h-chase'].classList.remove('drain'); } e['c-ring'].style.strokeDashoffset = (314.2 * (1 - Math.min(1, ch.t / C.seconds))).toFixed(1); e['h-chase'].classList.toggle('wait', ch.wait); e['h-chase'].classList.toggle('riv', ch === leg.rchase); }
     // the tag over the rival's roof, when it is in front of the camera
     const r = this.rival, cam = this.g.camera;
     this.v.set(r.x, r.y + 2.2, r.z).project(cam);

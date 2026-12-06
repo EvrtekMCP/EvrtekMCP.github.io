@@ -1,7 +1,7 @@
 // DRIFTLINE: every tuning number in one place. The hidden debug panel (F9, or ?debug) edits these live and can copy
 // the result back out as JSON; nothing else in the game hard-codes a feel number.
 // Units: metres, seconds, kilograms, newtons, radians unless the name says otherwise (Deg, Kmh).
-export const VERSION = '1.3.0';
+export const VERSION = '1.3.0-store1';
 // 11-21 (Evrtek: "an on screen notice of what test version we're looking at"): the test build's number, shown with the
 // version on the title and in the pause menu (js/ui.js testLabel()). From test v18 the version's last number IS the test
 // number (v19 = 0.1.19). `node tools/release.mjs --bump X.Y.Z` sets both: 0.x.N gives N, 1.0.0 and on give null (no
@@ -104,6 +104,10 @@ export const TUNING = {
     spinGuard: 0.6,          // 0 = off; the last line: pulls the nose back past guardDeg
     guardDeg: 62,
     yawDamping: 1400,        // N m per rad/s, steadies the tail
+    // 12-06 (ruling 74, the 360): past spinFromDeg off its travel with the handbrake held the car is spinning (car.js): the front
+    // tyres keep spinFront of their side grip and the yaw damping lets go, so a swing carries on round. spin 0: the car of 1.3.0
+    spin: 1, spinFromDeg: 100, spinFront: 0.35,
+    spinRate: 280, spinPull: 2, // the wheel held the way it spins keeps it turning toward spinRate deg/s, at spinPull (1/s)
     lowSpeedKmh: 14,         // under this the car steers like a cart (no slides, no jitter)
     // 11-17 (2) launch grip (car.js step): below drift speed a drift is a choice, never an accident from a small touch
     launchGrip: 1,           // 1 = on; 0 = the feel before 11-17 (2) (the tuning panel's switch); no player setting
@@ -194,8 +198,28 @@ export const TUNING = {
     kisses: 1,               // 1 = on; 0 = 11-19's rule (the flank judged at its corner, like every contact)
     kissSpeed: 2.5,          // m/s: the flank's middle closing on the wall slower than this is a WALL KISS (corners: grazeSpeed)
     kissDeg: 12,             // the flank: within noseDeg of parallel, or with the tail end in, within this (the nose: noseDeg)
-    kissPoints: 150,         // points a kiss adds to a live chain (its multiplier applies when it banks)
-    kissGap: 1.0,            // s: at most one kiss paid in this time
+    kissPay: 1,              // 12-06: 1 = the kiss pays as below; 0 = 11-25's (kissPoints flat, 150 then, to a live chain only)
+    kissPoints: 600,         // 12-06: was 150 flat. Points a kiss adds to the chain at the speed factor (scoring.js: x1 at 80 km/h)...
+    kissGap: 1.0,            // s: at most one kiss paid in this time...
+    kissGapM: 50,            // ...12-06: and at most one each this many m of new road (no tapping along one wall for a living)
+    // 12-06 (ruling 74, Evrtek: "achieving a wall brush needs to be worth some serious points ... especially if you can brush the
+    // back left fender or the back right fender gently against a wall or just next to the wall ... wall kisses count for
+    // something, but maybe a little bit less because you actually hit"). The names, from here on:
+    //   WALL BRUSH  drifting with a rear corner inside brushGap of a wall it never touches (car.js rearGap): points by the metre
+    //               held, by how close (none at brushGap, all of brushPerM at the wall) and by the speed factor, paid into the
+    //               chain as one callout when it ends (scoring.js); a hit before then takes it with the chain
+    //   WALL KISS   a light touch while sliding: the flank laid flat (11-25) and now a rear corner under grazeSpeed (rearKiss)
+    //   WALL SCRAPE any other forgiven touch (12-03's grey WALL BRUSH: a rear corner, not sliding): the chain kept, nothing paid
+    //   WALL HIT    as it was
+    rearKiss: 1,             // 1 = a rear corner's light touch while sliding is a kiss; 0 = 1.3.0's (a graze, unpaid)
+    kissSlideDeg: 12,        // the slide angle that makes it one (the scoring's minAngleDeg)
+    brush: 1,                // 1 = brushes pay; 0 = 1.3.0 (a near miss is nothing)
+    brushGap: 0.6,           // m between the tail and the wall that counts, at most
+    brushPerM: 90,           // points a metre right at the wall at the speed factor 1 (the sweet spot pays 21)
+    brushMinM: 6,            // m: a brush shorter than this is a flick past the wall, and pays nothing
+    brushMax: 3000,          // points one brush can pay at most, however long (then it ends and another may start)
+    brushGapM: 40,           // m of new road after a brush is paid before the next can start (one long wall is a brush, a gap, a brush: never a living)
+    brushGrace: 0.25,        // s the tail may leave the gap (a touch included) and the brush go on
     wipeSpeed: 0.8,          // (grazes 0) m/s into the wall that counts as a touch (wipes the chain)
     scrapeTime: 0.18,        // (grazes 0) s of continuous scraping that also counts as a touch
   },
@@ -235,10 +259,11 @@ export const TUNING = {
     camMost: 3,              // cameras a course at most (its longest straights)
     camBrake: 10.5,          // m/s^2: a camera stands where a quick car braking this hard (about flat on the pedal) must start
     camLine: 60,             // m before the finish line, for a camera on the straight that ends at it
-    camShare: 0.10,          // a course's cameras together, each passed at its own speed, pay this share of its DEGENERATE line
-    camFloor: 0.4,           // under this share of a camera's own speed it pays nothing...
-    camCurve: 2.6,           // ...and from there its points rise as this power of the way to it (the last 10 km/h matter most)
-    camTop: 1.6,             // at most this many times its points (a car faster than the course's own)
+    // 12-06 (ruling 74, Evrtek: "the same speed seems to pay differently on different levels"): it did. Until 12-06 a camera paid
+    // camShare (10%) of the course's DEGENERATE line, split between its cameras, at the camera's own speed (each camera judged
+    // against what a quick lap passes IT at), on a steep curve: 140 km/h paid 1,580 at LAST EXIT's third camera and 49,280 at
+    // SKYLINE RIDGE's only one. Now one rule everywhere, shown as it pays (142 KM/H +1,420): every km/h pays camPerKmh
+    camPerKmh: 10,           // points a km/h at the line, on every camera of every course
     camSlide: 0.3,           // passed at a drift angle (minAngleDeg): this much more on top
     // SWITCHBACKS ON A STRAIGHT: outside the zones each switchback (the same rule: each way held switchHoldM) also pays style
     // points into the live chain and refills the link window; with no chain live it starts one. New road only, and fast
@@ -247,6 +272,22 @@ export const TUNING = {
     swingRowMax: 5,          // ...up to this many times (then each pays that), times the speed and angle factors a zone pays by
     swingKmh: 60,            // under this speed one pays nothing and refills nothing
     swingGapM: 18,           // m of new road (further along than the car has been this run) since the last one paid
+    // 12-06 (ruling 74, Evrtek: "switchbacks pay a small amount of points even before the chain is at the full x10"): a switchback
+    // in a zone took the +1 and nothing else (worth what the chain holds at the bank, and at x10 nothing at all). Now it also puts
+    // switchPoints, times the speed factor, into the chain, and says so
+    switchPoints: 50,        // 0 = 1.3.0's (the +1 alone)
+    // 12-06 (ruling 74, Evrtek: "if you manage a full 360, that's worth an insane amount of points"): THE 360. The car's heading
+    // against the way it is going, counted round through one unbroken spin (scoring.js spinStep): a full turn of it, the car never
+    // under spinMinKmh and never hitting a wall, banks spinPoints at once (no chain, no multiplier). A second full turn in the same
+    // spin (a 720) pays spinRow times; every turn paid halves what the next pays (so a run of them is worth a few big ones, never
+    // a living); spinGapM of new road between two spins
+    spins: 1,                // 0 = none (1.3.0)
+    spinMinKmh: 30,          // under this, at any moment of it, the spin is over (no spinning on the spot)
+    spinPoints: 10000,       // the first full turn of a run
+    spinRow: 3,              // the next turn of the same spin pays this many times what it would alone
+    spinTurnsMax: 3,         // turns one spin can pay
+    spinGapM: 150,           // m of new road between two paid spins
+    spinCalmDeg: 20, spinCalmS: 0.8, // straight again (heading within spinCalmDeg of the travel this long): the spin is over
     // the star lines live with each course (courses/*.js: stars and degenerate); the top tier's name is his word
     topTierName: 'DEGENERATE',
   },
@@ -358,7 +399,13 @@ export const TUNING = {
     startM: 120,             // ...m past the line, before a pass can start it (no fluke off the grid)
     minKmh: 25,              // under this the count waits (both cars: yours moving on, the rival not stuck)
     resetWait: 6,            // s after the rival is put back on the road before it counts again
+    // 12-06 (ruling 74, Evrtek: "a 5-second consecutive, not 5 seconds in total"): 1 = the count is seconds in a row, anything
+    // that breaks it (back inside gapM, off the road, under minKmh) sets it back to nothing; 0 = 12-01's count, which waited
+    consecutive: 1,
   },
+  // 12-06 (ruling 74, Evrtek: MAMA TSUNAMI "got stuck", he finished 400 m ahead; the chase leg as easy): which staircase the foes
+  // drive (js/data/foes.js): 2 = 12-06's, set for a practised player's close race; 1 = 12-02's (1.2.5 to 1.3.0), set for the average one
+  duels: { stairs: 2 },
   nos: {
     seconds: 3.5,            // a full bottle
     power: 0.45,             // extra power while it flows
@@ -474,14 +521,16 @@ export const RANGES = {
   'steer.keyGripShare': [0.1, 1, 0.05], 'steer.modeLag': [0.02, 1, 0.01],
   'wall.restitution': [0, 0.8, 0.01], 'wall.scrub': [0.5, 1, 0.01],
   'wall.grazes': [0, 1, 1], 'wall.grazeSpeed': [0.5, 5, 0.1], 'wall.noseDeg': [0, 30, 1], 'wall.grazePay': [0, 1, 0.05],
-  'wall.kisses': [0, 1, 1], 'wall.kissSpeed': [0.5, 6, 0.1], 'wall.kissDeg': [0, 30, 1], 'wall.kissPoints': [0, 1000, 10], 'wall.kissGap': [0, 5, 0.1],
+  'wall.kisses': [0, 1, 1], 'wall.kissSpeed': [0.5, 6, 0.1], 'wall.kissDeg': [0, 30, 1], 'wall.kissPoints': [0, 2000, 10], 'wall.kissGap': [0, 5, 0.1], 'wall.kissGapM': [0, 200, 5],
+  'wall.rearKiss': [0, 1, 1], 'wall.brush': [0, 1, 1], 'wall.brushGap': [0.1, 2, 0.05], 'wall.brushPerM': [0, 300, 5], 'wall.brushMax': [0, 10000, 100], 'wall.brushGapM': [0, 200, 5], // 12-06
   'scoring.sweetMult': [1, 4, 0.1], 'scoring.zonePointsPerM': [1, 40, 0.1], 'scoring.angleWeight': [0, 1, 0.01],
   'scoring.linkWindow': [0.5, 6, 0.1], 'scoring.multStep': [0, 2, 0.25], 'scoring.multCap': [1, 20, 1],
   'scoring.holdM': [5, 60, 1], 'scoring.holdStep': [0, 3, 0.25], 'scoring.holdGrace': [0, 0.6, 0.05],
   'scoring.switchHoldM': [3, 30, 0.5], 'scoring.switchStep': [0, 4, 0.25],
   'scoring.wallWipe': [0, 1, 0.05],
   // 11-30 (ruling 52): the straights (where a camera stands is read when a road is made: camMinGap to camLine on the next course)
-  'scoring.cams': [0, 1, 1], 'scoring.camShare': [0, 0.3, 0.01], 'scoring.camFloor': [0, 0.9, 0.05], 'scoring.camCurve': [1, 6, 0.1], 'scoring.camTop': [1, 3, 0.1], 'scoring.camSlide': [0, 1, 0.05],
+  'scoring.cams': [0, 1, 1], 'scoring.camPerKmh': [0, 100, 1], 'scoring.camSlide': [0, 1, 0.05], 'scoring.switchPoints': [0, 500, 5], // 12-06
+  'scoring.spins': [0, 1, 1], 'scoring.spinPoints': [0, 50000, 500], 'scoring.spinRow': [1, 5, 0.25], 'scoring.spinMinKmh': [0, 80, 5],
   'scoring.swings': [0, 1, 1], 'scoring.swingPoints': [0, 300, 5], 'scoring.swingRowMax': [1, 10, 1], 'scoring.swingKmh': [40, 120, 5], 'scoring.swingGapM': [0, 60, 1],
   'camera.velocityBlend': [0, 1, 0.01], 'camera.fov': [40, 90, 1], 'camera.fovKick': [0, 30, 1],
   'reflect.coat': [0, 2, 0.05], 'reflect.rough': [0, 1, 0.01],

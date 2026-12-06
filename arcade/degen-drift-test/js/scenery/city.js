@@ -8,9 +8,9 @@
 //                   with the eye (a box the view ray is cast into), the glass mirrors the sky at a grazing look, and a
 //                   face can carry a shopfront along the street with a lit fascia over it.
 // Nothing here is a texture or a download.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0';
-import { SAFE } from '../glsafe.js?v=1.3.0';
-import { PAL } from '../look.js?v=1.3.0';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0-store1';
+import { SAFE } from '../glsafe.js?v=1.3.0-store1';
+import { PAL } from '../look.js?v=1.3.0-store1';
 
 const g3 = (c) => `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
 const f = (n, d = 3) => Number(n).toFixed(d);

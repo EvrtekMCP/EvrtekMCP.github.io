@@ -21,10 +21,11 @@
 //     points; that leg alone decides.
 //   - The rival is a car like yours (same physics, its own tune and parts) driven by rival.js on a racing line (a duel draws no
 //     drift zones and scores none), with the odd mistake you can pounce on. It never gets help from the physics.
-import { TUNING } from '../config.js?v=1.3.0';
-import * as G from '../garage.js?v=1.3.0';
-import { CATEGORIES } from '../data/upgrades.js?v=1.3.0';
-import { FOES, STAIRS } from '../data/foes.js?v=1.3.0';
+import { TUNING } from '../config.js?v=1.3.0-store1';
+import * as G from '../garage.js?v=1.3.0-store1';
+import { CATEGORIES } from '../data/upgrades.js?v=1.3.0-store1';
+import { FOES, STAIRS, STAIRS_125 } from '../data/foes.js?v=1.3.0-store1';
+import { camLap } from '../scoring.js?v=1.3.0-store1';
 
 // who you race on each world's last map (js/data/foes.js): 12-01 (ruling 55), seven foes in their own one-off cars, the ones
 // you win from them. A rival's strength is its car and how hard it drives it: 12-02, its step on the staircase (data/foes.js
@@ -32,7 +33,7 @@ import { FOES, STAIRS } from '../data/foes.js?v=1.3.0';
 // the stand-ins, people's thumbs and the foe's own hands, in the car a player has when the foe comes up (tools/duels.mjs):
 // WORKBENCH 12-02. (The friendly three of day 4 to 11-28, SIDEWINDER on DUST DEVIL, TIMBER on CEDAR and HALO on CLOUDBREAK,
 // are in git.)
-export const DUELS = Object.fromEntries(FOES.map((f) => { const S = STAIRS[f.step - 1]; return [f.course, { foe: f.id, rival: f.car.id, who: f.who, paint: f.car.look.paint, parts: null, step: S.step, pace: S.pace, gas: S.pace, keep: 1, angle: f.angle, mistakes: S.mistakes, vmax: S.top ?? undefined, line: f.card, racing: true }]; }));
+export const DUELS = Object.fromEntries(FOES.map((f) => { const S = (TUNING.duels.stairs === 1 ? STAIRS_125 : STAIRS)[f.step - 1]; return [f.course, { foe: f.id, rival: f.car.id, who: f.who, paint: f.car.look.paint, parts: null, step: S.step, pace: S.pace, gas: S.gas ?? S.pace, keep: 1, angle: f.angle, mistakes: S.mistakes, vmax: S.top ?? undefined, line: f.card, racing: true }]; }));
 export const RULES = {
   pts: 10,           // points a second for each metre of lead past the dead band
   dead: 3,           // m: closer than this the two are level and nobody banks
@@ -109,6 +110,7 @@ export class Leg {
     if (this.done) return;
     const tr = this.track;
     if (racing) {
+      this.driver.toLine = this.finishAt - this.rDist; // 12-06: it races to the line, not to the bend past it (rival.js zoneAhead)
       const inp = this.driver.drive(this.rival, dt, this.player);
       this.rival.step(dt, inp);
       for (const e of this.rival.events) if (e.type === 'shift') this.events.push({ type: 'rshift', up: e.up, cut: e.cut }); // for its voice
@@ -167,6 +169,10 @@ export class Leg {
   // (never across it: a cut or a spin gains nothing, and backing over the line only loses metres), on the road, moving on over
   // new road at a speed, and the rival moving too and not just put back on it. Between a level nose and a length clear, or
   // while any of that fails, the count waits; the rival ahead again starts it over
+  // 12-06 (ruling 74, Evrtek: "you need to hold that 5-second window of being far enough ahead for a 5-second consecutive, not
+  // 5 seconds in total during a race"): with TUNING.chase.consecutive (on), it never waits: whatever breaks it once it runs (back
+  // inside a length, off the road, too slow, the rival put back on it) sets it back to nothing, and the 'off' event says how far
+  // it had got (t), for the HUD's ring to snap back from. consecutive 0 is the waiting count of 12-01
   chaseStep(dt) {
     const resets = this.driver && this.driver.log ? this.driver.log.filter((x) => x === 'reset').length : 0;
     if (resets !== this.resets) { this.resets = resets; this.resetT = this.t; this.count(this.chase, 'chase', null); }
@@ -179,13 +185,14 @@ export class Leg {
     const forward = this.rDist > this.rMax - 0.5; this.rMax = Math.max(this.rMax, this.rDist);
     this.countOn(dt, this.rchase, 'rchase', -this.lead(), this.rDist, this.pDist, this.rival, this.player, forward, this.pResetT, 'lose');
   }
-  count(ch, type, how) { if (ch.on && how === null) this.events.push({ type, how: 'off' }); ch.on = false; ch.t = 0; if (how === null) ch.n = 0; }
+  count(ch, type, how) { if (ch.on && how === null) this.events.push({ type, how: 'off', t: ch.t }); ch.on = false; ch.t = 0; if (how === null) { ch.n = 0; ch.wait = false; } }
   countOn(dt, ch, type, L, myDist, itsDist, me, it, forward, itsResetT, outcome) {
     const C = TUNING.chase, tr = this.track;
     if (!(C.on > 0) || this.done || this.rFinishT !== null) { ch.on = false; ch.t = 0; return; }
     if (L <= 0) { this.count(ch, type, null); return; }
     const started = this.t > C.warmup && myDist > C.startM && itsDist > C.startM * 0.5;
     const ok = started && L >= C.gapM && forward && me.u > 0 && me.speed * 3.6 >= C.minKmh && it.speed * 3.6 >= C.minKmh && Math.abs(me.lat) <= tr.half[me.trackI] + 0.6 && this.t - itsResetT > C.resetWait;
+    if (!ok && C.consecutive > 0) { if (ch.on) this.count(ch, type, null); return; } // (12-06: broken, back to nothing)
     ch.wait = !ok;
     if (!ok) return;
     if (!ch.on) { ch.on = true; ch.t = 0; ch.n = C.seconds + 1; }
@@ -228,7 +235,7 @@ export const playerLeads = (legNo, legs) => (legNo === 1 ? true : legNo === 2 ? 
 export const DUEL_PAY = { win: 1.6, lose: 0.8, outright: 0.2, firstWin: 1.0 };
 export function duelPay(payout, progress, course, outcome, firstWin) {
   const p = JSON.parse(JSON.stringify(progress)); p.firsts[course.id] = { clear: true, stars: 3, top: true };
-  const decent = Math.round((course.stars[0] + course.stars[1]) / 2 - (TUNING.scoring.cams > 0 ? 0.55 * TUNING.scoring.camShare * course.degenerate : 0)); // (11-30: less what those lines ask of the speed cameras: a duel has none, and pays what it did)
+  const decent = Math.round((course.stars[0] + course.stars[1]) / 2 - 0.55 * camLap(course)); // (11-30: less what those lines ask of the speed cameras: a duel has none, and pays what it did; 12-06: camLap, the cameras' part of the lines under the one rule)
   const base = payout(p, { score: decent, stars: 1, top: false }, course).total;
   const lines = [['Duel entry', base * (outcome.won ? DUEL_PAY.win : DUEL_PAY.lose)]];
   if (outcome.won && outcome.outright) lines.push(['Outright', base * DUEL_PAY.outright]);

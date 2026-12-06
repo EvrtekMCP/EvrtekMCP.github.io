@@ -9,8 +9,8 @@
 //   generator  the gravity generator's core (its rings turn: generatorRing)
 //   gate       the last gate: a ring over the road with its clamps, pods and lit inner face
 //   gantry     a maintenance gantry hung round the deck's underside (built along the road by starwaymarks.js)
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0';
-import { merge } from './props.js?v=1.3.0';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0-store1';
+import { merge } from './props.js?v=1.3.0-store1';
 
 const col = new THREE.Color();
 export function part(g, hex, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, emit = 0 } = {}) {

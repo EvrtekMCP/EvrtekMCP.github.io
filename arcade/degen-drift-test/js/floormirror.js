@@ -7,7 +7,7 @@
 // The flipped draw sees only the cars (a layer of their own; the room and the course are not drawn again), keeps the
 // scene's fog (the cars' shaders are the ones the main draw compiled: no new program), and leaves out what lies on the
 // floor with a car (its shadow, pools, underglow) and its additive lamp glows.
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.0';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.3.0-store1';
 
 export const MIRROR_LAYER = 5;
 export const MIRROR = { k: 0.3, r0: 1.6, r1: 2.62, blur: 1.25 }; // strength; where it starts to fade and is gone (m); the soften, in texels

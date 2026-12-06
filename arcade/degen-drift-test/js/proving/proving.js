@@ -30,19 +30,19 @@
 // chain carried into the next zone). The gas and the wheel come first on every device, so on a phone the pedal and the
 // stick are the first thing taught. The first play's READY comes when all six are done; the deal states the real goal
 // (stars open worlds; beating the seven foes wins the game). The tests and their arrows are as before.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0';
-import { TUNING } from '../config.js?v=1.3.0';
-import { setLook, setDetail } from '../look.js?v=1.3.0';
-import { PRE, RAYS } from '../post.js?v=1.3.0';
-import { DriftScore } from '../scoring.js?v=1.3.0';
-import * as G from '../garage.js?v=1.3.0';
-import * as ART from '../art.js?v=1.3.0';
-import { taps } from '../loader.js?v=1.3.0';
-import * as K from '../scenery/props.js?v=1.3.0';
-import { buildPad } from './padworld.js?v=1.3.0';
-import { PadTrack, PadSurface, knockables, gapTo, sdf, TESTS } from './pad.js?v=1.3.0';
-import { keyName } from '../input.js?v=1.3.0';
-import * as ONB from '../onboard.js?v=1.3.0';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0-store1';
+import { TUNING } from '../config.js?v=1.3.0-store1';
+import { setLook, setDetail } from '../look.js?v=1.3.0-store1';
+import { PRE, RAYS } from '../post.js?v=1.3.0-store1';
+import { DriftScore } from '../scoring.js?v=1.3.0-store1';
+import * as G from '../garage.js?v=1.3.0-store1';
+import * as ART from '../art.js?v=1.3.0-store1';
+import { taps } from '../loader.js?v=1.3.0-store1';
+import * as K from '../scenery/props.js?v=1.3.0-store1';
+import { buildPad } from './padworld.js?v=1.3.0-store1';
+import { PadTrack, PadSurface, knockables, gapTo, sdf, TESTS } from './pad.js?v=1.3.0-store1';
+import { keyName } from '../input.js?v=1.3.0-store1';
+import * as ONB from '../onboard.js?v=1.3.0-store1';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const H = 1 / 120;
@@ -312,22 +312,25 @@ class Proving {
     if (e.type === 'wall') {
       const lost = g.score.chainValue;
       g.score.wipe('wall'); g.score.events.length = 0;
-      g.hud.pop(lost > 0 ? `WALL HIT −${lost.toLocaleString('en-US')}` : 'WALL HIT', 'wipe'); // 12-03: the same three words as a race's (js/main.js)
+      g.hud.say({ type: 'hit', lost }); // 12-03: the same words as a race's (js/main.js); 12-06 its callout
       if (lost > 0) g.sound.ui('wipe');
       g.hud.flash(); g.flashT = 1;
     }
-    if (e.type === 'graze') { g.grazeFx(e); if (!(g.time - g.grazeT < 1.2)) { g.hud.pop('WALL BRUSH', 'graze'); g.grazeT = g.time; } }
+    if (e.type === 'graze') { g.grazeFx(e); if (!(g.time - g.grazeT < 1.2)) { g.hud.say({ type: 'scrape' }); g.grazeT = g.time; } }
     if (e.type === 'kiss') g.grazeFx(e);
   }
   // the score's moments as in a race (no achievements counted, no cameras here)
   scoreEvent(e) {
     const g = this.g;
-    if (e.type === 'link') { g.hud.pop(`Linked ×${e.mult}`, 'link'); g.sound.ui('link'); this.gk.linked = true; }
-    if (e.type === 'bank' && e.value > 0) { g.hud.pop(`Banked +${e.value.toLocaleString('en-US')}`, 'bank'); g.sound.ui('bank'); }
+    // 12-06 (ruling 74): called out as in a race (hud.js say), the WALL BRUSH and THE 360 with them
+    if (e.type === 'link') { g.hud.say(e); g.sound.ui('link'); this.gk.linked = true; }
+    if (e.type === 'bank' && e.value > 0) { g.hud.say(e); g.sound.ui('bank'); }
     if (e.type === 'start') g.sound.ui('zone');
     if (e.type === 'hold' && e.add > 0) g.sound.ui('sweet');
-    if (e.type === 'switch') { g.hud.pop(`Switchback ×${e.mult}`, 'link switch'); g.sound.ui('link'); }
-    if (e.type === 'kiss' && (e.points > 0 || !(g.time - g.grazeT < 1.2))) { g.hud.pop(e.points > 0 ? `WALL KISS +${e.points.toLocaleString('en-US')}` : 'WALL KISS', 'kiss'); g.grazeT = g.time; }
+    if (e.type === 'switch') { g.hud.say(e); g.sound.ui('link'); }
+    if (e.type === 'brush' && e.points > 0) { g.hud.say(e); g.sound.ui('sweet'); }
+    if (e.type === 'spin') { g.hud.say(e); g.sound.ui('bank'); }
+    if (e.type === 'kiss' && (e.points > 0 || !(g.time - g.grazeT < 1.2))) { g.hud.say(e); g.grazeT = g.time; }
   }
   // R, a pad's Y, or Reset car in the pause: back to the start box, the chain lost, the cones and drums back up
   resetCar() {

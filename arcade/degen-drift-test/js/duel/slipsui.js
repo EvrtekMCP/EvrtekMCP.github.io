@@ -4,19 +4,19 @@
 // sends it off; the lettering is js/duel/foetype.js, asked for here and never at boot), what happens to the car
 // after (theirs rolls in, or yours is driven away), and the ending. Pictures and numbers;
 // the only sentences are the foe's own lines and the one short warning on a hold button.
-import * as G from '../garage.js?v=1.3.0';
-import * as S from './slips.js?v=1.3.0';
-import * as ART from '../art.js?v=1.3.0';
-import * as EM from '../emblems.js?v=1.3.0';
-import * as CB from '../classbadges.js?v=1.3.0';
-import { BODIES } from '../carbodies.js?v=1.3.0';
-import { CATEGORIES } from '../data/upgrades.js?v=1.3.0';
-import { carById, bodyOf } from '../data/cars.js?v=1.3.0';
-import { FOES, foeById } from '../data/foes.js?v=1.3.0';
-import { COURSES, STAR_MAX } from '../courses/index.js?v=1.3.0';
-import { heroHtml, portraitHtml } from './foeart.js?v=1.3.0';
-import { rivalTag, stampImg, rank, starLock } from '../levelui.js?v=1.3.0';
-import { emit, tally, count } from '../career.js?v=1.3.0';
+import * as G from '../garage.js?v=1.3.0-store1';
+import * as S from './slips.js?v=1.3.0-store1';
+import * as ART from '../art.js?v=1.3.0-store1';
+import * as EM from '../emblems.js?v=1.3.0-store1';
+import * as CB from '../classbadges.js?v=1.3.0-store1';
+import { BODIES } from '../carbodies.js?v=1.3.0-store1';
+import { CATEGORIES } from '../data/upgrades.js?v=1.3.0-store1';
+import { carById, bodyOf } from '../data/cars.js?v=1.3.0-store1';
+import { FOES, foeById } from '../data/foes.js?v=1.3.0-store1';
+import { COURSES, STAR_MAX } from '../courses/index.js?v=1.3.0-store1';
+import { heroHtml, portraitHtml } from './foeart.js?v=1.3.0-store1';
+import { rivalTag, stampImg, rank, starLock } from '../levelui.js?v=1.3.0-store1';
+import { emit, tally, count } from '../career.js?v=1.3.0-store1';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
@@ -25,7 +25,7 @@ const HOLD_MS = 1100;
 // the foes' lettering (js/duel/foetype.js and its stylesheet): asked for the first time a foe's name is wanted, so a first
 // visit never pays for it. Until it is in, a name stands in the menu's letters and is swapped where it stands
 let FT = null, asking = null;
-export const lettering = () => asking || (asking = import('./foetype.js?v=1.3.0').then((m) => m.ready.then(() => { FT = m; for (const e of document.querySelectorAll('.ftslot')) { const F = foeById(e.dataset.foe); if (F) e.outerHTML = m.compact(F, e.dataset.cls); } return m; })).catch(() => { asking = null; return null; }));
+export const lettering = () => asking || (asking = import('./foetype.js?v=1.3.0-store1').then((m) => m.ready.then(() => { FT = m; for (const e of document.querySelectorAll('.ftslot')) { const F = foeById(e.dataset.foe); if (F) e.outerHTML = m.compact(F, e.dataset.cls); } return m; })).catch(() => { asking = null; return null; }));
 // a foe's name on one line, in its own lettering (the table, the course card, the call)
 export function foeName(F, cls = '', tone = 'hot') { if (FT) return FT.compact(F, cls); lettering(); return `<span class="ftslot" style="display:contents" data-foe="${F.id}" data-cls="${cls}">${ART.title(F.who, cls, tone)}</span>`; }
 // a pink slip: the sign of the stakes wherever it stands

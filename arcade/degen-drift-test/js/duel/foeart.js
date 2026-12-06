@@ -3,7 +3,7 @@
 // up with a hard rim of the foe's two colours down its sides, the one or two things you know it by lit up. No words in any.
 //   heroHtml(foe, cls)      the figure, cut out (the intro, the stake screen)
 //   portraitHtml(foe, cls)  its head and shoulders on its own streaks (the course card, the result)
-import { VERSION } from '../config.js?v=1.3.0';
+import { VERSION } from '../config.js?v=1.3.0-store1';
 const url = (foe, kind) => `art/foes/${foe.id}-${kind}.webp?v=${VERSION}`;
 
 // each figure: dark (the shapes of it, filled), over (drawn on top: [tag, attributes] in the palette's names), back (behind it).

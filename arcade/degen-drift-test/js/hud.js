@@ -16,15 +16,21 @@
 // lift for reduced motion), viewfinder brackets snapping round the car for half a second, and the number under the car, off
 // the road ahead. All three are out of the page (display: none) between cameras. A switchback on a straight pops with what it paid, bigger and hotter for each in a row, and the window's ring kicks
 // full again.
+// 12-06 (ruling 74, Evrtek: bigger, punchier callouts): what the score just did is called out in the game's own lettering
+// (art.js title, never a system font), two or three words and the number (SWITCHBACK +50, BANKED +12,340, LINKED x3,
+// WALL KISS +900, WALL BRUSH +2,400, WALL SCRAPE, WALL HIT -13,140, 360! +10,000): it punches in (big, overshoots, settles),
+// its glow flares and dims, it holds, and it goes, by transform and opacity alone. They stand under the car, above the
+// speedo, on the road already driven, never the road ahead (where the pops stood); two at most, the newest lowest, and
+// lifted over a speed camera's number while that is up. The camera's number is lettered the same: 142 KM/H +1,420, the
+// pay for a pass taken sideways beside its icon. (pop() stays for messages: wrong way, a reset, the duels', the tutorial's.)
 // Bottom centre: speed, gear, revs and the slide angle. Top left: lap progress and the car's condition. Top right:
 // pause and the nitrous gauge.
 // The markup is made here (index.html keeps an empty #hud); the methods and their arguments are unchanged, so main.js
 // feeds it exactly as before. Extras hang off it without main.js: the best run's ghost and a duel (ui.js attaches
 // them) get every frame of a run through update(). (11-18 (2): the first-run tip card that hung here is gone; the tips
 // are on a race's loading screen, js/tips.js.)
-import * as ART from './art.js?v=1.3.0';
-import { TUNING } from './config.js?v=1.3.0';
-import { view } from './fit.js?v=1.3.0';
+import * as ART from './art.js?v=1.3.0-store1';
+import { view } from './fit.js?v=1.3.0-store1';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
@@ -37,6 +43,10 @@ const CAM = '<svg class="cami" viewBox="0 0 24 18" aria-hidden="true"><path d="M
 const SIDE = '<svg class="sidei" viewBox="0 0 24 18" aria-hidden="true"><rect x="5" y="5.4" width="14" height="7.2" rx="2.4" fill="currentColor" transform="rotate(-32 12 9)"/><path d="M2 15.5c3.5 1.4 7 1 9.4-.6M3.4 12.2c1.6.5 3 .4 4.2-.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 const STAR = '<svg class="stari" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.6 5.7 21.2l1.5-7.1L1.8 9.2 9 8.4z" fill="currentColor"/></svg>';
 
+// 12-06: a word in the lettering over its glow (the callouts and the camera's number)
+const GLOW = { pink: '#ff3fa4', hot: '#ff7a3c', gold: '#ffb347', gold2: '#ffb347', green: '#2dff9a', cyan: '#36f2ff', grey: '#8a96c0', red: '#ff2d55', chrome: '#ff3fa4', lilac: '#a99cc8' };
+// (the colour-safe palette, main.js: pink reads amber, as the pops did)
+const ltr = (text, tone) => { if (tone === 'pink' && document.documentElement.classList.contains('cb-safe')) tone = 'gold2'; return `<span class="cl">${ART.glow(text, GLOW[tone] || GLOW.pink, 'lg', 1.35)}${ART.title(text, '', tone, 1.35)}</span>`; };
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 
 const MARKUP = `
@@ -59,6 +69,7 @@ const MARKUP = `
     <div class="state" id="h-state"></div>
   </div>
   <div class="pops" id="h-pops"></div>
+  <div class="cos" id="h-co"></div>
   <div class="hud-bottom">
     <svg class="angle" id="h-angle" viewBox="0 0 200 110" aria-hidden="true">
       <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="8"/>
@@ -82,7 +93,7 @@ export class Hud {
     this.root = $('hud');
     this.root.innerHTML = MARKUP;
     this.e = { total: $('h-total'), chain: $('h-chain'), acc: $('h-acc'), mult: $('h-mult'), multb: $('h-multb'), ring: $('h-ring'), state: $('h-state'), pops: $('h-pops'), speed: $('h-speed'), gear: $('h-gear'), rpm: $('h-rpm'), arc: $('h-angle-arc'), lap: $('h-lap'), lapfill: $('h-lapfill'), time: $('h-time'), cond: $('h-cond'), nos: $('h-nos'), nosFill: $('h-nos-fill'), msg: $('h-msg'), flash: $('h-flash'), tips: $('h-tips'),
-      spd: $('h-spd'), spdx: $('h-spdx'), spdn: $('h-spdn'), speedbox: $('h-speedbox'), cam: $('h-cam'), camBest: $('h-cambest'), snap: $('h-snap'), vf: $('h-vf'), stamp: $('h-stamp'), angle: $('h-angle') };
+      spd: $('h-spd'), spdx: $('h-spdx'), spdn: $('h-spdn'), speedbox: $('h-speedbox'), cam: $('h-cam'), camBest: $('h-cambest'), snap: $('h-snap'), vf: $('h-vf'), stamp: $('h-stamp'), angle: $('h-angle'), co: $('h-co') };
     for (const x of [this.e.snap, this.e.vf]) x.addEventListener('animationend', (ev) => { if (ev.target === x) x.classList.remove('go'); });
     this.shotAt = -1e9; this.lim = null;
     this.e.ring.style.strokeDasharray = `${RING} ${RING}`;
@@ -158,16 +169,49 @@ export class Hud {
   }
   // 11-30: one pop made of parts (numbers and icons of ours only)
   popHtml(html, cls) { this.pop('', cls); this.e.pops.lastChild.innerHTML = html; return this.e.pops.lastChild; }
+  // 12-06 (ruling 74): a callout (above): its words in one tone and its number in another, each over its glow
+  callout(kind, words, num, tone, numTone = tone) {
+    const box = this.e.co, d = document.createElement('div');
+    d.className = 'co ' + kind; d.setAttribute('aria-label', words + (num ? ' ' + num : ''));
+    d.innerHTML = `<span class="cw">${ltr(words, tone)}</span>${num ? `<span class="cn">${ltr(num, numTone)}</span>` : ''}`;
+    d.addEventListener('animationend', (ev) => { if (ev.target === d) d.remove(); }); setTimeout(() => d.remove(), 8000);
+    box.prepend(d); while (box.children.length > 2) box.lastChild.remove();
+    // on the speedo's shoulders: its foot just over the slide-angle arc, wherever the layout has put that
+    const R = this.root.getBoundingClientRect(), a = this.e.angle.getBoundingClientRect();
+    if (a.height > 0) box.style.bottom = Math.round(R.bottom - a.top + 4) + 'px';
+    return d;
+  }
+  // the score's moments, called out (main.js and the proving ground hand them here): a chain linked or banked, a
+  // switchback in a zone, a wall kissed, brushed, scraped or hit, a full turn
+  say(e) {
+    const t = e.type, n = (v) => '+' + fmt(v);
+    if (t === 'link') return this.callout('link', 'LINKED', '×' + e.mult, 'gold2', 'hot');
+    if (t === 'bank') return this.callout('bank', 'BANKED', n(e.value), 'green', 'gold2');
+    if (t === 'switch') return this.callout('switch', 'SWITCHBACK', e.points > 0 ? n(e.points) : '×' + e.mult, 'pink', e.points > 0 ? 'gold2' : 'hot');
+    if (t === 'kiss') return this.callout('kiss', 'WALL KISS', e.points > 0 ? n(e.points) : null, 'pink', 'gold2');
+    if (t === 'brush') return this.callout('brush', 'WALL BRUSH', n(e.points), 'cyan', 'gold2');
+    if (t === 'scrape') return this.callout('scrape', 'WALL SCRAPE', null, 'grey');
+    if (t === 'hit') return this.callout('hit', 'WALL HIT', e.lost > 0 ? '−' + fmt(e.lost) : null, 'red');
+    if (t === 'spin') return this.callout('spin', (360 * Math.max(1, e.turns || 1)) + '!', n(e.points), 'gold', 'gold2');
+    return null;
+  }
+  // the callouts' lift over a speed camera's number (px; 0 when it has gone), by transform
+  coUp(px) { this.e.co.style.transform = px > 0 ? `translate(-50%, ${-px}px)` : ''; }
   // a speed camera's picture: the speed, the points, a pass taken sideways, a new best
-  camera({ kmh, points, slide, best }) {
+  camera({ kmh, points, base, extra, slide, best }) {
     const d = document.createElement('div'), e = this.e; d.className = 'pop cam' + (best ? ' best' : '');
-    d.innerHTML = `${CAM}<b class="num">${kmh}</b><small>KM/H</small>${points > 0 ? `<em class="num">+${fmt(points)}</em>` : ''}${slide ? `<i>${SIDE}+${Math.round(TUNING.scoring.camSlide * 100)}%</i>` : ''}${best ? STAR : ''}`;
-    d.addEventListener('animationend', () => d.remove()); setTimeout(() => d.remove(), 8000);
+    // 12-06 (ruling 74): in the lettering, the rule in plain sight: the speed and what it paid (10 a km/h: 142 KM/H +1,420), and
+    // for a pass taken sideways its extra beside the drift icon
+    const own = base ?? points, more = slide ? (extra ?? points - own) : 0;
+    d.innerHTML = `${CAM}<span class="ck">${ltr(String(kmh), best ? 'gold' : 'chrome')}</span><span class="cu">${ltr('KM/H', 'cyan')}</span>${own > 0 ? `<span class="cn">${ltr('+' + fmt(own), 'gold2')}</span>` : ''}${more > 0 ? `<i>${SIDE}${ltr('+' + fmt(more), 'pink')}</i>` : ''}${best ? STAR : ''}`;
+    d.setAttribute('aria-label', `${kmh} KM/H${own > 0 ? ' +' + fmt(own) : ''}${more > 0 ? ' +' + fmt(more) : ''}`);
+    d.addEventListener('animationend', (ev) => { if (ev.target === d) { d.remove(); this.coUp(0); } }); setTimeout(() => { if (d.isConnected) { d.remove(); this.coUp(0); } }, 8000);
     e.stamp.replaceChildren(d); e.vf.dataset.best = best ? '1' : '0';
     const T = this.e.total; if (points > 0) { T.classList.remove('kick'); void T.offsetWidth; T.classList.add('kick'); }
     // where the stamp may go: between the touch controls, above the speedo
     const R = this.root.getBoundingClientRect(), w = d.offsetWidth / 2, T0 = $('touch'), touch = !!T0 && !T0.hidden;
     this.lim = { w, h: d.offsetHeight, x0: 0.21 * view.w + w, x1: (touch ? 0.69 : 0.97) * view.w - w, y1: e.angle.getBoundingClientRect().top - R.top - d.offsetHeight };
+    this.coUp(d.offsetHeight + 6); // (the callouts stand over it while it is up)
     const now = performance.now(), lit = now - this.shotAt > 1000, go = (x) => { x.classList.remove('go'); void x.offsetWidth; x.classList.add('go'); };
     if (lit) { this.shotAt = now; go(e.snap); } // one flash: a second camera inside the second stamps its number and lights nothing
     go(e.vf);
@@ -184,9 +228,9 @@ export class Hud {
   // a switchback on a straight: what it paid, hotter for each in a row, and the window full again
   // (one pop for the run of them, replaced as it climbs, so a fast run never stacks over the car)
   swing({ mult, style, row }) {
-    for (const old of this.e.pops.querySelectorAll('.swing')) old.remove();
-    const d = this.popHtml(`Switchback${mult > 1 ? ` ×${mult}` : ''}<em class="num">+${fmt(style)}</em>`, 'link switch swing');
-    d.style.setProperty('--row', Math.min(5, row)); d.dataset.row = Math.min(5, row);
+    for (const old of this.e.co.querySelectorAll('.swing')) old.remove();
+    const r = Math.min(5, row), d = this.callout('switch swing', `SWITCHBACK${mult > 1 ? ` ×${mult}` : ''}`, '+' + fmt(style), ['pink', 'pink', 'pink', 'hot', 'gold2', 'gold'][r], 'gold2');
+    d.style.setProperty('--row', r); d.dataset.row = r;
     const m = this.e.multb; m.classList.remove('refill'); void m.offsetWidth; m.classList.add('refill');
   }
   msg(text) { const m = this.e.msg; m.textContent = text; m.classList.remove('show'); void m.offsetWidth; m.classList.add('show'); }

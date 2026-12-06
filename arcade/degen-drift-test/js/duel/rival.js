@@ -16,6 +16,7 @@
 // zone lines, so their numbers stand; tools/duels.mjs's people (average, skilled) use both, at a person's pace.
 const DEG = Math.PI / 180;
 const PASS_HALF = 5.9; // half the road's width it needs to go round you
+const SLOW_AHEAD = 8;  // 12-06: m/s (29 km/h); a car ahead slower than this is stopped or crawling, and is gone round wherever there is road
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -56,8 +57,11 @@ export class Rival {
     this.flick = 0; this.lastZone = -1; this.mistake = null; this.mt = 0; this.stuck = 0; this.off = 0;
     this.p = [0, 0, 0]; this.log = [];
   }
+  // (12-06: toLine, m to the leg's finish when a duel's Leg says so: a bend past the line is none of its business; before, it
+  // lifted on the run to the line for the first bend of the next lap, on LAST EXIT's long last straight among others)
   zoneAhead(s, within) {
     const tr = this.track; let best = null, bd = Infinity;
+    if (this.toLine != null) within = Math.min(within, Math.max(0, this.toLine));
     for (const zn of tr.zones) { const d = tr.ds(s, zn.s0); if (d > 0 && d < within && d < bd) { bd = d; best = zn; } }
     return best ? { zn: best, d: bd } : null;
   }
@@ -90,7 +94,12 @@ export class Rival {
         const room = Math.max(0, tr.half[ia] - 1.6);
         want = (other.lat > tr.laneOff[ia] ? -1 : 1) * Math.min(room, 2.4);
       }
-    }
+      // 12-06 (ruling 74): a car stopped or crawling just ahead (spun, put back on the road, feeling its way) is gone round
+      // wherever there is road beside it, zone or not: before, it waited behind it (tools/duels.mjs --gaps: HALO stood under
+      // 25 km/h for up to 6.4 s behind a new player crawling at 0-26 km/h on CLOUDBREAK CROWN). The side with more road
+      this.slowAhead = ahead > -2 && ahead < 25 && Math.abs(dl) < 3.2 && other.speed < SLOW_AHEAD;
+      if (this.slowAhead) { const hw = tr.half[ia] - 1.4, side = hw - other.lat > hw + other.lat ? 1 : -1; want = clamp(other.lat + side * 3.0, -hw, hw) - latT; }
+    } else this.slowAhead = false;
     this.off += (want - this.off) * Math.min(1, dt * 2.5);
     latT = clamp(latT + this.off, -tr.half[ia] + 1.4, tr.half[ia] - 1.4);
     tr.point(sa, latT, this.p);
@@ -115,7 +124,7 @@ export class Rival {
     // only when about to touch, so its own drift does not fold up behind you (day 5)
     if (other) {
       const gap = tr.ds(s, other.s), near = drift ? 5 : 8;
-      if (gap > 0 && gap < near && Math.abs(other.lat - car.lat) < 2.6 && v > other.speed - 0.5) vTarget = Math.min(vTarget, other.speed - 0.5 - (near - gap) * 0.3);
+      if (gap > 0 && gap < near && Math.abs(other.lat - car.lat) < 2.6 && v > other.speed - 0.5) vTarget = Math.min(vTarget, Math.max(this.slowAhead ? 3 : -9, other.speed - 0.5 - (near - gap) * 0.3)); // (12-06: going round a stopped car, at walking pace, not to a stop)
     }
     if (drift) {
       const side = zn.side, e = wrap(thDes - thV), ci = Math.floor(tr.wrapS(s + 8) / tr.step) % tr.n;

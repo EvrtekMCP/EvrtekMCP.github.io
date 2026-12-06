@@ -24,11 +24,11 @@
 // went racing). GO PRACTICE: the proving grounds as the worlds' card opens them (the first play's lessons while pgFirst is not
 // 'done'), without the deal card it has just seen; their READY's Let's race is the first race, their Exit and SKIP come back
 // here (where the player came from), Back to garage the garage. Back here: the title
-import * as ART from './art.js?v=1.3.0';
-import * as G from './garage.js?v=1.3.0';
-import { COURSES } from './courses/index.js?v=1.3.0';
-import { BODIES } from './carbodies.js?v=1.3.0';
-import { bodyOf } from './data/cars.js?v=1.3.0';
+import * as ART from './art.js?v=1.3.0-store1';
+import * as G from './garage.js?v=1.3.0-store1';
+import { COURSES } from './courses/index.js?v=1.3.0-store1';
+import { BODIES } from './carbodies.js?v=1.3.0-store1';
+import { bodyOf } from './data/cars.js?v=1.3.0-store1';
 
 const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
 // the automated tests pick cars through the menus by the dozen and expect the worlds after: under ?test this is off

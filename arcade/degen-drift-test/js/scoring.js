@@ -29,11 +29,22 @@
 //     live it starts one. Only over swingKmh, and only on new road: further along than the car has been this run and
 //     swingGapM past the last one paid, so weaving in place, circling, backing up and riding a stretch again pay nothing.
 //     A chain begun on a straight takes the +1s only once a zone has fed it, so weaving the straights alone is worth little.
+// 12-06 (ruling 74, Evrtek's store play notes on 1.3.0; config.js has his words by each number):
+//   - a SWITCHBACK in a zone puts switchPoints (by the speed factor) into the chain beside its +1, so it pays at x10 too;
+//   - a SPEED CAMERA pays one rule everywhere: camPerKmh a km/h (camPoints). It paid a share of the course's line, judged
+//     against each camera's own speed, so the same speed paid 30 times more on one road than another;
+//   - the WALL BRUSH: drifting with the tail inside wall.brushGap of a wall, never touching (car.js rearGap), pays by the
+//     metre, by how close and by the speed factor, into the chain as it ends; the WALL KISS (a light touch while sliding: the
+//     flank or, now, a rear corner) pays wall.kissPoints by the speed factor, once each wall.kissGapM of new road;
+//   - THE 360: the heading against the travel, counted round through one spin (spinStep): a full turn banks spinPoints at once.
+//   None of it in a duel (zones off there). Each has its own switch in config.js; all off is 1.3.0's scoring.
 // Pure JS; every number lives in TUNING.scoring.
-import { TUNING } from './config.js?v=1.3.0';
+import { TUNING } from './config.js?v=1.3.0-store1';
 
 const DEG = 180 / Math.PI;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const tens = (v) => Math.round(v / 10) * 10;
 
 // 11-18: the hold and switchback count, shared with the duel's drift meter (js/duel/duel.js). tick() once a step:
 // sliding = past the slide angle; sweet = in the sweet spot while drifting. Afterwards hold / swap say whether a hold
@@ -63,16 +74,15 @@ export class Steps {
 export const speedFactor = (kmh) => clamp(kmh / TUNING.scoring.speedRefKmh, 0, TUNING.scoring.speedFactorMax);
 export function angleFactor(angle) { const Sc = TUNING.scoring; return 1 - Sc.angleWeight + 2 * Sc.angleWeight * clamp((angle - Sc.minAngleDeg) / (Sc.angleIdealDeg - Sc.minAngleDeg), 0, 1); }
 
-// 11-30 (ruling 52): what a camera pays at a speed. ref: the camera's own speed (a clean fast lap in the course's level build:
-// courses/*.js cams), full: its points there. Nothing under camFloor of it, then the way to it to the power camCurve (the
-// last 10 km/h matter most), up to camTop times; in tens
-export function camPoints(kmh, ref, full) {
-  const Sc = TUNING.scoring, f = clamp((kmh / ref - Sc.camFloor) / (1 - Sc.camFloor), 0, 9);
-  return Math.round(full * Math.min(Sc.camTop, Math.pow(f, Sc.camCurve)) / 10) * 10;
-}
-// a camera's own speed and its points there: the course's cams (km/h, one each, in the order the run meets them) and its share
+// what a camera pays at a speed: 12-06 (ruling 74), camPerKmh for every whole km/h, the same on every camera of every course
+// (142 km/h, 1,420). Until 12-06 it was a share of the course's DEGENERATE line on a curve against each camera's own speed
+export const camPoints = (kmh) => Math.max(0, Math.round(kmh)) * TUNING.scoring.camPerKmh;
+// a camera's own speed (km/h): what a clean fast lap in the course's level build passes it at (courses/*.js cams, one each, in
+// the order the run meets them). Since 12-06 it pays nothing by it: the HUD's cue shows it as the speed to beat until there is a best
 export const camRef = (track, id) => (track.course.cams && track.course.cams[id]) || 120;
-export const camFull = (track) => TUNING.scoring.camShare * (track.course.degenerate || 0) / Math.max(1, (track.cameras || []).length);
+// what the clean fast lap's cameras pay together on a course (its cams at their own speeds): the part of the star lines that
+// asks for cameras (tools/starlines.mjs) and what a duel, which has none, leaves out of its pay (duel.js)
+export const camLap = (course) => (TUNING.scoring.cams > 0 ? (course.cams || []).reduce((a, k) => a + camPoints(k), 0) : 0);
 
 export class DriftScore {
   constructor(track) { this.track = track; this.events = []; this.steps = new Steps(); this.straights = true; this.zones = true; this.reset(); } // straights: cameras and paid switchbacks (a duel has neither); zones (12-01, ruling 63): a duel scores none
@@ -88,14 +98,20 @@ export class DriftScore {
     this.rate = 0; this.angle = 0; this.speedF = 0; // rate: points a second right now; speedF: the speed factor paying (0 under the minimum)
     this.steps.reset(); this.holdFrac = 0;
     this.events.length = 0;
-    this.kissSeen = null; this.kissT = 9; // 11-25: the car's kiss count last seen; s since a kiss was paid
+    this.kissSeen = null; this.kissT = 9; this.kissAt = -1e9; // 11-25: the car's kiss count last seen; s since a kiss was paid; 12-06: where (road covered)
+    // 12-06: the brush under way (points, m held, s out of the gap; where the last paid one ended) and the spin (the turn counted,
+    // s straight, turns paid in it, the heading against the travel last step, where the last paid one was)
+    this.brushPts = 0; this.brushM = 0; this.brushOut = 0; this.brushAt = -1e9;
+    this.spinSum = 0; this.spinCalm = 0; this.spinTurns = 0; this.relWas = null; this.spinAt = -1e9;
     // 11-30: the road covered since the run began (m, less what was backed over), the furthest of it, where the last paid
     // switchback was, the most slide since it, how many in a row; the cameras taken
     this.sWas = null; this.along = 0; this.far = 0; this.back = 0; this.swingAt = -1e9; this.swingPeak = 0; this.row = 0; this.camSeen = new Set();
     this.stats = { chains: 0, bestChain: 0, links: 0, holds: 0, switches: 0, maxMult: 1, walls: 0, wiped: 0, zoneTime: 0, sweetTime: 0, driftTime: 0, maxAngle: 0, kisses: 0, kissPaid: 0, swings: 0, swingPts: 0, cams: 0, camPts: 0, camBest: 0,
       // 12-01, for the achievements (nothing here scores): the most links in one chain, the longest drift (m, unbroken), the most switchbacks
       // in a row on a straight, the biggest chain a wall took, cameras taken sideways
-      chainLinks: 0, longDrift: 0, bestRow: 0, lostMost: 0, camSlides: 0 };
+      chainLinks: 0, longDrift: 0, bestRow: 0, lostMost: 0, camSlides: 0,
+      // 12-06 (ruling 74): what switchbacks paid; the brushes and their points, the best; the full turns paid and their points
+      switchPts: 0, brushes: 0, brushPts: 0, bestBrush: 0, spins: 0, spinPts: 0 };
     this.linksNow = 0; this.driftM = 0;
   }
   get chainValue() { return Math.round(this.acc * this.mult); }
@@ -122,14 +138,18 @@ export class DriftScore {
     if (this.kissSeen === null || kn < this.kissSeen) this.kissSeen = kn;
     else if (kn > this.kissSeen) {
       this.kissSeen = kn; this.stats.kisses++;
-      const W = TUNING.wall, paid = this.acc > 0 && this.kissT >= W.kissGap ? W.kissPoints : 0;
-      if (paid > 0) { this.acc += paid; this.kissT = 0; this.stats.kissPaid += paid; }
+      // 12-06: by the speed factor (was kissPoints flat); to a live chain as before, or sliding (a kiss may start one); fast
+      // enough, never in a duel, and one each kissGapM of new road
+      const W = TUNING.wall, room = this.along >= this.kissAt + (W.kissGapM || 0);
+      const paid = !(W.kissPay > 0) ? (this.acc > 0 && this.kissT >= W.kissGap ? W.kissPoints : 0) // (kissPay 0: 11-25's flat kiss to a live chain)
+        : this.zones && (this.acc > 0 || this.drifting) && kmh >= Sc.minSpeedKmh && this.kissT >= W.kissGap && room ? tens(W.kissPoints * speedFactor(kmh)) : 0;
+      if (paid > 0) { this.acc += paid; this.kissT = 0; this.kissAt = this.along; this.stats.kissPaid += paid; }
       this.events.push({ type: 'kiss', points: paid, mult: this.mult });
     }
 
     // 11-30: the road covered, and the cameras' lines
     const road = this.straights && (Sc.cams > 0 || Sc.swings > 0);
-    if (road) this.cover(car, kmh, sliding);
+    if (road || this.zones) this.cover(car, kmh, sliding); // (12-06: the road covered counts for the kisses, brushes and spins too)
     // where the car sits against the zone bands
     const zn = this.zones ? tr.zoneAt(car.s) : null;
     let inZone = false, sweet = false, off = 0;
@@ -169,12 +189,19 @@ export class DriftScore {
     const live = this.acc > 0;
     if (live) {
       if (st.hold) { this.stats.holds++; this.raise('hold', Sc.holdStep); }
-      if (st.swap && this.lastZoneId >= 0) { this.stats.switches++; this.raise('switch', Sc.switchStep); } // (11-30: a chain no zone has fed yet, one begun on a straight, takes no step for it)
+      if (st.swap && this.lastZoneId >= 0) {
+        this.stats.switches++; this.raise('switch', Sc.switchStep); // (11-30: a chain no zone has fed yet, one begun on a straight, takes no step for it)
+        // 12-06 (ruling 74): in a zone it pays too, whatever the multiplier (on a straight swing() pays its style points)
+        if (zn && Sc.switchPoints > 0) { const p = tens(Sc.switchPoints * speedFactor(kmh)); this.acc += p; this.stats.switchPts += p; this.events[this.events.length - 1].points = p; }
+      }
     }
     if (road && Sc.swings > 0) {
       if (st.swap) { if (!zn) this.swing(kmh, live); this.swingPeak = 0; }
       if (sliding) this.swingPeak = Math.max(this.swingPeak, angle); // the way it is being held now
     }
+    // 12-06 (ruling 74): the wall brush and the 360 (a duel scores neither: zones off)
+    if (this.zones && TUNING.wall.brush > 0) this.brushStep(dt, car, kmh, sliding && fast && !touching);
+    if (this.zones && Sc.spins > 0) this.spinStep(dt, car, kmh);
     this.holdFrac = this.acc > 0 ? clamp(st.holdM / Sc.holdM, 0, 1) : 0;
     if (this.linkOpen) {
       this.linkT -= dt;
@@ -190,14 +217,14 @@ export class DriftScore {
     const ds = tr.ds(was, car.s);
     if (Math.abs(ds) > 12) return; // put back on the road (R), not driven
     this.along += ds; this.far = Math.max(this.far, this.along); this.back = Math.min(this.back, this.along);
-    if (Sc.cams > 0 && ds > 0) for (const c of tr.cameras || []) {
+    if (this.straights && Sc.cams > 0 && ds > 0) for (const c of tr.cameras || []) {
       const d = tr.ds(was, c.s); // to the line from where the car was
       if (d <= 0 || d > ds || this.camSeen.has(c.id)) continue;
       this.camSeen.add(c.id);
       if (c.launch && this.back < -6) continue; // backed up off the grid for a longer run at it: not taken
-      const ref = camRef(tr, c.id), base = camPoints(kmh, ref, camFull(tr)), slide = sliding && base > 0, points = slide ? Math.round(base * (1 + Sc.camSlide) / 10) * 10 : base;
+      const ref = camRef(tr, c.id), base = camPoints(kmh), slide = sliding && base > 0, extra = slide ? tens(base * Sc.camSlide) : 0, points = base + extra;
       this.total += points; this.stats.cams++; if (slide) this.stats.camSlides++; this.stats.camPts += points; this.stats.camBest = Math.max(this.stats.camBest, kmh);
-      this.events.push({ type: 'camera', id: c.id, kmh, points, slide, ref });
+      this.events.push({ type: 'camera', id: c.id, kmh, points, base, extra, slide, ref });
     }
   }
   // 11-30: a switchback on a straight. The +1 a live chain takes for it is 1.0.0's (raise, above); on new road and fast
@@ -213,7 +240,46 @@ export class DriftScore {
     Object.assign(this.events[this.events.length - 1], { style: Math.round(pts), row: this.row });
   }
 
+  // 12-06 (ruling 74) THE WALL BRUSH: sliding, fast, off the wall, the tail inside brushGap of it (car.js rearGap) on new road:
+  // each metre pays brushPerM by how close (1 at the wall, 0 at brushGap) and the speed factor, to brushMax; out of the gap
+  // longer than brushGrace, it ends, and what it made goes into the chain as one (a brush of under brushMinM pays nothing)
+  brushStep(dt, car, kmh, ok) {
+    const W = TUNING.wall, g = car.rearGap ?? Infinity, fresh = this.along >= this.far - 1;
+    if (ok && g > 0 && g <= W.brushGap && fresh && this.brushPts < W.brushMax && (this.brushM > 0 || this.along >= this.brushAt + (W.brushGapM || 0))) {
+      const ds = car.speed * dt;
+      this.brushPts = Math.min(W.brushMax, this.brushPts + W.brushPerM * (1 - g / W.brushGap) * speedFactor(kmh) * ds); this.brushM += ds; this.brushOut = 0;
+    } else if (this.brushM > 0 && ((this.brushOut += dt) > W.brushGrace || this.brushPts >= W.brushMax)) this.endBrush();
+  }
+  endBrush() {
+    const W = TUNING.wall, pts = tens(this.brushPts);
+    if (this.brushM >= W.brushMinM && pts > 0) {
+      this.acc += pts; this.stats.brushes++; this.stats.brushPts += pts; this.stats.bestBrush = Math.max(this.stats.bestBrush, pts); this.brushAt = this.along;
+      this.events.push({ type: 'brush', points: pts, m: Math.round(this.brushM), mult: this.mult });
+    }
+    this.brushPts = 0; this.brushM = 0; this.brushOut = 0;
+  }
+  // 12-06 (ruling 74) THE 360: the heading against the way the car is going (not the slide angle, which stops at a reverse),
+  // added up step by step through one spin. A full turn of it banks at once; under spinMinKmh, a wall hit (wipe) or the car
+  // straight again for spinCalmS ends the spin. What a turn pays: spinPoints, halved for every turn paid before it this run, and
+  // spinRow times for the second and third turns of one spin; spinGapM of new road from the last spin paid
+  spinStep(dt, car, kmh) {
+    const Sc = TUNING.scoring;
+    if (kmh < Sc.spinMinKmh) { this.spinSum = 0; this.spinTurns = 0; this.relWas = null; return; }
+    const rel = car.psi - Math.atan2(car.vx, car.vz);
+    if (!Number.isFinite(rel)) return;
+    if (this.relWas !== null) this.spinSum += wrapA(rel - this.relWas);
+    this.relWas = rel;
+    if (Math.abs(wrapA(rel)) * DEG < Sc.spinCalmDeg) { if ((this.spinCalm += dt) > Sc.spinCalmS) { this.spinSum = 0; this.spinTurns = 0; } } else this.spinCalm = 0;
+    if (this.spinTurns >= Sc.spinTurnsMax || Math.abs(this.spinSum) < 2 * Math.PI * (this.spinTurns + 1)) return;
+    if (this.spinTurns === 0 && this.along < this.spinAt + Sc.spinGapM) { this.spinTurns = Sc.spinTurnsMax; return; } // too soon after the last: this one pays nothing
+    this.spinTurns++; this.spinAt = this.along;
+    const points = tens(Sc.spinPoints * Math.pow(0.5, this.stats.spins) * (this.spinTurns > 1 ? Sc.spinRow : 1));
+    this.total += points; this.stats.spins++; this.stats.spinPts += points;
+    this.events.push({ type: 'spin', turns: this.spinTurns, points, kmh: Math.round(kmh) });
+  }
+
   bank(why) {
+    if (this.brushM > 0) this.endBrush(); // 12-06: a brush under way goes into the chain before it banks
     if (this.acc > 0) {
       const v = this.chainValue;
       this.total += v; this.stats.chains++; this.stats.bestChain = Math.max(this.stats.bestChain, v);
@@ -230,6 +296,7 @@ export class DriftScore {
     const lost = Math.round(this.acc * this.mult * Sc.wallWipe);
     if (lost > 0) this.stats.wiped += lost; if (why === 'wall' && lost > this.stats.lostMost) this.stats.lostMost = lost;
     this.events.push({ type: 'wipe', lost, why });
+    this.brushPts = 0; this.brushM = 0; this.brushOut = 0; this.spinSum = 0; this.spinTurns = 0; // 12-06: a brush under way, and a spin, end with it
     if (Sc.wallWipe >= 1) { this.acc = 0; this.mult = 1; this.linkOpen = false; this.linkT = 0; this.zoneId = -1; this.lastZoneId = -1; this.steps.reset(); this.holdFrac = 0; this.row = 0; this.linksNow = 0; }
     else this.acc *= 1 - Sc.wallWipe;
   }
