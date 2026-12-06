@@ -19,10 +19,10 @@
 // (gfxsurf.js says which material wears which; the patch below draws them, box-projected, on a desktop), her core plasma
 // on four bosses' cores, and her sprites: the weak-point marks (boss.js), the pickups' glows, the gravity well's glow and
 // the four particle sprites (fx.js). Still one uniform branch: the switch costs no recompile.
-import * as THREE from '../vendor/three/three.module.min.js?v=0.7.2';
-import { param } from './params.js?v=0.7.2';
-import { store, rng } from './util.js?v=0.7.2';
-import { SU, SURF, setOf, WHITE1 } from './gfxsurf.js?v=0.7.2';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.7.3';
+import { param } from './params.js?v=0.7.3';
+import { store, rng } from './util.js?v=0.7.3';
+import { SU, SURF, setOf, WHITE1 } from './gfxsurf.js?v=0.7.3';
 
 const KEY = 'rr-gfx';
 const fromUrl = param('gfx');
@@ -243,6 +243,7 @@ if ( gfxSK > 0.5 && gfxSurfMetal >= 0.0 ) metalnessFactor = gfxSurfMetal;
 // after <normal_fragment_maps>: a bump from the detail's height (three's perturbNormalArb, fed by screen derivatives,
 // which are taken outside any per-pixel branch)
 const LIT_F_NORMAL = `#include <normal_fragment_maps>
+vec3 gfxNRim = normal;
 #ifdef GFX_DETAIL
 if ( gfxOn * gfxDet > 0.5 ) {
   vec3 gfxSx = normalize( dFdx( - vViewPosition ) ), gfxSy = normalize( dFdy( - vViewPosition ) );
@@ -267,6 +268,8 @@ if ( gfxOn * gfxDet * gfxShipArt > 0.5 ) {
 }
 #endif
 #endif
+// 0.7.3: the rim reads the face before her surface's relief, or every crack catches the rim light (a lit net on the rocks)
+gfxNRim = normal;
 #ifdef GFX_SURF
 if ( gfxSK > 0.5 ) {
   // her surface's relief, as a bump that keeps flat shading: the main set's normal map (box-projected, as the Wake's), or
@@ -292,7 +295,7 @@ if ( gfxSK > 0.5 ) {
 #endif`;
 // before <opaque_fragment>: the rim (edges facing away catch the sky's light), and the panel seams' shade
 const LIT_F_OUT = `if ( gfxOn > 0.5 ) {
-  float gfxF = 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) );
+  float gfxF = 1.0 - saturate( dot( gfxNRim, normalize( vViewPosition ) ) );
   gfxF *= gfxF; gfxF *= gfxF;
   outgoingLight += gfxRimCol * ( gfxRimK * gfxRimMul * gfxF );
   #ifdef GFX_DETAIL
@@ -382,7 +385,9 @@ const isHull = (m) => !!(m.map && m.map.userData && m.map.userData.gfxHull);
 // once, before any material compiles. A material that brings its own onBeforeCompile (level 4's surface) keeps it.
 export function install(tier) {
   GFX.desk = tier >= 2;
-  GFX.detail = tier >= 2;
+  // 0.7.3 (Evrtek played 0.7.2 on his phone: "no change to the asteroids"): the surfaces on the mid tier too, so phones
+  // wear them and a desktop that steps down to mid keeps them; only the low tier (the frame-rate floor) goes without
+  GFX.detail = tier >= 1;
   // the program cache keys on this text, so the two variants (with and without the detail) never share a program
   const key = GFX.detail ? 'gfx070-detail' : 'gfx070';
   // (a material's own variant, the Wake's panels or the hull plating, is part of its key: those programs carry more)
@@ -393,7 +398,7 @@ export function install(tier) {
   makeSurfaces();
   setTier(tier);
 }
-export function setTier(tier) { U.gfxDet.value = GFX.on && GFX.detail && tier >= 2 ? 1 : 0; GFX.tier = tier; }
+export function setTier(tier) { U.gfxDet.value = GFX.on && GFX.detail && tier >= 1 ? 1 : 0; GFX.tier = tier; }
 GFX.listen(() => setTier(GFX.tier ?? 2));
 
 // ---- the surfaces drawn here (the fallback for Kalakar's): tileable 256 px, packed r height, g tone, b roughness
