@@ -3,18 +3,18 @@
 // colours (levels/levelN.js, `looks`); its landmarks and its streams of scenery are its own (scenery.js).
 // 0.2.0 (ruling 5): the stars and the clouds used to wrap round to the far end at full brightness, a pop on
 // every wrap. Both now condense out of the far haze.
-import * as THREE from '../vendor/three/three.module.min.js?v=0.7.1';
-import * as TX from './textures.js?v=0.7.1';
-import { rng, lerp, clamp, smoothstep } from './util.js?v=0.7.1';
-import { FOG_NEAR, FOG_FAR } from './space.js?v=0.7.1';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.7.2';
+import * as TX from './textures.js?v=0.7.2';
+import { rng, lerp, clamp, smoothstep } from './util.js?v=0.7.2';
+import { FOG_NEAR, FOG_FAR } from './space.js?v=0.7.2';
 // 0.7.0, the new look (gfx.js): the nebula and far-star layers (sky2.js), Kalakar's skies on the sky sphere in place of
 // the painted ones once her set has loaded (sky2.js composes them per look), the fog's hue leaned toward the look's own
 // gas, and the rim light's colour from the sky's. With the look off, nothing here draws or changes anything.
-import { GFX, U as GU, gradeOf } from './gfx.js?v=0.7.1';
-import { Sky2, gasOf } from './sky2.js?v=0.7.1';
+import { GFX, U as GU, gradeOf } from './gfx.js?v=0.7.2';
+import { Sky2, gasOf } from './sky2.js?v=0.7.2';
 // 0.7.1: the surfaces' moving lights (gfxsurf.js): galaxy 2's breathe; the reef's take the look's accent (its cloud colour),
 // galaxy 3's steel the look's key light
-import { surfUpdate } from './gfxsurf.js?v=0.7.1';
+import { surfUpdate } from './gfxsurf.js?v=0.7.2';
 
 const tmpCol = new THREE.Color(), tmpA = new THREE.Color(), tmpB = new THREE.Color();
 const lum = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;

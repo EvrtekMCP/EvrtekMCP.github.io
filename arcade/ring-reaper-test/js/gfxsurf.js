@@ -12,7 +12,7 @@
 //   SURF[surface]                          its texture set (`set`, default the surface's own name up to the '/'), its lights
 // The uniforms are one object per surface, shared by every material that wears it, so a map that loads later (or a
 // colour that breathes) reaches them all at once and nothing recompiles.
-import * as THREE from '../vendor/three/three.module.min.js?v=0.7.1';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.7.2';
 
 // her lit groups, by family (extra/manifest.json `mesh`)
 const LAT = ['#4a5070', '#2a2e44'];                         // the Lattice's plating and truss
@@ -37,8 +37,13 @@ export const SURF = {
   'enemy.deep-soft': { em: 0.9, graft: true, breathe: true },
   'enemy.forge': { em: 1.0 },
   // Dirigent's ruling (12-03): her OPTIONAL rock and crystal maps go on; Evrtek judges by playing
-  'obstacle.rock': { em: 0 },                                                        // rocks: no embers
-  'obstacle.rock/boulder': { set: 'obstacle.rock', em: 1.0, emCol: 0xff4a3a },       // the boulder's fissures glow the hurts red
+  // 12-05 (Evrtek, on the test link: "the asteroids don't look any different"): finer tiles and real relief (bump: the
+  // detail as a height, that fraction of a tile deep; her default 0.02 read as faint cracks only), and level one's own rock
+  'obstacle.rock': { em: 0, tile: 1.7, bump: 0.12 },                                       // rocks: no embers
+  'obstacle.rock/boulder': { set: 'obstacle.rock', em: 1.0, emCol: 0xff4a3a, tile: 2.2, bump: 0.1 }, // the boulder's fissures glow the hurts red
+  'obstacle.rock/chunk': { set: 'obstacle.rock', em: 0, tile: 1.7, bump: 0.12 },     // level one's moon chunks (the boulder's mesh)
+  'obstacle.rock/slab': { set: 'obstacle.rock', em: 0, tile: 5, bump: 0.06 },        // level one's crack slabs and canyon walls (about 20 units across)
+  'obstacle.rock/moon': { set: 'obstacle.rock', em: 0, tile: 0.45 },                 // the broken moon's shards, far off: colour only
   'obstacle.crystal': { em: 0.6, emDiffuse: true },
   'obstacle.root/whip': { set: 'obstacle.root', em: 1.0, emCol: 0xff99aa },
   'obstacle.root/knot': { set: 'obstacle.root', em: 1.0, emCol: 0xff3355 },
@@ -84,6 +89,7 @@ export const WEAR = {
   'g3-shuttler': [['enemy.forge', FORGE]], 'g3-fractal': [['enemy.forge', FORGE]],
   // obstacles
   'rock': [['obstacle.rock', ['#7a6a62']]], 'boulder': [['obstacle.rock/boulder', ['#6a5a4e']]],
+  'l2-chunk': [['obstacle.rock/chunk', ['#6a5a4e']]], 'l2-slab': [['obstacle.rock/slab', ['#3a2e2a']]], 'l2-moon': [['obstacle.rock/moon', ['#6a5a4e']]],
   'crystal': [['obstacle.crystal', ['#b070ff']]],
   'g2-root-whip': [['obstacle.root/whip', ['#4a3220']]],
   'g3-blueprint-wall': [['obstacle.bulkhead', ['#1e1f27']]],                         // the built cells; the plan and its lines glow
@@ -111,7 +117,7 @@ for (const [id, s] of Object.entries(SURF)) {
   SU[id] = {
     gfxSurfOn: { value: 0 }, gfxSurfD: { value: one }, gfxSurfE: { value: one }, gfxSurfN: { value: one }, gfxSurfO: { value: one },
     gfxSurfTile: { value: s.tile ? 1 / s.tile : 1 }, gfxSurfLift: { value: s.lift || 1 }, gfxSurfWorld: { value: s.world ? 1 : 0 },
-    gfxSurfMaps: { value: 0 }, gfxSurfNK: { value: s.normal || 0 }, gfxSurfBump: { value: 0.02 },
+    gfxSurfMaps: { value: 0 }, gfxSurfNK: { value: s.normal || 0 }, gfxSurfBump: { value: s.bump ?? 0.02 },
     gfxSurfEC: { value: new THREE.Color(s.emCol ?? 0xffffff).multiplyScalar(s.em ?? 1) }, gfxSurfEDiff: { value: s.emDiffuse ? 1 : 0 },
     gfxSurfGraft: { value: s.graft ? 1 : 0 }, gfxSurfMetal: { value: s.metal ?? -1 }, gfxSurfRough: { value: s.rough ?? -1 },
   };

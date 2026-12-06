@@ -12,9 +12,9 @@
 //    the look's band, mirrored about straight ahead (u = 0.75) on every other level. That picture replaces the painted
 //    sky outright (backdrop.js), and the nebula shell stands down for it; the far stars stay, for the parallax.
 // The low tier keeps only the far stars, fewer of them, and the painted sky.
-import * as THREE from '../vendor/three/three.module.min.js?v=0.7.1';
-import { rng } from './util.js?v=0.7.1';
-import { gradeOf, ART } from './gfx.js?v=0.7.1';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.7.2';
+import { rng } from './util.js?v=0.7.2';
+import { gradeOf, ART } from './gfx.js?v=0.7.2';
 
 const QUAD_VS = `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const NEB_FS = `precision highp float;
