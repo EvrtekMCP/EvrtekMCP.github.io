@@ -30,19 +30,19 @@
 // chain carried into the next zone). The gas and the wheel come first on every device, so on a phone the pedal and the
 // stick are the first thing taught. The first play's READY comes when all six are done; the deal states the real goal
 // (stars open worlds; beating the seven foes wins the game). The tests and their arrows are as before.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.8';
-import { TUNING } from '../config.js?v=1.2.8';
-import { setLook, setDetail } from '../look.js?v=1.2.8';
-import { PRE, RAYS } from '../post.js?v=1.2.8';
-import { DriftScore } from '../scoring.js?v=1.2.8';
-import * as G from '../garage.js?v=1.2.8';
-import * as ART from '../art.js?v=1.2.8';
-import { taps } from '../loader.js?v=1.2.8';
-import * as K from '../scenery/props.js?v=1.2.8';
-import { buildPad } from './padworld.js?v=1.2.8';
-import { PadTrack, PadSurface, knockables, gapTo, sdf, TESTS } from './pad.js?v=1.2.8';
-import { keyName } from '../input.js?v=1.2.8';
-import * as ONB from '../onboard.js?v=1.2.8';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.9';
+import { TUNING } from '../config.js?v=1.2.9';
+import { setLook, setDetail } from '../look.js?v=1.2.9';
+import { PRE, RAYS } from '../post.js?v=1.2.9';
+import { DriftScore } from '../scoring.js?v=1.2.9';
+import * as G from '../garage.js?v=1.2.9';
+import * as ART from '../art.js?v=1.2.9';
+import { taps } from '../loader.js?v=1.2.9';
+import * as K from '../scenery/props.js?v=1.2.9';
+import { buildPad } from './padworld.js?v=1.2.9';
+import { PadTrack, PadSurface, knockables, gapTo, sdf, TESTS } from './pad.js?v=1.2.9';
+import { keyName } from '../input.js?v=1.2.9';
+import * as ONB from '../onboard.js?v=1.2.9';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const H = 1 / 120;
@@ -116,8 +116,7 @@ const GLYPH = {
   link: (a) => SV(`<path d="M2 30 Q9 12 16 26" fill="none" stroke="${a}" stroke-width="7" opacity="0.45" stroke-linecap="round"/><path d="M24 26 Q31 12 38 30" fill="none" stroke="${a}" stroke-width="7" opacity="0.45" stroke-linecap="round"/><path d="M12 33 Q20 38 28 33" fill="none" stroke="#ffd25a" stroke-width="2.4" stroke-dasharray="2.5 2.5"/><path d="M25 30 L28.5 33 L24.5 35.5" fill="none" stroke="#ffd25a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`),
 };
 // the deal's two pictures: a zone's band with its sweet line and a car sliding through; a star, on to the crown
-const DEAL_ZONE = SV('<path d="M4 34 Q20 6 36 30" fill="none" stroke="#36f2ff" stroke-width="9" opacity="0.3"/><path d="M4 34 Q20 6 36 30" fill="none" stroke="#ff3fa4" stroke-width="2.4"/><g transform="translate(19 17) rotate(-12)"><rect x="-6" y="-3.3" width="12" height="6.6" rx="2.2" fill="#8a5cff" stroke="#fff" stroke-width="1"/></g>');
-const DEAL_WIN = SV('<path d="M10 9 L12.6 15.2 L19.2 15.6 L14.1 19.8 L15.8 26.3 L10 22.7 L4.2 26.3 L5.9 19.8 L0.8 15.6 L7.4 15.2 Z" fill="#ffd25a" stroke="#7a4a00" stroke-width="1.2"/><path d="M19.5 19 h4 M22 16.5 l2.5 2.5 l-2.5 2.5" stroke="#e9e0ff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 27 L27 15 L31 20 L34 13 L37 20 L39.5 15 L39.5 27 Z" fill="#ff3fa4" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/>');
+const { DEAL_ZONE, DEAL_WIN, DEAL_LINES } = ONB; // 12-03 (ruling 69): THE DEAL lives in js/onboard.js now (a new game's choice shows it too)
 
 export async function enter(g, step) {
   const saved = {
@@ -247,7 +246,7 @@ class Proving {
   // ---------------------------------------------------------------- driving
   start(opts = {}) {
     const g = this.g;
-    this.first = !!opts.first || ONB.firstPlay(g); this.back = ['worlds', 'race'].includes(opts.back) ? opts.back : 'title'; // (12-03; 'race': a new career's first race, ruling 66)
+    this.first = !!opts.first || ONB.firstPlay(g); this.back = ['worlds', 'race', 'newgo'].includes(opts.back) ? opts.back : 'title'; // (12-03; 'race': a new career's first race, ruling 66; 'newgo': a new game's choice, ruling 69)
     g.ui.clear(); g.leavePick(); g.setRoom(false); g.stageCar(g.progress.car);
     g.retune(); this.place();
     g.state = 'run'; g.quality.hold(2);
@@ -264,6 +263,7 @@ class Proving {
     // 12-03 the first play: SKIP under the pause button the whole time, and the deal before the car moves
     const tr = g.hud.root.querySelector('.hud-tr');
     if (tr) { this.skip = document.createElement('div'); this.skip.className = 'pgskipw'; this.skip.innerHTML = '<button class="btn small" data-pg="skip" data-tpass>Skip</button>'; tr.appendChild(this.skip); taps(this.skip, () => { g.sound.ui('click'); this.act('skip'); }, '[data-pg]'); }
+    if (opts.deal === false) return; // 12-03 (ruling 69): THE DEAL was just on the new game's choice (js/onboard.js)
     this.card = 'intro'; g.pause();
   }
   // the car to the start box, stopped
@@ -357,7 +357,7 @@ class Proving {
     const g = this.g, ui = g.ui;
     ui.el.innerHTML = which === 'intro'
       ? `<div class="pause panel pgpause pgcard" data-card="intro"><div class="phead">${ART.title('THE DEAL')}</div>
-        <div class="pgdeal"><div class="pgl">${DEAL_ZONE}<span>Drift in the glow. Points earn stars.</span></div><div class="pgl">${DEAL_WIN}<span>Stars open worlds. Beat all seven foes to win.</span></div></div>
+        <div class="pgdeal"><div class="pgl">${DEAL_ZONE}<span>${DEAL_LINES[0]}</span></div><div class="pgl">${DEAL_WIN}<span>${DEAL_LINES[1]}</span></div></div>
         <div class="pbtns"><button class="btn primary" data-pg="go" data-back>Let's go</button><button class="btn" data-pg="skip">Skip</button></div></div>`
       : `<div class="pause panel pgpause pgcard" data-card="finish"><div class="phead">${ART.title('READY')}</div>
         <div class="pgtest"><span class="pips">${LESSONS.map((_, k) => `<i class="${k < this.gate ? 'done' : ''}"></i>`).join('')}</span></div>
@@ -374,7 +374,7 @@ class Proving {
     if (a === 'garage' || a === 'exit') this.exit(a === 'garage' ? 'garage' : this.back);
     if (a === 'go' || a === 'more') g.resume();
     if (a === 'skip') this.exit(this.back);
-    if (a === 'race') this.exit(this.back === 'race' ? 'race' : 'worlds');
+    if (a === 'race') this.exit(this.back === 'race' || this.back === 'newgo' ? 'race' : 'worlds'); // (12-03 ruling 69: from a new game's choice, its first race)
   }
   // a pad on the pause: up and down (the d-pad or the stick) move between the buttons, A presses one; B and Start are
   // the game's own (they resume, main.js frame). The keyboard's Tab and Enter work as on any page.
@@ -406,7 +406,7 @@ class Proving {
     await g.busy('Leaving the proving grounds', async (step) => { this.restore(); await step(0.5); });
     if (to === 'garage') { g.enterGarage(); g.ui.garage(); g.sound.music('menu'); }
     else if (to === 'race') ONB.firstRace(g); // 12-03 (ruling 66): a new career's first play leads straight into its first race
-    else { g.toTitle(); if (to === 'worlds' && g.ui.name === 'title') g.ui.worlds(); }
+    else { g.toTitle(); if (to === 'worlds' && g.ui.name === 'title') g.ui.worlds(); if (to === 'newgo' && g.ui.name === 'title') ONB.choose(g.ui); } // (12-03 ruling 69: back to the choice it came from)
   }
   // everything enter() changed, back as it was; the lot is disposed
   restore() {

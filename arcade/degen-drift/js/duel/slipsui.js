@@ -4,19 +4,19 @@
 // sends it off; the lettering is js/duel/foetype.js, asked for here and never at boot), what happens to the car
 // after (theirs rolls in, or yours is driven away), and the ending. Pictures and numbers;
 // the only sentences are the foe's own lines and the one short warning on a hold button.
-import * as G from '../garage.js?v=1.2.8';
-import * as S from './slips.js?v=1.2.8';
-import * as ART from '../art.js?v=1.2.8';
-import * as EM from '../emblems.js?v=1.2.8';
-import * as CB from '../classbadges.js?v=1.2.8';
-import { BODIES } from '../carbodies.js?v=1.2.8';
-import { CATEGORIES } from '../data/upgrades.js?v=1.2.8';
-import { carById, bodyOf } from '../data/cars.js?v=1.2.8';
-import { FOES, foeById } from '../data/foes.js?v=1.2.8';
-import { COURSES, STAR_MAX } from '../courses/index.js?v=1.2.8';
-import { heroHtml, portraitHtml } from './foeart.js?v=1.2.8';
-import { rivalTag, stampImg, rank, starLock } from '../levelui.js?v=1.2.8';
-import { emit, tally, count } from '../career.js?v=1.2.8';
+import * as G from '../garage.js?v=1.2.9';
+import * as S from './slips.js?v=1.2.9';
+import * as ART from '../art.js?v=1.2.9';
+import * as EM from '../emblems.js?v=1.2.9';
+import * as CB from '../classbadges.js?v=1.2.9';
+import { BODIES } from '../carbodies.js?v=1.2.9';
+import { CATEGORIES } from '../data/upgrades.js?v=1.2.9';
+import { carById, bodyOf } from '../data/cars.js?v=1.2.9';
+import { FOES, foeById } from '../data/foes.js?v=1.2.9';
+import { COURSES, STAR_MAX } from '../courses/index.js?v=1.2.9';
+import { heroHtml, portraitHtml } from './foeart.js?v=1.2.9';
+import { rivalTag, stampImg, rank, starLock } from '../levelui.js?v=1.2.9';
+import { emit, tally, count } from '../career.js?v=1.2.9';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
@@ -25,7 +25,7 @@ const HOLD_MS = 1100;
 // the foes' lettering (js/duel/foetype.js and its stylesheet): asked for the first time a foe's name is wanted, so a first
 // visit never pays for it. Until it is in, a name stands in the menu's letters and is swapped where it stands
 let FT = null, asking = null;
-export const lettering = () => asking || (asking = import('./foetype.js?v=1.2.8').then((m) => m.ready.then(() => { FT = m; for (const e of document.querySelectorAll('.ftslot')) { const F = foeById(e.dataset.foe); if (F) e.outerHTML = m.compact(F, e.dataset.cls); } return m; })).catch(() => { asking = null; return null; }));
+export const lettering = () => asking || (asking = import('./foetype.js?v=1.2.9').then((m) => m.ready.then(() => { FT = m; for (const e of document.querySelectorAll('.ftslot')) { const F = foeById(e.dataset.foe); if (F) e.outerHTML = m.compact(F, e.dataset.cls); } return m; })).catch(() => { asking = null; return null; }));
 // a foe's name on one line, in its own lettering (the table, the course card, the call)
 export function foeName(F, cls = '', tone = 'hot') { if (FT) return FT.compact(F, cls); lettering(); return `<span class="ftslot" style="display:contents" data-foe="${F.id}" data-cls="${cls}">${ART.title(F.who, cls, tone)}</span>`; }
 // a pink slip: the sign of the stakes wherever it stands
@@ -102,7 +102,7 @@ export class SlipsUI {
   // car: the one put up (your pick; none said: slips.js defaultStake)
   table(foeId, car = null) {
     const ui = this.ui, g = this.g, p = g.progress, o = S.offer(p, foeId, car), F = o.foe, lock = G.courseLock(p, COURSES.find((c) => c.id === F.course)), ok = o.ok && !lock; this.stake = o.car;
-    ui.clear(); ui.name = 'stake'; ui.el.classList.add('dim'); this.foe = foeId;
+    ui.clear(); ui.name = 'stake'; ui.el.classList.add('dim'); this.foe = foeId; SlipsUI.warm(g, F); // 12-03: the first stake's intro
     if (!ok) emit('slips', { p, foe: foeId, how: 'refused', car: o.car, value: o.value });
     // every car you own with its worth: a tick, worth the minimum (a tap puts it up; the one put up is lit), or a lock, short of it;
     // the six still owed before the last foe races
@@ -193,13 +193,35 @@ export class SlipsUI {
   streaks(F, n = 16) { let s = ''; for (let k = 0; k < n; k++) { const y = (k * 61.8) % 100, w = 18 + (k * 37) % 46, d = (k * 53) % 260; s += `<i style="top:${y.toFixed(1)}%;width:${w}%;height:${2 + (k * 7) % 12}px;background:${k % 3 ? F.c1 : k % 2 ? F.c2 : '#fff'};animation-delay:${d}ms"></i>`; } return `<div class="fstreaks">${s}</div>`; }
   // the foe's intro: freeze, streaks, the figure slams in past its mark and back, the name lands in two blows (one flash, a
   // shake, the car skidding in under it), its title punches in, its line is stamped on. 2.8 s (css/foecards.css has the beats)
+  // 12-03 (ruling 70, Evrtek: "the title cards should have cooler sounds or even a little boss intro music"): the foe's own sting
+  // (audio/driftaudio.js sting(), js/config.js SOUND.stings), the music ducked under it, in place of the four run sounds it played
+  // (zone, link, bank (THE DEGENERATE: degenerate), sweet; the bank was the harsh one). Its file is fetched when the foe's card is
+  // near (warm()); one not in yet holds the moment 0.6 s at most (with the lettering's wait), then the four sounds play instead.
+  // Tapped through early, the sting fades in 0.3 s; left to run, its tail rings on under the table
   intro(F, then) {
     const C = F.car, car = ART.carSide(BODIES[C.body], C.look.paint, 'carside', 'in' + F.id), badge = CB.badge(carById(C.id).type, 14);
+    const snd = this.g.sound, t0 = performance.now(), sp = snd.prepareSting ? snd.prepareSting(F.id) : Promise.resolve(false);
+    let got = null; sp.then((ok) => { got = !!ok; });
     this.typed((T) => {
-      const words = T ? T.intro(F, { car, carName: C.name, badge }) : `<div class="fwords"><div class="fname">${F.who.split(' ').map((w) => ART.title(w, 'fnm', 'gold')).join('')}</div><p class="fline">${esc(F.line)}</p><div class="fcar">${car}<div>${ART.title(C.name, 'fcn')}${badge}</div></div></div>`;
-      this.show(`${this.streaks(F)}<div class="ffig">${heroHtml(F, 'fhero')}</div>${words}${rivalTag(F.id, 64, 'fcrew')}<div class="fwhite"></div>`, 'fintro' + (F.boss ? ' boss' : ''), still() ? 2200 : 2800, then, `--c1:${F.c1};--c2:${F.c2}`);
-      this.sounds([[0, 'zone'], [330, 'link'], [820, F.boss ? 'degenerate' : 'bank'], [1500, 'sweet']]);
+      const go = () => {
+        const words = T ? T.intro(F, { car, carName: C.name, badge }) : `<div class="fwords"><div class="fname">${F.who.split(' ').map((w) => ART.title(w, 'fnm', 'gold')).join('')}</div><p class="fline">${esc(F.line)}</p><div class="fcar">${car}<div>${ART.title(C.name, 'fcn')}${badge}</div></div></div>`;
+        const ms = still() ? 2200 : 2800, born = performance.now(), done = () => { if (performance.now() - born < ms - 60 && snd.stopSting) snd.stopSting(0.3); then(); };
+        this.show(`${this.streaks(F)}<div class="ffig">${heroHtml(F, 'fhero')}</div>${words}${rivalTag(F.id, 64, 'fcrew')}<div class="fwhite"></div>`, 'fintro' + (F.boss ? ' boss' : ''), ms, done, `--c1:${F.c1};--c2:${F.c2}`);
+        this.stung = !!(got && snd.sting && snd.sting(F.id));
+        if (!this.stung) this.sounds([[0, 'zone'], [330, 'link'], [820, F.boss ? 'degenerate' : 'bank'], [1500, 'sweet']]);
+      };
+      const left = 600 - (performance.now() - t0);
+      if (got !== null || left <= 0) { go(); return; }
+      const w = (this.wait = {}); Promise.race([sp, new Promise((r) => setTimeout(r, left))]).then(() => { if (this.wait !== w) return; this.wait = null; go(); });
     });
+  }
+  // 12-03 (ruling 70): a foe's sting fetched while its card is on the screen, when its intro is still to come (a first meeting, or a
+  // first car put up) and its course is open
+  static warm(g, F) {
+    const p = g.progress, sl = S.slipsOf(p);
+    if (!F || !g.sound || !g.sound.prepareSting || S.beaten(p, F.id) || (sl.met[F.id] && sl.staked[F.id])) return;
+    if (G.courseLock(p, COURSES.find((c) => c.id === F.course))) return;
+    g.sound.prepareSting(F.id);
   }
   // what happens to the car. won: the slip changes hands and theirs rolls in; lost: yours is driven away
   outro(how, r, then) {

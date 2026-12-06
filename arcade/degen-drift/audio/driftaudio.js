@@ -14,7 +14,7 @@
 // the gearbox clunk, interface sounds and fanfares are ElevenLabs recordings (audio/sfx). The music is whole
 // ElevenLabs takes, streamed in bar-line chunks after the game starts (audio/music), never at load.
 // Formats: Ogg Opus where the browser plays it, AAC in .mp4 otherwise (Safari). Every URL carries ?v=<version>: the
-// game's stamp when it imports this module stamped (driftaudio.js?v=1.2.8), or opts.version.
+// game's stamp when it imports this module stamped (driftaudio.js?v=1.2.9), or opts.version.
 //
 // THE GAME'S ADAPTER (js/sound.js) uses the module-level functions at the bottom instead: init({ context }) once, then
 // setEngine(preset, hints), setRPM(rpm, redline), setThrottle(t), setSlip(share 0..1), setSpeed(m/s), impact(kind,
@@ -109,6 +109,7 @@ const UI_SET = (() => { try { return new URLSearchParams(location.search).get('s
 // (a run's, the countdown, a click) plays at once, as before. The music dips gently (SEQ_DUCK) while any of them sounds.
 const SEQ = { degenerate: { p: 3, hold: 0.55, wait: 3 }, levelup: { p: 3, hold: 0.6, wait: 4 }, star: { p: 2, hold: 0.37, wait: 1.2 }, stamp: { p: 2, hold: 0.25, wait: 0.9 }, tally: { p: 1, gap: 0.18 } };
 const SEQ_DUCK = 0.6;
+const STING_DUCK = 0.3; // 12-03 (ruling 70): the music under a foe's intro sting (about 10 dB down)
 const UI_ALIAS = { wipe: 'lost', buy: 'purchase', select: 'click', hover: 'click' };
 // 11-27: 'menu', 'race' and 'boss' are pools (music.json pools, Evrtek's picks): each call picks one at random, and a
 // pool deals every track once before any repeats. A manifest without pools falls back to the 0.1.0 loops.
@@ -157,6 +158,10 @@ export function createDriftAudio(opts = {}) {
   let muted = !!load().muted;
   const mix = Object.assign({}, MIX, opts.mix || {});
   let ctx = opts.context || null, ext = null, nodes = null, carNode = null, carPort = null, active = true, paused = false;
+  // 12-03 (ruling 71): the car heard only in a race (setEngineOn); the game says so every frame. opts.engineOn: how it starts
+  let engineOn = opts.engineOn != null ? !!opts.engineOn : true, engineT = 0;
+  const carLive = () => active && engineOn;
+  const wakeCar = (on) => { if (carPort) carPort.postMessage({ type: 'active', on: !!on }); if (recCar) recCar.setActive(!!on); };
   let sfxMeta = null, musicMeta = null, unlocked = false, disposed = false;
   const buffers = new Map(), lastPick = {}, lastHit = {}, listeners = [];
   const ctl = { rpm: 900, throttle: 0, boost: -1, slip: 0, slipN: -1, spin: 0, lock: 0, front: 0, speed: 0, surface: 'asphalt', view: 0, nos: 0, alphaR: -1, alphaF: -1, loadF: 0, latG: 0, spinV: 0, paint: 0 };
@@ -167,6 +172,14 @@ export function createDriftAudio(opts = {}) {
   // 12-02: the interface set (opts.uiSet for a renderer or a test) and the celebrations' turns (SEQ): the line, who holds the
   // floor and until when, what is sounding (for the fade and the dip), the last tick, and a log of it all (uiLog())
   const uiSet = opts.uiSet === 'classic' || opts.uiSet === 'soft' ? opts.uiSet : UI_SET;
+  // 12-03 (ruling 70, Evrtek: "there's still a harsh sound ... the title cards should have cooler sounds or even a little boss
+  // intro music"): opts.bank1203 (js/config.js SOUND.bank1203), the soft set's bank is soft-bank (the old ui-bank was the harsh
+  // one: a run's BANKED, a duel's lead, Hold to race, a proving lesson, the duel won, a foe's intro); opts.stings
+  // (SOUND.stings), each foe's own intro sting (sting(), below). Either one off: the 12-02 sound comes back
+  const bank1203 = opts.bank1203 != null ? !!opts.bank1203 : true, stingsOn = opts.stings != null ? !!opts.stings : true;
+  const softUi = bank1203 ? Object.assign({}, SOFT_UI, { bank: ['soft-bank'] }) : SOFT_UI;
+  const stingBufs = new Map(), stingLoads = new Map();
+  let stingNow = null, stingUntil = 0, stingRelease = false, sfxLoad = null;
   const line = [], floorHs = [], uiLog = [];
   let floorUntil = 0, floorP = 0, floorName = '', soundUntil = 0, lastTick = -1, pumpT = 0, dipT = 0;
   let player = null, wantTrack = null, cfg = null, chain = 0, decks = {}, lastDealt = {}, musicSeq = 0, metaP = null, shiftSeen = false, revLast = 0, revT = 0, autoShiftT = 0;
@@ -189,7 +202,7 @@ export function createDriftAudio(opts = {}) {
     const g = (v) => { const n = ctx.createGain(); n.gain.value = v; return n; };
     const limiter = ctx.createDynamicsCompressor();
     limiter.threshold.value = -3; limiter.knee.value = 3; limiter.ratio.value = 12; limiter.attack.value = 0.002; limiter.release.value = 0.15;
-    nodes = { master: g(muted ? 0 : vol.master), limiter, music: g(vol.music), duck: g(1), sfx: g(vol.sfx), ui: g(vol.ui), car: g(1), engine: g(mix.engine), tyres: g(mix.tyres) };
+    nodes = { master: g(muted ? 0 : vol.master), limiter, music: g(vol.music), duck: g(1), sfx: g(vol.sfx), ui: g(vol.ui), car: g(carLive() && !paused ? 1 : 0), engine: g(mix.engine), tyres: g(mix.tyres) };
     nodes.music.connect(nodes.duck).connect(nodes.master);
     nodes.sfx.connect(nodes.master); nodes.ui.connect(nodes.master);
     if (opts.phone != null ? opts.phone : phoneSpeaker()) { // 11-29: the phone's click (PHONE_CLICK)
@@ -394,7 +407,7 @@ export function createDriftAudio(opts = {}) {
     if (carNode.port) carPort.onmessage = (e) => { if (meterFn) meterFn(e.data); };
     // 11-19 (2): a worklet that throws while it plays goes quiet for good; the main thread takes the car over
     if (carNode.port) carNode.onprocessorerror = () => { log('worklet stopped: the main thread plays the car'); goLite(); try { carNode.disconnect(); } catch (e) { /* gone */ } carNode = carPort = null; startCar().then(() => syncRec()).catch(() => {}); };
-    if (!active) carPort.postMessage({ type: 'active', on: false });
+    if (!carLive()) carPort.postMessage({ type: 'active', on: false }); // (12-03: a car built on a menu rests until a race)
     if (gears) carPort.postMessage({ type: 'gears', ratios: gears });
     flush();
     sendTakes2(carPort);
@@ -441,7 +454,7 @@ export function createDriftAudio(opts = {}) {
     if (gen !== recGen || disposed) return;
     if (r && (!recCar || recCar.set !== r.set)) { if (recCar) recCar.dispose(); recCar = new r.m.RecordedCar(ctx, r.set, nodes.engine, nodes.tyres, { seed: 11171, redline: redlineOf(carSpec) }); }
     if (!r && recCar) { recCar.dispose(); recCar = null; }
-    if (recCar) { recCar.setRedline(redlineOf(carSpec)); recCar.setActive(active); recCar.update(ctl); }
+    if (recCar) { recCar.setRedline(redlineOf(carSpec)); recCar.setActive(carLive()); recCar.update(ctl); }
     if (carPort) carPort.postMessage({ type: 'parts', engine: !recCar, tyres: recCar ? 'wind' : 'all' });
     // the loops' easing (load, slide, surfaces) and the limiter run on time: keep them ticking between control changes
     if (recCar && !recTimer && !opts.offline) recTimer = setInterval(() => { if (recCar && recCar.on) recCar.update({}); }, 40);
@@ -519,7 +532,8 @@ export function createDriftAudio(opts = {}) {
 
   async function loadSfx() {
     sfxMeta = await (await fetch(url('sfx/sfx.json'))).json();
-    await Promise.all(Object.keys(sfxMeta.sounds).filter((id) => !sfxMeta.sounds[id].set || sfxMeta.sounds[id].set === uiSet).map(async (id) => { // 12-02: only this set's
+    const wanted = (e) => (!e.set || e.set === uiSet) && !(e.only === 'bank1203' && !bank1203); // 12-03: soft-bank only with its switch on
+    await Promise.all(Object.keys(sfxMeta.sounds).filter((id) => wanted(sfxMeta.sounds[id])).map(async (id) => { // 12-02: only this set's
 
       try { buffers.set(id, await fetchBuffer('sfx/' + id)); } catch (e) { console.warn('driftaudio: ' + id + ' did not load', e); }
     }));
@@ -556,12 +570,57 @@ export function createDriftAudio(opts = {}) {
   }
   // the music ducks a little under a big slide at speed, the engine near the limiter, a crash; and (12-02: gently, to SEQ_DUCK,
   // was 0.4) while a celebration sounds
+  // 12-03: and under a foe's intro sting, to STING_DUCK, quickly (0.06 s), coming back slowly (0.6 s) when it ends
   function duck() {
     if (!nodes) return;
     const slide = Math.min(1, Math.max(0, (ctl.slip - 8) / 30)) * Math.min(1, ctl.speed / 25);
     const heavy = Math.max(slide, ctl.throttle * Math.pow(Math.min(1, ctl.rpm / ((carSpec.over.redlineRpm) || 7800)), 6), duckHit);
-    let target = (1 - 0.3 * heavy) * (ctx.currentTime < soundUntil ? SEQ_DUCK : 1) * (paused ? 0.5 : 1);
-    if (Math.abs(target - duckLevel) > 0.02) { duckLevel = target; nodes.duck.gain.setTargetAtTime(target, ctx.currentTime, 0.25); }
+    const st = !!stingNow && ctx.currentTime < stingUntil;
+    let target = (1 - 0.3 * heavy) * (ctx.currentTime < soundUntil ? SEQ_DUCK : 1) * (paused ? 0.5 : 1) * (st ? STING_DUCK : 1);
+    if (Math.abs(target - duckLevel) > 0.02) {
+      const tau = st && target < duckLevel ? 0.06 : stingRelease && target > duckLevel ? 0.6 : 0.25;
+      duckLevel = target; nodes.duck.gain.setTargetAtTime(target, ctx.currentTime, tau);
+    }
+    if (!st) stingRelease = false;
+  }
+
+  // ---- 12-03 (ruling 70): a foe's intro sting (sfx.json stings, tools/sound/sound-1203.mjs: one 3 to 4 s Eleven take each) ----
+  // Fetched when that foe's card is near (prepareSting: its course card, its intro), never with the rest (a first visit
+  // downloads none of the seven); played on the interface bus at its sfx.json gain, the music ducked under it. stopSting(fade)
+  // ends it early (the intro skipped, the screen left)
+  const stingKey = (foe) => String(foe || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  function prepareSting(foe) {
+    const k = stingKey(foe);
+    if (!stingsOn || !k) return Promise.resolve(false);
+    if (stingBufs.has(k)) return Promise.resolve(true);
+    if (!stingLoads.has(k)) {
+      const p = (sfxLoad || ready).then(async () => {
+        const e = sfxMeta && sfxMeta.stings && sfxMeta.stings[k]; if (!e) return false;
+        stingBufs.set(k, await fetchBuffer('sfx/' + e.file)); return true;
+      }).catch((err) => { stingLoads.delete(k); console.warn('driftaudio: sting ' + k + ' did not load', err); return false; });
+      stingLoads.set(k, p);
+    }
+    return stingLoads.get(k);
+  }
+  function sting(foe) {
+    const k = stingKey(foe), b = stingBufs.get(k), e = sfxMeta && sfxMeta.stings && sfxMeta.stings[k];
+    if (!stingsOn || !b || !e || !nodes || (ctx.state !== 'running' && !opts.offline)) return null;
+    stopSting(0.05);
+    const s = ctx.createBufferSource(), gn = ctx.createGain(); s.buffer = b; gn.gain.value = e.gain || 1;
+    s.connect(gn).connect(nodes.ui); s.start();
+    const h = stingNow = { src: s, gain: gn, k, id: e.file, dur: b.duration };
+    stingUntil = ctx.currentTime + b.duration;
+    s.onended = () => { try { gn.disconnect(); } catch (x) { /* gone */ } if (stingNow === h) { stingNow = null; stingUntil = 0; stingRelease = true; duck(); } };
+    duck();
+    return { id: e.file, dur: b.duration };
+  }
+  function stopSting(fade = 0.25) {
+    const h = stingNow; if (!h || !ctx) return;
+    stingNow = null; stingUntil = 0; stingRelease = true;
+    const t = ctx.currentTime, f = Math.max(0.01, fade), g = h.gain.gain;
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + f);
+    try { h.src.stop(t + f + 0.02); } catch (x) { /* already stopping */ }
+    duck();
   }
 
   // ---- one-shots -----------------------------------------------------------------------------------------------
@@ -624,7 +683,7 @@ export function createDriftAudio(opts = {}) {
   }
   // play one interface sound now (its set's file, gain and rate); the handle, with its id, or null
   function fire(name, opt) {
-    const list = (uiSet === 'soft' && SOFT_UI[name]) || UI[name];
+    const list = (uiSet === 'soft' && softUi[name]) || UI[name];
     let rate = 1;
     if (name === 'link') { // each link climbs a step; given a step, it uses that
       chain = opt == null ? chain + 1 : Math.round(opt);
@@ -869,7 +928,7 @@ export function createDriftAudio(opts = {}) {
     if (opts.autoUnlock !== false) watchState();
     unlocked = ctx.state === 'running';
     preloadRec(); loadTakes2();
-    await Promise.all([startCar(), loadSfx()]);
+    await Promise.all([startCar(), sfxLoad = loadSfx()]);
     await syncRec();
   })();
   ready.catch((e) => console.warn('driftaudio: ' + e.message));
@@ -935,9 +994,24 @@ export function createDriftAudio(opts = {}) {
     setBoost: (v) => set('boost', v == null ? -1 : +v),
     setView: (v) => set('view', v === 'interior' || v === 1 ? 1 : 0),
     setSpace(k) { spaceKind = k || 'open'; if (!nodes) return; oldSends(false); updateSpace(false); }, // 11-26 (3): New+ reads it when no setAcoustics() came
-    setActive(on) { active = !!on; if (carPort) carPort.postMessage({ type: 'active', on: active }); if (recCar) recCar.setActive(active); if (nodes) nodes.car.gain.setTargetAtTime(active && !paused ? 1 : 0, ctx.currentTime, 0.05); },
-    setPaused(p) { paused = !!p; if (nodes) nodes.car.gain.setTargetAtTime(active && !paused ? 1 : 0, ctx.currentTime, 0.08); if (paused) nos(false); duck(); },
+    setActive(on) { active = !!on; wakeCar(carLive()); if (nodes) nodes.car.gain.setTargetAtTime(carLive() && !paused ? 1 : 0, ctx.currentTime, 0.05); },
+    setPaused(p) { paused = !!p; if (nodes) nodes.car.gain.setTargetAtTime(carLive() && !paused ? 1 : 0, ctx.currentTime, 0.08); if (paused) nos(false); duck(); },
+    // 12-03 (ruling 71, Evrtek: "the engine sound should not play in the menus, in the garage or in the shop. Let's give the music
+    // a chance to shine"): the car (your engine, your tyres, the wind, a rival's car: all on the car bus) is heard only while the
+    // game says so (js/main.js: a race from its countdown, the pause, the proving grounds). Off: the car bus fades to nothing
+    // in sec (0.6 s), then the worklet and the recorded car rest (a menu costs nothing); on: they wake and the bus fades up in
+    // 0.35 s. Linear ramps from where the gain is: no step, so no click. The music and the interface buses are not touched
+    setEngineOn(on, sec) {
+      on = !!on; if (on === engineOn) return; engineOn = on; clearTimeout(engineT); engineT = 0;
+      if (!nodes) return;
+      const t = ctx.currentTime, gp = nodes.car.gain, len = Math.max(0.005, sec != null ? +sec : on ? 0.35 : 0.6);
+      if (on) wakeCar(active);
+      gp.cancelScheduledValues(t); gp.setValueAtTime(gp.value, t); gp.linearRampToValueAtTime(carLive() && !paused ? 1 : 0, t + len);
+      if (!on) { nos(false); engineT = setTimeout(() => { engineT = 0; if (!engineOn) wakeCar(false); }, (len + 0.05) * 1000); }
+    },
+    get engineOn() { return engineOn; },
     shift, impact, nos, ui, music, prepareMusic, voice,
+    prepareSting, sting, stopSting, get stingOn() { return stingsOn; }, get bank1203() { return bank1203; }, // 12-03 (ruling 70)
     uiLog: () => uiLog.slice(), get uiSet() { return uiSet; }, // 12-02: the celebrations' turns, asked, played, waited, dropped (tools/test/uiseq.mjs)
     setVolume, getVolume: (ch) => vol[ch], setMuted, toggleMute() { setMuted(!muted); return muted; }, get muted() { return muted; },
     setMix(k, v) { if (k in mix) { mix[k] = +v; if (nodes && nodes[k]) nodes[k].gain.setTargetAtTime(mix[k], ctx.currentTime, 0.03); } },
@@ -949,14 +1023,14 @@ export function createDriftAudio(opts = {}) {
       let e = 0, bad = false; for (let i = 0; i < b.length; i++) { const v = b[i]; if (!Number.isFinite(v)) { bad = true; break; } e += v * v; }
       return { bad, db: bad ? null : Math.max(-120, 10 * Math.log10(e / b.length || 1e-12)), state: ctx.state };
     },
-    debug() { return { state: ctx && ctx.state, time: ctx && ctx.currentTime, format: ext, sfx: buffers.size, worklet: !!(carNode && carNode.port), engineSound: engineMode, lite: !!lite, takes2: takes2Bufs ? Object.keys(takes2Bufs).length : 0, recorded: recCar ? recCar.set.id : null, recPlaying: !!(recCar && recCar.on), track: player && player.id, nextChunk: player && player.next, scheduledTo: player && player.at, playing: player ? player.srcs.length : 0, pending: !!(player && player.from), swap: lastSwap, musicMB: musicMB(), region, tierLite, bus: engineMode === 'newplus' && num('masterBus') > 0, space: engineMode === 'newplus' && num('reflections') > 0 }; },
+    debug() { return { state: ctx && ctx.state, time: ctx && ctx.currentTime, format: ext, sfx: buffers.size, worklet: !!(carNode && carNode.port), engineSound: engineMode, lite: !!lite, takes2: takes2Bufs ? Object.keys(takes2Bufs).length : 0, recorded: recCar ? recCar.set.id : null, recPlaying: !!(recCar && recCar.on), track: player && player.id, nextChunk: player && player.next, scheduledTo: player && player.at, playing: player ? player.srcs.length : 0, pending: !!(player && player.from), swap: lastSwap, musicMB: musicMB(), region, tierLite, sting: stingNow ? stingNow.k : null, stings: [...stingBufs.keys()], bus: engineMode === 'newplus' && num('masterBus') > 0, space: engineMode === 'newplus' && num('reflections') > 0 }; },
     onMeter(fn) { meterFn = fn; if (carPort && carPort.postMessage) carPort.postMessage({ type: 'meter', on: !!fn }); },
     // 11-19 (2): the context, the buses' gains and what each bus is putting out now (dB, RMS of the last 2,048 samples):
     // the lifecycle test reads it after every transition (tools/sound/lifecycle.mjs). Its taps are made on the first call
     levels() {
       if (!nodes) return { state: ctx && ctx.state, nodes: false };
       if (!taps) { taps = {}; for (const k of ['master', 'car', 'music', 'ui']) { const a = ctx.createAnalyser(); a.fftSize = 2048; nodes[k].connect(a); taps[k] = a; } }
-      const out = { state: ctx.state, time: +ctx.currentTime.toFixed(3), paused, active, muted, worklet: !!(carNode && carNode.port), car: !!carNode, engineSound: engineMode, gain: { master: +nodes.master.gain.value.toFixed(3), car: +nodes.car.gain.value.toFixed(3), duck: +nodes.duck.gain.value.toFixed(3) }, db: {} };
+      const out = { state: ctx.state, time: +ctx.currentTime.toFixed(3), paused, active, engineOn, muted, worklet: !!(carNode && carNode.port), car: !!carNode, engineSound: engineMode, gain: { master: +nodes.master.gain.value.toFixed(3), car: +nodes.car.gain.value.toFixed(3), duck: +nodes.duck.gain.value.toFixed(3) }, db: {} };
       const buf = new Float32Array(2048);
       for (const k in taps) { taps[k].getFloatTimeDomainData(buf); let e = 0; for (let i = 0; i < buf.length; i++) e += buf[i] * buf[i]; out.db[k] = Math.max(-120, +(10 * Math.log10(e / buf.length || 1e-12)).toFixed(1)); }
       return out;
@@ -997,6 +1071,10 @@ export function prepareMusic(track, o) { return inst ? inst.prepareMusic(track, 
 export function setMuted(m) { if (inst) inst.setMuted(m); }
 export function setVolume(ch, v) { if (inst) inst.setVolume(ch, v); }
 export function setPaused(p) { if (inst) inst.setPaused(p); }
+export function setEngineOn(on, sec) { if (inst) inst.setEngineOn(on, sec); } // 12-03 (ruling 71): the car heard only in a race
+export function prepareSting(foe) { return inst ? inst.prepareSting(foe) : Promise.resolve(false); } // 12-03 (ruling 70): a foe's intro sting
+export function sting(foe) { return inst ? inst.sting(foe) : null; }
+export function stopSting(fade) { if (inst) inst.stopSting(fade); }
 export function voice(spec) { return inst ? inst.voice(spec) : null; } // a second car, the duel's rival (day 5)
 export function setEngineSound(mode) { if (inst) inst.setEngineSound(mode); } // 'newplus' | 'new' | 'recorded' | 'classic' (11-17, 11-18, 11-26 (3))
 export function setPlus(o) { if (inst) inst.setPlus(o); } // 11-26 (3): New+'s switches and levels (TUNING.sound)

@@ -5,7 +5,7 @@
 // waveshaper and a filter that opens with the throttle), a turbo whistle, a filtered-noise tire squeal, wind, knocks
 // and short interface blips. There is no music in the placeholder (no code-made music: the soundtrack is Eleven's).
 // Audio starts on the first tap or key (iPhone Safari unlocks it only inside a user gesture).
-import { SOUND, VERSION } from './config.js?v=1.2.8';
+import { SOUND, VERSION } from './config.js?v=1.2.9';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // 11-19 (2): ?debug=sound prints the audio's life (made, state changes, resumes, hidden and shown, rebuilds) to the
@@ -36,7 +36,7 @@ const IOS = typeof navigator !== 'undefined' && (/iP(hone|ad|od)/.test(navigator
 //   Rebuilds stay three at most until a context runs, and the silence rule asks for two at most a minute (a false alarm
 //   can never loop).
 export class Sound {
-  constructor() { this.ctx = null; this.mod = null; this.muted = false; this.state = { rpm: 900, thr: 0, slip: 0, speed: 0, boost: 0 }; this.redline = 7600; this.hints = {}; this.engineSound = 'newplus'; this.gears = null; this.paused = false; this.track = null; this.view = null; this.log = []; this.rebuilds = 0; this.failedWakes = 0; this.stalled = false; this.plus = null; this.region = null; this.tier = null; this.det = { alphaR: -1, alphaF: -1, loadF: 0, latG: 0, spinV: 0, paint: 0 }; this.ac = { wl: 7, wr: 7, kind: 0 }; this.deaf = null; this.suspectWhy = null; this.expect = false; this.silentT = 0; this.deafRebuilds = []; this.health = null; }
+  constructor() { this.ctx = null; this.mod = null; this.muted = false; this.state = { rpm: 900, thr: 0, slip: 0, speed: 0, boost: 0 }; this.redline = 7600; this.hints = {}; this.engineSound = 'newplus'; this.gears = null; this.paused = false; this.track = null; this.view = null; this.log = []; this.rebuilds = 0; this.failedWakes = 0; this.stalled = false; this.plus = null; this.region = null; this.tier = null; this.det = { alphaR: -1, alphaF: -1, loadF: 0, latG: 0, spinV: 0, paint: 0 }; this.ac = { wl: 7, wr: 7, kind: 0 }; this.deaf = null; this.suspectWhy = null; this.expect = false; this.silentT = 0; this.deafRebuilds = []; this.health = null; this.engineOn = false; }
   note(what, extra) {
     const e = Object.assign({ t: Math.round(performance.now()), what, state: this.ctx ? this.ctx.state : 'none' }, extra);
     this.log.push(e); if (this.log.length > 120) this.log.shift();
@@ -63,7 +63,8 @@ export class Sound {
       if (ctx !== this.ctx) return; // a newer context took over while the module loaded
       this.mod = m;
       try {
-        const o = { context: ctx, version: VERSION, log: (w, x) => this.note(w, x) };
+        // 12-03: the car starts as the game is (ruling 71: off in every menu); the bank and the foes' stings by their switches (ruling 70)
+        const o = { context: ctx, version: VERSION, log: (w, x) => this.note(w, x), engineOn: this.engineOn, bank1203: SOUND.bank1203 !== false && SOUND.bank1203 !== 0, stings: SOUND.stings !== false && SOUND.stings !== 0 };
         if (m.reinit && m.instance && m.instance()) m.reinit(o); else if (m.init) m.init(o); // a rebuild: a new instance on the new context
         if (m.unlock) m.unlock(); if (m.setMuted) m.setMuted(this.muted); this.setVolumes();
         if (m.setPaused) m.setPaused(this.paused);
@@ -125,7 +126,9 @@ export class Sound {
     const i = this.mod && this.mod.instance && this.mod.instance(); if (!i || !i.health || document.hidden || this.deaf) return;
     const h = this.health = i.health(); if (!h || h.state !== 'running') { this.silentT = 0; return; }
     if (h.bad) { this.deaf = 'its output went to NaN'; this.note('deaf', { why: this.deaf }); return; }
-    this.silentT = this.expect && !this.muted && h.db <= -119 ? this.silentT + dt : 0;
+    // (12-03: 'music', the results screen since the car is quiet there (ruling 71): sound expected only while its music plays)
+    const want = this.expect === 'music' ? !!(i.debug && i.debug().playing > 0) : !!this.expect;
+    this.silentT = want && !this.muted && h.db <= -119 ? this.silentT + dt : 0;
     if (this.silentT >= 2) {
       const now = performance.now(); this.deafRebuilds = this.deafRebuilds.filter((t) => now - t < 60000); this.silentT = 0;
       if (this.deafRebuilds.length < 2) { this.deafRebuilds.push(now); this.deaf = 'silent while it should play'; this.note('deaf', { why: this.deaf }); }
@@ -204,6 +207,17 @@ export class Sound {
     p = !!p; if (p === this.paused) return; this.paused = p; this.note(p ? 'paused' : 'unpaused');
     if (this.mod) return this.mod.setPaused && this.mod.setPaused(p); if (this.master) this.master.gain.value = p || this.muted ? 0 : 0.8;
   }
+  // 12-03 (ruling 71, Evrtek: "the engine sound should not play in the menus, in the garage or in the shop. Let's give the music
+  // a chance to shine"): main.js says every frame whether the car is heard (a race from its countdown, its pause, the proving
+  // grounds); only a change goes on. The module fades the car bus (0.6 s out, 0.35 s in); the placeholder's car follows in mix()
+  setEngineOn(on) {
+    on = !!on; if (on === this.engineOn) return; this.engineOn = on; this.note(on ? 'engine on' : 'engine off');
+    if (this.mod && this.mod.setEngineOn) this.mod.setEngineOn(on);
+  }
+  // 12-03 (ruling 70): a foe's intro sting: fetched ahead (true once it can play), played (null: not in, or the switch off), cut short
+  prepareSting(foe) { const m = this.mod; return m && m.prepareSting ? m.prepareSting(foe).catch(() => false) : Promise.resolve(false); }
+  sting(foe) { return this.mod && this.mod.sting ? this.mod.sting(foe) : null; }
+  stopSting(fade) { if (this.mod && this.mod.stopSting) this.mod.stopSting(fade); }
   // per frame (the placeholder's mixer)
   tick() { if (!this.ctx || this.mod || !this.eng) return; this.mix(); }
 
@@ -239,12 +253,13 @@ export class Sound {
     const f = clamp(s.rpm, 600, 9500) / 60 * 2;
     e.o1.frequency.setTargetAtTime(f, t, 0.02); e.o2.frequency.setTargetAtTime(f * 0.5, t, 0.02); e.o3.frequency.setTargetAtTime(f * 1.5 + 0.7, t, 0.02);
     e.lp.frequency.setTargetAtTime(380 + s.thr * 2400 + s.rpm * 0.18, t, k);
-    e.eg.gain.setTargetAtTime(0.1 + s.thr * 0.17 + clamp(s.rpm / this.redline, 0, 1) * 0.05, t, k);
+    const on = this.engineOn ? 1 : 0; // 12-03 (ruling 71): no car in the menus
+    e.eg.gain.setTargetAtTime(on * (0.1 + s.thr * 0.17 + clamp(s.rpm / this.redline, 0, 1) * 0.05), t, on ? k : 0.15);
     const turbo = this.hints.turbo || /^(turbo4|turbo4s|v6tt|sixtt)$/.test(this.hints.preset || ''); // 11-28: and the TENGU's and KAISER's
-    e.wh.frequency.setTargetAtTime(1800 + s.rpm * 0.35, t, 0.05); e.wg.gain.setTargetAtTime(turbo ? s.boost * s.thr * 0.012 : 0, t, 0.08);
+    e.wh.frequency.setTargetAtTime(1800 + s.rpm * 0.35, t, 0.05); e.wg.gain.setTargetAtTime(turbo ? on * s.boost * s.thr * 0.012 : 0, t, 0.08);
     const sl = clamp(s.slip, 0, 1) * clamp(s.speed / 8, 0, 1);
-    e.sg.gain.setTargetAtTime(sl * 0.11, t, 0.05); e.bp.frequency.setTargetAtTime(900 + sl * 500 + Math.sin(t * 13) * 60, t, 0.03); e.so.frequency.setTargetAtTime(700 + sl * 160 + Math.sin(t * 9) * 25, t, 0.03);
-    e.wng.gain.setTargetAtTime(clamp(s.speed / 60, 0, 1) ** 2 * 0.09, t, 0.1); e.wlp.frequency.setTargetAtTime(300 + s.speed * 18, t, 0.1);
+    e.sg.gain.setTargetAtTime(on * sl * 0.11, t, 0.05); e.bp.frequency.setTargetAtTime(900 + sl * 500 + Math.sin(t * 13) * 60, t, 0.03); e.so.frequency.setTargetAtTime(700 + sl * 160 + Math.sin(t * 9) * 25, t, 0.03);
+    e.wng.gain.setTargetAtTime(on * clamp(s.speed / 60, 0, 1) ** 2 * 0.09, t, 0.1); e.wlp.frequency.setTargetAtTime(300 + s.speed * 18, t, 0.1);
     // a blow-off when the throttle snaps shut on boost
     if (turbo && this.lastThr > 0.7 && s.thr < 0.2 && s.boost > 0.5) this.burst(0.25, 2800, 0.05, 'highpass');
     this.lastThr = s.thr;
