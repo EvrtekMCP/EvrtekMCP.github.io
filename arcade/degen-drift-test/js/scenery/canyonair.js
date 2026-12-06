@@ -6,13 +6,13 @@
 //   devils     dust devils: a twisting funnel of dust that wanders, a skirt of debris at its foot
 //   tumble     tumbleweeds rolling down the wind beside the road (never on it), hopping
 //   build      all of it for a course, with the dust and the chaff on the wind and far ranch lights
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.9-city4';
-import { SAFE } from '../glsafe.js?v=1.2.9-city4';
-import * as ART from './canyonart.js?v=1.2.9-city4';
-import * as AT from './canyonatlas.js?v=1.2.9-city4';
-import * as D from './detail.js?v=1.2.9-city4';
-import { sparks } from './alpineair.js?v=1.2.9-city4';
-import { BIOME } from './canyonland.js?v=1.2.9-city4';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0';
+import { SAFE } from '../glsafe.js?v=1.3.0';
+import * as ART from './canyonart.js?v=1.3.0';
+import * as AT from './canyonatlas.js?v=1.3.0';
+import * as D from './detail.js?v=1.3.0';
+import { sparks } from './alpineair.js?v=1.3.0';
+import { BIOME } from './canyonland.js?v=1.3.0';
 export { sparks };
 const { g3, f, fogU } = ART;
 

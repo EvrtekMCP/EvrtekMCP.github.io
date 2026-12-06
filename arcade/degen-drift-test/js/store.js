@@ -22,7 +22,25 @@ export function copyOnce(pre) {
   ls().setItem(done, '1');
   return true;
 }
-if (PREFIX) { try { copyOnce(PREFIX); } catch (e) { /* storage blocked or full: what was copied stays, the rest is tried again next start */ } }
+// 12-06 (Evrtek: "reset this whole thing so that old save files are not being converted up"; 1.3.0, the move to
+// /arcade/degen-drift-13/): a clean break. The first start of this era in a browser erases every key the game kept before it
+// (at the test's address, only the test's own), and nothing is converted up. The test no longer copies the public game's keys
+// either: it starts empty, beside the public game and apart from it. The bench on this PC (127.0.0.1, localhost) keeps its
+// saves unless the address says ?wipe=1, so the tools that seed a save before they load still find it.
+export const ERA = '13';
+export function wipeOld(pre, era = ERA) {
+  const mark = pre + OURS + 'era';
+  if (ls().getItem(mark) === era) return 0;
+  const old = []; for (let i = 0; i < ls().length; i++) { const k = ls().key(i); if (k && k.startsWith(pre + OURS)) old.push(k); }
+  for (const k of old) ls().removeItem(k);
+  if (pre) ls().removeItem(pre + 'copied');
+  ls().setItem(mark, era);
+  return old.length;
+}
+try {
+  const bench = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) && !/[?&]wipe=1/.test(location.search);
+  if (location.protocol !== 'file:' && !bench) wipeOld(PREFIX);
+} catch (e) { /* no page (a tool in Node), or storage blocked: nothing to erase */ }
 export const STORE = makeStore(PREFIX);
 // 12-03 (Custos's 1.2.7 bug hunt, F4): can this browser keep anything? (blocked storage or a full one: the game plays on, nothing
 // is kept, and the start menu says so with one small chip)

@@ -11,10 +11,10 @@
 //   street(ctx, o)                parked cars in the lots, planters and telephone boxes on the pavement
 //   festoons(ctx, o)              cables of small lights strung across the road between the lamp posts
 //   lampCones(ctx, o)             each lamp's light in the air
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.9-city4';
-import * as K from './kit.js?v=1.2.9-city4';
-import * as D from './detail.js?v=1.2.9-city4';
-import * as P from './props.js?v=1.2.9-city4';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0';
+import * as K from './kit.js?v=1.3.0';
+import * as D from './detail.js?v=1.3.0';
+import * as P from './props.js?v=1.3.0';
 
 const m4 = new THREE.Matrix4(), pp = new THREE.Vector3(), qq = new THREE.Quaternion(), ss = new THREE.Vector3();
 // a face: 0 +x, 1 -x, 2 +z, 3 -z: [its normal x, z, the turn that faces a piece out of it]

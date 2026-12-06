@@ -9,11 +9,11 @@
 //   terrainMaterial  the land
 //   rockMaterial     every built rock (calderarock.js, the road cuts): basalt, columns, obsidian, spatter
 //   lavaMaterial     the lakes and rivers of it: plates of crust drifting over the glow, the seams between them bright
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.9-city4';
-import { SAFE } from '../glsafe.js?v=1.2.9-city4';
-import { FILTER_GLSL } from './city.js?v=1.2.9-city4';
-import { photoSet } from './phototex.js?v=1.2.9-city4';
-import { MIST, rng } from './alpineart.js?v=1.2.9-city4';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0';
+import { SAFE } from '../glsafe.js?v=1.3.0';
+import { FILTER_GLSL } from './city.js?v=1.3.0';
+import { photoSet } from './phototex.js?v=1.3.0';
+import { MIST, rng } from './alpineart.js?v=1.3.0';
 
 const g3 = (c) => `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
 const C = (h) => new THREE.Color(h);

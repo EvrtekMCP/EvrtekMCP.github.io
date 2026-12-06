@@ -2,8 +2,8 @@
 // elements"). As alpinekit.js makes the mountain's: each piece a small geometry in metres, standing on its base at the
 // origin and facing +z, its own colours per vertex and an `emit` share for what lights itself (a window, a lamp, a
 // beacon). Pure geometry, so Node can build them too. summitmarks.js stands them in the world. No words on anything.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.2.9-city4';
-import { merge } from './props.js?v=1.2.9-city4';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0';
+import { merge } from './props.js?v=1.3.0';
 
 const col = new THREE.Color();
 function part(g, hex, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, emit = 0 } = {}) {
