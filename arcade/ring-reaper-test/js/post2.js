@@ -8,8 +8,8 @@
 //    moving grain (the high tier only), GREED's heat, and 0.4.0's lenses, as post.js does them.
 // Below the high tier a desktop keeps this path with the bloom, fringe and grain off (no shader recompiles when the
 // tier drops mid-run); a phone never comes here (main.js: three's own tone mapping, and a CSS vignette).
-import * as THREE from '../vendor/three/three.module.min.js?v=0.7.3';
-import { TONE_GLSL } from './gfx.js?v=0.7.3';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.8.0';
+import { TONE_GLSL } from './gfx.js?v=0.8.0';
 
 const VS = `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const PRE = `uniform sampler2D tex; uniform vec2 texel; uniform vec4 knee; varying vec2 vUv;

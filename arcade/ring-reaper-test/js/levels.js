@@ -1,14 +1,15 @@
 // STARWAKE 0.4.0: three galaxies of levels: the catalogues, loading a level module, laying out its course, and the
 // player's progress (unlocks, stars, best score and rank per level). All progress is in localStorage on the
 // device; dev runs never write any of it.
-import { V, rng, store, fmt } from './util.js?v=0.7.3';
-import { getKind } from './registry.js?v=0.7.3';
-import { layout } from './layout.js?v=0.7.3';
-import { SPAWN_D, LEGACY_LINE, RING_R } from './space.js?v=0.7.3';
-import { POWERUP_KINDS, shieldCell } from './pickups/powerups/index.js?v=0.7.3'; // 0.4.0: a level's `powerups` field (the galaxy 1 retrofit)
-import { PICK_R } from './powerups.js?v=0.7.3';
-import checkpointKind from './pickups/checkpoint/index.js?v=0.7.3'; // 0.6.0: the engine lays one on every level
-import { DEMO, inDemo } from './demo.js?v=0.7.3';                    // 0.6.0: the demo switch (off unless a demo build or ?demo)
+import { V, rng, store, fmt } from './util.js?v=0.8.0';
+import { getKind } from './registry.js?v=0.8.0';
+import { layout } from './layout.js?v=0.8.0';
+import { SPAWN_D, LEGACY_LINE, RING_R } from './space.js?v=0.8.0';
+import { POWERUP_KINDS, shieldCell } from './pickups/powerups/index.js?v=0.8.0'; // 0.4.0: a level's `powerups` field (the galaxy 1 retrofit)
+import { PICK_R } from './powerups.js?v=0.8.0';
+import checkpointKind from './pickups/checkpoint/index.js?v=0.8.0'; // 0.6.0: the engine lays one on every level
+import { DEMO, inDemo } from './demo.js?v=0.8.0';                    // 0.6.0: the demo switch (off unless a demo build or ?demo)
+import { layMarks, markKind } from './smash.js?v=0.8.0';             // 0.8.0: the strike marks (?smash=off: none)
 
 // The PLAY ORDER (n is the number a player sees). `file` is the module, js/levels/level<file>.js, when it differs;
 // `art` is Yori's name lettering (art/ui/name-<art>.png) when it differs. Evrtek, 11-05: "let's swap level one and
@@ -406,6 +407,10 @@ export function prepareLevel(L) {
   if (layCheckpoint(L, lay) && !L.kinds.includes(checkpointKind)) L.kinds.push(checkpointKind);
   if (L.boss && !L.kinds.includes(shieldCell)) L.kinds.push(shieldCell);
   moveCellsOffLine(L, lay.events);
+  // 0.8.0, THE STRIKE MARK (Evrtek 12-06; js/smash.js): a mark before about one lone rock in four or five, chosen from the
+  // course as laid so far (the checkpoint and the cells stay where they are); with ?smash=off none, and the course is 0.7.3's
+  const marks = layMarks(L, lay, { getKind, BOXES });
+  if (marks.length && !L.kinds.includes(markKind)) L.kinds.push(markKind);
   if (L.boss) lay.add(L.boss.at, 'boss', {});
   else if (!lay.events.some((e) => e.type === 'end')) lay.add(L.length, 'end', {});
   const events = lay.events.sort((a, b) => a.d - b.d);
@@ -428,7 +433,7 @@ export function prepareLevel(L) {
   // the human pass (0.3.0): how gentle this level is (EASE, by its place in the play order; 0.4.0: and its galaxy); 0.3.1: its roll-or-hit fire
   const cp = events.find((e) => e.type === 'checkpoint');
   return Object.assign(L, { events, line, now, ringTotal, ringTotals, cacheTotal, powerups, sectionAt, spawnD: SPAWN_D, ease: easeOf(L.n, L.g || 1), fire: fireOf(L.n, L.g || 1),
-    checkpointAt: cp ? cp.d : null, gates: starScores(L.n, L.g || 1) });
+    checkpointAt: cp ? cp.d : null, gates: starScores(L.n, L.g || 1), markTotal: marks.length });
 }
 const MARKERS = new Set(['banner', 'end', 'boss', 'music', 'call']);
 export function isNow(type) { if (MARKERS.has(type)) return true; const k = getKind(type); return !!(k && k.spawnAt === 'now'); }

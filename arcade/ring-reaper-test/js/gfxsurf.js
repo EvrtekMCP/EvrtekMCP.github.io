@@ -12,7 +12,7 @@
 //   SURF[surface]                          its texture set (`set`, default the surface's own name up to the '/'), its lights
 // The uniforms are one object per surface, shared by every material that wears it, so a map that loads later (or a
 // colour that breathes) reaches them all at once and nothing recompiles.
-import * as THREE from '../vendor/three/three.module.min.js?v=0.7.3';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.8.0';
 
 // her lit groups, by family (extra/manifest.json `mesh`)
 const LAT = ['#4a5070', '#2a2e44'];                         // the Lattice's plating and truss

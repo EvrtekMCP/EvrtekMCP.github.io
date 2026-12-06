@@ -1,5 +1,5 @@
 // THE RING (level 1 on): amber, the collect hue (rule 9). Fly through its middle for points, combo and shield.
-import { THREE, definePickup, RING_R, RingFX } from '../../api.js?v=0.7.3';
+import { THREE, definePickup, RING_R, RingFX } from '../../api.js?v=0.8.0';
 
 let geo, mat, glow;
 export default definePickup({
