@@ -5,7 +5,7 @@
 //   class 1, the plate (1-39): the bare hexagon, then 1, 2, 3 chevrons under it; class 2, the wings (40-69); class 3, the
 //   crown (70-99), the 90s with a fan of rays; class 4, the halo (100): platinum in front of the striped sun.
 // rank(level, hexPx) sizes the badge by its hexagon (the number the same size on every tier) and lets the frame overflow.
-import { letters } from './art.js?v=1.3.0-store1';
+import { letters } from './art.js?v=1.3.0-store2';
 
 export const TIERS = [
   { n: 1, lo: 1, hi: 9, name: 'STILL STOCK' }, { n: 2, lo: 10, hi: 19, name: 'LOT RAT' }, { n: 3, lo: 20, hi: 29, name: 'CONE KILLER' },

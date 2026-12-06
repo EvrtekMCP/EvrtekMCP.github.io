@@ -39,7 +39,7 @@
 //   - THE 360: the heading against the travel, counted round through one spin (spinStep): a full turn banks spinPoints at once.
 //   None of it in a duel (zones off there). Each has its own switch in config.js; all off is 1.3.0's scoring.
 // Pure JS; every number lives in TUNING.scoring.
-import { TUNING } from './config.js?v=1.3.0-store1';
+import { TUNING } from './config.js?v=1.3.0-store2';
 
 const DEG = 180 / Math.PI;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);

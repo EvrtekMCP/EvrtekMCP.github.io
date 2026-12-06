@@ -98,13 +98,19 @@ html { font-size: clamp(13px, calc(0.55vw + 0.9 * var(--vh1, 1vh)), 19px); } /* 
 .hud-top { position: absolute; top: calc(0.5rem + var(--st)); left: 50%; transform: translateX(-50%); text-align: center; line-height: 1; }
 .total-label { font-size: 0.62rem; letter-spacing: 0.4em; color: rgba(233,224,255,0.75); font-weight: 800; padding-left: 0.4em; }
 .total { font-size: 1.7rem; font-weight: 900; font-style: italic; color: #fff; text-shadow: 0 0 0.9rem rgba(138,92,255,0.9), 0 1px 2px #000; margin-top: 0.15rem; }
-.hud-tl { position: absolute; top: calc(0.6rem + var(--st)); left: calc(0.8rem + var(--sl)); width: 8.5rem; }
-.lapbar { height: 0.32rem; border-radius: 0.2rem; background: rgba(255,255,255,0.12); overflow: hidden; }
+/* 12-06 (2) (ruling 75, Evrtek: "move the speedometer ... on the top left ... move the car damage and progress ... down to the
+   bottom of the screen ... side by side"): top left the speedo (its rules below, .angle .speed .gear); at the bottom one slim
+   row: the condition (the car turned to face the finish), the lap's bar, its per cent and the clock. With the thumbs' controls
+   up (.hud.pads, main.js showTouch) the row keeps to the gap between the steering pad and the right-hand cluster */
+.hud-tl { position: absolute; top: calc(0.3rem + var(--st)); left: calc(0.6rem + var(--sl)); width: 10rem; text-align: center; }
+.hud-bottom { position: absolute; left: 50%; bottom: calc(0.35rem + var(--sb)); transform: translateX(-50%); width: min(25rem, 46vw); display: flex; align-items: center; gap: 0.55rem; padding: 0.1rem 0.75rem; border-radius: 1rem; background: rgba(8,4,18,0.42); }
+.hud.pads .hud-bottom { left: calc(184px + var(--sl)); right: calc(292px + var(--sr)); width: auto; max-width: 25rem; margin: 0 auto; transform: none; padding: 0.1rem 0.55rem; gap: 0.45rem; }
+.lapbar { flex: 1 1 auto; min-width: 2rem; height: 0.32rem; border-radius: 0.2rem; background: rgba(255,255,255,0.12); overflow: hidden; }
 .lapbar i { display: block; height: 100%; background: linear-gradient(90deg, var(--cyan), var(--pink)); transform-origin: left; transform: scaleX(0); box-shadow: 0 0 8px var(--cyan); }
-.lap { display: flex; justify-content: space-between; margin-top: 0.3rem; font-size: 0.85rem; font-weight: 800; font-variant-numeric: tabular-nums; color: #e9e0ff; text-shadow: 0 1px 2px #000; }
+.lap { flex: none; display: flex; gap: 0.5rem; font-size: 0.85rem; font-weight: 800; font-variant-numeric: tabular-nums; color: #e9e0ff; text-shadow: 0 1px 2px #000; }
 .lap span:first-child { color: var(--cyan); }
-.cond { margin-top: 0.4rem; display: flex; align-items: center; gap: 0.4rem; font-size: 0.75rem; color: var(--dim); font-weight: 700; }
-.cond svg { width: 1.2rem; height: 2.2rem; }
+.cond { flex: none; display: flex; align-items: center; gap: 0.3rem; font-size: 0.75rem; color: var(--dim); font-weight: 700; }
+.cond svg { width: 1.05rem; height: 1.9rem; transform: rotate(90deg); margin: -0.42rem 0.42rem; }
 .hud-tr { position: absolute; top: calc(0.5rem + var(--st)); right: calc(0.7rem + var(--sr)); display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem; pointer-events: auto; }
 .icon-btn { width: var(--tap); height: var(--tap); border-radius: 0.8rem; border: 1.5px solid transparent; background: var(--face) padding-box, var(--edge) border-box; display: grid; place-items: center; box-shadow: 0 0 1rem -0.3rem rgba(255,63,164,0.6); }
 .icon-btn svg { width: 40%; height: 40%; fill: var(--text); }
@@ -117,6 +123,7 @@ html { font-size: clamp(13px, calc(0.55vw + 0.9 * var(--vh1, 1vh)), 19px); } /* 
 /* the chain: points, the multiplier badge with its ring, one word for where you are */
 .chain { position: absolute; top: calc(3.6rem + var(--st)); left: 50%; transform: translateX(-50%) scale(0.92); text-align: center; opacity: 0; transition: opacity 0.18s, transform 0.25s var(--ease); }
 .chain.live { opacity: 1; transform: translateX(-50%); }
+.tiny .chain { top: calc(3.3rem + var(--st)); } /* 12-06 (2): on the shortest screens its word cleared the far road by nothing */
 .chain::before { content: ""; position: absolute; inset: -0.8rem -2.2rem; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgba(8,3,20,0.55), transparent); }
 .chain-row { display: flex; align-items: center; justify-content: center; gap: 0.7rem; }
 .acc { font-size: 2.5rem; font-weight: 900; font-style: italic; color: #fff; line-height: 1; text-shadow: 0 0 1.1rem rgba(255,63,164,0.85), 0 2px 2px rgba(0,0,0,0.6); min-width: 4ch; text-align: right; }
@@ -180,7 +187,7 @@ html { font-size: clamp(13px, calc(0.55vw + 0.9 * var(--vh1, 1vh)), 19px); } /* 
 .vf i:nth-child(3) { left: 0; bottom: 0; border-width: 0 0 4px 4px; } .vf i:nth-child(4) { right: 0; bottom: 0; border-width: 0 4px 4px 0; }
 .short .vf i { border-width: 0; } .short .vf i:nth-child(1) { border-width: 3px 0 0 3px; } .short .vf i:nth-child(2) { border-width: 3px 3px 0 0; } .short .vf i:nth-child(3) { border-width: 0 0 3px 3px; } .short .vf i:nth-child(4) { border-width: 0 3px 3px 0; }
 @keyframes vfgo { 0% { opacity: 0.2; transform: scale(1.9); animation-timing-function: cubic-bezier(.1,.8,.2,1); } 18% { opacity: 1; transform: scale(0.93); } 28% { transform: none; } 80% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
-.camstamp { position: absolute; left: 0; top: 0; } .camstamp:empty { display: none; }
+.camstamp { position: absolute; left: 0; top: 0; transform-origin: 0 0; } .camstamp:empty { display: none; } .camstamp .pop.cam { transform-origin: 50% 0; } /* 12-06 (2): in the band */
 .camstamp .pop.cam { animation: camstampgo 1.9s both; padding: 0.15rem 0.7rem 0.2rem 0.6rem; border-radius: 0.6rem; background: rgba(8,4,20,0.58); }
 /* 12-06 (ruling 74): the camera's number in the lettering, the rule in plain sight (142 KM/H +1,420; sideways, its extra by the icon) */
 .pop.cam .cl { position: relative; display: block; } .pop.cam .lt { filter: none; width: auto; max-width: none; }
@@ -206,32 +213,33 @@ html { font-size: clamp(13px, calc(0.55vw + 0.9 * var(--vh1, 1vh)), 19px); } /* 
 /* 12-06 (ruling 74, Evrtek: bigger, punchier): the callouts (hud.js callout), in the lettering, under the car and over the speedo
    (on the road already driven; hud.js sets the foot): they punch in past their size and settle, the glow flares and dims, they
    hold and go, by transform and opacity alone. Two at most, the newest lowest; the size says how much it matters */
-.cos { position: absolute; left: 50%; bottom: 7rem; transform: translateX(-50%); display: flex; flex-direction: column-reverse; align-items: center; gap: 0.2rem; pointer-events: none; transition: transform 0.15s ease-out; }
-.co { --d: 1.3s; display: flex; align-items: flex-end; justify-content: center; gap: 0.4rem; white-space: nowrap; transform-origin: 50% 75%; will-change: transform, opacity; animation: copunch var(--d) linear both; }
+/* 12-06 (2) (ruling 75): they stand in the band under the car and over the bottom row (hud.js band(): placed and, where the
+   screen is short, scaled, by transform). A punch grows from the callout's top, so it swells down and out, never up onto the car */
+.cos { position: absolute; left: 0; top: 0; transform-origin: 0 0; display: flex; flex-direction: column-reverse; align-items: center; gap: 0.2rem; pointer-events: none; transition: transform 0.15s ease-out; }
+.co { --d: 1.3s; display: flex; align-items: flex-end; justify-content: center; gap: 0.4rem; white-space: nowrap; transform-origin: 50% 0; will-change: transform, opacity; animation: copunch var(--d) linear both; }
 .co .cl { position: relative; display: block; } .co .lt { filter: none; width: auto; max-width: none; }
 .cl .lg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; opacity: 0; animation: coglow var(--d) linear both; }
-.co .cw .lt { height: 2rem; } .co .cn .lt { height: 3rem; }
-.co.link .cn .lt { height: 2.6rem; }
-.co.bank { --d: 1.6s; } .co.bank .cw .lt { height: 2.2rem; } .co.bank .cn .lt { height: 3.4rem; }
-.co.brush { --d: 1.5s; } .co.brush .cw .lt { height: 2.2rem; } .co.brush .cn .lt { height: 3.4rem; }
-.co.scrape { --d: 1.05s; } .co.scrape .cw .lt { height: 1.5rem; }
-.co.hit { --d: 1.4s; } .co.hit .cw .lt { height: 2.1rem; } .co.hit .cn .lt { height: 2.8rem; }
-.co.swing { --row: 1; } .co.swing .cw .lt { height: calc(1.85rem + 0.1rem * var(--row)); } .co.swing .cn .lt { height: calc(2.7rem + 0.18rem * var(--row)); }
-.co.spin { --d: 2.2s; flex-direction: column; align-items: center; gap: 0.1rem; } .co.spin .cw .lt { height: 6rem; } .co.spin .cn .lt { height: 3.2rem; }
+.co .cw .lt { height: 2.2rem; } .co .cn .lt { height: 3.3rem; } /* 12-06 (2): a tenth bigger */
+.co.link .cn .lt { height: 2.85rem; }
+.co.bank { --d: 1.6s; } .co.bank .cw .lt { height: 2.4rem; } .co.bank .cn .lt { height: 3.75rem; }
+.co.brush { --d: 1.5s; } .co.brush .cw .lt { height: 2.4rem; } .co.brush .cn .lt { height: 3.75rem; }
+.co.scrape { --d: 1.05s; } .co.scrape .cw .lt { height: 1.65rem; }
+.co.hit { --d: 1.4s; } .co.hit .cw .lt { height: 2.3rem; } .co.hit .cn .lt { height: 3.1rem; }
+.co.swing { --row: 1; } .co.swing .cw .lt { height: calc(2.05rem + 0.1rem * var(--row)); } .co.swing .cn .lt { height: calc(3rem + 0.2rem * var(--row)); }
+.co.spin { --d: 2.2s; flex-direction: column; align-items: center; gap: 0.1rem; } .co.spin .cw .lt { height: 6.4rem; } .co.spin .cn .lt { height: 3.4rem; }
 @keyframes copunch { 0% { opacity: 0; transform: scale(2.2) rotate(-5deg); animation-timing-function: cubic-bezier(.15,.8,.3,1); } 7% { opacity: 1; transform: scale(0.88) rotate(0.6deg); animation-timing-function: ease-out; }
   13% { transform: scale(1.08); animation-timing-function: ease-in-out; } 19% { transform: none; } 80% { opacity: 1; transform: none; animation-timing-function: ease-in; } 100% { opacity: 0; transform: translateY(-0.5rem) scale(0.96); } }
 @keyframes coglow { 0% { opacity: 0; } 7% { opacity: 1; } 26% { opacity: 0.5; } 80% { opacity: 0.45; } 100% { opacity: 0; } }
-.short .co .cw .lt { height: 1.6rem; } .short .co .cn .lt { height: 2.4rem; } .short .co.link .cn .lt { height: 2.1rem; }
-.short .co.bank .cw .lt, .short .co.brush .cw .lt { height: 1.75rem; } .short .co.bank .cn .lt, .short .co.brush .cn .lt { height: 2.7rem; }
-.short .co.scrape .cw .lt { height: 1.25rem; } .short .co.hit .cw .lt { height: 1.65rem; } .short .co.hit .cn .lt { height: 2.25rem; }
-.short .co.swing .cw .lt { height: calc(1.5rem + 0.07rem * var(--row)); } .short .co.swing .cn .lt { height: calc(2.2rem + 0.13rem * var(--row)); }
-.short .co.spin .cw .lt { height: 4.6rem; } .short .co.spin .cn .lt { height: 2.5rem; }
+.short .co .cw .lt { height: 1.7rem; } .short .co .cn .lt { height: 2.55rem; } .short .co.link .cn .lt { height: 2.25rem; }
+.short .co.bank .cw .lt, .short .co.brush .cw .lt { height: 1.85rem; } .short .co.bank .cn .lt, .short .co.brush .cn .lt { height: 2.85rem; }
+.short .co.scrape .cw .lt { height: 1.35rem; } .short .co.hit .cw .lt { height: 1.75rem; } .short .co.hit .cn .lt { height: 2.4rem; }
+.short .co.swing .cw .lt { height: calc(1.6rem + 0.07rem * var(--row)); } .short .co.swing .cn .lt { height: calc(2.35rem + 0.13rem * var(--row)); }
+.short .co.spin { flex-direction: row; align-items: flex-end; gap: 0.35rem; } .short .co.spin .cw .lt { height: 3.6rem; } .short .co.spin .cn .lt { height: 2.55rem; } /* (side by side: a phone's band is short) */
 .hud.duel .co.link, .hud.duel .co.bank { display: none; }
 .multb.refill .mfill { animation: refill 0.45s ease-out; } @keyframes refill { 0% { stroke-width: 11; stroke: #fff; } 100% { stroke-width: 5; } }
 @keyframes pop { 0% { opacity: 0; transform: translateY(10px) scale(0.9); } 12% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-24px); } }
-.hud-bottom { position: absolute; bottom: calc(0.5rem + var(--sb)); left: 50%; transform: translateX(-50%); text-align: center; width: 11rem; }
-.angle { width: 9rem; height: 5rem; display: block; margin: 0 auto -2.7rem; }
-.speed { font-size: 2.1rem; font-weight: 900; font-style: italic; line-height: 1; text-shadow: 0 0 0.8rem rgba(54,242,255,0.5), 0 2px 2px #000; }
+.angle { width: 8.4rem; height: 4.67rem; display: block; margin: 0 auto -2.5rem; }
+.speed { font-size: 2rem; font-weight: 900; font-style: italic; line-height: 1; text-shadow: 0 0 0.8rem rgba(54,242,255,0.5), 0 2px 2px #000; }
 .speed small { font-size: 0.62rem; font-style: normal; color: var(--dim); margin-left: 0.3rem; letter-spacing: 0.15em; font-weight: 800; }
 .gear { display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 0.25rem; }
 .gbox { min-width: 1.5rem; padding: 0 0.3rem; border-radius: 0.35rem; border: 1px solid rgba(54,242,255,0.5); font-weight: 900; font-size: 0.95rem; color: var(--cyan); background: rgba(8,4,18,0.55); }

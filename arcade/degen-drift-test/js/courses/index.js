@@ -3,14 +3,14 @@
 // difficulty (DIFF_MAX the top), star lines and the Degenerate line. 12-01 (ruling 55): twenty-eight courses in seven worlds of
 // four, difficulty rising 10 to 120; the last of each world carries a second grid slot for its foe (duel.grid; js/data/foes.js).
 // Until then: fifteen in five regions of three. Nothing is saved by a course's number, only by its id.
-import { EMBER_BAY } from './ember-bay.js?v=1.3.0-store1';
-import { DRYDOCK, SALT_PIER, BLACKTIDE } from './harbour.js?v=1.3.0-store1';
-import { RED_MESA, DUST_DEVIL, SCORPION, SNAKEBITE } from './canyon.js?v=1.3.0-store1';
-import { PINE_HOLLOW, CEDAR, WIDOWMAKER, SAWBLADE } from './mountain.js?v=1.3.0-store1';
-import { AFTERGLOW, CHROME, MIDNIGHT, FEEDBACK } from './neon.js?v=1.3.0-store1';
-import { FROSTLINE, SKYLINE, KNIVES, CLOUDBREAK } from './summit.js?v=1.3.0-store1';
-import { CINDER, OBSIDIAN, FURNACE, RIM } from './caldera.js?v=1.3.0-store1';
-import { AURORA, THUNDERHEAD, GRAVITY, LAST_EXIT } from './starway.js?v=1.3.0-store1';
+import { EMBER_BAY } from './ember-bay.js?v=1.3.0-store2';
+import { DRYDOCK, SALT_PIER, BLACKTIDE } from './harbour.js?v=1.3.0-store2';
+import { RED_MESA, DUST_DEVIL, SCORPION, SNAKEBITE } from './canyon.js?v=1.3.0-store2';
+import { PINE_HOLLOW, CEDAR, WIDOWMAKER, SAWBLADE } from './mountain.js?v=1.3.0-store2';
+import { AFTERGLOW, CHROME, MIDNIGHT, FEEDBACK } from './neon.js?v=1.3.0-store2';
+import { FROSTLINE, SKYLINE, KNIVES, CLOUDBREAK } from './summit.js?v=1.3.0-store2';
+import { CINDER, OBSIDIAN, FURNACE, RIM } from './caldera.js?v=1.3.0-store2';
+import { AURORA, THUNDERHEAD, GRAVITY, LAST_EXIT } from './starway.js?v=1.3.0-store2';
 
 export const REGIONS = [
   { id: 'harbour', name: 'Harbour', blurb: 'Dockside loops, after the forklifts go home.' },

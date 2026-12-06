@@ -17,7 +17,7 @@
 //                 parts add (car.js): HANDLING shows the speed a drift carries; ACCELERATION, the power, shows its regain
 // Each bar is a share of ONE fixed scale for the whole game (SCALE): a stock starter sits about a third full, a fully built
 // top car nearly fills it. Pure JS, no DOM: the game, the economy sim and the tests share it.
-import { Car } from './car.js?v=1.3.0-store1';
+import { Car } from './car.js?v=1.3.0-store2';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };

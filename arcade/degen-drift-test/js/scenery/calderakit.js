@@ -8,8 +8,8 @@
 //   the sulphur men: sulphurPipes (the ceramic pipes the sulphur drips from), baskets, blocks
 //   growing: palm, palmDead, snag (a burnt trunk, five ways), stump, log, coals, ohia (the first tree on new lava, its red
 //            blossom), fern
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0-store1';
-import { merge } from './props.js?v=1.3.0-store1';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0-store2';
+import { merge } from './props.js?v=1.3.0-store2';
 
 const col = new THREE.Color();
 function part(g, hex, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, emit = 0 } = {}) {

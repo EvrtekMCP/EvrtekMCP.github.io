@@ -30,19 +30,19 @@
 // chain carried into the next zone). The gas and the wheel come first on every device, so on a phone the pedal and the
 // stick are the first thing taught. The first play's READY comes when all six are done; the deal states the real goal
 // (stars open worlds; beating the seven foes wins the game). The tests and their arrows are as before.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0-store1';
-import { TUNING } from '../config.js?v=1.3.0-store1';
-import { setLook, setDetail } from '../look.js?v=1.3.0-store1';
-import { PRE, RAYS } from '../post.js?v=1.3.0-store1';
-import { DriftScore } from '../scoring.js?v=1.3.0-store1';
-import * as G from '../garage.js?v=1.3.0-store1';
-import * as ART from '../art.js?v=1.3.0-store1';
-import { taps } from '../loader.js?v=1.3.0-store1';
-import * as K from '../scenery/props.js?v=1.3.0-store1';
-import { buildPad } from './padworld.js?v=1.3.0-store1';
-import { PadTrack, PadSurface, knockables, gapTo, sdf, TESTS } from './pad.js?v=1.3.0-store1';
-import { keyName } from '../input.js?v=1.3.0-store1';
-import * as ONB from '../onboard.js?v=1.3.0-store1';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0-store2';
+import { TUNING } from '../config.js?v=1.3.0-store2';
+import { setLook, setDetail } from '../look.js?v=1.3.0-store2';
+import { PRE, RAYS } from '../post.js?v=1.3.0-store2';
+import { DriftScore } from '../scoring.js?v=1.3.0-store2';
+import * as G from '../garage.js?v=1.3.0-store2';
+import * as ART from '../art.js?v=1.3.0-store2';
+import { taps } from '../loader.js?v=1.3.0-store2';
+import * as K from '../scenery/props.js?v=1.3.0-store2';
+import { buildPad } from './padworld.js?v=1.3.0-store2';
+import { PadTrack, PadSurface, knockables, gapTo, sdf, TESTS } from './pad.js?v=1.3.0-store2';
+import { keyName } from '../input.js?v=1.3.0-store2';
+import * as ONB from '../onboard.js?v=1.3.0-store2';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const H = 1 / 120;
@@ -50,10 +50,10 @@ const H = 1 / 120;
 export const COURSE = { id: 'proving', name: 'PROVING GROUNDS', region: 'proving', road: 1, stars: [Infinity, Infinity, Infinity], degenerate: Infinity, proving: true };
 
 // the HUD's few changes (a class on it, removed on the way out): the lap's bar, percentage and clock and the car's
-// condition give way to the lot's name, the slide angle as a number and the session's peak; the total reads SESSION
+// condition (12-06 (2): the bottom row) give way to the lot's name (under the speedo, top left), the slide angle as a number and the session's peak; the total reads SESSION
 const CSS = `
-.hud.proving .hud-tl .lapbar, .hud.proving .hud-tl .lap, .hud.proving .hud-tl .cond { display: none; }
-.pgtag { display: grid; gap: 0.15rem; font-weight: 800; color: rgba(233,224,255,0.92); text-shadow: 0 1px 4px rgba(0,0,0,0.6); }
+.hud.proving .hud-bottom { display: none; } /* 12-06 (2): the lap's row and the condition (the speedo is top left now; the tag hangs under it) */
+.pgtag { text-align: left; margin-top: 0.35rem; display: grid; gap: 0.15rem; font-weight: 800; color: rgba(233,224,255,0.92); text-shadow: 0 1px 4px rgba(0,0,0,0.6); }
 .pgtag .k { font-size: 0.56rem; letter-spacing: 0.3em; color: #36f2ff; }
 .pgtag .a { font-size: 1.35rem; line-height: 1; }
 .pgtag .p { font-size: 0.62rem; letter-spacing: 0.18em; opacity: 0.75; }

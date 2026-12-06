@@ -15,7 +15,7 @@
 //   intro(F, bits)        the words of a foe's intro: the title slab, the name, the line on its plate, the car
 //   outro(how, F, bits)   SLIP TAKEN / SLIP LOST and the foe's line
 //   compact(F, cls)       the name on one line, small (the stake table, the course card, the call)
-import { VERSION } from '../config.js?v=1.3.0-store1';
+import { VERSION } from '../config.js?v=1.3.0-store2';
 
 let UID = 0;
 const R1 = (n) => Math.round(n * 10) / 10;
