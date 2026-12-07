@@ -2,8 +2,8 @@
 // sidewall and rounded shoulders, the rim turned as one piece (flange, lip, dish, dark barrel), each car's own spokes with
 // chamfered edges and the upgrade rims' (mesh, dish), hub, cap and nuts, the slotted disc, and the caliper hugging it.
 // Axle along x, the outer face +x (carmesh.js turns the right side's over).
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.0-store2';
-import { Geo, clamp, lerp } from './cargeo.js?v=1.3.0-store2';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.3.0-store3';
+import { Geo, clamp, lerp } from './cargeo.js?v=1.3.0-store3';
 
 const TYRE = 36, RIM = 32, DISC = 24, HUB = 14; // the sides each is turned in
 const rgb = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };

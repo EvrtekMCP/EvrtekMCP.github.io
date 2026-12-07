@@ -227,6 +227,10 @@ html { font-size: clamp(13px, calc(0.55vw + 0.9 * var(--vh1, 1vh)), 19px); } /* 
 .co.hit { --d: 1.4s; } .co.hit .cw .lt { height: 2.3rem; } .co.hit .cn .lt { height: 3.1rem; }
 .co.swing { --row: 1; } .co.swing .cw .lt { height: calc(2.05rem + 0.1rem * var(--row)); } .co.swing .cn .lt { height: calc(3rem + 0.2rem * var(--row)); }
 .co.spin { --d: 2.2s; flex-direction: column; align-items: center; gap: 0.1rem; } .co.spin .cw .lt { height: 6.4rem; } .co.spin .cn .lt { height: 3.4rem; }
+/* 12-06 (3) (ruling 76): the 720 and the 1080, each a size up and longer; THE REVERSE SELFIE a size over BANKED */
+.co.spin.s720 { --d: 2.6s; } .co.spin.s720 .cw .lt { height: 7.6rem; } .co.spin.s720 .cn .lt { height: 3.9rem; }
+.co.spin.s1080 { --d: 3s; } .co.spin.s1080 .cw .lt { height: 8.8rem; } .co.spin.s1080 .cn .lt { height: 4.4rem; }
+.co.selfie { --d: 2.2s; } .co.selfie .cw .lt { height: 2.9rem; } .co.selfie .cn .lt { height: 4.2rem; }
 @keyframes copunch { 0% { opacity: 0; transform: scale(2.2) rotate(-5deg); animation-timing-function: cubic-bezier(.15,.8,.3,1); } 7% { opacity: 1; transform: scale(0.88) rotate(0.6deg); animation-timing-function: ease-out; }
   13% { transform: scale(1.08); animation-timing-function: ease-in-out; } 19% { transform: none; } 80% { opacity: 1; transform: none; animation-timing-function: ease-in; } 100% { opacity: 0; transform: translateY(-0.5rem) scale(0.96); } }
 @keyframes coglow { 0% { opacity: 0; } 7% { opacity: 1; } 26% { opacity: 0.5; } 80% { opacity: 0.45; } 100% { opacity: 0; } }
@@ -235,6 +239,8 @@ html { font-size: clamp(13px, calc(0.55vw + 0.9 * var(--vh1, 1vh)), 19px); } /* 
 .short .co.scrape .cw .lt { height: 1.35rem; } .short .co.hit .cw .lt { height: 1.75rem; } .short .co.hit .cn .lt { height: 2.4rem; }
 .short .co.swing .cw .lt { height: calc(1.6rem + 0.07rem * var(--row)); } .short .co.swing .cn .lt { height: calc(2.35rem + 0.13rem * var(--row)); }
 .short .co.spin { flex-direction: row; align-items: flex-end; gap: 0.35rem; } .short .co.spin .cw .lt { height: 3.6rem; } .short .co.spin .cn .lt { height: 2.55rem; } /* (side by side: a phone's band is short) */
+.short .co.spin.s720 .cw .lt { height: 4.1rem; } .short .co.spin.s720 .cn .lt { height: 2.85rem; } .short .co.spin.s1080 .cw .lt { height: 4.6rem; } .short .co.spin.s1080 .cn .lt { height: 3.15rem; }
+.short .co.selfie .cw .lt { height: 2.2rem; } .short .co.selfie .cn .lt { height: 3.1rem; }
 .hud.duel .co.link, .hud.duel .co.bank { display: none; }
 .multb.refill .mfill { animation: refill 0.45s ease-out; } @keyframes refill { 0% { stroke-width: 11; stroke: #fff; } 100% { stroke-width: 5; } }
 @keyframes pop { 0% { opacity: 0; transform: translateY(10px) scale(0.9); } 12% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-24px); } }

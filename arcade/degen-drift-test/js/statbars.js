@@ -2,7 +2,7 @@
 // bars of one length, each filled to the car's share of the game's one scale: TOP SPEED, ACCELERATION, HANDLING, BRAKING.
 // With a part previewed, what it would change: a gain in the second colour past the fill, a loss as the fill pulled back
 // in the hot colour, and a small +/- in bar points beside it. No sentences.
-import { BARS } from './stats.js?v=1.3.0-store2';
+import { BARS } from './stats.js?v=1.3.0-store3';
 
 const f1 = (v) => Math.max(0, Math.min(100, v)).toFixed(1);
 // now, next: { top, acc, hnd, brk } (0-100); next is the preview (or null)

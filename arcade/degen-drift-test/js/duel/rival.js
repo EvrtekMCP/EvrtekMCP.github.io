@@ -16,6 +16,7 @@
 // zone lines, so their numbers stand; tools/duels.mjs's people (average, skilled) use both, at a person's pace.
 const DEG = Math.PI / 180;
 const PASS_HALF = 5.9; // half the road's width it needs to go round you
+const PASS_HYST = 1.0;  // 12-06 (3): m more road on the other side before a pass round a crawling car changes sides
 const SLOW_AHEAD = 8;  // 12-06: m/s (29 km/h); a car ahead slower than this is stopped or crawling, and is gone round wherever there is road
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
@@ -53,6 +54,10 @@ export class Rival {
     this.track = track; this.cfg = cfg; this.R = rng(seed); this.race = cfg.racing ? raceLine(track) : null;
     this.pace = cfg.pace ?? 1; this.angle = cfg.angle ?? 34; this.mistakes = cfg.mistakes ?? 0.2; this.vmax = (cfg.vmax ?? 400) / 3.6; // 12-01: vmax (km/h), as fast as it cares to go down a straight (a foe's car is quicker than anything in the shop: how hard it is driven is its dial, never the physics)
     this.gas = cfg.gas ?? 1; this.keep = cfg.keep ? 0.3 : 0; // 12-02: the staircase's dials (above); keep: the most brake it brushes on in a slide
+    // 12-06 (3) (ruling 76, the band: js/duel/match.js): duel.js Leg moves this.band (a share of pace, + it pushes, - it eases) slowly
+    // with the gap; its pace is its own plus the band, never past its car's clean ceiling (cfg.ceil) nor under cfg.floor, and easing
+    // takes a touch off the gas too (never the brake). With no band, nothing here changes
+    this.pace0 = this.pace; this.gas0 = this.gas; this.band = 0; this.ceil = Math.max(this.pace0, cfg.ceil ?? this.pace0 + 1); this.floor = Math.min(this.pace0, cfg.floor ?? 0);
     this.kSteer = 4; this.kRate = 3; this.bias = 0.35; this.flickTime = 0.22;
     this.flick = 0; this.lastZone = -1; this.mistake = null; this.mt = 0; this.stuck = 0; this.off = 0;
     this.p = [0, 0, 0]; this.log = [];
@@ -73,6 +78,7 @@ export class Rival {
   // car: the rival's car; dt: step; other: the player's car (to drive round, never at)
   drive(car, dt, other) {
     const tr = this.track, s = car.s, v = car.speed;
+    if (this.band !== 0 || this.pace !== this.pace0) { this.pace = clamp(this.pace0 + this.band, this.floor, this.ceil); this.gas = this.gas0 * (1 + 2 * Math.min(0, this.band)); } // 12-06 (3): the band
     const inp = { steer: 0, throttle: 0, brake: 0, handbrake: 0, analog: true, ai: true }; // 11-25 ai: no thumbs, so no response curve (car.js)
     // 11-28 (ruling 44): it knows its car. The drift grip its parts add carries more speed round a bend (as the root of the
     // grip: tools/driftpad.mjs), so its corner pace rises with it; a stock car, 1
@@ -98,8 +104,16 @@ export class Rival {
       // wherever there is road beside it, zone or not: before, it waited behind it (tools/duels.mjs --gaps: HALO stood under
       // 25 km/h for up to 6.4 s behind a new player crawling at 0-26 km/h on CLOUDBREAK CROWN). The side with more road
       this.slowAhead = ahead > -2 && ahead < 25 && Math.abs(dl) < 3.2 && other.speed < SLOW_AHEAD;
-      if (this.slowAhead) { const hw = tr.half[ia] - 1.4, side = hw - other.lat > hw + other.lat ? 1 : -1; want = clamp(other.lat + side * 3.0, -hw, hw) - latT; }
+      // 12-06 (3): the side, once picked, is kept until the other has PASS_HYST m more road. Before, a car crawling down the middle
+      // flipped the choice at every wobble across it, and the foe swung back and forth behind it at its crawl (tools/duels.mjs --gaps:
+      // HALO under 25 km/h for 4.1 s beside a new player on CLOUDBREAK CROWN, once ruling 76 paced it to that player)
+      if (this.slowAhead) {
+        const hw = tr.half[ia] - 1.4, room = (sd) => hw - sd * other.lat, more = room(1) > room(-1) ? 1 : -1;
+        if (!this.passSide || (more !== this.passSide && room(more) > room(this.passSide) + PASS_HYST)) this.passSide = more;
+        want = clamp(other.lat + this.passSide * 3.0, -hw, hw) - latT;
+      }
     } else this.slowAhead = false;
+    if (!this.slowAhead) this.passSide = 0;
     this.off += (want - this.off) * Math.min(1, dt * 2.5);
     latT = clamp(latT + this.off, -tr.half[ia] + 1.4, tr.half[ia] - 1.4);
     tr.point(sa, latT, this.p);

@@ -62,6 +62,29 @@ export const STAIRS_125 = [
   { step: 4, pace: 0.84, mistakes: 0.24, top: null }, { step: 5, pace: 0.69, mistakes: 0.21, top: null }, { step: 6, pace: 0.85, mistakes: 0.08, top: null },
   { step: 7, pace: 0.82, mistakes: 0.05, top: null },
 ];
+// 12-06 (3) (ruling 76, Evrtek after 1.3.0-store2: "a great player wins but feels like it was competitive"): the foes paced to
+// the player (TUNING.duels.match, js/duel/match.js). A row a step: pace, what it drives at against a great player's read
+// (TUNING.duels.refRead), set for the skilled stand-in to win about 75-80%; low, what it drives at against an average one's
+// (lowRead), set for the average stand-in to win MAMA about 65% falling to a third at THE DEGENERATE (read off tools/duels.mjs
+// --pace, the win rates of every stand-in at paces 0.66 to 0.98, 40 duels each); ceil, the fastest its own car goes round its
+// own road cleanly, the top of its pace and of the band's push (tools/duels.mjs --ceiling: the foe alone, no mistakes, one lap
+// from each slot; past it the wall hits climb and the lap stops getting quicker: HALO 0 hits a lap at 0.88, 4 at 0.90; LARRY 3
+// at 0.84, 7.5 at 0.88; THE DEGENERATE 4 at 0.84, 10.5 at 0.88, and 29.5 at the 0.98 the staircase above had it at); mistakes
+// as above. LARRY and THE DEGENERATE sit at their ceilings from an average read up: no pace is left in them for a better
+// player. LARRY's HOT WAX is the slower car on RIM OF FIRE (83.5 s a lap clean, against 79.6 s for the SERAPH a player brings
+// there), so a skilled player still beats him nearly every time. On LAST EXIT the two cars are level clean (163 and 165 s);
+// past 0.84 both only find the walls, and the skilled stand-in, at the hands' 1.0, scrapes through them quicker
+// (26 hits a lap alone). Wins in % below, new / average / skilled / great, 40 duels each with the band on, and the skilled
+// stand-in's lead-leg gap at the line (tools/duels.mjs --gaps, 12-06 (3)):
+export const MATCH = [
+  { step: 1, pace: 0.85, low: 0.745, ceil: 1, mistakes: 0.35 }, // MAMA TSUNAMI     13 / 68 / 83 / 80   +34 m
+  { step: 2, pace: 0.885, low: 0.797, ceil: 1, mistakes: 0.3 }, // SIDEWINDER        8 / 58 / 83 / 93   +32 m
+  { step: 3, pace: 0.93, low: 0.848, ceil: 0.98, mistakes: 0.27 }, // TIMBER           20 / 55 / 80 / 75   +51 m
+  { step: 4, pace: 0.95, low: 0.868, ceil: 1, mistakes: 0.24 }, // GLITCH           15 / 48 / 80 / 63   +30 m
+  { step: 5, pace: 0.835, low: 0.718, ceil: 0.88, mistakes: 0.21 }, // HALO             15 / 40 / 78 / 90   +43 m
+  { step: 6, pace: 0.84, low: 0.84, ceil: 0.84, mistakes: 0.02 }, // LAVA LAMP LARRY   8 / 45 / 98 / 100 +164 m
+  { step: 7, pace: 0.84, low: 0.84, ceil: 0.84, mistakes: 0.05 }, // THE DEGENERATE    8 / 33 / 80 / 90  +344 m
+];
 export const FOES = [
   {
     id: 'mama-tsunami', who: 'MAMA TSUNAMI', course: 'blacktide-market', region: 'harbour', c1: '#2ee6d0', c2: '#ff7a3c',

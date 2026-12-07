@@ -38,8 +38,14 @@
 //     flank or, now, a rear corner) pays wall.kissPoints by the speed factor, once each wall.kissGapM of new road;
 //   - THE 360: the heading against the travel, counted round through one spin (spinStep): a full turn banks spinPoints at once.
 //   None of it in a duel (zones off there). Each has its own switch in config.js; all off is 1.3.0's scoring.
+// 12-06 (3) (ruling 76, Evrtek after 1.3.0-store2):
+//   - THE 720 AND THE 1080 ("a 720 doesn't mean you've done a few 360s, you need to do 2 consecutive 360s in short order"): the
+//     turns count only through ONE unbroken spin, the heading going round one way with no stall (spinStep). A 360 pays as before;
+//     the second full turn of the same spin is a 720, the third a 1080, each a big payout of its own (spin720, spin1080);
+//   - THE REVERSE SELFIE ("extra style points for being able to hit a mid point of a 360 at the time where the speed camera takes
+//     your picture"): a camera's picture taken mid-spin with the car facing back against its travel pays a bonus on top (cover).
 // Pure JS; every number lives in TUNING.scoring.
-import { TUNING } from './config.js?v=1.3.0-store2';
+import { TUNING } from './config.js?v=1.3.0-store3';
 
 const DEG = 180 / Math.PI;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -103,6 +109,7 @@ export class DriftScore {
     // s straight, turns paid in it, the heading against the travel last step, where the last paid one was)
     this.brushPts = 0; this.brushM = 0; this.brushOut = 0; this.brushAt = -1e9;
     this.spinSum = 0; this.spinCalm = 0; this.spinTurns = 0; this.relWas = null; this.spinAt = -1e9;
+    this.spinDir = 0; this.spinStall = 0; this.spinWall = false; this.wallCool = 0; this.spinBack = 0; this.spinHalf = 1; // 12-06 (3): the way it turns, s stalled, how far back against it, this spin's halving
     // 11-30: the road covered since the run began (m, less what was backed over), the furthest of it, where the last paid
     // switchback was, the most slide since it, how many in a row; the cameras taken
     this.sWas = null; this.along = 0; this.far = 0; this.back = 0; this.swingAt = -1e9; this.swingPeak = 0; this.row = 0; this.camSeen = new Set();
@@ -111,7 +118,9 @@ export class DriftScore {
       // in a row on a straight, the biggest chain a wall took, cameras taken sideways
       chainLinks: 0, longDrift: 0, bestRow: 0, lostMost: 0, camSlides: 0,
       // 12-06 (ruling 74): what switchbacks paid; the brushes and their points, the best; the full turns paid and their points
-      switchPts: 0, brushes: 0, brushPts: 0, bestBrush: 0, spins: 0, spinPts: 0 };
+      switchPts: 0, brushes: 0, brushPts: 0, bestBrush: 0, spins: 0, spinPts: 0,
+      // 12-06 (3) (ruling 76): the spins paid (each 360, 720 or 1080 once), the most turns in one, the 720s and 1080s; reverse selfies and their points
+      spinMoves: 0, spinBest: 0, spin720s: 0, spin1080s: 0, selfies: 0, selfiePts: 0 };
     this.linksNow = 0; this.driftM = 0;
   }
   get chainValue() { return Math.round(this.acc * this.mult); }
@@ -225,6 +234,16 @@ export class DriftScore {
       const ref = camRef(tr, c.id), base = camPoints(kmh), slide = sliding && base > 0, extra = slide ? tens(base * Sc.camSlide) : 0, points = base + extra;
       this.total += points; this.stats.cams++; if (slide) this.stats.camSlides++; this.stats.camPts += points; this.stats.camBest = Math.max(this.stats.camBest, kmh);
       this.events.push({ type: 'camera', id: c.id, kmh, points, base, extra, slide, ref });
+      // 12-06 (3) (ruling 76) THE REVERSE SELFIE: the picture taken mid-spin (a spin under way, a quarter turn of it or more) with the car
+      // facing back against its travel (within camBackDeg of reversed): camBackPerKmh a km/h on top, its own callout
+      if (Sc.camBack > 0 && Sc.spins > 0 && Sc.spinChain > 0 && Math.abs(this.spinSum) >= Math.PI / 2 && this.spinStall <= Sc.spinStallS) {
+        const rel = wrapA(car.psi - Math.atan2(car.vx, car.vz));
+        if (Math.abs(rel) >= Math.PI - Sc.camBackDeg / DEG) {
+          const bonus = Math.max(0, Math.round(kmh)) * Sc.camBackPerKmh;
+          this.total += bonus; this.stats.selfies++; this.stats.selfiePts += bonus;
+          this.events.push({ type: 'selfie', id: c.id, kmh, points: bonus, deg: Math.round(Math.abs(rel) * DEG) });
+        }
+      }
     }
   }
   // 11-30: a switchback on a straight. The +1 a live chain takes for it is 1.0.0's (raise, above); on new road and fast
@@ -262,20 +281,44 @@ export class DriftScore {
   // added up step by step through one spin. A full turn of it banks at once; under spinMinKmh, a wall hit (wipe) or the car
   // straight again for spinCalmS ends the spin. What a turn pays: spinPoints, halved for every turn paid before it this run, and
   // spinRow times for the second and third turns of one spin; spinGapM of new road from the last spin paid
+  // 12-06 (3) (ruling 76, Evrtek: "you need to do 2 consecutive 360s in short order to call it a 720, and then also a 1080"): with
+  // spinChain on, the turns build only through ONE unbroken spin. It is over when the heading stalls (turning under spinStallDps for
+  // more than spinStallS), turns back the other way (spinBackDeg against the spin), or under spinMinKmh, or at a wall hit (wipe).
+  // Separate 360s never add up. A full turn pays THE 360 (spinPoints, halved for each spin paid before it this run); the second full
+  // turn of the same spin is THE 720 and the third THE 1080: each pays what brings the spin to spin720 / spin1080 in all (by the same
+  // halving). spinChain 0 is ruling 74's count (over only when straight again: spinCalm) and its pay (spinRow)
+  endSpin() { this.spinSum = 0; this.spinTurns = 0; this.spinDir = 0; this.spinBack = 0; this.spinWall = false; }
   spinStep(dt, car, kmh) {
-    const Sc = TUNING.scoring;
-    if (kmh < Sc.spinMinKmh) { this.spinSum = 0; this.spinTurns = 0; this.relWas = null; return; }
+    const Sc = TUNING.scoring, chain = Sc.spinChain > 0;
+    if (this.wallCool > 0) this.wallCool -= dt; // 12-06 (Dirigent, ruling 76 "legit"): a spin that starts off a wall hit is no 720 or 1080
+    if (kmh < Sc.spinMinKmh) { this.endSpin(); this.relWas = null; return; }
     const rel = car.psi - Math.atan2(car.vx, car.vz);
     if (!Number.isFinite(rel)) return;
-    if (this.relWas !== null) this.spinSum += wrapA(rel - this.relWas);
+    const d = this.relWas === null ? 0 : wrapA(rel - this.relWas);
     this.relWas = rel;
-    if (Math.abs(wrapA(rel)) * DEG < Sc.spinCalmDeg) { if ((this.spinCalm += dt) > Sc.spinCalmS) { this.spinSum = 0; this.spinTurns = 0; } } else this.spinCalm = 0;
+    if (chain) {
+      const dps = Math.abs(d) / dt * DEG;
+      if (dps < Sc.spinStallDps) { if ((this.spinStall += dt) > Sc.spinStallS) this.endSpin(); } else this.spinStall = 0;
+      if (this.spinDir !== 0 && d * this.spinDir < 0) { if ((this.spinBack += Math.abs(d)) * DEG > Sc.spinBackDeg) this.endSpin(); } else if (d * this.spinDir > 0) this.spinBack = 0;
+      if (this.spinDir === 0 && dps >= Sc.spinStallDps) { this.spinDir = Math.sign(d); this.spinWall = this.wallCool > 0; }
+      if (this.spinStall <= Sc.spinStallS) this.spinSum += d;
+    } else {
+      this.spinSum += d;
+      if (Math.abs(wrapA(rel)) * DEG < Sc.spinCalmDeg) { if ((this.spinCalm += dt) > Sc.spinCalmS) { this.spinSum = 0; this.spinTurns = 0; } } else this.spinCalm = 0;
+    }
     if (this.spinTurns >= Sc.spinTurnsMax || Math.abs(this.spinSum) < 2 * Math.PI * (this.spinTurns + 1)) return;
     if (this.spinTurns === 0 && this.along < this.spinAt + Sc.spinGapM) { this.spinTurns = Sc.spinTurnsMax; return; } // too soon after the last: this one pays nothing
-    this.spinTurns++; this.spinAt = this.along;
-    const points = tens(Sc.spinPoints * Math.pow(0.5, this.stats.spins) * (this.spinTurns > 1 ? Sc.spinRow : 1));
-    this.total += points; this.stats.spins++; this.stats.spinPts += points;
-    this.events.push({ type: 'spin', turns: this.spinTurns, points, kmh: Math.round(kmh) });
+    if (chain && this.spinWall && this.spinTurns >= 1) { this.spinTurns++; return; } // off a wall: its 360 pays as before, never a 720 or 1080
+    const turn = ++this.spinTurns; this.spinAt = this.along;
+    let points;
+    if (chain) {
+      if (turn === 1) { this.spinHalf = Math.pow(0.5, this.stats.spinMoves); this.stats.spinMoves++; }
+      const worth = [0, Sc.spinPoints, Sc.spin720, Sc.spin1080];
+      points = tens((worth[turn] - worth[turn - 1]) * this.spinHalf);
+      if (turn === 2) this.stats.spin720s++; if (turn === 3) this.stats.spin1080s++; // (a 1080 was a 720 on its way)
+    } else points = tens(Sc.spinPoints * Math.pow(0.5, this.stats.spins) * (turn > 1 ? Sc.spinRow : 1));
+    this.total += points; this.stats.spins++; this.stats.spinPts += points; this.stats.spinBest = Math.max(this.stats.spinBest, turn);
+    this.events.push({ type: 'spin', turns: turn, points, kmh: Math.round(kmh) });
   }
 
   bank(why) {
@@ -296,7 +339,8 @@ export class DriftScore {
     const lost = Math.round(this.acc * this.mult * Sc.wallWipe);
     if (lost > 0) this.stats.wiped += lost; if (why === 'wall' && lost > this.stats.lostMost) this.stats.lostMost = lost;
     this.events.push({ type: 'wipe', lost, why });
-    this.brushPts = 0; this.brushM = 0; this.brushOut = 0; this.spinSum = 0; this.spinTurns = 0; // 12-06: a brush under way, and a spin, end with it
+    this.brushPts = 0; this.brushM = 0; this.brushOut = 0; this.endSpin(); // 12-06: a brush under way, and a spin, end with it
+    if (why === 'wall') this.wallCool = TUNING.scoring.spinWallS || 0;
     if (Sc.wallWipe >= 1) { this.acc = 0; this.mult = 1; this.linkOpen = false; this.linkT = 0; this.zoneId = -1; this.lastZoneId = -1; this.steps.reset(); this.holdFrac = 0; this.row = 0; this.linksNow = 0; }
     else this.acc *= 1 - Sc.wallWipe;
   }

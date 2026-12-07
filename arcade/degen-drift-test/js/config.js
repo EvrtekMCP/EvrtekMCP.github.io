@@ -1,7 +1,7 @@
 // DRIFTLINE: every tuning number in one place. The hidden debug panel (F9, or ?debug) edits these live and can copy
 // the result back out as JSON; nothing else in the game hard-codes a feel number.
 // Units: metres, seconds, kilograms, newtons, radians unless the name says otherwise (Deg, Kmh).
-export const VERSION = '1.3.0-store2';
+export const VERSION = '1.3.0-store3';
 // 11-21 (Evrtek: "an on screen notice of what test version we're looking at"): the test build's number, shown with the
 // version on the title and in the pause menu (js/ui.js testLabel()). From test v18 the version's last number IS the test
 // number (v19 = 0.1.19). `node tools/release.mjs --bump X.Y.Z` sets both: 0.x.N gives N, 1.0.0 and on give null (no
@@ -287,7 +287,25 @@ export const TUNING = {
     spinRow: 3,              // the next turn of the same spin pays this many times what it would alone
     spinTurnsMax: 3,         // turns one spin can pay
     spinGapM: 150,           // m of new road between two paid spins
-    spinCalmDeg: 20, spinCalmS: 0.8, // straight again (heading within spinCalmDeg of the travel this long): the spin is over
+    spinCalmDeg: 20, spinCalmS: 0.8, // (spinChain 0) straight again (heading within spinCalmDeg of the travel this long): the spin is over
+    // 12-06 (3) (ruling 76, Evrtek: "a 720 doesn't mean you've done a few 360s, you need to do 2 consecutive 360s in short order to call
+    // it a 720, and then also a 1080. If you do a legit 720 or 1080, those points need to be pretty big!"): the turns count only through
+    // ONE unbroken spin (scoring.js spinStep). It is over when the heading turns slower than spinStallDps for more than spinStallS, or
+    // turns back spinBackDeg the other way (a drift's flick), as well as under spinMinKmh or at a wall hit. The 360 pays spinPoints as
+    // before; a 720 is worth spin720 in all (its 360 included), a 1080 spin1080 in all; a later spin in the run pays half of the one
+    // before it, all the way up. spinChain 0: ruling 74's count (over when straight again) and pay (spinRow; spinPoints halved a turn)
+    spinChain: 1,
+    spinStallDps: 45, spinStallS: 0.5, spinBackDeg: 15,
+    spinWallS: 1.0,          // 12-06 (ruling 76, Dirigent): a spin starting within this of a wall hit is not a legit 720 or 1080 (its 360 still pays)
+    spin720: 40000,          // a 720 in all: four 360s
+    spin1080: 120000,        // a 1080 in all: three 720s
+    // 12-06 (3) (ruling 76, Evrtek: "extra style points for being able to hit a mid point of a 360 at the time where the speed camera
+    // takes your picture. So essentially you're going backwards through the speed camera moment"): THE REVERSE SELFIE. A camera's
+    // picture taken mid-spin (a quarter turn or more into one) with the car facing within camBackDeg of straight back against its
+    // travel pays camBackPerKmh a km/h on top of the camera (scoring.js cover); needs spins and spinChain on
+    camBack: 1,              // 0 = none
+    camBackDeg: 45,
+    camBackPerKmh: 100,      // ten times a camera's own 10 a km/h: 120 km/h, +12,000
     // the star lines live with each course (courses/*.js: stars and degenerate); the top tier's name is his word
     topTierName: 'DEGENERATE',
   },
@@ -405,7 +423,23 @@ export const TUNING = {
   },
   // 12-06 (ruling 74, Evrtek: MAMA TSUNAMI "got stuck", he finished 400 m ahead; the chase leg as easy): which staircase the foes
   // drive (js/data/foes.js): 2 = 12-06's, set for a practised player's close race; 1 = 12-02's (1.2.5 to 1.3.0), set for the average one
-  duels: { stairs: 2 },
+  // 12-06 (3) (ruling 76, Evrtek after 1.3.0-store2 with his son: "the bosses might need a little bit of rubber banding ... a
+  // great player wins but feels like it was competitive"): match 1 paces each foe to the player (js/duel/match.js): the save's
+  // skill read sets its pace (stairs is then unused), and band 1 adds the in-race band on the gap. match 0 is the staircase above
+  duels: {
+    stairs: 2,
+    match: 1,                // 1 = foes paced to the player (on); 0 = the fixed staircase (stairs)
+    band: 1,                 // 1 = the in-race band (on); 0 = none (with match 0, never)
+    // the read: the hardest readCourses courses with a best, each best's star position less readSd x its tries' luck; noRead with none
+    readCourses: 6, readSd: 0.4, noRead: 1.8,
+    // the pace: data/foes.js MATCH's pace at refRead (a great player: the prodigy of tools/economy.mjs), its low at lowRead (the
+    // average player at the later foes), a straight line between; perStarLow slower a star under lowRead, perStarUp faster a
+    // star over refRead; never under floor (the row's ceil is the top)
+    refRead: 3.05, lowRead: 2.3, perStarLow: 0.05, perStarUp: 0.05, floor: 0.55,
+    // the band: behind by pushFrom to pushFull m (in the chase leg chaseFrom to chaseFull) it pushes to push; ahead by easeFrom to
+    // easeFull m it eases to ease; it moves bandRate a second
+    push: 0.05, pushFrom: 8, pushFull: 50, chaseFrom: 5, chaseFull: 30, ease: 0.03, easeFrom: 40, easeFull: 150, bandRate: 0.02,
+  },
   nos: {
     seconds: 3.5,            // a full bottle
     power: 0.45,             // extra power while it flows
@@ -531,6 +565,8 @@ export const RANGES = {
   // 11-30 (ruling 52): the straights (where a camera stands is read when a road is made: camMinGap to camLine on the next course)
   'scoring.cams': [0, 1, 1], 'scoring.camPerKmh': [0, 100, 1], 'scoring.camSlide': [0, 1, 0.05], 'scoring.switchPoints': [0, 500, 5], // 12-06
   'scoring.spins': [0, 1, 1], 'scoring.spinPoints': [0, 50000, 500], 'scoring.spinRow': [1, 5, 0.25], 'scoring.spinMinKmh': [0, 80, 5],
+  'scoring.spinChain': [0, 1, 1], 'scoring.spin720': [0, 200000, 1000], 'scoring.spin1080': [0, 500000, 5000], 'scoring.spinStallDps': [0, 180, 5], 'scoring.spinStallS': [0, 2, 0.05], // 12-06 (3)
+  'scoring.camBack': [0, 1, 1], 'scoring.camBackDeg': [10, 90, 5], 'scoring.camBackPerKmh': [0, 500, 10],
   'scoring.swings': [0, 1, 1], 'scoring.swingPoints': [0, 300, 5], 'scoring.swingRowMax': [1, 10, 1], 'scoring.swingKmh': [40, 120, 5], 'scoring.swingGapM': [0, 60, 1],
   'camera.velocityBlend': [0, 1, 0.01], 'camera.fov': [40, 90, 1], 'camera.fovKick': [0, 30, 1],
   'reflect.coat': [0, 2, 0.05], 'reflect.rough': [0, 1, 0.01],

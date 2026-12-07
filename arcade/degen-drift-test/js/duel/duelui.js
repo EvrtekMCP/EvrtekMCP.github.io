@@ -10,23 +10,23 @@
 // DriftScore.zones; a run on the same course has them as ever), and the panel is a tug of war: both totals pulling a knot
 // toward whoever leads on points, the gap on the road in metres with its arrow, a heartbeat as it gets close, colours that
 // follow who is winning, a bar filling toward clear-away. Numbers and icons, no sentences.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0-store2';
-import { TUNING } from '../config.js?v=1.3.0-store2';
-import { Car } from '../car.js?v=1.3.0-store2';
-import { CarMesh } from '../carmesh.js?v=1.3.0-store2';
-import { Surface } from '../carsurface.js?v=1.3.0-store2';
-import { carById, bodyOf } from '../data/cars.js?v=1.3.0-store2';
-import { foeById } from '../data/foes.js?v=1.3.0-store2';
-import * as G from '../garage.js?v=1.3.0-store2';
-import * as S from './slips.js?v=1.3.0-store2';
-import { countDuel, emit, tally, most } from '../career.js?v=1.3.0-store2';
-import { DUELS, RULES, Leg, verdict, suddenDeath, playerLeads, duelPay, carTune, carProgress } from './duel.js?v=1.3.0-store2';
-import { Rival } from './rival.js?v=1.3.0-store2';
-import { RivalVoice } from './voice.js?v=1.3.0-store2';
-import { view } from '../fit.js?v=1.3.0-store2';
-import { stamped } from '../levelui.js?v=1.3.0-store2';
-import { slotKey } from '../slots.js?v=1.3.0-store2';
-import { STORE } from '../store.js?v=1.3.0-store2';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0-store3';
+import { TUNING } from '../config.js?v=1.3.0-store3';
+import { Car } from '../car.js?v=1.3.0-store3';
+import { CarMesh } from '../carmesh.js?v=1.3.0-store3';
+import { Surface } from '../carsurface.js?v=1.3.0-store3';
+import { carById, bodyOf } from '../data/cars.js?v=1.3.0-store3';
+import { foeById } from '../data/foes.js?v=1.3.0-store3';
+import * as G from '../garage.js?v=1.3.0-store3';
+import * as S from './slips.js?v=1.3.0-store3';
+import { countDuel, emit, tally, most } from '../career.js?v=1.3.0-store3';
+import { DUELS, RULES, Leg, verdict, suddenDeath, playerLeads, duelPay, carTune, carProgress, duelCfg } from './duel.js?v=1.3.0-store3';
+import { Rival } from './rival.js?v=1.3.0-store3';
+import { RivalVoice } from './voice.js?v=1.3.0-store3';
+import { view } from '../fit.js?v=1.3.0-store3';
+import { stamped } from '../levelui.js?v=1.3.0-store3';
+import { slotKey } from '../slots.js?v=1.3.0-store3';
+import { STORE } from '../store.js?v=1.3.0-store3';
 
 const H = 1 / 120;
 // 11-28 (ruling 43): each save slot keeps its own duel record (js/slots.js); with no slot, none
@@ -52,7 +52,9 @@ export class Duel {
     this.m = {}; // what the panel shows now (only what changes is written)
     game.hud.attach(this);
   }
-  cfg() { return DUELS[this.g.course.id]; }
+  // 12-06 (3) (ruling 76): the foe as it drives against this save (js/duel/match.js: its pace from the save's skill read, and the band),
+  // read once a duel, at its first leg, and kept for its legs
+  cfg() { const id = this.g.course.id; if (this.active && this.dc && this.dcId === id) return this.dc; const x = duelCfg(id, this.g.progress); if (this.active) { this.dc = x; this.dcId = id; } return x; }
   // ---------------------------------------------------------------- the flow
   start() {
     const c = this.g.course; if (!c.duel || !DUELS[c.id]) return false;
@@ -60,7 +62,7 @@ export class Duel {
     const foe = DUELS[c.id].foe; this.slips = this.ui.slips ? this.ui.slips.lights(foe) : null;
     if (!this.slips && !S.beaten(this.g.progress, foe)) return false; // (a foe not beaten yet races for slips or not at all)
     if (this.slips && this.g.carMesh.bodyId !== bodyOf(this.g.progress.car)) this.g.refreshCar();
-    this.active = true; this.legs = []; this.legNo = 1; this.seed = (Math.random() * 1e9) | 0;
+    this.dc = null; this.active = true; this.legs = []; this.legNo = 1; this.seed = (Math.random() * 1e9) | 0;
     this.g.duel = this;
     this.startLeg();
     return true;

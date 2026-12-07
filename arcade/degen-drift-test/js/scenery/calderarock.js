@@ -10,12 +10,12 @@
 // beaches, burnt trunks where the forest was, ohia (the first tree on new lava), ferns in the cracks.
 // Rock is flat-shaded faces lit per face at load (alpinerock.js Faces), painted by calderaart.js rockMaterial; what
 // grows is the kit's (calderakit.js), instanced.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0-store2';
-import { vnoise } from '../world.js?v=1.3.0-store2';
-import * as Alp from './alpinerock.js?v=1.3.0-store2';
-import * as ART from './calderaart.js?v=1.3.0-store2';
-import * as KIT from './calderakit.js?v=1.3.0-store2';
-import * as D from './detail.js?v=1.3.0-store2';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0-store3';
+import { vnoise } from '../world.js?v=1.3.0-store3';
+import * as Alp from './alpinerock.js?v=1.3.0-store3';
+import * as ART from './calderaart.js?v=1.3.0-store3';
+import * as KIT from './calderakit.js?v=1.3.0-store3';
+import * as D from './detail.js?v=1.3.0-store3';
 
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const sst = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };

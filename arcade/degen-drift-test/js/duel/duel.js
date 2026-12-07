@@ -21,11 +21,12 @@
 //     points; that leg alone decides.
 //   - The rival is a car like yours (same physics, its own tune and parts) driven by rival.js on a racing line (a duel draws no
 //     drift zones and scores none), with the odd mistake you can pounce on. It never gets help from the physics.
-import { TUNING } from '../config.js?v=1.3.0-store2';
-import * as G from '../garage.js?v=1.3.0-store2';
-import { CATEGORIES } from '../data/upgrades.js?v=1.3.0-store2';
-import { FOES, STAIRS, STAIRS_125 } from '../data/foes.js?v=1.3.0-store2';
-import { camLap } from '../scoring.js?v=1.3.0-store2';
+import { TUNING } from '../config.js?v=1.3.0-store3';
+import * as G from '../garage.js?v=1.3.0-store3';
+import { CATEGORIES } from '../data/upgrades.js?v=1.3.0-store3';
+import { FOES, STAIRS, STAIRS_125 } from '../data/foes.js?v=1.3.0-store3';
+import { camLap } from '../scoring.js?v=1.3.0-store3';
+import { matchCfg, bandTarget } from './match.js?v=1.3.0-store3';
 
 // who you race on each world's last map (js/data/foes.js): 12-01 (ruling 55), seven foes in their own one-off cars, the ones
 // you win from them. A rival's strength is its car and how hard it drives it: 12-02, its step on the staircase (data/foes.js
@@ -34,8 +35,12 @@ import { camLap } from '../scoring.js?v=1.3.0-store2';
 // WORKBENCH 12-02. (The friendly three of day 4 to 11-28, SIDEWINDER on DUST DEVIL, TIMBER on CEDAR and HALO on CLOUDBREAK,
 // are in git.)
 export const DUELS = Object.fromEntries(FOES.map((f) => { const S = (TUNING.duels.stairs === 1 ? STAIRS_125 : STAIRS)[f.step - 1]; return [f.course, { foe: f.id, rival: f.car.id, who: f.who, paint: f.car.look.paint, parts: null, step: S.step, pace: S.pace, gas: S.gas ?? S.pace, keep: 1, angle: f.angle, mistakes: S.mistakes, vmax: S.top ?? undefined, line: f.card, racing: true }]; }));
+// 12-06 (3) (ruling 76): the foe's numbers for a duel against this save. With TUNING.duels.match on, its pace comes from the save's
+// skill read (js/duel/match.js) and it carries the band; off, its row of the staircase as above. read: a read to use in place of
+// the save's (the tools)
+export const duelCfg = (courseId, p, read = null) => matchCfg(DUELS[courseId], p, read);
 export const RULES = {
-  pts: 10,           // points a second for each metre of lead past the dead band
+  pts: 10,          // points a second for each metre of lead past the dead band
   dead: 3,           // m: closer than this the two are level and nobody banks
   warm: 8,           // s into the leg, and...
   warmM: 120,        // ...m down the road (the leader) before a gap counts: the grid's 8 m head start is no lead
@@ -95,6 +100,7 @@ export class Leg {
     this.rChasing = playerLeads && !decider && RULES.rivalChase > 0; this.rchase = newCount(); this.pResetT = -99; this.rMax = -1e9; this.pXZ = null;
     this.clearT = 0; this.clearSide = 0; this.outright = null; this.by = null; this.done = false; this.events = []; this.passes = 0; this.wasAhead = playerLeads;
     this.leadOn = Math.sign(before); // who leads the duel on points (1 you, -1 the rival, 0 nobody yet)
+    this.bandHi = 0; this.bandLo = 0; // 12-06 (3): the most the band pushed and eased this leg (the tools read them)
   }
   // the grid slots: [s, lateral] for the player and the rival
   slots(course) { const G = course.duel.grid; return this.playerLeads ? { player: G[0], rival: G[1] } : { player: G[1], rival: G[0] }; }
@@ -139,6 +145,14 @@ export class Leg {
     } else if (this.touch && this.t - this.touch.t > RULES.apart) this.touch = null;
     // passes on the road (a metre past level, so side by side does not call them back and forth)
     const L = this.lead();
+    // 12-06 (3) (ruling 76): the band. The foe reaches for a push when behind and an ease when far ahead (match.js bandTarget), at
+    // bandRate a second at most, so it reads as trying harder or settling. In the chase leg it pushes from a car's length
+    const dr = this.driver;
+    if (dr && dr.cfg && dr.cfg.band && TUNING.duels.band > 0) {
+      const want = bandTarget(L, this.chasing), r = TUNING.duels.bandRate * dt;
+      dr.band += Math.max(-r, Math.min(r, want - dr.band));
+      this.bandHi = Math.max(this.bandHi, dr.band); this.bandLo = Math.min(this.bandLo, dr.band);
+    }
     if (this.wasAhead ? L < -RULES.hyst : L > RULES.hyst) { this.wasAhead = !this.wasAhead; this.passes++; this.events.push({ type: this.wasAhead ? 'pass' : 'passed' }); }
     // the gap banked: from the warm-up on, the leader on the road, past the dead band
     if (!this.counting && this.t >= RULES.warm && Math.max(this.pDist - this.pStart, this.rDist - this.rStart) >= RULES.warmM) { this.counting = true; this.events.push({ type: 'counting' }); }

@@ -6,17 +6,17 @@
 // planned along its lap in stretches a player can name: the tree line, the cliff, the ridge, the pass, the snowfield,
 // the glacier, the crown. Each stretch sets the land's shape by the road, what the snow and the ice do
 // (summitice.js), the rock (alpinerock.js) and what stands there once (summitmarks.js, summitkit.js).
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0-store2';
-import { sstep, fbm, vnoise } from '../world.js?v=1.3.0-store2';
-import * as ART from './alpineart.js?v=1.3.0-store2';
-import * as SA from './summitart.js?v=1.3.0-store2';
-import * as D from './detail.js?v=1.3.0-store2';
-import * as Rock from './alpinerock.js?v=1.3.0-store2';
-import * as Air from './alpineair.js?v=1.3.0-store2';
-import * as Ice from './summitice.js?v=1.3.0-store2';
-import { crag } from './summitrock.js?v=1.3.0-store2';
-import * as Marks from './summitmarks.js?v=1.3.0-store2';
-import { RAYS } from '../post.js?v=1.3.0-store2';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0-store3';
+import { sstep, fbm, vnoise } from '../world.js?v=1.3.0-store3';
+import * as ART from './alpineart.js?v=1.3.0-store3';
+import * as SA from './summitart.js?v=1.3.0-store3';
+import * as D from './detail.js?v=1.3.0-store3';
+import * as Rock from './alpinerock.js?v=1.3.0-store3';
+import * as Air from './alpineair.js?v=1.3.0-store3';
+import * as Ice from './summitice.js?v=1.3.0-store3';
+import { crag } from './summitrock.js?v=1.3.0-store3';
+import * as Marks from './summitmarks.js?v=1.3.0-store3';
+import { RAYS } from '../post.js?v=1.3.0-store3';
 
 export const on = (ctx) => !!ctx.full && ctx.tier >= 1;
 // the course's own look over the region's (summit.js look(): only where the showpiece is built)

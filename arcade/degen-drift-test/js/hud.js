@@ -34,7 +34,7 @@
 // feeds it exactly as before. Extras hang off it without main.js: the best run's ghost and a duel (ui.js attaches
 // them) get every frame of a run through update(). (11-18 (2): the first-run tip card that hung here is gone; the tips
 // are on a race's loading screen, js/tips.js.)
-import * as ART from './art.js?v=1.3.0-store2';
+import * as ART from './art.js?v=1.3.0-store3';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
@@ -189,6 +189,8 @@ export class Hud {
   }
   // the score's moments, called out (main.js and the proving ground hand them here): a chain linked or banked, a
   // switchback in a zone, a wall kissed, brushed, scraped or hit, a full turn
+  // 12-06 (3) (ruling 76): the 720 and the 1080 (the second and third full turn of one spin) each a size up from the 360 and hotter,
+  // and THE REVERSE SELFIE (a camera's picture taken mid-spin facing back), in the band over the camera's number
   say(e) {
     const t = e.type, n = (v) => '+' + fmt(v);
     if (t === 'link') return this.callout('link', 'LINKED', '×' + e.mult, 'gold2', 'hot');
@@ -198,7 +200,8 @@ export class Hud {
     if (t === 'brush') return this.callout('brush', 'WALL BRUSH', n(e.points), 'cyan', 'gold2');
     if (t === 'scrape') return this.callout('scrape', 'WALL SCRAPE', null, 'grey');
     if (t === 'hit') return this.callout('hit', 'WALL HIT', e.lost > 0 ? '−' + fmt(e.lost) : null, 'red');
-    if (t === 'spin') return this.callout('spin', (360 * Math.max(1, e.turns || 1)) + '!', n(e.points), 'gold', 'gold2');
+    if (t === 'spin') { const k = Math.max(1, Math.min(3, e.turns || 1)); return this.callout(['spin', 'spin s720', 'spin s1080'][k - 1], (360 * k) + '!', n(e.points), ['gold', 'hot', 'pink'][k - 1], k > 1 ? 'gold' : 'gold2'); }
+    if (t === 'selfie') return this.callout('selfie', 'REVERSE SELFIE', n(e.points), 'chrome', 'gold');
     return null;
   }
   // 12-06 (2) (ruling 75): the car's box on the screen, every frame of a run (main.js carBox): the band keeps under it
