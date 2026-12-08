@@ -1,12 +1,12 @@
 // DRIFTLINE region 2, Canyon: a hot dusk in red rock country. A huge banded sun low in a magenta sky, terraced
 // sandstone walls rising beside the road and flat-topped mesas beyond, cacti and scrub on the floor, boulders at the
 // road's edge, a line of telephone poles, a water tower and a roadside gas stop under a neon sun.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0-store3';
-import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.3.0-store3';
-import * as K from './kit.js?v=1.3.0-store3';
-import * as D from './detail.js?v=1.3.0-store3';
-import * as P from './props.js?v=1.3.0-store3';
-import * as A from './canyonland.js?v=1.3.0-store3'; // the canyon rebuilt (ruling 54): medium and up under Full; below, 11-26's canyon as it was
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0-store4';
+import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.3.0-store4';
+import * as K from './kit.js?v=1.3.0-store4';
+import * as D from './detail.js?v=1.3.0-store4';
+import * as P from './props.js?v=1.3.0-store4';
+import * as A from './canyonland.js?v=1.3.0-store4'; // the canyon rebuilt (ruling 54): medium and up under Full; below, 11-26's canyon as it was
 
 const C = (h) => new THREE.Color(h);
 

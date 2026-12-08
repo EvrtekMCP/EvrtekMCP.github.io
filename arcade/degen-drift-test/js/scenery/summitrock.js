@@ -3,7 +3,7 @@
 // ribs running up it (its girth follows the angle more than the bed), stands on a long foot, and ends in a crest: a
 // line along its long axis whose height runs up and down in teeth. With a thin foot it is a blade (THREE KNIVES).
 // Faceted, lit per face at load and painted per pixel like every other rock (alpineart.js rockMaterial).
-import { vnoise } from '../world.js?v=1.3.0-store3';
+import { vnoise } from '../world.js?v=1.3.0-store4';
 
 // o: x, y (its foot, sunk already), z, rx (across), rz (along its crest), h, sides, beds, crest (the share of its
 // length the crest keeps, 0 a point .. 1 a wall), lean [x, z] metres at the top, rot, seed, jag, tint

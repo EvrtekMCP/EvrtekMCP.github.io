@@ -11,11 +11,11 @@
 //   rockMaterial     every built rock (canyonrock.js): beds, a line of shade under each hard lip, varnish, joints,
 //                    sand on the ledges, the low sun along its edges; photographed stone as its detail
 //   cactusMaterial   the saguaros built in three dimensions on the high tier: ribs, the sun's side, a rim
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0-store3';
-import { SAFE } from '../glsafe.js?v=1.3.0-store3';
-import { FILTER_GLSL } from './city.js?v=1.3.0-store3';
-import { photoSet } from './phototex.js?v=1.3.0-store3';
-import { MIST, rng } from './alpineart.js?v=1.3.0-store3';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0-store4';
+import { SAFE } from '../glsafe.js?v=1.3.0-store4';
+import { FILTER_GLSL } from './city.js?v=1.3.0-store4';
+import { photoSet } from './phototex.js?v=1.3.0-store4';
+import { MIST, rng } from './alpineart.js?v=1.3.0-store4';
 
 const g3 = (c) => `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
 const C = (h) => new THREE.Color(h);

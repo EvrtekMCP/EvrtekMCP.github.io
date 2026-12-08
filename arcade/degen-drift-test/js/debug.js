@@ -1,9 +1,9 @@
 // DEGEN DRIFT: the hidden tuning panel (five taps on the version line on the title; nothing else opens it). Every number in
 // config.js TUNING gets a slider; changes apply live, are kept in this browser, and "Copy" puts the changed numbers on
 // the clipboard as JSON, ready to paste back into config.js. Telemetry runs along the top.
-import { TUNING, RANGES, DEFAULTS, getPath, setPath, diffFromDefaults, applyOverrides } from './config.js?v=1.3.0-store3';
-import { DIAG, setDiag } from './glsafe.js?v=1.3.0-store3';
-import { STORE } from './store.js?v=1.3.0-store3';
+import { TUNING, RANGES, DEFAULTS, getPath, setPath, diffFromDefaults, applyOverrides } from './config.js?v=1.3.0-store4';
+import { DIAG, setDiag } from './glsafe.js?v=1.3.0-store4';
+import { STORE } from './store.js?v=1.3.0-store4';
 
 const KEY = 'driftline.tuning.v1';
 const GROUPS = ['car', 'tires', 'steer', 'assist', 'wall', 'scoring', 'damage', 'nos', 'turbo', 'gearbox', 'camera', 'fx', 'economy', 'progression', 'reflect', 'world', 'sound']; // 11-26 (3): sound, New+'s layer switches and levels; 11-27 (4): progression (the levels)

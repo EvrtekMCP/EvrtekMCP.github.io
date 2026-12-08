@@ -1,7 +1,7 @@
 // DRIFTLINE: every tuning number in one place. The hidden debug panel (F9, or ?debug) edits these live and can copy
 // the result back out as JSON; nothing else in the game hard-codes a feel number.
 // Units: metres, seconds, kilograms, newtons, radians unless the name says otherwise (Deg, Kmh).
-export const VERSION = '1.3.0-store3';
+export const VERSION = '1.3.0-store4';
 // 11-21 (Evrtek: "an on screen notice of what test version we're looking at"): the test build's number, shown with the
 // version on the title and in the pause menu (js/ui.js testLabel()). From test v18 the version's last number IS the test
 // number (v19 = 0.1.19). `node tools/release.mjs --bump X.Y.Z` sets both: 0.x.N gives N, 1.0.0 and on give null (no
@@ -282,11 +282,11 @@ export const TUNING = {
     // spin (a 720) pays spinRow times; every turn paid halves what the next pays (so a run of them is worth a few big ones, never
     // a living); spinGapM of new road between two spins
     spins: 1,                // 0 = none (1.3.0)
-    spinMinKmh: 30,          // under this, at any moment of it, the spin is over (no spinning on the spot)
+    spinMinKmh: 20,          // under this, at any moment of it, the spin is over (no spinning on the spot); 12-07: 30 -> 20, a spin bleeds speed
     spinPoints: 10000,       // the first full turn of a run
     spinRow: 3,              // the next turn of the same spin pays this many times what it would alone
     spinTurnsMax: 3,         // turns one spin can pay
-    spinGapM: 150,           // m of new road between two paid spins
+    spinGapM: 60,            // m of new road between two paid spins (12-07: 150 -> 60; a spin too soon after the last pays nothing)
     spinCalmDeg: 20, spinCalmS: 0.8, // (spinChain 0) straight again (heading within spinCalmDeg of the travel this long): the spin is over
     // 12-06 (3) (ruling 76, Evrtek: "a 720 doesn't mean you've done a few 360s, you need to do 2 consecutive 360s in short order to call
     // it a 720, and then also a 1080. If you do a legit 720 or 1080, those points need to be pretty big!"): the turns count only through
@@ -296,6 +296,7 @@ export const TUNING = {
     // before it, all the way up. spinChain 0: ruling 74's count (over when straight again) and pay (spinRow; spinPoints halved a turn)
     spinChain: 1,
     spinStallDps: 45, spinStallS: 0.5, spinBackDeg: 15,
+    spinLoose: 1,            // 12-07 (Dirigent): 1 = a stall or turn back before the first full turn only rules out a 720 (the 360 still pays); 0 = store3
     spinWallS: 1.0,          // 12-06 (ruling 76, Dirigent): a spin starting within this of a wall hit is not a legit 720 or 1080 (its 360 still pays)
     spin720: 40000,          // a 720 in all: four 360s
     spin1080: 120000,        // a 1080 in all: three 720s

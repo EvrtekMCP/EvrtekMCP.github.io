@@ -45,7 +45,7 @@
 //   - THE REVERSE SELFIE ("extra style points for being able to hit a mid point of a 360 at the time where the speed camera takes
 //     your picture"): a camera's picture taken mid-spin with the car facing back against its travel pays a bonus on top (cover).
 // Pure JS; every number lives in TUNING.scoring.
-import { TUNING } from './config.js?v=1.3.0-store3';
+import { TUNING } from './config.js?v=1.3.0-store4';
 
 const DEG = 180 / Math.PI;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -287,7 +287,7 @@ export class DriftScore {
   // Separate 360s never add up. A full turn pays THE 360 (spinPoints, halved for each spin paid before it this run); the second full
   // turn of the same spin is THE 720 and the third THE 1080: each pays what brings the spin to spin720 / spin1080 in all (by the same
   // halving). spinChain 0 is ruling 74's count (over only when straight again: spinCalm) and its pay (spinRow)
-  endSpin() { this.spinSum = 0; this.spinTurns = 0; this.spinDir = 0; this.spinBack = 0; this.spinWall = false; }
+  endSpin() { this.spinSum = 0; this.spinTurns = 0; this.spinDir = 0; this.spinBack = 0; this.spinWall = false; this.spinBroke = false; this.spinCalm = 0; }
   spinStep(dt, car, kmh) {
     const Sc = TUNING.scoring, chain = Sc.spinChain > 0;
     if (this.wallCool > 0) this.wallCool -= dt; // 12-06 (Dirigent, ruling 76 "legit"): a spin that starts off a wall hit is no 720 or 1080
@@ -298,17 +298,21 @@ export class DriftScore {
     this.relWas = rel;
     if (chain) {
       const dps = Math.abs(d) / dt * DEG;
-      if (dps < Sc.spinStallDps) { if ((this.spinStall += dt) > Sc.spinStallS) this.endSpin(); } else this.spinStall = 0;
-      if (this.spinDir !== 0 && d * this.spinDir < 0) { if ((this.spinBack += Math.abs(d)) * DEG > Sc.spinBackDeg) this.endSpin(); } else if (d * this.spinDir > 0) this.spinBack = 0;
+      // 12-07 (Dirigent, Evrtek: 'times where i feel like a 360 didn't pay'): before its first full turn a stall or a turn back no longer
+      // ends the spin (ruling 74's 360: over only when straight again, slow or at a wall); it marks it broken: a 360 at most, never a 720
+      const loose = Sc.spinLoose > 0 && this.spinTurns === 0 && Math.abs(this.spinSum) >= Math.PI / 2; // (a quarter turn in: before that a break just starts the count again)
+      if (dps < Sc.spinStallDps) { if ((this.spinStall += dt) > Sc.spinStallS) { if (loose) this.spinBroke = true; else this.endSpin(); } } else this.spinStall = 0;
+      if (this.spinDir !== 0 && d * this.spinDir < 0) { if ((this.spinBack += Math.abs(d)) * DEG > Sc.spinBackDeg) { if (loose) this.spinBroke = true; else this.endSpin(); } } else if (d * this.spinDir > 0) this.spinBack = 0;
       if (this.spinDir === 0 && dps >= Sc.spinStallDps) { this.spinDir = Math.sign(d); this.spinWall = this.wallCool > 0; }
-      if (this.spinStall <= Sc.spinStallS) this.spinSum += d;
+      if (loose || this.spinStall <= Sc.spinStallS) this.spinSum += d;
+      if (loose) { if (Math.abs(wrapA(rel)) * DEG < Sc.spinCalmDeg) { if ((this.spinCalm += dt) > Sc.spinCalmS) this.endSpin(); } else this.spinCalm = 0; }
     } else {
       this.spinSum += d;
       if (Math.abs(wrapA(rel)) * DEG < Sc.spinCalmDeg) { if ((this.spinCalm += dt) > Sc.spinCalmS) { this.spinSum = 0; this.spinTurns = 0; } } else this.spinCalm = 0;
     }
     if (this.spinTurns >= Sc.spinTurnsMax || Math.abs(this.spinSum) < 2 * Math.PI * (this.spinTurns + 1)) return;
     if (this.spinTurns === 0 && this.along < this.spinAt + Sc.spinGapM) { this.spinTurns = Sc.spinTurnsMax; return; } // too soon after the last: this one pays nothing
-    if (chain && this.spinWall && this.spinTurns >= 1) { this.spinTurns++; return; } // off a wall: its 360 pays as before, never a 720 or 1080
+    if (chain && (this.spinWall || this.spinBroke) && this.spinTurns >= 1) { this.spinTurns++; return; } // off a wall: its 360 pays as before, never a 720 or 1080
     const turn = ++this.spinTurns; this.spinAt = this.along;
     let points;
     if (chain) {
