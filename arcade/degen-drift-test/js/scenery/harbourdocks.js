@@ -10,15 +10,15 @@
 // Static pieces are stamped into two lit meshes (the big things the water mirrors, the small things it does not);
 // boxes are one instanced draw; what moves is a handful of small instanced draws. Nothing stands on the road: every
 // piece asks ctx.clear, and what stands is recorded in ctx.placed for the audit.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0-store4';
-import { fbm } from '../world.js?v=1.3.0-store4';
-import * as D from './detail.js?v=1.3.0-store4';
-import * as PR from './props.js?v=1.3.0-store4';
-import * as ART from './harbourart.js?v=1.3.0-store4';
-import * as HK from './harbourkit.js?v=1.3.0-store4';
-import * as WATER from './harbourwater.js?v=1.3.0-store4';
-import { LAY, SITE } from './harbourlay.js?v=1.3.0-store4';
-import { RAYS } from '../post.js?v=1.3.0-store4';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0-store5';
+import { fbm } from '../world.js?v=1.3.0-store5';
+import * as D from './detail.js?v=1.3.0-store5';
+import * as PR from './props.js?v=1.3.0-store5';
+import * as ART from './harbourart.js?v=1.3.0-store5';
+import * as HK from './harbourkit.js?v=1.3.0-store5';
+import * as WATER from './harbourwater.js?v=1.3.0-store5';
+import { LAY, SITE } from './harbourlay.js?v=1.3.0-store5';
+import { RAYS } from '../post.js?v=1.3.0-store5';
 
 export const C = (h) => new THREE.Color(h);
 // a port's boxes come in a dozen liveries (some far commoner than others); a reefer is white

@@ -7,7 +7,7 @@
 //   - the sign reads NAME'S GARAGE, or NAME' GARAGE when the name ends in S, or THE GARAGE with no name;
 //   - the name never leaves the device: no tracking, not on the share card.
 // Pure JS, no DOM: the game, the Node tools and the tests share it.
-import { ANY, WORD, rot13 } from './data/blocked-names.js?v=1.3.0-store4';
+import { ANY, WORD, rot13 } from './data/blocked-names.js?v=1.3.0-store5';
 
 export const NAME_MAX = 12;
 export const MSG = {

@@ -1,7 +1,7 @@
 // DRIFTLINE: every tuning number in one place. The hidden debug panel (F9, or ?debug) edits these live and can copy
 // the result back out as JSON; nothing else in the game hard-codes a feel number.
 // Units: metres, seconds, kilograms, newtons, radians unless the name says otherwise (Deg, Kmh).
-export const VERSION = '1.3.0-store4';
+export const VERSION = '1.3.0-store5';
 // 11-21 (Evrtek: "an on screen notice of what test version we're looking at"): the test build's number, shown with the
 // version on the title and in the pause menu (js/ui.js testLabel()). From test v18 the version's last number IS the test
 // number (v19 = 0.1.19). `node tools/release.mjs --bump X.Y.Z` sets both: 0.x.N gives N, 1.0.0 and on give null (no
@@ -297,6 +297,7 @@ export const TUNING = {
     spinChain: 1,
     spinStallDps: 45, spinStallS: 0.5, spinBackDeg: 15,
     spinLoose: 1,            // 12-07 (Dirigent): 1 = a stall or turn back before the first full turn only rules out a 720 (the 360 still pays); 0 = store3
+    spinHalving: 0,          // 12-08 (Evrtek, "full every time"): 0 = every spin pays in full; 1 = each later spin in the run pays half (store3/store4)
     spinWallS: 1.0,          // 12-06 (ruling 76, Dirigent): a spin starting within this of a wall hit is not a legit 720 or 1080 (its 360 still pays)
     spin720: 40000,          // a 720 in all: four 360s
     spin1080: 120000,        // a 1080 in all: three 720s
@@ -566,7 +567,7 @@ export const RANGES = {
   // 11-30 (ruling 52): the straights (where a camera stands is read when a road is made: camMinGap to camLine on the next course)
   'scoring.cams': [0, 1, 1], 'scoring.camPerKmh': [0, 100, 1], 'scoring.camSlide': [0, 1, 0.05], 'scoring.switchPoints': [0, 500, 5], // 12-06
   'scoring.spins': [0, 1, 1], 'scoring.spinPoints': [0, 50000, 500], 'scoring.spinRow': [1, 5, 0.25], 'scoring.spinMinKmh': [0, 80, 5],
-  'scoring.spinChain': [0, 1, 1], 'scoring.spin720': [0, 200000, 1000], 'scoring.spin1080': [0, 500000, 5000], 'scoring.spinStallDps': [0, 180, 5], 'scoring.spinStallS': [0, 2, 0.05], // 12-06 (3)
+  'scoring.spinChain': [0, 1, 1], 'scoring.spinHalving': [0, 1, 1], 'scoring.spin720': [0, 200000, 1000], 'scoring.spin1080': [0, 500000, 5000], 'scoring.spinStallDps': [0, 180, 5], 'scoring.spinStallS': [0, 2, 0.05], // 12-06 (3)
   'scoring.camBack': [0, 1, 1], 'scoring.camBackDeg': [10, 90, 5], 'scoring.camBackPerKmh': [0, 500, 10],
   'scoring.swings': [0, 1, 1], 'scoring.swingPoints': [0, 300, 5], 'scoring.swingRowMax': [1, 10, 1], 'scoring.swingKmh': [40, 120, 5], 'scoring.swingGapM': [0, 60, 1],
   'camera.velocityBlend': [0, 1, 0.01], 'camera.fov': [40, 90, 1], 'camera.fovKick': [0, 30, 1],

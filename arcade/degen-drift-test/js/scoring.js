@@ -45,7 +45,7 @@
 //   - THE REVERSE SELFIE ("extra style points for being able to hit a mid point of a 360 at the time where the speed camera takes
 //     your picture"): a camera's picture taken mid-spin with the car facing back against its travel pays a bonus on top (cover).
 // Pure JS; every number lives in TUNING.scoring.
-import { TUNING } from './config.js?v=1.3.0-store4';
+import { TUNING } from './config.js?v=1.3.0-store5';
 
 const DEG = 180 / Math.PI;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -316,7 +316,7 @@ export class DriftScore {
     const turn = ++this.spinTurns; this.spinAt = this.along;
     let points;
     if (chain) {
-      if (turn === 1) { this.spinHalf = Math.pow(0.5, this.stats.spinMoves); this.stats.spinMoves++; }
+      if (turn === 1) { this.spinHalf = Sc.spinHalving ? Math.pow(0.5, this.stats.spinMoves) : 1; this.stats.spinMoves++; } // 12-08: spinHalving 0 = every 360 pays in full (Evrtek)
       const worth = [0, Sc.spinPoints, Sc.spin720, Sc.spin1080];
       points = tens((worth[turn] - worth[turn - 1]) * this.spinHalf);
       if (turn === 2) this.stats.spin720s++; if (turn === 3) this.stats.spin1080s++; // (a 1080 was a 720 on its way)

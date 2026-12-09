@@ -18,7 +18,7 @@
 //             edge on from the racing line), from azimuth, span, lanes' lights]
 //   neon      how much the deck's neon strips light the hull under them
 //   marks     what stands once: [kind, s, hand (+1/-1), metres out from the wall line, ...]
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0-store4';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0-store5';
 
 export const on = (ctx) => !!ctx.full && ctx.tier >= 1;
 

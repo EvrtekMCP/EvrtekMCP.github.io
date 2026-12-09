@@ -2,7 +2,7 @@
 // panel, inside a frame that says the tier (an octagon of copper, a hexagon of chrome, a toothed seal of gold, the DEGENERATE fire).
 // One glyph for every id in js/ach/list.js, on a -18..18 grid, bold enough for 40 px; no filters, so a hundred of them scroll freely.
 // The colours are CSS variables (css/ach.css), so one not earned yet is the same drawing in the dark.
-import { letters } from '../art.js?v=1.3.0-store4';
+import { letters } from '../art.js?v=1.3.0-store5';
 
 const f = (n) => +n.toFixed(2);
 const V = (c) => `var(--a${c})`; // w white, c cyan, p pink, g gold, o orange, v violet, r red, n green, k the panel's dark

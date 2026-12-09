@@ -6,11 +6,11 @@
 //   icicles    hanging from the ledges of the cut rock; frozen waterfalls down the tallest cuts
 //   lakes      a frozen lake's sheet in its hollow (the land is pressed flat for it: summitalp.js)
 // Snow is one smooth mesh (summitart.js snowMaterial); ice is alpinerock.js's faceted Faces with iceMaterial.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0-store4';
-import { vnoise } from '../world.js?v=1.3.0-store4';
-import * as Rock from './alpinerock.js?v=1.3.0-store4';
-import { WIND } from './summitart.js?v=1.3.0-store4';
-import { SB, handOf } from './summitalp.js?v=1.3.0-store4';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0-store5';
+import { vnoise } from '../world.js?v=1.3.0-store5';
+import * as Rock from './alpinerock.js?v=1.3.0-store5';
+import { WIND } from './summitart.js?v=1.3.0-store5';
+import { SB, handOf } from './summitalp.js?v=1.3.0-store5';
 
 // ---------------------------------------------------------------- a growing mesh of smooth snow
 // grid(ctx, rows, flag): rows of the same count of [x, y, z]; normals by the neighbours, turned away from each row's

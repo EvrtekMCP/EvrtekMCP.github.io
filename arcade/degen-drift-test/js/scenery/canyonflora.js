@@ -6,12 +6,12 @@
 // of DUST DEVIL, the mesquite thickets of SCORPION GULCH, the bare spine of SNAKEBITE). Everything is a card from one
 // atlas (canyonatlas.js; three draws), but on the high tier the saguaros within 64 m of the road are built in three
 // dimensions (trunk, arms, ribs in the shader: four more draws).
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0-store4';
-import * as ART from './canyonart.js?v=1.3.0-store4';
-import * as AT from './canyonatlas.js?v=1.3.0-store4';
-import { foliageMaterial } from './alpineart.js?v=1.3.0-store4';
-import { BIOME } from './canyonland.js?v=1.3.0-store4';
-import { fbm, sstep } from '../world.js?v=1.3.0-store4';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0-store5';
+import * as ART from './canyonart.js?v=1.3.0-store5';
+import * as AT from './canyonatlas.js?v=1.3.0-store5';
+import { foliageMaterial } from './alpineart.js?v=1.3.0-store5';
+import { BIOME } from './canyonland.js?v=1.3.0-store5';
+import { fbm, sstep } from '../world.js?v=1.3.0-store5';
 
 // kind: [least height, most height (metres), width over height, sway at the top (metres per metre), stem radius (share of its width)]
 const PLANT = {

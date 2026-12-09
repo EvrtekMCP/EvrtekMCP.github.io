@@ -14,12 +14,12 @@
 //               roots in the air, embers still at the foot of some
 // Rock goes into the region's one rock mesh (calderarock.js column, alpinerock.js mass); the cracks are one additive
 // mesh; the trees are the kit's (calderakit.js), instanced.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0-store4';
-import * as Alp from './alpinerock.js?v=1.3.0-store4';
-import * as KIT from './calderakit.js?v=1.3.0-store4';
-import * as D from './detail.js?v=1.3.0-store4';
-import { column } from './calderarock.js?v=1.3.0-store4';
-import { SAFE } from '../glsafe.js?v=1.3.0-store4';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0-store5';
+import * as Alp from './alpinerock.js?v=1.3.0-store5';
+import * as KIT from './calderakit.js?v=1.3.0-store5';
+import * as D from './detail.js?v=1.3.0-store5';
+import { column } from './calderarock.js?v=1.3.0-store5';
+import { SAFE } from '../glsafe.js?v=1.3.0-store5';
 
 const fogU = () => THREE.UniformsUtils.clone(THREE.UniformsLib.fog);
 // biomes as calderaland.js numbers them

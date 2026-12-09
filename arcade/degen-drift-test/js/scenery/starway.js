@@ -3,15 +3,15 @@
 // aurora hangs overhead with a great moon under it, needles and pads float off the road, and a long way down the storm
 // rolls over itself with lightning inside. No ground: the terrain says it floats (world.js leaves the land, the piers and the
 // rivers out), and the road may pass over itself.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0-store4';
-import { colorGeom, mergeGeoms, stripMaterial } from '../world.js?v=1.3.0-store4';
-import { SAFE } from '../glsafe.js?v=1.3.0-store4';
-import * as K from './kit.js?v=1.3.0-store4';
-import * as D from './detail.js?v=1.3.0-store4';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0-store5';
+import { colorGeom, mergeGeoms, stripMaterial } from '../world.js?v=1.3.0-store5';
+import { SAFE } from '../glsafe.js?v=1.3.0-store5';
+import * as K from './kit.js?v=1.3.0-store5';
+import * as D from './detail.js?v=1.3.0-store5';
 // the starway's art pass (12-02, ruling 61): medium and up under Full; below, 12-01's starway as it was. Loaded on demand (12-02
 // round 2): a first visit does not download it; prepare() fetches it before a build that needs it, LOW and Classic never do
 let PL = null, SM = null;
-export async function prepare(course, o = {}) { if (!SM && o.detail !== 'classic' && o.tier >= 1) [PL, SM] = await Promise.all([import('./starwayplan.js?v=1.3.0-store4'), import('./starwaymarks.js?v=1.3.0-store4')]); }
+export async function prepare(course, o = {}) { if (!SM && o.detail !== 'classic' && o.tier >= 1) [PL, SM] = await Promise.all([import('./starwayplan.js?v=1.3.0-store5'), import('./starwaymarks.js?v=1.3.0-store5')]); }
 const art = (ctx) => !!SM && PL.on(ctx);
 
 const C = (h) => new THREE.Color(h);

@@ -10,15 +10,15 @@
 // locked card shows the padlock, the stars it needs and how close you are (pictures and numbers, no sentences), and still
 // opens to look at. Picking opens its course card at once (11-18 (2): its world is built when a race on it launches, under the
 // tip screen, main.js launch). Drawn as plain DOM inside js/ui.js's screen.
-import { REGIONS, COURSES, DIFF_MAX, STAR_MAX } from './index.js?v=1.3.0-store4';
-import { FOES } from '../data/foes.js?v=1.3.0-store4';
-import * as S from '../duel/slips.js?v=1.3.0-store4';
-import { SlipsUI, bossCard } from '../duel/slipsui.js?v=1.3.0-store4';
-import { miniMap } from './route.js?v=1.3.0-store4';
-import * as G from '../garage.js?v=1.3.0-store4';
-import * as ART from '../art.js?v=1.3.0-store4';
-import { crest, verdictHtml, starLock, levelRow } from '../levelui.js?v=1.3.0-store4';
-import * as EM from '../emblems.js?v=1.3.0-store4';
+import { REGIONS, COURSES, DIFF_MAX, STAR_MAX } from './index.js?v=1.3.0-store5';
+import { FOES } from '../data/foes.js?v=1.3.0-store5';
+import * as S from '../duel/slips.js?v=1.3.0-store5';
+import { SlipsUI, bossCard } from '../duel/slipsui.js?v=1.3.0-store5';
+import { miniMap } from './route.js?v=1.3.0-store5';
+import * as G from '../garage.js?v=1.3.0-store5';
+import * as ART from '../art.js?v=1.3.0-store5';
+import { crest, verdictHtml, starLock, levelRow } from '../levelui.js?v=1.3.0-store5';
+import * as EM from '../emblems.js?v=1.3.0-store5';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => Math.round(n).toLocaleString('en-US');

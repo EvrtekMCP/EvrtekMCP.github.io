@@ -6,8 +6,8 @@
 // coyote. Painted neutral (its own colours under an even sky, darker underneath and in the heart): the warm and cool
 // rims and the baked light come from the world (alpineart.js foliageMaterial draws the cards: alpha-to-coverage
 // edges, wind in the vertex shader). Cells: [x, y, w, h] in 1024ths.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0-store4';
-import { cardGeometry, rng } from './alpineart.js?v=1.3.0-store4';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.0-store5';
+import { cardGeometry, rng } from './alpineart.js?v=1.3.0-store5';
 
 export const CELL = {
   sagA: [0, 0, 128, 384], sagB: [128, 0, 128, 384], sagC: [256, 0, 128, 384], sagD: [384, 0, 128, 384], sagE: [512, 0, 128, 384], ocotillo: [640, 0, 192, 384], joshua: [832, 0, 192, 384],

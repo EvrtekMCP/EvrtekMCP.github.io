@@ -18,9 +18,9 @@
 //      so it reads as a driver trying harder or settling, never a jump or a brake. In the chase leg it pushes from a car's
 //      length (the count's own gap), so the five seconds in a row are a fight.
 // Nothing on the screen says any of it. TUNING.duels.match 0 is the fixed staircase (TUNING.duels.stairs); band 0 no band.
-import { TUNING } from '../config.js?v=1.3.0-store4';
-import { COURSES } from '../courses/index.js?v=1.3.0-store4';
-import { FOES, MATCH } from '../data/foes.js?v=1.3.0-store4';
+import { TUNING } from '../config.js?v=1.3.0-store5';
+import { COURSES } from '../courses/index.js?v=1.3.0-store5';
+import { FOES, MATCH } from '../data/foes.js?v=1.3.0-store5';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
