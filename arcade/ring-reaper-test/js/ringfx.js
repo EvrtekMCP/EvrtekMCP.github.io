@@ -8,9 +8,9 @@
 //  - MISSED: the hoop goes dull, the sheath turns cold grey and gutters out, and it sheds a few grey sparks.
 //  - Kalakar's band (art/gfx-v2 ring-energy, DIRECTION.md: twice round the ring, scrolling about 0.35 a second, times 1.6),
 //    shimmered by her ring-noise running the other way, runs in the sheath once loaded; until then a drawn band does.
-import * as THREE from '../vendor/three/three.module.min.js?v=0.8.0';
-import { GFX, ART } from './gfx.js?v=0.8.0';
-import { FOG_NEAR, FOG_FAR } from './space.js?v=0.8.0';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.8.1';
+import { GFX, ART } from './gfx.js?v=0.8.1';
+import { FOG_NEAR, FOG_FAR } from './space.js?v=0.8.1';
 
 const SHEATH_VS = `varying vec3 vN; varying vec3 vV; varying float vA; varying vec2 vUv;
 void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vA = atan(position.y, position.x); vUv = uv; gl_Position = projectionMatrix * mv; }`;

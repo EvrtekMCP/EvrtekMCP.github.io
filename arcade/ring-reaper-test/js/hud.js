@@ -1,6 +1,6 @@
 // STARWAKE (0.4.0: the power-up strip): the DOM layer over the canvas: numbers, bars, pop-ups and call-outs. Loud and generous (ruling 4).
-import { fmt, V } from './util.js?v=0.8.0';
-import { POWERUPS } from './powerups.js?v=0.8.0';
+import { fmt, V } from './util.js?v=0.8.1';
+import { POWERUPS } from './powerups.js?v=0.8.1';
 
 // Yori's call-out sprites (art/, glow baked in). Preloaded so the first GRAZE never waits on a decode.
 export const ART = ['graze', 'multi-deflect', 'greed', 'perfect', 'no-hit', 'level-clear', 'rank-c', 'rank-b', 'rank-a', 'rank-s', 'rank-degenerate', 'x2', 'x3', 'x4', 'x5', 'x6', 'x7', 'x8'];
@@ -178,7 +178,7 @@ export class Hud {
     T.textContent = '';
     if (o.icon) { const i = new Image(); i.src = 'art/' + o.icon + '.png' + V; i.srcset = 'art/' + o.icon + '@2x.png' + V + ' 2x'; i.alt = ''; i.className = 'tip-icon'; T.appendChild(i); }
     const n = document.createElement('b'); n.textContent = o.name; n.style.color = o.color || ''; T.appendChild(n);
-    if (o.say) { const w = document.createElement('span'); w.textContent = o.say; T.appendChild(w); } // (0.8.0: a line can be its name alone: ROLL THROUGH)
+    if (o.say) { const w = document.createElement('span'); w.textContent = o.say; T.appendChild(w); } // (0.8.0: a line can be its name alone: ROLL INTO IT since 0.8.1)
     T.dataset.id = o.id || '';
     T.setAttribute('aria-label', o.name + (o.say ? ': ' + o.say : ''));
     T.classList.remove('on'); void T.offsetWidth; T.classList.add('on'); // (re)start the fade in

@@ -4,8 +4,8 @@
 // the size tell it from a plain ring (rule 8).
 //   add(d, 'boost-ring', { nx, ny, chain: 'c1', idx: 0, of: 4 })     (layout: L.line(d, x0, y0, x1, y1, n, step,
 //   'boost-ring', (i, n) => ({ chain: 'c1', idx: i, of: n })) lays a whole chain)
-import { GFX, THREE, definePickup, buildModel, RingFX } from '../../api.js?v=0.8.0';
-import { MESH } from './mesh.js?v=0.8.0';
+import { GFX, THREE, definePickup, buildModel, RingFX } from '../../api.js?v=0.8.1';
+import { MESH } from './mesh.js?v=0.8.1';
 
 const R_COLLECT = 2.1;              // a touch more generous than a plain ring (rule 14): it is bigger
 export const BOOST = { secs: 3.0, mul: 1.4, bonus: 1000, greed: 20 };

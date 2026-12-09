@@ -1,33 +1,37 @@
-// RING REAPER 0.8.0: THE STRIKE MARK (Evrtek 2026-12-06). A cyan ring of light floats in the lane about a second of flight
-// before a rock that breaks. ROLL through it and the ship CHARGES: its wingtips burn white-hot for a moment. Ram the rock it
-// guards while charged and the rock bursts (SMASH!) instead of costing a hit, and its pieces fly home at the nearest enemy,
-// the way a sent-back shot does. Miss the mark, or pass it without rolling, and the rock is a rock: dodging still works and
-// nothing is lost. The charge never pulls the ship and never makes the rock bigger: the player has to steer INTO it.
+// RING REAPER 0.8.1: THE LAUNCH POD (Evrtek 2026-12-08; it replaces 0.8.0's strike mark, a ring to fly through that he
+// found meant nothing on screen). A small glowing pod floats in the lane ahead of a rock that breaks, with a faint dotted
+// line from it to that rock. ROLL INTO IT (a roll with the pod in the roll's reach, as a roll meets a shot) and it LAUNCHES:
+// it streaks down its line and bursts the rock out ahead (SMASH!), so the way is clear before the rock arrives. Fly past
+// it, or touch it without rolling, and nothing happens: it is harmless, and the rock stays a rock.
 //
-// What lives here: the switch (?smash=off: no marks, no charge, the game exactly as 0.7.3), the numbers, the mark itself (a
-// decor kind, so the test pilots, which chase pickups, never chase it), the choice of which rocks get one (levels.js lays
-// them after the level's own build, from the level's seed), the white-hot tips, and the pieces sent home. The rules that
-// score (the charge, SMASH!, the tally) are main.js's, beside every other rule that scores.
-import { THREE, defineDecor, rng, clamp, LEGACY_LINE } from './api.js?v=0.8.0';
-import { param } from './params.js?v=0.8.0';
+// What lives here: the switch (?smash=off: no pods, the game exactly as 0.7.3), the numbers, which rocks get a pod and
+// where it floats (levels.js lays them after the level's own build, from the level's seed), the pod itself (a decor kind,
+// so the test pilots, which chase pickups, never chase it) with its line and its flight, and the pieces sent home. The
+// rules that score (SMASH!, the tally) are main.js's, beside every other rule that scores.
+import { THREE, defineDecor, rng, clamp, LEGACY_LINE, DEFLECT_R } from './api.js?v=0.8.1';
+import { param } from './params.js?v=0.8.1';
 
 export const SMASH = {
   on: param('smash') !== 'off',
-  galaxies: [1],   // where marks are laid (galaxy 2's coral breaks too: PROPOSED, not built); never a boss level or a finale
-  lead: 1.0,       // the mark sits this many seconds of flight (at the level's own speed there) before its rock
-  catchR: 2.5,     // metres from the mark's middle that still count as through it (the hoop is drawn at lookR)
-  lookR: 2.2,
-  chargeT: 1.5,    // seconds the charge lasts (world time): the mark to the rock is 1.0 s, 0.56 s under GREED and a boost
-  // which rocks: alone in the lane, with a clear run-up
-  edge: 0.85,      // the strike point stays this far inside the box (normalised), so it is in easy reach on a phone too
+  galaxies: [1],   // where pods are laid (galaxy 2's coral breaks too: PROPOSED, not built); never a boss level or a finale
+  lead: 1.2,       // the pod floats this many seconds of flight (at the level's own speed there) before its rock
+  podR: 1.35,      // the pod's size; a roll launches it with the pod within the roll's reach (DEFLECT_R) plus this
+  side: 0.32,      // it floats this far (normalised) off its rock's own line, toward the middle, so its line to the rock shows
+  fly: 0.32,       // its flight takes this long at most...
+  land: 0.45,      // ...and never more than this share of the rock's time to the ship, so it lands first at any speed
+  // which rocks, and where the pod floats
+  edge: 0.85,      // the pod stays this far inside the box (normalised), in easy reach on a phone too
   minT: 25,        // none in a level's opening seconds (course time at its own speed)
-  alone: 0.5,      // nothing else that hurts within this many seconds of the rock, anywhere in the lane
-  runup: 0.8,      // ...and from this many seconds before the mark to `after` past the rock, nothing solid within
-  after: 0.5,
-  clear: 2.4,      // ...this many metres of the strike point (to its surface), on a wide screen and a phone alike
-  keepOff: 1.2,    // no mark within this many seconds of the checkpoint or a power-up: a mark never asks you to give one up
-  every: 4.5,      // about one eligible rock in four or five gets a mark
-  pieces: 3,       // the rock's pieces sent home (one an enemy, round the nearest three; none near: they scatter)
+  keepOff: 1.2,    // none within this many seconds of the checkpoint or a power-up: a pod never asks you to give one up
+  runIn: 0.5,      // the pod's spot: nothing solid within `clear` metres of it from this many seconds before it...
+  after: 0.25,     // ...to this many after (wide screen and phone alike)
+  clear: 2.4,
+  near: 0.35,      // and nothing without a solid shape (an enemy, a mover) within this many seconds of it
+  ringT: 0.5,      // no ring within ringClear metres of the spot within this many seconds, and off the ring line through it
+  ringClear: 3.0,
+  every: 3,        // about one rock in three (of all a level's breakables) gets a pod, as many as can be placed
+  gap: 2.0,        // at least this many seconds between two pods (their lines never overlap)
+  pieces: 3,       // the rock's pieces sent home at the nearest enemies (none near: they scatter)
 };
 
 // where a breakable meets the ship's plane, in the normalised box: a boulder rolls across the lane and meets it at `cross`
@@ -37,143 +41,171 @@ export const strikeAt = (ev) => (STRIKE_AT[ev.type] ? STRIKE_AT[ev.type](ev) : [
 export const breaks = (ev, k) => !!k && !ev.decor && (ev.type === 'rock' || k.breaks === true) && k.role === 'obstacle';
 
 // ---- the choice (levels.js prepareLevel calls it after the checkpoint and the cells are laid; nothing else moves).
-// L: the level; lay: its layout; o: { getKind, BOXES }. Returns the marks laid.
-export function layMarks(L, lay, o) {
+// L: the level; lay: its layout; o: { getKind, BOXES }. Returns the pods laid.
+export function layPods(L, lay, o) {
   if (!SMASH.on || !SMASH.galaxies.includes(L.g || 1) || L.boss) return [];
-  const { getKind, BOXES } = o, S = SMASH, events = lay.events;
+  const { getKind, BOXES } = o, S = SMASH, events = lay.events.slice().sort((a, b) => a.d - b.d);
   const tab = []; let t = 0; for (let d = 0; d <= L.length + 600; d += 5) { tab.push(t); t += 5 / Math.max(1, L.speed(d)); }
   const tAt = (d) => tab[Math.max(0, Math.min(tab.length - 1, Math.round(d / 5)))];
-  const keep = events.filter((e) => { if (e.type === 'checkpoint') return true; const k = getKind(e.type); return !!(k && k.powerup); });
-  const eligible = [];
-  for (const b of events) {
-    if (!breaks(b, getKind(b.type))) continue;
-    const v = L.speed(b.d), P = strikeAt(b), markD = b.d - S.lead * v;
-    if (Math.abs(P[0]) > S.edge || Math.abs(P[1]) > S.edge || tAt(markD) < S.minT) continue;
-    if (keep.some((e) => e.d > markD - S.keepOff * v && e.d < b.d + S.keepOff * v)) continue;
-    const lo = markD - S.runup * v, hi = b.d + S.after * v;
-    let ok = true;
-    for (const x of events) {
-      if (x === b || x.decor || x.d < lo - 60 || x.d > hi + 60) continue;
-      const k = getKind(x.type); if (!k || (k.role !== 'obstacle' && k.role !== 'enemy')) continue;
-      if (Math.abs(x.d - b.d) < S.alone * v) { ok = false; break; }                       // not alone in the lane
-      if (!k.solid) { if (x.d >= lo && x.d <= hi) { ok = false; break; } continue; }    // an enemy, a mover: not modelled, so not near
+  const kindOf = (e) => getKind(e.type);
+  const keep = events.filter((e) => e.type === 'checkpoint' || !!(kindOf(e) || {}).powerup);
+  const rings = events.filter((e) => !e.decor && !!(kindOf(e) || {}).countsAsRing);
+  const hazards = events.filter((e) => { if (e.decor) return false; const k = kindOf(e); return !!k && (k.role === 'obstacle' || k.role === 'enemy'); });
+  const at = (e, B) => [e.x ?? (e.nx || 0) * B.x, e.y ?? (e.ny || 0) * B.y];
+  // is a ship sitting on P (normalised) at course distance d safe there, and off the rings?
+  function safe(P, d, v) {
+    const lo = d - S.runIn * v, hi = d + S.after * v;
+    for (const x of hazards) {
+      if (x.d < lo - 120 || x.d > hi + 120) continue;
+      const k = kindOf(x);
+      if (!k.solid) { if (Math.abs(x.d - d) < S.near * v) return false; continue; } // not modelled, so not near
       for (const B of BOXES) for (const it of k.solid(x, B, L.speed(x.d)) || []) {
         const xd = x.d + (it.at || 0); if (xd < lo || xd > hi) continue;
-        if (it.dist(P[0] * B.x, P[1] * B.y) < S.clear) ok = false;                      // steering into it would put you into this
+        if (it.dist(P[0] * B.x, P[1] * B.y) < S.clear) return false;
       }
-      if (!ok) break;
     }
-    if (ok) eligible.push({ b, P, markD });
+    const rt = S.ringT * v; let pre = null, post = null;
+    for (const r of rings) {
+      if (r.d < d - rt || r.d > d + rt) continue;
+      for (const B of BOXES) { const [rx, ry] = at(r, B); if (Math.hypot(rx - P[0] * B.x, ry - P[1] * B.y) < S.ringClear) return false; }
+      if (r.d <= d && (!pre || r.d > pre.d)) pre = r;
+      if (r.d >= d && (!post || r.d < post.d)) post = r;
+    }
+    if (pre && post && post !== pre) { // the ring line between the rings either side of it
+      const f = (d - pre.d) / Math.max(1, post.d - pre.d);
+      for (const B of BOXES) {
+        const [ax, ay] = at(pre, B), [bx, by] = at(post, B);
+        if (Math.hypot(ax + (bx - ax) * f - P[0] * B.x, ay + (by - ay) * f - P[1] * B.y) < S.ringClear) return false;
+      }
+    }
+    return true;
   }
-  // about one in four or five, spread down the level, each pick nudged by the level's own seed (the same course every run)
-  const n = eligible.length ? Math.max(1, Math.round(eligible.length / S.every)) : 0, R = rng(((L.seed || 0) * 31 + 0x5317) >>> 0), out = [];
-  let last = -1;
+  const E = S.edge, eligible = [], st = { breakable: 0, early: 0, near: 0, unsafe: 0, eligible: 0 };
+  for (const b of events) {
+    if (!breaks(b, kindOf(b))) continue;
+    st.breakable++;
+    const v = L.speed(b.d), podD = b.d - S.lead * v;
+    if (tAt(podD) < S.minT) { st.early++; continue; }
+    if (keep.some((e) => e.d > podD - S.keepOff * v && e.d < b.d + S.keepOff * v)) { st.near++; continue; }
+    // where it floats: a little off its rock's own line (so the line between them shows, not hidden behind the pod), toward
+    // the middle first; then the other ways round; its rock's own line last
+    const P = strikeAt(b), c = (x, y) => [clamp(x, -E, E), clamp(y, -E, E)], o = S.side;
+    const sx = P[0] > 0.05 ? -1 : P[0] < -0.05 ? 1 : (b.d % 2 < 1 ? 1 : -1), sy = P[1] > 0.05 ? -1 : 1;
+    const spots = [c(P[0] + sx * o, P[1] + sy * o), c(P[0] + sx * o, P[1]), c(P[0], P[1] + sy * o * 1.2), c(P[0] - sx * o, P[1] + sy * o),
+      c(P[0] + sx * o, P[1] - sy * o), c(P[0] - sx * o, P[1]), c(P[0], P[1] - sy * o * 1.2), c(P[0], P[1])];
+    const spot = spots.find((s) => safe(s, podD, v));
+    if (spot) eligible.push({ b, spot, podD, v }); else st.unsafe++;
+  }
+  st.eligible = eligible.length; L.podStats = st; // (check-levels reports it)
+  // about one rock in three (of all its breakables, as many as can be placed), spread down the level, each pick nudged by the level's own seed (the same course every run), and
+  // never two closer than S.gap seconds
+  const n = eligible.length ? Math.min(eligible.length, Math.max(1, Math.round(st.breakable / S.every))) : 0, R = rng(((L.seed || 0) * 31 + 0x5317) >>> 0), out = [];
+  let last = -1, lastD = -1e9;
   for (let i = 0; i < n; i++) {
-    const c = Math.floor((i + 0.5) * eligible.length / n), j = clamp(c + R.int(-1, 1), last + 1, eligible.length - (n - i));
-    last = j;
-    const { b, P, markD } = eligible[j];
-    out.push(lay.add(markD, 'strike-mark', { nx: P[0], ny: P[1], guard: b }));
+    let j = Math.max(last + 1, Math.floor((i + 0.5) * eligible.length / n) + R.int(-1, 1));
+    while (j < eligible.length && eligible[j].podD - lastD < S.gap * eligible[j].v) j++;
+    if (j >= eligible.length) break;
+    last = j; lastD = eligible[j].podD;
+    const { b, spot, podD } = eligible[j];
+    out.push(lay.add(podD, 'launch-pod', { nx: spot[0], ny: spot[1], guard: b }));
   }
   return out;
 }
 
-// ---- the mark: a cyan hoop (the roll's colour) with four ticks pointing in, a soft halo, a slow pulse. Taken: it flashes
-// white and opens out. Passed by: it goes cold and fades. It hurts nothing and is never a target.
-let hoopGeo, tickGeo, hoopMat, tickMat, haloMat;
-const CYAN = 0x53e6ff, COLD = 0x50607a, HOT = 0xeefcff;
+// ---- the pod: a glowing cyan core caged in two dark belts (a pinball bumper, a little bomb), a soft halo, a slow turn,
+// and the dotted line to its rock crawling toward it. Launched: it flashes white and streaks down the line with a cyan
+// trail. Passed by: it goes cold and fades with its line. It hurts nothing and is never a target.
+let coreGeo, beltGeo, coreMat, beltMat, haloMat, dotMat;
+const CYAN = 0x53e6ff, CORE = 0x62eaff, COLD = 0x50607a, HOT = 0xf2feff, DOTS = 22, HALO = 7.4;
+function dotTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 32;
+  const x = c.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.45, 'rgba(255,255,255,0.8)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 32, 32);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
 function make() {
-  const g = new THREE.Group();
-  const hoop = new THREE.Mesh(hoopGeo, hoopMat.clone()); g.add(hoop);
-  const ticks = new THREE.Group(); g.add(ticks);
-  const tm = tickMat.clone();
-  for (let i = 0; i < 4; i++) {
-    const a = i * Math.PI / 2, m = new THREE.Mesh(tickGeo, tm);
-    m.position.set(Math.cos(a) * (SMASH.lookR + 0.55), Math.sin(a) * (SMASH.lookR + 0.55), 0); m.rotation.z = a; ticks.add(m);
-  }
-  const halo = new THREE.Sprite(haloMat.clone()); halo.scale.set(7.2, 7.2, 1); g.add(halo);
-  g.userData = { hoop: hoop.material, tick: tm, halo: halo.material, ticks };
+  const g = new THREE.Group(), spin = new THREE.Group(); g.add(spin);
+  const core = new THREE.Mesh(coreGeo, coreMat.clone()); spin.add(core);
+  const b1 = new THREE.Mesh(beltGeo, beltMat); b1.rotation.x = Math.PI / 2; spin.add(b1);   // round its middle
+  const b2 = new THREE.Mesh(beltGeo, beltMat); b2.rotation.y = Math.PI / 2; spin.add(b2);   // over its top
+  const halo = new THREE.Sprite(haloMat.clone()); halo.scale.set(HALO, HALO, 1); g.add(halo);
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(DOTS * 3), 3));
+  const line = new THREE.Points(geo, dotMat.clone()); line.frustumCulled = false; g.add(line);
+  g.userData = { spin, core: core.material, halo, line };
   return g;
 }
-export const markKind = defineDecor({
-  name: 'strike-mark',
+export const podKind = defineDecor({
+  name: 'launch-pod',
   sample: { nx: 0, ny: 0 },
   init(api) {
-    hoopGeo = new THREE.TorusGeometry(SMASH.lookR, 0.1, 8, 64);
-    // a tick: a small wedge pointing at the middle (the hoop's reticle), in the hoop's plane
-    const s = new THREE.Shape(); s.moveTo(-0.34, 0.2); s.lineTo(0.3, 0); s.lineTo(-0.34, -0.2); s.lineTo(-0.2, 0); s.closePath();
-    tickGeo = new THREE.ShapeGeometry(s); tickGeo.rotateZ(Math.PI); // pointing inward once placed at its angle
-    hoopMat = new THREE.MeshBasicMaterial({ color: CYAN, transparent: true });
-    hoopMat.userData.gfxGlow = 1.6; // the new look: it burns as the rings do (gfx.js; nothing in the old look)
-    tickMat = new THREE.MeshBasicMaterial({ color: CYAN, transparent: true, side: THREE.DoubleSide });
-    tickMat.userData.gfxGlow = 1.6;
-    haloMat = new THREE.SpriteMaterial({ map: api.glowTex, color: CYAN, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.4 });
+    coreGeo = new THREE.IcosahedronGeometry(SMASH.podR * 0.78, 1);
+    beltGeo = new THREE.TorusGeometry(SMASH.podR * 0.86, 0.16, 6, 24);
+    coreMat = new THREE.MeshBasicMaterial({ color: CORE });
+    coreMat.userData.gfxGlow = 1.5; // the new look: it burns as the rings do (gfx.js; nothing in the old look)
+    beltMat = new THREE.MeshLambertMaterial({ color: 0x3c4a5c, flatShading: true });
+    haloMat = new THREE.SpriteMaterial({ map: api.glowTex, color: CYAN, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.55 });
+    dotMat = new THREE.PointsMaterial({ map: dotTexture(), color: CYAN, size: 1.0, sizeAttenuation: true, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending });
   },
   spawn(e, ev, api) {
-    e.obj = api.course.get('strike-mark', make);
+    e.obj = api.course.get('launch-pod', make);
     const u = e.obj.userData;
-    u.hoop.color.setHex(CYAN); u.tick.color.setHex(CYAN); u.halo.color.setHex(CYAN);
-    e.took = 0; e.passed = 0; e.done = false; e.grow = 1;
+    u.core.color.setHex(CORE); u.halo.material.color.setHex(CYAN); u.line.visible = false; e.obj.children[0].visible = true;
+    e.state = 'idle'; e.k = 0; e.done = false; e.target = null;
   },
   update(e, dt, api) {
-    const u = e.obj.userData, fade = e.z > 0 ? Math.max(0, 1 - e.z / 4) : 1;
-    u.ticks.rotation.z -= dt * 0.9;
-    const pulse = 0.82 + 0.18 * Math.sin(e.t * 6);
-    if (!e.done && e.crossed) {
-      e.done = true;
-      const d = Math.hypot(api.ship.x - e.x, api.ship.y - e.y);
-      if (d < SMASH.catchR && api.game.rolling) { e.took = 0.001; api.game.charge(e); } else e.passed = 0.001;
+    const u = e.obj.userData, ship = api.ship, guard = e.ev && e.ev.guard;
+    u.spin.rotation.y += dt * 1.3; u.spin.rotation.x = 0.35 + 0.15 * Math.sin(e.t * 0.9);
+    if (guard && !(e.target && e.target.alive)) e.target = api.course.list.find((q) => q.ev === guard && q.alive && !q.hit) || null;
+    const T = e.target && e.target.alive && !e.target.hit ? e.target : null;
+    if (e.state === 'idle') {
+      // in reach: the roll's own reach (MIRROR SHELL's too) plus the pod's size, measured at the nearest it came this frame
+      const R = (ship.deflectR || DEFLECT_R) + SMASH.podR, lat = Math.hypot(ship.x - e.x, ship.y - e.y);
+      const dz = e.pz < 0 && e.z >= 0 ? 0 : Math.min(Math.abs(e.z), Math.abs(e.pz));
+      if (api.game.rolling && Math.hypot(lat, dz) < R) {
+        e.state = 'fly'; e.done = true; e.k = 0; e.p0 = { x: e.x, y: e.y, z: e.z }; e.tgt = T;
+        // its flight, never more than SMASH.land of the rock's time to the ship: it lands first at any speed
+        e.T = T ? Math.min(SMASH.fly, SMASH.land * -T.z / Math.max(1, api.v)) : SMASH.fly;
+        if (api.game.launch) api.game.launch(e);
+      } else if (e.z > R) { e.state = 'passed'; e.done = true; e.k = 0; }
     }
-    if (e.took > 0) {
-      e.took += dt; const k = Math.min(1, e.took / 0.22);
-      e.grow = 1 + k * 0.6; u.hoop.color.setHex(HOT); u.tick.color.setHex(HOT);
-      u.hoop.opacity = u.tick.opacity = (1 - k) * fade; u.halo.opacity = 0.9 * (1 - k);
-      if (k >= 1) e.alive = false;
-    } else if (e.passed > 0) {
-      e.passed += dt; const k = Math.min(1, e.passed / 0.3);
-      u.hoop.color.setHex(COLD); u.tick.color.setHex(COLD); u.halo.color.setHex(COLD);
-      u.hoop.opacity = u.tick.opacity = 0.6 * (1 - k) * fade; u.halo.opacity = 0.15 * (1 - k) * fade;
+    if (e.state === 'fly') {
+      e.k += dt; const k = Math.min(1, e.k / Math.max(0.05, e.T)), q = k * (0.45 + 0.55 * k); // it leaves quick and gathers pace
+      const tg = e.tgt && e.tgt.alive && !e.tgt.hit ? e.tgt : null;
+      const tx = tg ? tg.x : e.p0.x, ty = tg ? tg.y : e.p0.y, tz = tg ? tg.z : e.p0.z - 70;
+      e.x = e.p0.x + (tx - e.p0.x) * q; e.y = e.p0.y + (ty - e.p0.y) * q; e.z = e.p0.z + (tz - e.p0.z) * q;
+      u.core.color.setHex(HOT); u.halo.material.opacity = 0.9; u.halo.scale.setScalar(HALO * 1.2); u.line.visible = false;
+      if (api.game.emit) for (let i = 0; i < 3; i++) api.game.emit(e.x + (Math.random() - 0.5) * 0.3, e.y + (Math.random() - 0.5) * 0.3, e.z + (Math.random() - 0.5) * 2,
+        { life: 0.28, s0: 0.9, s1: 0.1, r: 0.45, g: 0.93, b: 1, a: 0.9, carry: 0, spr: 1 });
+      if (k >= 1) {
+        e.alive = false;
+        if (tg) { tg.hit = true; tg.alive = false; if (api.game.smash) api.game.smash(tg, e); }
+        else if (api.game.burst) api.game.burst(e.x, e.y, e.z, 12, { speed: 12, life: 0.4, s0: 0.8, r: 0.45, g: 0.93, b: 1, carry: 0.5, spr: 1 }); // nothing to hit: it just bursts
+      }
+      api.pose(e);
+      return;
+    }
+    // the dotted line to its rock, its dots crawling toward the rock: where it will go
+    const fade = e.state === 'passed' ? Math.max(0, 1 - (e.k += dt) / 0.3) : 1;
+    if (T && fade > 0) {
+      const sc = Math.max(0.01, e.obj.scale.x), ox = (T.x - e.x) / sc, oy = (T.y - e.y) / sc, oz = (T.z - e.z) / sc;
+      const len = Math.hypot(ox, oy, oz) || 1, f0 = Math.min(0.3, 1.4 / len), f1 = Math.max(f0, 1 - ((T.r || 1) + 0.6) / len);
+      const p = u.line.geometry.attributes.position, ph = (e.t * 0.7) % 1;
+      for (let i = 0; i < DOTS; i++) { const f = f0 + (f1 - f0) * ((i + ph) / DOTS); p.setXYZ(i, ox * f, oy * f, oz * f); }
+      p.needsUpdate = true;
+      u.line.visible = true; u.line.material.opacity = 0.6 * fade * Math.min(1, T.appear ?? 1);
+    } else u.line.visible = false;
+    if (e.state === 'passed') {
+      u.core.color.setHex(COLD); u.halo.material.color.setHex(COLD); u.halo.material.opacity = 0.2 * fade;
+      e.obj.children[0].visible = fade > 0.05;
     } else {
-      u.hoop.opacity = fade; u.tick.opacity = fade * (0.75 + 0.25 * pulse); u.halo.opacity = 0.4 * pulse * fade;
+      const pulse = 0.82 + 0.18 * Math.sin(e.t * 5);
+      u.halo.material.opacity = 0.55 * pulse; u.halo.scale.setScalar(HALO * (0.94 + 0.06 * pulse));
     }
-    e.sx = e.sy = e.sz = e.grow;
     api.pose(e);
     if (e.z > 14) e.alive = false;
   },
 });
-
-// ---- the charge on the ship: the wingtips burn white-hot (a white core and a pale halo on each tip, riding the roll with
-// the blades) and shed white sparks that stream back. k: 0..1 of the charge left, or -1 for none. Sprites, so it reads the
-// same with or without the bloom (a phone's mid tier has none).
-export function chargeLook(S, glowTex) {
-  // the tips where ship.js puts them (its TIP: 1.55 on the twin-engine hull, 1.38 before), in the body's own units
-  const TIP = S.version === 3 ? 1.55 : 1.38, tips = [new THREE.Vector3(TIP, 0, 0.88), new THREE.Vector3(-TIP, 0, 0.88)];
-  const sp = (color, op) => new THREE.SpriteMaterial({ map: glowTex, color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: op });
-  // small and hot: a tight pale halo, a white core drawn twice (additive, so its middle burns out to white)
-  const coreMat = sp(0xffffff, 0), haloMat = sp(0xd8f8ff, 0), parts = [];
-  for (const t of tips) {
-    const h = new THREE.Sprite(haloMat); h.position.copy(t); h.scale.set(1.2, 1.2, 1); S.body.add(h);
-    for (let i = 0; i < 2; i++) { const c = new THREE.Sprite(coreMat); c.position.copy(t); c.scale.set(0.55, 0.55, 1); S.body.add(c); parts.push(c); }
-    parts.push(h);
-  }
-  for (const p of parts) p.visible = false;
-  const tmp = new THREE.Vector3();
-  let t = 0;
-  function update(k, dt, fx, tier) {
-    const on = k > 0;
-    for (const p of parts) p.visible = on;
-    if (!on) return;
-    t += dt;
-    // full at once (the moment of the charge), held, out over its last quarter; a quick white-hot flicker
-    const life = Math.min(1, k * 4), flick = 0.86 + 0.14 * Math.sin(t * 47) * Math.sin(t * 23);
-    coreMat.opacity = life * flick; haloMat.opacity = 0.65 * life * flick;
-    const s = 0.5 + 0.15 * life * flick; for (const p of parts) if (p.material === coreMat) p.scale.set(s, s, 1);
-    if (fx && (tier > 0 || Math.random() < 0.5)) for (const p of tips) {
-      tmp.copy(p); S.body.localToWorld(tmp);
-      fx.emit(tmp.x + (Math.random() - 0.5) * 0.08, tmp.y + (Math.random() - 0.5) * 0.08, tmp.z, { life: 0.26, s0: 0.24, s1: 0.04, r: 1, g: 0.97, b: 0.9, a: 0.85 * life, carry: 1, spr: 1 });
-    }
-  }
-  return { update };
-}
 
 // ---- the pieces sent home: up to SMASH.pieces cyan shards from where the rock was, each homing on one of the nearest live
 // enemies ahead (round the three nearest), as a roll sends a shot home (course.echo). -> the shards sent (0: no enemy near)

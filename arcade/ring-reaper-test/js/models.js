@@ -1,12 +1,12 @@
 // STARWAKE: three.js meshes from Yori's vertex lists (js/meshes.js, generated from her scene3d.js).
 // One mesh per colour group. Lit colours take her material spec (design sheet, revision 2); glowing colours are
 // unlit. Materials are shared per colour unless `own` asks for private copies (for parts that flash).
-import * as THREE from '../vendor/three/three.module.min.js?v=0.8.0';
-import { MESHES } from './meshes.js?v=0.8.0';
-import { param } from './params.js?v=0.8.0';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.8.1';
+import { MESHES } from './meshes.js?v=0.8.1';
+import { param } from './params.js?v=0.8.1';
 // 0.7.1: Kalakar's surfaces (gfxsurf.js). A lit material made inside a kind's context wears that kind's surface, so the
 // shared ones are keyed by context too: two kinds that share a colour never share a material, or a surface.
-import { within, ctxKey } from './gfxsurf.js?v=0.8.0';
+import { within, ctxKey } from './gfxsurf.js?v=0.8.1';
 
 // metalness / roughness per lit colour, from the sheet
 const SPEC = {

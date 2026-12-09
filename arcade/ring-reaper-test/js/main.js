@@ -3,32 +3,33 @@
 // 2 and 3 need (a push on the ship, a roll that answers things that are not shots, GREED lit by a boss).
 // Levels, kinds, scenery and bosses are modules (js/levels, js/pickups, js/obstacles, js/enemies, js/bosses);
 // this file runs whichever level is loaded and owns every rule that scores.
-import * as THREE from '../vendor/three/three.module.min.js?v=0.8.0';
-import { VERSION, clamp, damp, lerp, isTouch, fmt, store } from './util.js?v=0.8.0';
-import { Input } from './input.js?v=0.8.0';
-import { Audio, canonTrack, multRate } from './audio.js?v=0.8.0';
-import { buildShip } from './ship.js?v=0.8.0';
-import { Backdrop } from './backdrop.js?v=0.8.0';
-import { Course } from './course.js?v=0.8.0';
-import { Scenery } from './scenery.js?v=0.8.0';
-import { Particles, SPR } from './fx.js?v=0.8.0';
-import { Hud, artUrl } from './hud.js?v=0.8.0';
-import { CATALOGUE, GALAXIES, galaxy, entryOf, catalogueOf, gn, levelLabel, loadLevel, isMarker, Progress, grade, easeOf, starProgress } from './levels.js?v=0.8.0';
-import { POWERUPS, POWERUP_IDS } from './powerups.js?v=0.8.0';
-import { appear, DEFLECT_R } from './space.js?v=0.8.0';
-import { bossKind, weakPointKind } from './boss.js?v=0.8.0';
-import { Quality } from './quality.js?v=0.8.0';
-import { Post } from './post.js?v=0.8.0';
-import { UI } from './ui.js?v=0.8.0';
-import { Tips } from './tutorials.js?v=0.8.0';
-import * as Mult from './mult.js?v=0.8.0'; // 0.6.3: the multiplier's rules (Evrtek 11-11)
+import * as THREE from '../vendor/three/three.module.min.js?v=0.8.1';
+import { VERSION, clamp, damp, lerp, isTouch, fmt, store } from './util.js?v=0.8.1';
+import { Input } from './input.js?v=0.8.1';
+import { Audio, canonTrack, multRate } from './audio.js?v=0.8.1';
+import { buildShip } from './ship.js?v=0.8.1';
+import { Backdrop } from './backdrop.js?v=0.8.1';
+import { Course } from './course.js?v=0.8.1';
+import { Scenery } from './scenery.js?v=0.8.1';
+import { Particles, SPR } from './fx.js?v=0.8.1';
+import { Hud, artUrl } from './hud.js?v=0.8.1';
+import { CATALOGUE, GALAXIES, galaxy, entryOf, catalogueOf, gn, levelLabel, loadLevel, isMarker, Progress, grade, easeOf, starProgress } from './levels.js?v=0.8.1';
+import { POWERUPS, POWERUP_IDS } from './powerups.js?v=0.8.1';
+import { appear, DEFLECT_R } from './space.js?v=0.8.1';
+import { bossKind, weakPointKind } from './boss.js?v=0.8.1';
+import { Quality } from './quality.js?v=0.8.1';
+import { Post } from './post.js?v=0.8.1';
+import { UI } from './ui.js?v=0.8.1';
+import { Tips } from './tutorials.js?v=0.8.1';
+import * as Mult from './mult.js?v=0.8.1'; // 0.6.3: the multiplier's rules (Evrtek 11-11)
 // 0.7.0, THE NEW LOOK (Evrtek 12-03): a toggle, never a replacement (js/gfx.js). ?gfx=old is 0.6.4's look exactly.
-import { GFX, install as gfxInstall, setTier as gfxTier, loadArt, gradeOf, EXPOSURE } from './gfx.js?v=0.8.0';
-import { Post2 } from './post2.js?v=0.8.0';
-import { shipExtras } from './shipfx.js?v=0.8.0';
-import { RingFX } from './ringfx.js?v=0.8.0';
-// 0.8.0, THE STRIKE MARK (Evrtek 12-06): roll through the cyan mark, ram the rock it guards, SMASH! (js/smash.js; ?smash=off: none)
-import { SMASH, chargeLook, sendPieces } from './smash.js?v=0.8.0';
+import { GFX, install as gfxInstall, setTier as gfxTier, loadArt, gradeOf, EXPOSURE } from './gfx.js?v=0.8.1';
+import { Post2 } from './post2.js?v=0.8.1';
+import { shipExtras } from './shipfx.js?v=0.8.1';
+import { RingFX } from './ringfx.js?v=0.8.1';
+// 0.8.1, THE LAUNCH POD (Evrtek 12-08): roll into the cyan pod, it streaks to its rock and bursts it: SMASH! (js/smash.js;
+// ?smash=off: none)
+import { SMASH, sendPieces } from './smash.js?v=0.8.1';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -52,8 +53,8 @@ const T = {
   // It is safe for restartInvuln seconds while the course comes back. A restarted run cannot earn the NO-HIT bonus.
   // A checkpoint flown past does NOT count (checkpointMissCounts: false): it is a thing you grab, and it is 4.2 m wide.
   restartShield: 100, restartInvuln: 1.6, checkpointMissCounts: false,
-  // 0.8.0, the strike mark's SMASH! (js/smash.js): x the multiplier, doubled in GREED like every score. Half a kill and over
-  // three deflects: it asks a roll on time AND steering into a rock, and a piece that reaches an enemy adds the kill's own 1000.
+  // 0.8.0, SMASH! (js/smash.js; 0.8.1 the launch pod): x the multiplier, doubled in GREED like every score. Half a kill and
+  // over three deflects: it asks a roll on time at a pod you went to, and a piece that reaches an enemy adds the kill's 1000.
   smashPts: 500, smashGreed: 12,
 };
 
@@ -82,7 +83,6 @@ const ship = { x: 0, y: 0, vx: 0, vy: 0, rolling: false, invuln: 0 };
 const S = buildShip(backdrop.glowTex);
 scene.add(S.root);
 const SFX2 = shipExtras(S, backdrop.glowTex, scene, quality.tier); // 0.7.0: the hull's plates and rim, the engines' ribbons
-const CHARGE = chargeLook(S, backdrop.glowTex); // 0.8.0: the strike mark's charge, white-hot on the wingtips (js/smash.js)
 
 const box = { x: 7.5, y: 4.3 };
 let baseFov = 62;
@@ -220,8 +220,6 @@ function onShot(s) {
   fx.burst(ship.x, ship.y, 0, Math.round(18 * quality.particleScale), { speed: 8, life: 0.35, s0: 1, r: 1, g: 0.3, b: 0.2, carry: 0.2, spr: SPR.glow });
 }
 function onCrash(e, dmg, small) {
-  // 0.8.0: the rock a strike mark guards, rammed while charged, bursts: SMASH!, never a hit (whatever else holds the ship)
-  if (G.charge && e && e.ev && e.ev === G.charge.guard) { smash(e); return 'gone'; }
   // 0.4.0, PHASE: solid things pass through you unharmed (rocks, walls, coral, wrecks, teeth); fire never does
   if (ship.phasing) { phased(e); return 'stay'; }
   if (ship.invuln > 0) return 'stay';
@@ -231,36 +229,33 @@ function onCrash(e, dmg, small) {
   if (e.type === 'rock' || e.type === 'crystal' || (e.kind && e.kind.breaks)) { audio.play('boom', { vol: 0.6, rate: 1.2 }); return 'gone'; }
   return 'stay';
 }
-// 0.8.0, THE STRIKE MARK (js/smash.js). A roll through a mark CHARGES the ship for SMASH.chargeT seconds of world time (the
-// wingtips burn white-hot: shipVisual). Nothing else changes: the ship is not pulled, the rock is not widened, and a charge
-// that meets nothing just fades.
-function charge(e) {
+// 0.8.1, THE LAUNCH POD (js/smash.js). A roll with a pod in reach launches it: the roll's own sound and a cyan flick off
+// the ship, and its line is learned (the tip goes). The pod streaks to its rock and calls smash() when it lands.
+function launched(e) {
   if (!SMASH.on || G.state !== 'play') return;
-  G.charge = { t: SMASH.chargeT, guard: e && e.ev ? e.ev.guard : null };
-  tips.charged();
-  audio.play('deflect', { rate: 1.5, vol: 0.75, gap: 0.02 });
-  fx.burst(ship.x, ship.y, 0, Math.round(20 * quality.particleScale), { speed: 10, life: 0.35, s0: 0.7, r: 0.85, g: 0.98, b: 1, carry: 0.2, spr: SPR.spark });
+  tips.launched();
+  audio.play('deflect', { rate: 1.5, vol: 0.75, gap: 0.02, pan: e.x / box.x * 0.6 });
+  fx.burst(e.x, e.y, e.z, Math.round(16 * quality.particleScale), { speed: 10, life: 0.3, s0: 0.6, r: 0.85, g: 0.98, b: 1, carry: 0.2, spr: SPR.spark });
 }
-// ...and the rock it guards, rammed while charged: in pieces, its points and some GREED, and the pieces sent home at the
-// nearest enemies (sendPieces: as a roll sends a shot home, so a smash can make a kill). No enemy near: they scatter.
+// ...and its rock, out ahead, bursts: its points and some GREED, and the pieces sent home at the nearest enemies
+// (sendPieces: as a roll sends a shot home, so a smash can make a kill). No enemy near: they scatter. The way is clear.
 function smash(e) {
-  G.charge = null; G.smashes++;
-  const x = e.x ?? ship.x, y = e.y ?? ship.y, z = e.z || 0, r = e.r || 1;
+  if (!SMASH.on) return;
+  G.smashes++;
+  const x = e.x ?? ship.x, y = e.y ?? ship.y, z = e.z || -60, r = e.r || 1;
   gain(T.smashPts * G.mult, x, y + 2, z, 'big', 'SMASH');
   addGreed(T.smashGreed);
   callText('SMASH!', 'c-cyan');
   audio.play('boom', { pan: x / box.x * 0.6 }); audio.play('deflect', { rate: 0.8, gap: 0.02 });
-  // it bursts at the ship's own plane, right under the camera, so everything here is small, fast and held a little ahead
-  // (a low carry: the world would otherwise sweep it into the lens as a white cloud): a short white flash, the rock in
-  // hot pieces (warm, so they read on any sky), a few of its own colour, and cyan sparks off the charge
-  const ps = quality.particleScale, zb = z - 1.5;
-  fx.burst(x, y, zb, 3, { speed: 3, life: 0.12, s0: 1.0, r: 1, g: 1, b: 1, carry: 0.2, drag: 3, spr: SPR.glow });
-  fx.burst(x, y, zb, Math.round(28 * ps), { speed: 22, life: 0.5, s0: 0.55 + r * 0.08, r: 1, g: 0.62, b: 0.35, carry: 0.3, drag: 1.3, spr: SPR.spark });
-  fx.burst(x, y, zb, Math.round(10 * ps), { speed: 14, life: 0.55, s0: 0.35 + r * 0.06, r: 0.62, g: 0.53, b: 0.47, carry: 0.5, drag: 1.5 });
-  fx.burst(x, y, zb, Math.round(12 * ps), { speed: 26, life: 0.4, s0: 0.45, r: 0.4, g: 0.92, b: 1, carry: 0.3, spr: SPR.spark });
-  ripple(x, y, z);
+  // out in the lane (50 to 90 m ahead), so it is drawn the size of a kill: a white flash, the rock in hot shards (warm, so
+  // they read on any sky), chunks of its own colour, and cyan sparks off the pod
+  const ps = quality.particleScale;
+  fx.burst(x, y, z, 5, { speed: 5, life: 0.2, s0: 4 + r, r: 1, g: 0.95, b: 0.85, carry: 1, drag: 3, spr: SPR.glow });
+  fx.burst(x, y, z, Math.round(60 * ps), { speed: 30, life: 0.8, s0: 2 + r * 0.35, r: 1, g: 0.62, b: 0.35, carry: 0.9, drag: 1.3, spr: SPR.spark });
+  fx.burst(x, y, z, Math.round(34 * ps), { speed: 18, life: 0.9, s0: 1.7 + r * 0.4, r: 0.62, g: 0.53, b: 0.47, carry: 0.9, drag: 1.5 });
+  fx.burst(x, y, z, Math.round(20 * ps), { speed: 34, life: 0.55, s0: 1.3, r: 0.4, g: 0.92, b: 1, carry: 0.6, spr: SPR.spark });
   sendPieces(course, { x, y, z });
-  G.hitstop = Math.max(G.hitstop, 0.07); G.shake = Math.max(G.shake, 0.55);
+  G.shake = Math.max(G.shake, 0.3);
 }
 function phased(e) {
   const k = e && (e.id ?? e);
@@ -347,7 +342,7 @@ const GAME = {
   checkpoint: onCheckpoint, checkpointMiss: onCheckpointMiss,
   shot: onShot, graze: onGraze, deflect: onDeflect, kill: onKill, fired: onFired,
   telegraph: () => {}, mineArm: () => {},
-  charge: (e) => charge(e), // 0.8.0: a roll through a strike mark (js/smash.js)
+  launch: (e) => launched(e), smash: (rock) => smash(rock), // 0.8.1: a roll launched a pod; its rock is hit (js/smash.js)
   // 0.6.0: a thing announces itself the first time (0.6.2: only a boss's dropped Shield Cell still does: js/tutorials.js)
   tip: (id) => tips.event(id),
   minePop: (m, z) => { audio.play('fire', { rate: 0.7, vol: 0.8, pan: m.x / box.x * 0.6 }); fx.burst(m.x, m.y, z, 14, { speed: 8, life: 0.4, s0: 1.4, r: 1, g: 0.3, b: 0.3, carry: 1 }); },
@@ -519,7 +514,7 @@ function newRun(opts = {}, fromTitle = false) {
     // 0.4.0: power-ups (timers on the player's time), caches, Slipstream's world time, the push on the ship
     pu: {}, puGot: {}, puTaken: 0, shieldGlow: 0, cachesGot: 0, counters: 0, phasedN: 0, phasedIds: new Set(), cacheCallT: -9, phasedCallT: -9,
     timeScale: 1, wtime: 0, slip: null, snapDebt: 0, snapK: 1, pushX: 0, pushY: 0, driftX: 0, driftY: 0, g: L.g || 1, flowK: 1, flowWant: 1,
-    charge: null, smashes: 0, // 0.8.0: the strike mark's charge (js/smash.js) and the rocks it smashed
+    smashes: 0, // 0.8.0: the rocks smashed (0.8.1: by a launch pod, js/smash.js)
   });
   if (cp) {
     // from the checkpoint: everything it kept, a full shield, the multiplier at x1 (chain and pips 0, set above), safe for a moment
@@ -659,7 +654,7 @@ function tally() {
   const run = { score: G.score, total, rings: G.ringsGot, ringTotal: level.ringTotal, grazes: G.grazes, scrapes: G.scrapes, deflects: G.deflects, kills: G.kills,
     hits: G.hits, dist: Math.round(G.dist), time: Math.round(G.time * 10) / 10, cleared: G.cleared, bestMult: G.bestMult, multiMax: G.multiMax, level: level.n, dev: G.devRun || G.jumped,
     g: level.g, caches: G.cachesGot, cacheTotal: level.cacheTotal, powerups: G.puTaken, puGot: Object.assign({}, G.puGot), counters: G.counters, phased: G.phasedN,
-    restarts: G.restarts || 0, checkpoint: !!G.cp, smashes: G.smashes || 0, marks: level.markTotal || 0 };
+    restarts: G.restarts || 0, checkpoint: !!G.cp, smashes: G.smashes || 0, pods: level.podTotal || 0 };
   const st = grade(run, level.n, level.g), rank = st.rank;
   run.rank = rank;
   // a level 10 finished: GALAXY CLEAR, and the next galaxy opens (the plan's section 2). Worked out before saving.
@@ -675,7 +670,7 @@ function tally() {
   rows.push(['CLOSE CALLS', G.scrapes]);
   rows.push(['DEFLECTS', G.deflects + (G.multiMax > 1 ? '  (best x' + G.multiMax + ')' : '')]);
   rows.push(['KILLS', G.kills]);
-  if (level.markTotal) rows.push(['SMASHES', (G.smashes || 0) + ' / ' + level.markTotal]); // 0.8.0: on a level with strike marks
+  if (level.podTotal) rows.push(['SMASHES', (G.smashes || 0) + ' / ' + level.podTotal]); // 0.8.1: on a level with launch pods
   rows.push(['BEST COMBO', 'x' + G.bestMult + '  (' + G.bestChain + ' chain)']);
   rows.push(['DISTANCE', (G.dist / 1000).toFixed(2) + ' km']);
   if (G.restarts) rows.push(['RESTARTS', String(G.restarts)]);
@@ -821,7 +816,6 @@ function step(dt) {
     if (G.rollT >= T.rollTime) { G.rolling = false; ship.rolling = false; G.rollCool = G.pu.overclock ? POWERUPS.overclock.rollCool : T.rollCool; G.rollCoolMax = G.rollCool; if (G.rollDeflects >= 3) addGreed(10); }
   } else if (G.rollCool > 0) G.rollCool = Math.max(0, G.rollCool - dt);
   ship.invuln = Math.max(0, ship.invuln - dt);
-  if (G.charge) { G.charge.t -= wdt; if (G.charge.t <= 0) G.charge = null; } // 0.8.0: on the world's clock, as the rock comes
 
   api.v = G.v; api.dt = wdt; api.time = G.wtime;
   course.update(wdt);
@@ -843,7 +837,6 @@ function shipVisual(dt, now) {
   S.root.position.set(ship.x, ship.y, 0);
   // the deflector's look lives in ship.js (ship-v2): v2 glint arcs, tip flares, a ripple and sparks; ?ship=v1 the old shell
   S.rollLook(G.rolling ? clamp(G.rollT / T.rollTime, 0, 1) : -1, dt, G.state === 'play' || G.state === 'title' ? fx : null, quality.tier);
-  CHARGE.update(G.state === 'play' && G.charge ? G.charge.t / SMASH.chargeT : -1, dt, fx, quality.tier); // 0.8.0: the tips, white-hot
   powerupLooks(dt, now);
   const th = clamp((G.v - 40) / 100, 0.3, 1) * (G.greedOn ? 1.4 : 1) * (1 + (G.boostK || 0) * 0.5);
   for (const e of S.engines) { const f = 0.8 + Math.random() * 0.25; e.flame.scale.set(0.8 * f + th * 0.4, 0.8 * f + th * 0.4, 1); e.flame.material.color.setHex(G.greedOn ? 0xffcc33 : 0x53e6ff); }
@@ -1117,7 +1110,7 @@ applyGfx();
 loadArt(VERSION, renderer, quality.tier).then((a) => { window.__sw.gfxArt = a; if (a.loaded.some((x) => /sky.mask/.test(x))) { backdrop.sky2.reset(); if (GFX.on) backdrop.gfx(true); } });
 window.__sw.backdrop = backdrop; window.__sw.prof = PROF; window.__sw.start = start; window.__sw.toTitle = toTitle; window.__sw.greedGo = greedGo; window.__sw.tryRoll = tryRoll; window.__sw.camera = camera; window.__sw.box = box;
 window.__sw.prepare = prepare; window.__sw.finish = finish; window.__sw.newRun = newRun; window.__sw.THREE = THREE;
-window.__sw.smash = SMASH; // 0.8.0 (tests): the strike mark's switch and numbers
+window.__sw.smash = SMASH; // 0.8.1 (tests): the launch pod's switch and numbers
 // 0.6.0: start again from the checkpoint (the end card's button; the bots)
 window.__sw.retry = () => (level && G.cp ? start(level.g || 1, level.n, { checkpoint: true }) : null);
 
@@ -1150,7 +1143,7 @@ window.__sw.retry = () => (level && G.cp ? start(level.g || 1, level.n, { checkp
   const art = () => hud.preloadArt().then(() => { audio.held = 0; });
   audio.loadTrack(openingOf(level).track).then(art, art);
   window.__sw.warm = true;
-  if (params.has('test')) import('./testhooks.js?v=0.8.0').then((m) => m.install(window.__sw));
+  if (params.has('test')) import('./testhooks.js?v=0.8.1').then((m) => m.install(window.__sw));
   if (G.state !== 'boot') return; // a test or a dev link already started a run
   if (!BOOT_OLD) { openMenu(); return; }
   ui.pressToStart(() => {

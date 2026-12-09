@@ -7,10 +7,10 @@
 //  - a SET PIECE (def.init + def.update) is one persistent thing (a planet, a floor, a skyline) that gets its
 //    weight every frame and fades itself in and out by it.
 // Scenery keeps its own odometer, so it streams on the title screen and carries straight into a run.
-import { rng } from './util.js?v=0.8.0';
-import { SPAWN_D } from './space.js?v=0.8.0';
+import { rng } from './util.js?v=0.8.1';
+import { SPAWN_D } from './space.js?v=0.8.1';
 // 0.7.1: a set piece is built inside its own context, so its lit parts can wear a surface (gfxsurf.js: galaxy 2's reef)
-import { within } from './gfxsurf.js?v=0.8.0';
+import { within } from './gfxsurf.js?v=0.8.1';
 
 export class Scenery {
   constructor(api) {

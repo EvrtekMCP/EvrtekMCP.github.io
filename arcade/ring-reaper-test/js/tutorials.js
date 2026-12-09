@@ -16,9 +16,9 @@
 // What has been seen is kept beside the records (levels.js Progress: 'ringreaper.seen', and the roll's own
 // 'ringreaper.tips'), so a returning player is never taught again. NEW GAME's erase clears both; nothing else does.
 // Options' TIPS switch turns them all off; ?test and the autopilot never see them; ?tips=1 or #tips-1 forces them on.
-import { store } from './util.js?v=0.8.0';
-import { param } from './params.js?v=0.8.0';
-import { POWERUPS } from './powerups.js?v=0.8.0';
+import { store } from './util.js?v=0.8.1';
+import { param } from './params.js?v=0.8.1';
+import { POWERUPS } from './powerups.js?v=0.8.1';
 
 export const TIP = {
   lead: 0.42,     // the roll line shows when the shot is this many seconds (the ship's time) from the ship
@@ -45,9 +45,9 @@ const keys = (input, action) => {
 const pu = (id, say) => ({ name: POWERUPS[id].name, say, icon: 'ui/pu/hud-' + POWERUPS[id].kind, color: POWERUPS[id].css, power: true });
 export const CARDS = {
   'incoming': { name: 'INCOMING', color: '#ff5470', roll: true, say: ({ input }) => (touch(input) ? 'double-tap' : keys(input, 'roll')) + ' to roll' },
-  // 0.8.0 (Evrtek 12-06): the strike mark, two words, once: on the first mark the ship is lined up with, at the moment to
-  // roll (as INCOMING is timed), until the player has charged through one. The rest it shows: the tips and SMASH!
-  'strike-mark': { name: 'ROLL THROUGH', color: '#53e6ff', roll: true, say: '' },
+  // 0.8.1 (Evrtek 12-08): the launch pod, three words, once: when the first pod comes into view (as a power-up's line does),
+  // gone the moment one is launched. The rest it shows: its line to the rock, the streak, SMASH!
+  'launch-pod': { name: 'ROLL INTO IT', color: '#53e6ff', say: '' },
   'greed': { name: 'GREED READY', color: '#ffcc33', say: ({ input }) => (touch(input) ? 'tap the GREED button' : keys(input, 'greed')) + ' for double score' },
   // the six power-ups, by their pickup's kind name
   'shield-cell': pu('shield', 'half your shield back'),
@@ -57,8 +57,6 @@ export const CARDS = {
   'ring-magnet': pu('magnet', 'nearby rings fly to you'),
   'slipstream': pu('slip', 'everything but you slows down'),
 };
-// 0.8.0: the mark's line shows only for a mark the ship is lined up with: its catch reach (js/smash.js SMASH.catchR) and 1.2 m
-const MARK_NEAR = 3.7;
 // a cell a boss drops is a Shield Cell (boss.js asks for 'boss-cell')
 const ALIAS = { 'boss-cell': 'shield-cell' };
 
@@ -111,12 +109,10 @@ export class Tips {
       const s = this.incoming(shots, v);
       if (s) this.roll(s);
     }
-    // 0.8.0: the strike mark's line, at once like the roll's (its moment is now)
-    if (this.wantsMark() && !this.o.G.rolling) { const m = this.markNow(list, v); if (m) { if (this.line) this.away(0); this.show('strike-mark', { lead: m.tipLead }); } }
     const near = Math.min(TIP.far, TIP.ahead * Math.max(30, v));
     for (const e of list) {
       if (!e.alive || e.dead) continue;
-      const id = cardOf(e); if (!id || this.seen(id) || this.waiting(id)) continue;
+      const id = cardOf(e) || (e.type === 'launch-pod' && !e.done ? 'launch-pod' : null); if (!id || this.seen(id) || this.waiting(id)) continue;
       if (!(e.z < -2) || -e.z > near || (e.obj && !e.obj.visible) || !this.o.onScreen(e.x, e.y, e.z)) continue;
       this.queue.push({ id, e });
     }
@@ -155,22 +151,8 @@ export class Tips {
   }
   // a roll has just sent a shot back: the roll line has done its job, so it goes now
   deflected() { if (this.line && this.line.id === 'incoming') this.away(); }
-  // 0.8.0: the strike mark's line. Wanted until the player has charged through a mark (Progress 'mark') or it has shown once.
-  wantsMark() { return !this.o.Progress.tip('mark') && !this.seen('strike-mark'); }
-  // the mark to roll for right now, or null: one the ship is lined up with (within its reach and a little more), TIP.lead or
-  // less away in the ship's own time
-  markNow(list, v) {
-    const ship = this.o.ship, ws = this.o.G.timeScale ?? 1;
-    for (const e of list) {
-      if (e.type !== 'strike-mark' || !e.alive || e.done || !(e.z < 0)) continue;
-      const t = -e.z / Math.max(1, v) / ws;
-      if (t > TIP.lead || t < 0.05 || Math.hypot(e.x - ship.x, e.y - ship.y) > MARK_NEAR) continue;
-      e.tipLead = t; return e;
-    }
-    return null;
-  }
-  // a roll through a mark charged the ship: the mark is learned (never shown again), and its line goes now
-  charged() { if (!this.o.Progress.tip('mark')) this.o.Progress.setTip('mark'); if (this.line && this.line.id === 'strike-mark') this.away(); }
+  // 0.8.1: a roll launched a pod: its line is learned (never shown again), and goes now if it is up
+  launched() { this.see('launch-pod'); if (this.line && this.line.id === 'launch-pod') this.away(); }
   show(id, extra = {}) {
     const c = CARDS[id];
     if (id !== 'incoming') this.see(id);

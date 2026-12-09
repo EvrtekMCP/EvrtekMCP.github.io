@@ -19,10 +19,10 @@
 // (gfxsurf.js says which material wears which; the patch below draws them, box-projected, on a desktop), her core plasma
 // on four bosses' cores, and her sprites: the weak-point marks (boss.js), the pickups' glows, the gravity well's glow and
 // the four particle sprites (fx.js). Still one uniform branch: the switch costs no recompile.
-import * as THREE from '../vendor/three/three.module.min.js?v=0.8.0';
-import { param } from './params.js?v=0.8.0';
-import { store, rng } from './util.js?v=0.8.0';
-import { SU, SURF, setOf, WHITE1 } from './gfxsurf.js?v=0.8.0';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.8.1';
+import { param } from './params.js?v=0.8.1';
+import { store, rng } from './util.js?v=0.8.1';
+import { SU, SURF, setOf, WHITE1 } from './gfxsurf.js?v=0.8.1';
 
 const KEY = 'rr-gfx';
 const fromUrl = param('gfx');
