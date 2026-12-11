@@ -10,23 +10,23 @@
 // DriftScore.zones; a run on the same course has them as ever), and the panel is a tug of war: both totals pulling a knot
 // toward whoever leads on points, the gap on the road in metres with its arrow, a heartbeat as it gets close, colours that
 // follow who is winning, a bar filling toward clear-away. Numbers and icons, no sentences.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.1';
-import { TUNING } from '../config.js?v=1.3.1';
-import { Car } from '../car.js?v=1.3.1';
-import { CarMesh } from '../carmesh.js?v=1.3.1';
-import { Surface } from '../carsurface.js?v=1.3.1';
-import { carById, bodyOf } from '../data/cars.js?v=1.3.1';
-import { foeById } from '../data/foes.js?v=1.3.1';
-import * as G from '../garage.js?v=1.3.1';
-import * as S from './slips.js?v=1.3.1';
-import { countDuel, emit, tally, most } from '../career.js?v=1.3.1';
-import { DUELS, RULES, Leg, verdict, suddenDeath, playerLeads, duelPay, carTune, carProgress, duelCfg } from './duel.js?v=1.3.1';
-import { Rival } from './rival.js?v=1.3.1';
-import { RivalVoice } from './voice.js?v=1.3.1';
-import { view } from '../fit.js?v=1.3.1';
-import { stamped } from '../levelui.js?v=1.3.1';
-import { slotKey } from '../slots.js?v=1.3.1';
-import { STORE } from '../store.js?v=1.3.1';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.2';
+import { TUNING } from '../config.js?v=1.3.2';
+import { Car } from '../car.js?v=1.3.2';
+import { CarMesh } from '../carmesh.js?v=1.3.2';
+import { Surface } from '../carsurface.js?v=1.3.2';
+import { carById, bodyOf } from '../data/cars.js?v=1.3.2';
+import { foeById } from '../data/foes.js?v=1.3.2';
+import * as G from '../garage.js?v=1.3.2';
+import * as S from './slips.js?v=1.3.2';
+import { countDuel, emit, tally, most } from '../career.js?v=1.3.2';
+import { DUELS, RULES, Leg, verdict, suddenDeath, playerLeads, duelPay, carTune, carProgress, duelCfg } from './duel.js?v=1.3.2';
+import { Rival } from './rival.js?v=1.3.2';
+import { RivalVoice } from './voice.js?v=1.3.2';
+import { view } from '../fit.js?v=1.3.2';
+import { stamped } from '../levelui.js?v=1.3.2';
+import { slotKey } from '../slots.js?v=1.3.2';
+import { STORE } from '../store.js?v=1.3.2';
 
 const H = 1 / 120;
 // 11-28 (ruling 43): each save slot keeps its own duel record (js/slots.js); with no slot, none

@@ -3,9 +3,9 @@
 // spiral of coloured bulbs (the world's glows: about half of them twinkle, each at its own rate, the rest stay lit).
 // On while UI_FLAGS.xmasTrees is 1 (config.js); 0 takes them off. Called after the region's dressing (world.js), so it
 // keeps clear of what the region placed, and before the glows are drawn.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.1';
-import * as D from './detail.js?v=1.3.1';
-import { merge } from './props.js?v=1.3.1';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.2';
+import * as D from './detail.js?v=1.3.2';
+import { merge } from './props.js?v=1.3.2';
 
 const col = new THREE.Color();
 function part(g, hex, { y = 0, emit = 0 } = {}) {

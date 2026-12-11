@@ -1,13 +1,13 @@
 // DRIFTLINE region 4, Neon city: a closed street circuit after dark. Towers whose windows the shader lights, neon
 // pictograms on the facades, pink and cyan pools of light on wet asphalt, an elevated rail line crossing the circuit
 // on columns, beacons blinking on the rooftops, and a skyline glowing all round.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.1';
-import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.3.1';
-import * as K from './kit.js?v=1.3.1';
-import * as D from './detail.js?v=1.3.1';
-import * as P from './props.js?v=1.3.1';
-import * as CL from './citylife.js?v=1.3.1';
-import * as CT from './citytypes.js?v=1.3.1';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.2';
+import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.3.2';
+import * as K from './kit.js?v=1.3.2';
+import * as D from './detail.js?v=1.3.2';
+import * as P from './props.js?v=1.3.2';
+import * as CL from './citylife.js?v=1.3.2';
+import * as CT from './citytypes.js?v=1.3.2';
 
 const C = (h) => new THREE.Color(h);
 // 11-30: the towers' faces: [bay, floor, the window's share of the bay, of the floor]: offices, ribbon windows, glass

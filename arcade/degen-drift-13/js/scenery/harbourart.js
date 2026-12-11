@@ -9,10 +9,10 @@
 //   seaMaterial   the harbour's water: swell and chop, the sky in it, the sun's road, foam where it laps a wall, and on
 //                 high and up the port itself mirrored (planar.js at the water's level), smeared down by the ripples.
 // Every edge is the exact share of the pixel it covers (city.js FILTER_GLSL), so nothing shimmers far off.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.1';
-import { SAFE } from '../glsafe.js?v=1.3.1';
-import { PAL } from '../look.js?v=1.3.1';
-import { FILTER_GLSL } from './city.js?v=1.3.1';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.2';
+import { SAFE } from '../glsafe.js?v=1.3.2';
+import { PAL } from '../look.js?v=1.3.2';
+import { FILTER_GLSL } from './city.js?v=1.3.2';
 
 const g3 = (c) => `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
 const f = (n, d = 4) => Number(n).toFixed(d);

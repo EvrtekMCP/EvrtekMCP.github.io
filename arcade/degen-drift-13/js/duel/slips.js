@@ -17,10 +17,10 @@
 //     closed pages part but also don't count it as a loss"; until then a second time gone was a loss).
 // Every outcome is one change to the career, saved whole in one write (js/garage.js saveProgress), so a crash leaves the save
 // before it or after it, never between: never the car and the prize both gone, never both kept, never a save with no car.
-import * as G from '../garage.js?v=1.3.1';
-import { STARTERS, carById } from '../data/cars.js?v=1.3.1';
-import { FOES, foeById } from '../data/foes.js?v=1.3.1';
-import { tally } from '../career.js?v=1.3.1';
+import * as G from '../garage.js?v=1.3.2';
+import { STARTERS, carById } from '../data/cars.js?v=1.3.2';
+import { FOES, foeById } from '../data/foes.js?v=1.3.2';
+import { tally } from '../career.js?v=1.3.2';
 
 // the career's slips: won { foe: { t, runs, level } }, lost { foe: n }, met and staked { foe: 1 } (the intro shown), pending
 // (the stake on the table), gone [car ids lost]

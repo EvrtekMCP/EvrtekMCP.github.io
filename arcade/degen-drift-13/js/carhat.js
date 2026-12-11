@@ -2,8 +2,8 @@
 // chunky, glossy hat sat on the middle of the roof, its tip flopped over to one side with a pompom on the end.
 // Every car built by CarMesh (yours, the pick line, the duel foe) wears it while UI_FLAGS.santaHat is 1; 0 takes it off.
 // Its own materials (no userData.key), so the reflection switch (carmesh.js setReflect) leaves it alone.
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.1';
-import * as TX from './textures.js?v=1.3.1';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.3.2';
+import * as TX from './textures.js?v=1.3.2';
 
 let mats = null;
 const matsOf = () => mats || (mats = {

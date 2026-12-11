@@ -45,7 +45,7 @@
 //   - THE REVERSE SELFIE ("extra style points for being able to hit a mid point of a 360 at the time where the speed camera takes
 //     your picture"): a camera's picture taken mid-spin with the car facing back against its travel pays a bonus on top (cover).
 // Pure JS; every number lives in TUNING.scoring.
-import { TUNING } from './config.js?v=1.3.1';
+import { TUNING } from './config.js?v=1.3.2';
 
 const DEG = 180 / Math.PI;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);

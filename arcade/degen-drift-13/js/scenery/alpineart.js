@@ -10,10 +10,10 @@
 //   rockMaterial     strata, joints and lichen for every rock mesh; drill marks, bolted mesh and masonry on cut faces
 //   rangeMaterial    the far ranges: lit and shadowed faces, snowfields and couloirs, forest feet, haze
 //   riverMaterial / fallMaterial / mistMaterial   water that runs, falls and hangs
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.1';
-import { SAFE } from '../glsafe.js?v=1.3.1';
-import { FILTER_GLSL } from './city.js?v=1.3.1';
-import { photoSet } from './phototex.js?v=1.3.1';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.2';
+import { SAFE } from '../glsafe.js?v=1.3.2';
+import { FILTER_GLSL } from './city.js?v=1.3.2';
+import { photoSet } from './phototex.js?v=1.3.2';
 
 const g3 = (c) => `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
 const C = (h) => new THREE.Color(h);

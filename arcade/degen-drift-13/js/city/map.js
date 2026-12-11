@@ -13,15 +13,15 @@
 //   every label placed where it covers the least of the drawing (placeLabels), tied back to its district by a short leader
 //   line when it had to go out over open water; on a phone's small map only the district last played draws its courses
 //   in full. Every label is a tap area of 44 px at least, and no two of them touch.
-import { VIEW, LAND, BREAKWATER, PIERS, ISLAND, CRATER, STORM, RIVERS, TERRAIN, heightAt, DISTRICTS, ROADS, GRID, PLACES, roadPts, placeCourse } from './plan.js?v=1.3.1';
-import { REGIONS, COURSES, STAR_MAX } from '../courses/index.js?v=1.3.1';
-import { REGION_TINT, worldOf } from '../courses/select.js?v=1.3.1';
-import * as G from '../garage.js?v=1.3.1';
-import * as ART from '../art.js?v=1.3.1';
-import * as EM from '../emblems.js?v=1.3.1';
-import { crest, levelRow } from '../levelui.js?v=1.3.1';
-import { SlipsUI } from '../duel/slipsui.js?v=1.3.1';
-import { portraitHtml, figure } from '../duel/foeart.js?v=1.3.1';
+import { VIEW, LAND, BREAKWATER, PIERS, ISLAND, CRATER, STORM, RIVERS, TERRAIN, heightAt, DISTRICTS, ROADS, GRID, PLACES, roadPts, placeCourse } from './plan.js?v=1.3.2';
+import { REGIONS, COURSES, STAR_MAX } from '../courses/index.js?v=1.3.2';
+import { REGION_TINT, worldOf } from '../courses/select.js?v=1.3.2';
+import * as G from '../garage.js?v=1.3.2';
+import * as ART from '../art.js?v=1.3.2';
+import * as EM from '../emblems.js?v=1.3.2';
+import { crest, levelRow } from '../levelui.js?v=1.3.2';
+import { SlipsUI } from '../duel/slipsui.js?v=1.3.2';
+import { portraitHtml, figure } from '../duel/foeart.js?v=1.3.2';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
