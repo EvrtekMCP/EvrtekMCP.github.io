@@ -16,9 +16,10 @@
 //    basically replaces the visual of the ship". v2 keeps the ship the star: two glint arcs that ride the wingtips
 //    round the roll, a tip lamp that flares, a thin ripple that runs out to the deflect reach (space.js DEFLECT_R,
 //    2.3 m: the rim of what gets sent home) and fades, and cyan sparks the tips shed. Same 0.45 s, driven by rollLook().
-import * as THREE from '../vendor/three/three.module.min.js?v=0.6.4';
-import { buildModel, SHIP_V } from './models.js?v=0.6.4';
-import { DEFLECT_R } from './space.js?v=0.6.4';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.6.5';
+import { buildModel, SHIP_V } from './models.js?v=0.6.5';
+import { DEFLECT_R } from './space.js?v=0.6.5';
+import { XMAS, santaHat } from './xmas.js?v=0.6.5';
 
 const SCALE = 0.85; // root scale: model units to metres
 const tmpV = new THREE.Vector3();
@@ -39,11 +40,14 @@ export function buildShip(glowTex) {
   const engines = NOZZLES.map((n) => {
     const flame = new THREE.Sprite(flameMat()); flame.scale.set(1.1, 1.1, 1);
     const holder = new THREE.Group(); holder.position.set(n.x, n.y, n.z + 0.26); holder.scale.setScalar(n.size); holder.add(flame); body.add(holder);
-    return { flame, local: new THREE.Vector3(n.x, n.y, n.z + 0.14), size: n.size };
+    return { flame, local: new THREE.Vector3(n.x, n.y, n.z + 0.14), size: n.size, x: n.x };
   });
   // the beacons in the cradle carry a soft amber glow
   const beacon = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffb020, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.35 }));
   beacon.position.set(0, 0.55, -0.05); beacon.scale.set(0.9, 1.9, 1); body.add(beacon);
+
+  // 0.6.5, Christmas (xmas.js): a small Santa hat on top of the beacons' spine, where the camera behind the ship sees it
+  if (XMAS) { const hat = santaHat(); hat.position.set(0, 0.74, -0.25); hat.scale.setScalar(1.6); hat.rotation.x = -0.1; body.add(hat); }
 
   // the deflector: light that exists only while the ship rolls
   const glowMat = (opacity = 0) => new THREE.SpriteMaterial({ map: glowTex, color: 0x53e6ff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity });
