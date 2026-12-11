@@ -3,7 +3,7 @@
 // (a home-screen app woken from sleep), it asks the server which version is current, past every cache. An old copy reloads
 // itself onto the new one. version.json is written by tools/stage.mjs; a later clean break can name a new address in it
 // ("url") and every copy still open moves there. One reload per version per visit, so a slow cache can never loop it.
-import { VERSION } from './config.js?v=1.3.0';
+import { VERSION } from './config.js?v=1.3.1';
 const check = () => {
   if (typeof location === 'undefined' || location.protocol === 'file:') return;
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => {

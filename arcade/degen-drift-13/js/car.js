@@ -4,7 +4,7 @@
 // three assists: the counter-steer (front wheels follow the slide), the drift hold (keeps the angle where the player
 // asks for it) and the spin guard. Every number comes from the tune (config.js TUNING with the garage's parts and the
 // car's damage applied: garage.js deriveTune). Pure JS: the browser and the Node simulator share it.
-import { TUNING } from './config.js?v=1.3.0';
+import { TUNING } from './config.js?v=1.3.1';
 
 const DEG = Math.PI / 180, G = 9.81;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -135,6 +135,14 @@ export class Car {
     const held = !!inp.hold, pedal = clamp(inp.throttle || 0, 0, 1);
     let throttle = held ? 0 : pedal, brake = held ? 1 : clamp(inp.brake || 0, 0, 1);
     const hand = held ? 1 : clamp(inp.handbrake || 0, 0, 1);
+    // 12-06 (ruling 74, Evrtek: "if you manage a full 360, that's worth an insane amount of points"): the spin carries. A car
+    // swung past assist.spinFromDeg off its own travel with the handbrake held is spinning: its front tyres slide too (they keep
+    // spinFront of their side grip) and the yaw damping lets go, so the swing carries on round instead of settling backwards at
+    // about 180 degrees (before, no line of inputs on any straight got past 230: tools/test/spin360.mjs). Under spinFromDeg, or
+    // with the lever off, nothing changes; assist.spin 0 is the car of 1.3.0
+    let spinK = 0;
+    if ((A.spin || 0) > 0 && hand > 0.5 && speed > 4) { let rel = this.psi - Math.atan2(this.vx, this.vz); rel = Math.atan2(Math.sin(rel), Math.cos(rel)); spinK = Math.min(1, A.spin) * sstep(A.spinFromDeg * DEG, (A.spinFromDeg + 20) * DEG, Math.abs(rel)); }
+    this.spinK = spinK;
     if (held) { this.reverse = false; if (this.gear < 1) this.gear = 1; }
     if (this.reverse) { if (throttle > 0.05 || brake < 0.05) { if (u > -0.5) this.reverse = false; } }
     if (!held && !this.reverse && brake > 0.3 && throttle < 0.05 && u < 0.6 && u > -0.5) this.reverse = true;
@@ -323,7 +331,7 @@ export class Car {
     const flon = fvx * cd + fvy * sd, flat = -fvx * sd + fvy * cd;
     const alphaF = Math.atan2(flat, Math.max(Math.abs(flon), vmin));
     const surf = this.surfGrip ?? 1; // the surface under the wheels (js/carsurface.js): aprons and shoulders grip less
-    const capF = T.muFront * Fzf * surf * dgF;
+    const capF = T.muFront * Fzf * surf * dgF * (1 - spinK * (1 - (A.spinFront ?? 1))); // (12-06: spinning, the fronts slide too)
     let fLat = -capF * tire(alphaF, T.peakFrontDeg * DEG, T.slideFront, T.falloffDeg * DEG);
     const fLon = -Math.sign(flon) * Math.min(brake * C.brakeForce * C.brakeFront, capF * (C.brakeCapF ?? 1)) * clamp(Math.abs(flon) * 2, 0, 1); // (brakeCapF: 11-30, tuning)
     const fRoom = Math.sqrt(Math.max(0, capF * capF - fLon * fLon));
@@ -400,7 +408,10 @@ export class Car {
     const drag = C.drag * u * Math.abs(u) + C.rolling * u;
     const Fx = Fxf + Frx - drag;
     const Fy = Fyf + Fry;
-    let tq = a * Fyf - b * Fry - A.yawDamping * r * clamp(speed / 6, 0, 1);
+    let tq = a * Fyf - b * Fry - A.yawDamping * r * clamp(speed / 6, 0, 1) * (1 - spinK); // (12-06: no damping in a spin)
+    // 12-06 the spin carries (above): and the wheel held the way it turns keeps it turning, toward spinRate (deg/s); the wheel the
+    // other way, or let go, leaves it to the tyres alone
+    if (spinK > 0 && this.steerIn * r > 0 && Math.abs(this.steerIn) > 0.3) tq += spinK * I * (A.spinPull ?? 0) * (Math.sign(r) * (A.spinRate ?? 0) * DEG - r) * (Math.abs(r) < (A.spinRate ?? 0) * DEG ? 1 : 0);
     // the spin guard: past guardDeg of slide, a pull that turns the nose back toward the travel
     const ab = Math.abs(beta);
     const over = ab - A.guardDeg * DEG;
@@ -562,6 +573,11 @@ export class Car {
     const lx = tr.tz[qi], lz = -tr.tx[qi];
     const sp = Math.sin(this.psi), cp = Math.cos(this.psi);
     const judging = W.grazes > 0;
+    // 12-06 (ruling 74, the WALL BRUSH): how close the tail runs to a wall it swings toward, never touching (m, Infinity for
+    // none; under 0 it is on it): the rear corners' reach across the road (a point f metres ahead of the middle sits f sin(rel)
+    // across it) against that wall's line. scoring.js pays a brush from it
+    const sr = Math.sin(rel), acr = Math.abs(Math.cos(rel)); this.rearGap = Infinity;
+    for (const side of [1, -1]) if (side * sr < 0) this.rearGap = Math.min(this.rearGap, lim - (side * qlat - side * C.halfLength * sr + C.halfWidth * acr));
     let touched = false;
     for (const side of [1, -1]) {
       const over = side * qlat + ext - lim;
@@ -644,7 +660,9 @@ export class Car {
     const W = this.T.wall, flank = W.kisses > 0 && c.part === 'side';
     const speed = flank ? c.flank : c.closing;
     c.hit = flank ? speed > W.kissSpeed : speed > W.grazeSpeed || c.part === 'front';
-    c.kiss = flank && !c.hit;
+    // 12-06 (ruling 74): a rear corner laid on the wall under grazeSpeed while the car slides is a kiss too (it was a graze)
+    const tail = (W.rearKiss || 0) > 0 && c.part === 'rear' && Math.abs(this.beta) >= (W.kissSlideDeg ?? 12) * DEG;
+    c.kiss = (flank || tail) && !c.hit;
     this.wallPeak = Math.max(this.wallPeak, speed);
     if (this.touchFired) return;
     const e = { type: c.hit ? 'wall' : 'graze', speed, side: c.side, rel: c.rel, part: c.part, angle: c.angle, x: c.x, z: c.z };

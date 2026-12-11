@@ -2,7 +2,7 @@
 // hot-pink neon on deep violet). The wordmark is built from its own stroke letterforms (never a system font), and the
 // same letters spell the DEGENERATE badge. Part illustrations are neon line drawings. One hidden <svg> holds the shared
 // gradients and the glow filter, so every icon stays a few hundred bytes.
-import { outlineOf } from './carbodies.js?v=1.3.0'; // 11-16 (cars builder, Portero 002): the profiles follow the rebuilt bodies
+import { outlineOf } from './carbodies.js?v=1.3.1'; // 11-16 (cars builder, Portero 002): the profiles follow the rebuilt bodies
 
 // stroke letterforms on a 5 x 10 grid (I is 0 wide, T is 6)
 const GLYPH = {
@@ -93,6 +93,8 @@ export const DEFS = `<svg width="0" height="0" style="position:absolute" aria-hi
   <linearGradient id="tPink" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="10"><stop offset="0" stop-color="#ffe6f4"/><stop offset="0.5" stop-color="#ff8cc8"/><stop offset="1" stop-color="#ff3fa4"/></linearGradient>
   <linearGradient id="tGreen" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="10"><stop offset="0" stop-color="#f0fff8"/><stop offset="0.5" stop-color="#8dffc6"/><stop offset="1" stop-color="#5dffb0"/></linearGradient>
   <linearGradient id="tLilac" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="10"><stop offset="0" stop-color="#f4ecff"/><stop offset="0.5" stop-color="#c9bde6"/><stop offset="1" stop-color="#a99cc8"/></linearGradient>
+  <linearGradient id="tRed" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="10"><stop offset="0" stop-color="#ffe6ea"/><stop offset="0.5" stop-color="#ff7a8a"/><stop offset="1" stop-color="#ff2d55"/></linearGradient>
+  <filter id="fCo" x="-30%" y="-70%" width="160%" height="240%"><feGaussianBlur stdDeviation="1.25"/></filter>
   <filter id="fGlow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
   <filter id="fBloom" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="3"/></filter>
 </defs></svg>`;
@@ -117,14 +119,23 @@ export function wordmark() {
 
 // any title in the lettering (day 3): chrome over a dark keyline and a pink bloom, slanted like the wordmark. Sized by
 // CSS (height; the width follows the text): <svg class="lt"> scales with the line it sits in.
-export function title(text, cls = '', tone = 'chrome') {
-  const L = letters(text, 2.5), pad = 1.6, W = L.w + pad * 2 + 2.4, H = 13.4;
+// 12-06 (ruling 74): weight thickens the strokes (the HUD's callouts: 1.35), the gap between letters growing with the keyline so
+// they never run together (the wordmark's lesson, 11-28)
+export function title(text, cls = '', tone = 'chrome', weight = 1) {
+  const L = letters(text, 2.5 + 2.35 * (weight - 1)), pad = 1.6, W = L.w + pad * 2 + 2.4, H = 13.4;
   // 11-27 (4): and the bonus text's tones (Kalakar's emblem sheet): hot, grey, cyan, pink, green, lilac, gold2 (her gold)
-  const TONE = { gold: 'url(#gGold)', neon: 'url(#gNeon)', gold2: 'url(#tGold)', hot: 'url(#tHot)', grey: 'url(#tGrey)', cyan: 'url(#tCyan)', pink: 'url(#tPink)', green: 'url(#tGreen)', lilac: 'url(#tLilac)' };
+  const TONE = { gold: 'url(#gGold)', neon: 'url(#gNeon)', gold2: 'url(#tGold)', hot: 'url(#tHot)', grey: 'url(#tGrey)', cyan: 'url(#tCyan)', pink: 'url(#tPink)', green: 'url(#tGreen)', lilac: 'url(#tLilac)', red: 'url(#tRed)' }; // 12-06: red, a WALL HIT's
   const fill = TONE[tone] || 'url(#gChrome)';
   return `<svg class="lt ${cls}" viewBox="0 0 ${W.toFixed(1)} ${H}" style="aspect-ratio:${W.toFixed(1)}/${H}" role="img" aria-label="${String(text).replace(/"/g, '')}"><g transform="translate(${pad + 2} 1.7) skewX(-12)">
-    <path d="${L.d}" fill="none" stroke="#14072a" stroke-width="2.35" stroke-linejoin="miter" stroke-linecap="square"/>
-    <path d="${L.d}" fill="none" stroke="${fill}" stroke-width="1.5" stroke-linejoin="miter" stroke-linecap="square"/></g></svg>`;
+    <path d="${L.d}" fill="none" stroke="#14072a" stroke-width="${+(2.35 * weight).toFixed(2)}" stroke-linejoin="miter"${weight > 1 ? ' stroke-miterlimit="2"' : ''} stroke-linecap="square"/>
+    <path d="${L.d}" fill="none" stroke="${fill}" stroke-width="${+(1.5 * weight).toFixed(2)}" stroke-linejoin="miter"${weight > 1 ? ' stroke-miterlimit="2"' : ''} stroke-linecap="square"/></g></svg>`;
+}
+
+// 12-06 (ruling 74, the callouts): the glow behind a title, the same letters at the same size, a soft wide stroke in one
+// colour, to lay under title(text) (the HUD fades it in and out by opacity alone, never animating a filter)
+export function glow(text, color = '#ff3fa4', cls = 'lg', weight = 1) {
+  const L = letters(text, 2.5 + 2.35 * (weight - 1)), pad = 1.6, W = L.w + pad * 2 + 2.4, H = 13.4;
+  return `<svg class="${cls}" viewBox="0 0 ${W.toFixed(1)} ${H}" aria-hidden="true"><g transform="translate(${pad + 2} 1.7) skewX(-12)"><path d="${L.d}" fill="none" stroke="${color}" stroke-width="${+(3.6 * weight).toFixed(2)}" stroke-linejoin="round" stroke-linecap="round" filter="url(#fCo)"/></g></svg>`;
 }
 
 // the top tier's badge: a neon shield, a smoking tire, and DEGENERATE in the wordmark's letters

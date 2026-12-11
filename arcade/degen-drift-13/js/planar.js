@@ -9,7 +9,7 @@
 // Below the high tier the screen takes sRGB and a target takes linear light, which is another program for the same
 // material; flipping one material between the two every frame costs a program look-up each time (reflect.js found it),
 // so there every mirrored material has a twin of its own (the same shader, the very same uniforms).
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.0';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.3.1';
 
 const N = new THREE.Vector3(0, 1, 0), P0 = new THREE.Vector3(), view = new THREE.Vector3(), look = new THREE.Vector3(), tgt = new THREE.Vector3(), cw = new THREE.Vector3(), rot = new THREE.Matrix4();
 const plane = new THREE.Plane(), clip = new THREE.Vector4(), q = new THREE.Vector4(), size = new THREE.Vector2();

@@ -16,15 +16,25 @@
 // lift for reduced motion), viewfinder brackets snapping round the car for half a second, and the number under the car, off
 // the road ahead. All three are out of the page (display: none) between cameras. A switchback on a straight pops with what it paid, bigger and hotter for each in a row, and the window's ring kicks
 // full again.
-// Bottom centre: speed, gear, revs and the slide angle. Top left: lap progress and the car's condition. Top right:
-// pause and the nitrous gauge.
+// 12-06 (ruling 74, Evrtek: bigger, punchier callouts): what the score just did is called out in the game's own lettering
+// (art.js title, never a system font), two or three words and the number (SWITCHBACK +50, BANKED +12,340, LINKED x3,
+// WALL KISS +900, WALL BRUSH +2,400, WALL SCRAPE, WALL HIT -13,140, 360! +10,000): it punches in (big, overshoots, settles),
+// its glow flares and dims, it holds, and it goes, by transform and opacity alone. They stand under the car, on the road
+// already driven, never the road ahead (where the pops stood); two at most, the newest lowest, and over a speed camera's
+// number while that is up (12-06 (2): in the band, below). The camera's number is lettered the same: 142 KM/H +1,420, the
+// pay for a pass taken sideways beside its icon. (pop() stays for messages: wrong way, a reset, the duels', the tutorial's.)
+// 12-06 (2) (ruling 75, Evrtek on 1.3.0-store1: "the scores are flashing up kind of over top of the back of the car ... Let's
+// move the speedometer ... on the top left ... move the car damage and progress ... down to the bottom of the screen ... side by
+// side ... the flashing up notifications ... underneath the car towards the bottom of the usable space"): top left, the speedo
+// (speed, the slide angle's arc, gear and revs, the camera's cue beside the digits). Bottom, one slim row: the car's condition,
+// the lap's progress and its clock; on a phone it sits between the thumbs' controls. The callouts and a speed camera's number
+// stand in the band between the two: under the car's box (main.js feeds it every frame), over the row, clear of the controls
+// (band()). Top right: pause and the nitrous gauge.
 // The markup is made here (index.html keeps an empty #hud); the methods and their arguments are unchanged, so main.js
 // feeds it exactly as before. Extras hang off it without main.js: the best run's ghost and a duel (ui.js attaches
 // them) get every frame of a run through update(). (11-18 (2): the first-run tip card that hung here is gone; the tips
 // are on a race's loading screen, js/tips.js.)
-import * as ART from './art.js?v=1.3.0';
-import { TUNING } from './config.js?v=1.3.0';
-import { view } from './fit.js?v=1.3.0';
+import * as ART from './art.js?v=1.3.1';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
@@ -37,14 +47,25 @@ const CAM = '<svg class="cami" viewBox="0 0 24 18" aria-hidden="true"><path d="M
 const SIDE = '<svg class="sidei" viewBox="0 0 24 18" aria-hidden="true"><rect x="5" y="5.4" width="14" height="7.2" rx="2.4" fill="currentColor" transform="rotate(-32 12 9)"/><path d="M2 15.5c3.5 1.4 7 1 9.4-.6M3.4 12.2c1.6.5 3 .4 4.2-.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 const STAR = '<svg class="stari" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.6 5.7 21.2l1.5-7.1L1.8 9.2 9 8.4z" fill="currentColor"/></svg>';
 
+// 12-06: a word in the lettering over its glow (the callouts and the camera's number)
+const GLOW = { pink: '#ff3fa4', hot: '#ff7a3c', gold: '#ffb347', gold2: '#ffb347', green: '#2dff9a', cyan: '#36f2ff', grey: '#8a96c0', red: '#ff2d55', chrome: '#ff3fa4', lilac: '#a99cc8' };
+// (the colour-safe palette, main.js: pink reads amber, as the pops did)
+const ltr = (text, tone) => { if (tone === 'pink' && document.documentElement.classList.contains('cb-safe')) tone = 'gold2'; return `<span class="cl">${ART.glow(text, GLOW[tone] || GLOW.pink, 'lg', 1.35)}${ART.title(text, '', tone, 1.35)}</span>`; };
+// 12-06 (2): the thumbs' controls the band keeps clear of
+const PADS = '.tc-rest, .tc-tilt, .tc-gas, .tc-slider, .tc-brake, .tc-hand, .tc-nos';
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 
 const MARKUP = `
   <div class="snap" id="h-snap"></div>
   <div class="hud-tl">
-    <div class="lapbar"><i id="h-lapfill"></i></div>
-    <div class="lap"><span id="h-lap">0%</span><span id="h-time">0:00.0</span></div>
-    <div class="cond" id="h-cond"></div>
+    <svg class="angle" id="h-angle" viewBox="0 0 200 110" aria-hidden="true">
+      <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="8"/>
+      <path d="M38 64 L30 58 M100 20 V10 M162 64 L170 58" stroke="rgba(255,255,255,0.3)" stroke-width="2"/>
+      <path id="h-angle-arc" d="M20 100" fill="none" stroke="url(#gAngle)" stroke-width="8" stroke-linecap="round"/>
+      <defs><linearGradient id="gAngle" x1="0" x2="1"><stop offset="0" stop-color="#36f2ff"/><stop offset="1" stop-color="#ff3fa4"/></linearGradient></defs>
+    </svg>
+    <div class="speed" id="h-speedbox"><span class="num" id="h-speed">0</span><small>KM/H</small><span class="camcue" id="h-cam" hidden>${CAM}<b id="h-cambest"></b></span></div>
+    <div class="gear"><span class="gbox num" id="h-gear">1</span><div class="rpm"><div id="h-rpm"></div></div></div>
   </div>
   <div class="hud-top"><div class="total-label">BANKED</div><div class="total num" id="h-total">0</div></div>
   <div class="chain" id="h-chain">
@@ -59,15 +80,11 @@ const MARKUP = `
     <div class="state" id="h-state"></div>
   </div>
   <div class="pops" id="h-pops"></div>
-  <div class="hud-bottom">
-    <svg class="angle" id="h-angle" viewBox="0 0 200 110" aria-hidden="true">
-      <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="8"/>
-      <path d="M38 64 L30 58 M100 20 V10 M162 64 L170 58" stroke="rgba(255,255,255,0.3)" stroke-width="2"/>
-      <path id="h-angle-arc" d="M20 100" fill="none" stroke="url(#gAngle)" stroke-width="8" stroke-linecap="round"/>
-      <defs><linearGradient id="gAngle" x1="0" x2="1"><stop offset="0" stop-color="#36f2ff"/><stop offset="1" stop-color="#ff3fa4"/></linearGradient></defs>
-    </svg>
-    <div class="speed" id="h-speedbox"><span class="num" id="h-speed">0</span><small>KM/H</small><span class="camcue" id="h-cam" hidden>${CAM}<b id="h-cambest"></b></span></div>
-    <div class="gear"><span class="gbox num" id="h-gear">1</span><div class="rpm"><div id="h-rpm"></div></div></div>
+  <div class="cos" id="h-co"></div>
+  <div class="hud-bottom" id="h-row">
+    <div class="cond" id="h-cond"></div>
+    <div class="lapbar"><i id="h-lapfill"></i></div>
+    <div class="lap"><span id="h-lap">0%</span><span id="h-time">0:00.0</span></div>
   </div>
   <div class="hud-tr">
     <button id="pause-btn" class="icon-btn" aria-label="Pause"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
@@ -82,9 +99,9 @@ export class Hud {
     this.root = $('hud');
     this.root.innerHTML = MARKUP;
     this.e = { total: $('h-total'), chain: $('h-chain'), acc: $('h-acc'), mult: $('h-mult'), multb: $('h-multb'), ring: $('h-ring'), state: $('h-state'), pops: $('h-pops'), speed: $('h-speed'), gear: $('h-gear'), rpm: $('h-rpm'), arc: $('h-angle-arc'), lap: $('h-lap'), lapfill: $('h-lapfill'), time: $('h-time'), cond: $('h-cond'), nos: $('h-nos'), nosFill: $('h-nos-fill'), msg: $('h-msg'), flash: $('h-flash'), tips: $('h-tips'),
-      spd: $('h-spd'), spdx: $('h-spdx'), spdn: $('h-spdn'), speedbox: $('h-speedbox'), cam: $('h-cam'), camBest: $('h-cambest'), snap: $('h-snap'), vf: $('h-vf'), stamp: $('h-stamp'), angle: $('h-angle') };
+      spd: $('h-spd'), spdx: $('h-spdx'), spdn: $('h-spdn'), speedbox: $('h-speedbox'), cam: $('h-cam'), camBest: $('h-cambest'), snap: $('h-snap'), vf: $('h-vf'), stamp: $('h-stamp'), angle: $('h-angle'), co: $('h-co'), row: $('h-row') };
     for (const x of [this.e.snap, this.e.vf]) x.addEventListener('animationend', (ev) => { if (ev.target === x) x.classList.remove('go'); });
-    this.shotAt = -1e9; this.lim = null;
+    this.shotAt = -1e9; this.car = null; this.bandOn = false; this.coOn = false; this.bandTop = 1e9;
     this.e.ring.style.strokeDasharray = `${RING} ${RING}`;
     this.last = {}; this.condKey = '';
     this.extras = []; // things that want every frame of a run: { frame(car, score, run), visible(on) }
@@ -158,35 +175,98 @@ export class Hud {
   }
   // 11-30: one pop made of parts (numbers and icons of ours only)
   popHtml(html, cls) { this.pop('', cls); this.e.pops.lastChild.innerHTML = html; return this.e.pops.lastChild; }
+  // 12-06 (ruling 74): a callout (above): its words in one tone and its number in another, each over its glow
+  callout(kind, words, num, tone, numTone = tone) {
+    const box = this.e.co, d = document.createElement('div');
+    d.className = 'co ' + kind; d.setAttribute('aria-label', words + (num ? ' ' + num : ''));
+    d.innerHTML = `<span class="cw">${ltr(words, tone)}</span>${num ? `<span class="cn">${ltr(num, numTone)}</span>` : ''}`;
+    // (12-06 (2): one gone, the band is laid out again, so what is left keeps to its foot and the band's state stays true)
+    const gone = () => { if (d.isConnected) { d.remove(); this.band(); } };
+    d.addEventListener('animationend', (ev) => { if (ev.target === d) gone(); }); setTimeout(gone, 8000);
+    box.prepend(d); while (box.children.length > 2) box.lastChild.remove();
+    this.band(); // (12-06 (2): in the band under the car)
+    return d;
+  }
+  // the score's moments, called out (main.js and the proving ground hand them here): a chain linked or banked, a
+  // switchback in a zone, a wall kissed, brushed, scraped or hit, a full turn
+  // 12-06 (3) (ruling 76): the 720 and the 1080 (the second and third full turn of one spin) each a size up from the 360 and hotter,
+  // and THE REVERSE SELFIE (a camera's picture taken mid-spin facing back), in the band over the camera's number
+  say(e) {
+    const t = e.type, n = (v) => '+' + fmt(v);
+    if (t === 'link') return this.callout('link', 'LINKED', '×' + e.mult, 'gold2', 'hot');
+    if (t === 'bank') return this.callout('bank', 'BANKED', n(e.value), 'green', 'gold2');
+    if (t === 'switch') return this.callout('switch', 'SWITCHBACK', e.points > 0 ? n(e.points) : '×' + e.mult, 'pink', e.points > 0 ? 'gold2' : 'hot');
+    if (t === 'kiss') return this.callout('kiss', 'WALL KISS', e.points > 0 ? n(e.points) : null, 'pink', 'gold2');
+    if (t === 'brush') return this.callout('brush', 'WALL BRUSH', n(e.points), 'cyan', 'gold2');
+    if (t === 'scrape') return this.callout('scrape', 'WALL SCRAPE', null, 'grey');
+    if (t === 'hit') return this.callout('hit', 'WALL HIT', e.lost > 0 ? '−' + fmt(e.lost) : null, 'red');
+    if (t === 'spin') { const k = Math.max(1, Math.min(3, e.turns || 1)); return this.callout(['spin', 'spin s720', 'spin s1080'][k - 1], (360 * k) + '!', n(e.points), ['gold', 'hot', 'pink'][k - 1], k > 1 ? 'gold' : 'gold2'); }
+    if (t === 'selfie') return this.callout('selfie', 'REVERSE SELFIE', n(e.points), 'chrome', 'gold');
+    return null;
+  }
+  // 12-06 (2) (ruling 75): the car's box on the screen, every frame of a run (main.js carBox): the band keeps under it
+  carAt(b) { this.car = b; if (this.bandOn && b && b.y + b.h > this.bandTop) this.band(); }
+  // 12-06 (2): where the callouts and a speed camera's number stand. A band under the car's box and over the bottom row, as
+  // wide as the thumbs' controls leave it at that height (on a phone the left pad and the right cluster), the number at its
+  // foot and the callouts over it, centred. What does not fit is scaled (by transform, never under 0.55); two callouts that
+  // would go under 0.8 leave the newest alone. Laid out when one comes or the number goes, and again if the car comes down
+  // into it (carAt)
+  band() {
+    const e = this.e, co = e.co, st = e.stamp.firstElementChild, coFresh = !this.coOn;
+    let calls = [...co.children].filter((x) => x.offsetHeight > 0);
+    this.bandOn = calls.length > 0 || !!st; this.coOn = calls.length > 0;
+    if (!this.bandOn) { this.bandTop = 1e9; return; }
+    const R = this.root.getBoundingClientRect(), W = R.width, H = R.height, gap = Math.max(4, Math.round(0.008 * H));
+    const car = this.car, top = (car ? car.y + car.h : 0.75 * H) + gap;
+    const row = e.row.getBoundingClientRect(), foot = (row.height > 0 ? row.top - R.top : H) - gap;
+    let L = 0.02 * W, Rr = 0.98 * W;
+    const T = $('touch');
+    if (T && !T.hidden) for (const p of T.querySelectorAll(PADS)) {
+      const r = p.getBoundingClientRect(); if (r.width < 1 || p.hidden || +getComputedStyle(p).opacity < 0.05) continue;
+      if (r.bottom - R.top < top || r.top - R.top > foot) continue;
+      const x0 = r.left - R.left, x1 = r.right - R.left;
+      if ((x0 + x1) / 2 < W / 2) L = Math.max(L, x1 + (p.classList.contains('tc-rest') ? 26 : 0) + gap); else Rr = Math.min(Rr, x0 - gap); // (the pad's arrows stand 25 px out)
+    }
+    const cg = parseFloat(getComputedStyle(co).rowGap) || 0, sh = st ? st.offsetHeight : 0, sw = st ? st.offsetWidth : 0;
+    const fit = (list) => { const h = list.reduce((a, x) => a + x.offsetHeight, 0) + Math.max(0, list.length - 1) * cg + (st ? sh + (list.length ? gap : 0) : 0), w = Math.max(sw, ...list.map((x) => x.offsetWidth)); return Math.min(1, (Rr - L) / w, (foot - top) / h); };
+    let s = fit(calls);
+    if (s < 0.8 && calls.length > 1) { for (const x of calls.slice(1)) x.remove(); calls = calls.slice(0, 1); s = fit(calls); }
+    s = Math.max(0.55, s);
+    const at = (w) => (Rr - L < w * s ? (L + Rr) / 2 : Math.max(L + w * s / 2, Math.min(Rr - w * s / 2, W / 2))) - w * s / 2;
+    let y = foot;
+    if (st) { y -= sh * s; e.stamp.style.transform = `translate(${at(sw).toFixed(1)}px, ${y.toFixed(1)}px) scale(${s.toFixed(3)})`; y -= gap; }
+    if (calls.length) { const w = co.offsetWidth, h = co.offsetHeight; co.style.transition = coFresh ? 'none' : ''; co.style.transform = `translate(${at(w).toFixed(1)}px, ${(y - h * s).toFixed(1)}px) scale(${s.toFixed(3)})`; }
+    this.bandTop = top - gap; this.bandS = s; this.gap = gap;
+  }
   // a speed camera's picture: the speed, the points, a pass taken sideways, a new best
-  camera({ kmh, points, slide, best }) {
+  camera({ kmh, points, base, extra, slide, best }) {
     const d = document.createElement('div'), e = this.e; d.className = 'pop cam' + (best ? ' best' : '');
-    d.innerHTML = `${CAM}<b class="num">${kmh}</b><small>KM/H</small>${points > 0 ? `<em class="num">+${fmt(points)}</em>` : ''}${slide ? `<i>${SIDE}+${Math.round(TUNING.scoring.camSlide * 100)}%</i>` : ''}${best ? STAR : ''}`;
-    d.addEventListener('animationend', () => d.remove()); setTimeout(() => d.remove(), 8000);
+    // 12-06 (ruling 74): in the lettering, the rule in plain sight: the speed and what it paid (10 a km/h: 142 KM/H +1,420), and
+    // for a pass taken sideways its extra beside the drift icon
+    const own = base ?? points, more = slide ? (extra ?? points - own) : 0;
+    d.innerHTML = `${CAM}<span class="ck">${ltr(String(kmh), best ? 'gold' : 'chrome')}</span><span class="cu">${ltr('KM/H', 'cyan')}</span>${own > 0 ? `<span class="cn">${ltr('+' + fmt(own), 'gold2')}</span>` : ''}${more > 0 ? `<i>${SIDE}${ltr('+' + fmt(more), 'pink')}</i>` : ''}${best ? STAR : ''}`;
+    d.setAttribute('aria-label', `${kmh} KM/H${own > 0 ? ' +' + fmt(own) : ''}${more > 0 ? ' +' + fmt(more) : ''}`);
+    d.addEventListener('animationend', (ev) => { if (ev.target === d) { d.remove(); this.band(); } }); setTimeout(() => { if (d.isConnected) { d.remove(); this.band(); } }, 8000);
     e.stamp.replaceChildren(d); e.vf.dataset.best = best ? '1' : '0';
     const T = this.e.total; if (points > 0) { T.classList.remove('kick'); void T.offsetWidth; T.classList.add('kick'); }
-    // where the stamp may go: between the touch controls, above the speedo
-    const R = this.root.getBoundingClientRect(), w = d.offsetWidth / 2, T0 = $('touch'), touch = !!T0 && !T0.hidden;
-    this.lim = { w, h: d.offsetHeight, x0: 0.21 * view.w + w, x1: (touch ? 0.69 : 0.97) * view.w - w, y1: e.angle.getBoundingClientRect().top - R.top - d.offsetHeight };
+    this.band(); // 12-06 (2): at the foot of the band under the car, the callouts over it while it is up
     const now = performance.now(), lit = now - this.shotAt > 1000, go = (x) => { x.classList.remove('go'); void x.offsetWidth; x.classList.add('go'); };
     if (lit) { this.shotAt = now; go(e.snap); } // one flash: a second camera inside the second stamps its number and lights nothing
     go(e.vf);
     return lit ? (still() ? 0.35 : 1) : 0; // how hard the world is lit by it (main.js)
   }
-  // the car's box on the screen while a camera's picture is up: the brackets stand round it, the number under it
+  // the car's box on the screen while a camera's picture is up: the brackets stand round it (12-06 (2): the number is in the band,
+  // so while the band is up the lower brackets close in to the car's foot and stand clear of it)
   frameCar(b) {
-    const px = Math.max(b.w * 0.2, 12), py = Math.max(b.h * 0.2, 10), v = this.e.vf.style, L = this.lim;
-    v.left = (b.x - px).toFixed(1) + 'px'; v.top = (b.y - py).toFixed(1) + 'px'; v.width = (b.w + 2 * px).toFixed(1) + 'px'; v.height = (b.h + 2 * py).toFixed(1) + 'px';
-    if (!L) return;
-    const x = L.x0 > L.x1 ? view.w / 2 : Math.max(L.x0, Math.min(L.x1, b.x + b.w / 2)), y = Math.min(L.y1, b.y + b.h + py + 4);
-    this.e.stamp.style.transform = `translate(${(x - L.w).toFixed(1)}px, ${y.toFixed(1)}px)`;
+    const px = Math.max(b.w * 0.2, 12), py = Math.max(b.h * 0.2, 10), pb = this.bandOn ? Math.min(py, Math.max(2, (this.gap || py) - 2)) : py, v = this.e.vf.style;
+    v.left = (b.x - px).toFixed(1) + 'px'; v.top = (b.y - py).toFixed(1) + 'px'; v.width = (b.w + 2 * px).toFixed(1) + 'px'; v.height = (b.h + py + pb).toFixed(1) + 'px';
   }
   // a switchback on a straight: what it paid, hotter for each in a row, and the window full again
   // (one pop for the run of them, replaced as it climbs, so a fast run never stacks over the car)
   swing({ mult, style, row }) {
-    for (const old of this.e.pops.querySelectorAll('.swing')) old.remove();
-    const d = this.popHtml(`Switchback${mult > 1 ? ` ×${mult}` : ''}<em class="num">+${fmt(style)}</em>`, 'link switch swing');
-    d.style.setProperty('--row', Math.min(5, row)); d.dataset.row = Math.min(5, row);
+    for (const old of this.e.co.querySelectorAll('.swing')) old.remove();
+    const r = Math.min(5, row), d = this.callout('switch swing', `SWITCHBACK${mult > 1 ? ` ×${mult}` : ''}`, '+' + fmt(style), ['pink', 'pink', 'pink', 'hot', 'gold2', 'gold'][r], 'gold2');
+    d.style.setProperty('--row', r); d.dataset.row = r;
     const m = this.e.multb; m.classList.remove('refill'); void m.offsetWidth; m.classList.add('refill');
   }
   msg(text) { const m = this.e.msg; m.textContent = text; m.classList.remove('show'); void m.offsetWidth; m.classList.add('show'); }

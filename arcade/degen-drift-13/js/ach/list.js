@@ -125,7 +125,7 @@ export const LIST = [
   A('brag', 'odd', 1, 'HUMBLE BRAG', 'Share your level', 't:shares', 1, 'TELL THEM'),
   A('sunday', 'odd', 1, 'SUNDAY DRIVER', 'Take 4 minutes on a lap', 't:slowS', 240, 'NO RUSH'),
   A('park', 'odd', 1, 'NICE VIEW', 'Stand still for 20 seconds', 't:parkS', 20, 'STAY PUT'),
-  A('brush-10', 'odd', 2, 'WALLFLOWER', '10 wall brushes in one run', 't:brushRun', 10),
+  A('brush-10', 'odd', 2, 'WALLFLOWER', '10 wall scrapes in one run', 't:brushRun', 10), // 12-06: the light touch is a WALL SCRAPE now (a WALL BRUSH is the near miss)
   // and the hundredth
   A('all', 'odd', 4, 'COMPLETE DEGENERATE', 'Earn the other 99', 'others', 99),
 ];

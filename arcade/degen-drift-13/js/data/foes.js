@@ -37,14 +37,53 @@
 // SAWBLADE DROP at 0.77: tools/duels.mjs measures it every run), so HALO at 0.69 is a harder fight than TIMBER at 0.79. Steps 6
 // and 7 drive cleaner, not faster: RIM OF FIRE's walls punish LARRY past 0.85 (at 0.86 he is passed early in leg 2 and the
 // average player wins 75%, measured 12-02), so his last step is fewer mistakes.
+// 12-06 (ruling 74, Evrtek on 1.3.0: MAMA TSUNAMI "too easy", "ahead by 400 meters"; the chase leg "really easy to get past
+// them"): the 12-02 rows were set for the average stand-in, so a practised player (the skilled stand-in, who finished 415 m
+// ahead of MAMA) won every fight by hundreds of metres, and their gas was their pace (MAMA at 0.63 used 63% of her throttle out
+// of every bend). These rows are set for the skilled stand-in (a practised player: Evrtek), so each foe races it close: full
+// throttle out of the bends, and a pace that leaves it a lead-leg gap at the line of 30-80 m, where 1.3.0's were 200-415 m.
+// The price is the rest of the field: a new player wins almost none of these, the average stand-in a quarter at MAMA and
+// less after (the wins below). TUNING.duels.stairs 1 puts the 12-02 rows back (STAIRS_125, below). LARRY: past 0.84 his
+// HOT WAX meets RIM OF FIRE's walls (26-31 a lap at THE DEGENERATE's pace), so he is the one foe a skilled player still
+// beats by a long way; he fights back through the chase (26 of 40 counts broken). Wins in %, new / average / skilled, 40
+// duels each (tools/duels.mjs --gaps, 12-06), and the skilled stand-in's lead-leg gap at the line:
 export const STAIRS = [
-  { step: 1, pace: 0.63, mistakes: 0.35, top: null }, // MAMA TSUNAMI     wins: new 66, average 86 (84 over 160), skilled 100; target 80-85
-  { step: 2, pace: 0.71, mistakes: 0.3, top: null }, //  SIDEWINDER       wins: new 26, average 76, skilled 100; target about 75
-  { step: 3, pace: 0.79, mistakes: 0.27, top: null }, // TIMBER           wins: new 24, average 63, skilled 99; target about 65
-  { step: 4, pace: 0.84, mistakes: 0.24, top: null }, // GLITCH           wins: new 10, average 56, skilled 96; target about 55
-  { step: 5, pace: 0.69, mistakes: 0.21, top: null }, // HALO             wins: new 8, average 50, skilled 100; target about 50
-  { step: 6, pace: 0.85, mistakes: 0.08, top: null }, // LAVA LAMP LARRY  wins: new 8, average 41, skilled 100; target about 42
-  { step: 7, pace: 0.82, mistakes: 0.05, top: null }, // THE DEGENERATE   wins: new 1, average 33, skilled 90; target 30-35
+  { step: 1, pace: 0.84, gas: 1, mistakes: 0.35, top: null }, // MAMA TSUNAMI      0 / 23 / 93   +77 m (1.3.0: 80 / 88 / 100, +415 m)
+  { step: 2, pace: 0.9, gas: 1, mistakes: 0.3, top: null }, //  SIDEWINDER        0 /  8 / 75   +46 m (1.3.0: 35 / 80 / 100, +290 m)
+  { step: 3, pace: 0.94, gas: 1, mistakes: 0.27, top: null }, // TIMBER            0 / 28 / 73   +49 m (1.3.0: 35 / 68 / 100, +256 m)
+  { step: 4, pace: 0.97, gas: 1, mistakes: 0.24, top: null }, // GLITCH            0 / 20 / 60   +28 m (1.3.0: 13 / 60 / 95, +203 m)
+  { step: 5, pace: 0.86, gas: 1, mistakes: 0.21, top: null }, // HALO              0 /  3 / 63   +34 m (1.3.0: 25 / 63 / 100, +393 m)
+  { step: 6, pace: 0.84, gas: 1, mistakes: 0.02, top: null }, // LAVA LAMP LARRY   0 / 45 / 98  +164 m (1.3.0: 0 / 40 / 98, +156 m)
+  { step: 7, pace: 0.98, gas: 1, mistakes: 0.05, top: null }, // THE DEGENERATE    5 /  5 / 53   +76 m (1.3.0: 5 / 55 / 95, +376 m)
+];
+// 12-06: the staircase as 1.2.5 to 1.3.0 had it (above until ruling 74), kept for the before and after (tools/duels.mjs --stairs125)
+export const STAIRS_125 = [
+  { step: 1, pace: 0.63, mistakes: 0.35, top: null }, { step: 2, pace: 0.71, mistakes: 0.3, top: null }, { step: 3, pace: 0.79, mistakes: 0.27, top: null },
+  { step: 4, pace: 0.84, mistakes: 0.24, top: null }, { step: 5, pace: 0.69, mistakes: 0.21, top: null }, { step: 6, pace: 0.85, mistakes: 0.08, top: null },
+  { step: 7, pace: 0.82, mistakes: 0.05, top: null },
+];
+// 12-06 (3) (ruling 76, Evrtek after 1.3.0-store2: "a great player wins but feels like it was competitive"): the foes paced to
+// the player (TUNING.duels.match, js/duel/match.js). A row a step: pace, what it drives at against a great player's read
+// (TUNING.duels.refRead), set for the skilled stand-in to win about 75-80%; low, what it drives at against an average one's
+// (lowRead), set for the average stand-in to win MAMA about 65% falling to a third at THE DEGENERATE (read off tools/duels.mjs
+// --pace, the win rates of every stand-in at paces 0.66 to 0.98, 40 duels each); ceil, the fastest its own car goes round its
+// own road cleanly, the top of its pace and of the band's push (tools/duels.mjs --ceiling: the foe alone, no mistakes, one lap
+// from each slot; past it the wall hits climb and the lap stops getting quicker: HALO 0 hits a lap at 0.88, 4 at 0.90; LARRY 3
+// at 0.84, 7.5 at 0.88; THE DEGENERATE 4 at 0.84, 10.5 at 0.88, and 29.5 at the 0.98 the staircase above had it at); mistakes
+// as above. LARRY and THE DEGENERATE sit at their ceilings from an average read up: no pace is left in them for a better
+// player. LARRY's HOT WAX is the slower car on RIM OF FIRE (83.5 s a lap clean, against 79.6 s for the SERAPH a player brings
+// there), so a skilled player still beats him nearly every time. On LAST EXIT the two cars are level clean (163 and 165 s);
+// past 0.84 both only find the walls, and the skilled stand-in, at the hands' 1.0, scrapes through them quicker
+// (26 hits a lap alone). Wins in % below, new / average / skilled / great, 40 duels each with the band on, and the skilled
+// stand-in's lead-leg gap at the line (tools/duels.mjs --gaps, 12-06 (3)):
+export const MATCH = [
+  { step: 1, pace: 0.85, low: 0.745, ceil: 1, mistakes: 0.35 }, // MAMA TSUNAMI     13 / 68 / 83 / 80   +34 m
+  { step: 2, pace: 0.885, low: 0.797, ceil: 1, mistakes: 0.3 }, // SIDEWINDER        8 / 58 / 83 / 93   +32 m
+  { step: 3, pace: 0.93, low: 0.848, ceil: 0.98, mistakes: 0.27 }, // TIMBER           20 / 55 / 80 / 75   +51 m
+  { step: 4, pace: 0.95, low: 0.868, ceil: 1, mistakes: 0.24 }, // GLITCH           15 / 48 / 80 / 63   +30 m
+  { step: 5, pace: 0.835, low: 0.718, ceil: 0.88, mistakes: 0.21 }, // HALO             15 / 40 / 78 / 90   +43 m
+  { step: 6, pace: 0.84, low: 0.84, ceil: 0.84, mistakes: 0.02 }, // LAVA LAMP LARRY   8 / 45 / 98 / 100 +164 m
+  { step: 7, pace: 0.84, low: 0.84, ceil: 0.84, mistakes: 0.05 }, // THE DEGENERATE    8 / 33 / 80 / 90  +344 m
 ];
 export const FOES = [
   {

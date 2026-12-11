@@ -16,15 +16,17 @@
 // Draws per car: body (paint, cabin and painted parts in one), glass, trim (black parts, seams, pipes), head lamps,
 // tail lamps, livery (when it has painted bands), pinstripes (when it has them), four wheels of three each (tyre, rim
 // with its disc, caliper), and the shadow, light pool, halos and flames.
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.0';
-import * as TX from './textures.js?v=1.3.0';
-import { BODIES, shapeOf } from './carbodies.js?v=1.3.0';
-import { finish, carUniforms } from './carpaint.js?v=1.3.0';
-import { Geo, Skin, clamp, facetNormals } from './cargeo.js?v=1.3.0';
-import { bodyGeo, glassGeo, liningGeo } from './carbody.js?v=1.3.0';
-import { Shop, face, vents, arches, gaps, livery, flankBand, topBand, BLACK, DEEP } from './cardetails.js?v=1.3.0';
-import { exhausts, diffuser, splitter, wing, mirrors, scoop, interior } from './carextras.js?v=1.3.0';
-import { tyreGeo, rimGeo, caliperGeo } from './carwheels.js?v=1.3.0';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.3.1';
+import * as TX from './textures.js?v=1.3.1';
+import { BODIES, shapeOf } from './carbodies.js?v=1.3.1';
+import { finish, carUniforms } from './carpaint.js?v=1.3.1';
+import { Geo, Skin, clamp, facetNormals } from './cargeo.js?v=1.3.1';
+import { bodyGeo, glassGeo, liningGeo } from './carbody.js?v=1.3.1';
+import { Shop, face, vents, arches, gaps, livery, flankBand, topBand, BLACK, DEEP } from './cardetails.js?v=1.3.1';
+import { exhausts, diffuser, splitter, wing, mirrors, scoop, interior } from './carextras.js?v=1.3.1';
+import { tyreGeo, rimGeo, caliperGeo } from './carwheels.js?v=1.3.1';
+import { santaHat } from './carhat.js?v=1.3.1';
+import { UI_FLAGS } from './config.js?v=1.3.1';
 
 const TINT = 0.7; // the windows: how much of the cabin behind they hide (a clear lamp lens: cardetails.js LENS)
 
@@ -174,6 +176,8 @@ export class CarMesh {
     const fp = [], fc = [], fs = []; for (const t of this.tips) { fp.push(...t); fc.push(0, 0, 0); fs.push(0.7); }
     const fg = this.flame.geometry; fg.setAttribute('position', new THREE.Float32BufferAttribute(fp, 3)); fg.setAttribute('color', new THREE.Float32BufferAttribute(fc, 3)); fg.setAttribute('aSize', new THREE.Float32BufferAttribute(fs, 1));
     this.shadow.scale.set(B.W / 1.85, B.L / 4.45, 1);
+    if (this.hat) { this.body.remove(this.hat); this.hat.traverse((o) => o.geometry && o.geometry.dispose()); this.hat = null; }
+    if (UI_FLAGS.santaHat) { this.hat = santaHat(S); this.body.add(this.hat); } // 12-10 (Evrtek): a santa hat on every car (carhat.js)
     this.buildWheels(look.rim || 'spoke');
     this.damageKey = '';
     this.look = {};
