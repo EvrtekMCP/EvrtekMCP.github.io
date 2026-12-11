@@ -1,6 +1,6 @@
 # CREDITS
 
-**RING REAPER**, an arcade space-runner by **REIMERTEK STUDIOS**. Version 0.8.1, the launch pod: three galaxies of ten levels, twelve bosses and six power-ups.
+**RING REAPER**, an arcade space-runner by **REIMERTEK STUDIOS**. Version 0.8.2, the launch pod (and a Christmas look in season): three galaxies of ten levels, twelve bosses and six power-ups.
 
 *Formerly STARWAKE, renamed 2026-11-08.*
 

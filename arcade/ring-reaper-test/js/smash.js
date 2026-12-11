@@ -8,8 +8,8 @@
 // where it floats (levels.js lays them after the level's own build, from the level's seed), the pod itself (a decor kind,
 // so the test pilots, which chase pickups, never chase it) with its line and its flight, and the pieces sent home. The
 // rules that score (SMASH!, the tally) are main.js's, beside every other rule that scores.
-import { THREE, defineDecor, rng, clamp, LEGACY_LINE, DEFLECT_R } from './api.js?v=0.8.1';
-import { param } from './params.js?v=0.8.1';
+import { THREE, defineDecor, rng, clamp, LEGACY_LINE, DEFLECT_R } from './api.js?v=0.8.2';
+import { param } from './params.js?v=0.8.2';
 
 export const SMASH = {
   on: param('smash') !== 'off',

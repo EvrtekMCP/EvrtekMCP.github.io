@@ -5,8 +5,8 @@
 // SPR.spark for sparks, SPR.puff for the engines' plume, SPR.shock for a deflect's ripple; SPR.glow keeps the round glow
 // in both looks, for the bursts that warn (a muzzle flash, a hit on the ship). The old look, or before her sprites load,
 // draws the round glow as before. (The shots' layer keeps the round glow in both looks: a shot is a tell.)
-import * as THREE from '../vendor/three/three.module.min.js?v=0.8.1';
-import { GFX, ART } from './gfx.js?v=0.8.1';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.8.2';
+import { GFX, ART } from './gfx.js?v=0.8.2';
 
 export const SPR = { soft: 0, spark: 1, puff: 2, shock: 3, glow: -1 };
 const VS = `

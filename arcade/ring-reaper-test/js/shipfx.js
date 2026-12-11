@@ -11,8 +11,9 @@
 //    (gfx.js; one tile per 2.5 model units, roughness 1.0 on slate and 0.8 on gunmetal, as DIRECTION.md says), and her
 //    engine flare (white core, cyan fire, magenta rim) replaces the round glow on the two flames, left white. In GREED
 //    the flames keep 0.6.4's amber glow: amber is GREED's colour, and her flare is cyan.
-import * as THREE from '../vendor/three/three.module.min.js?v=0.8.1';
-import { GFX, ART } from './gfx.js?v=0.8.1';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.8.2';
+import { GFX, ART } from './gfx.js?v=0.8.2';
+import { XMAS, tailHex } from './xmas.js?v=0.8.2';
 
 const RIB_VS = `attribute float aT; attribute float aS; varying float vT; varying float vS;
 void main() { vT = aT; vS = aS; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
@@ -49,19 +50,19 @@ export function shipExtras(S, glowTex, scene, tier) {
     // the heat bloom on the nozzle: a second, wider glow behind the flame, on the body so it rolls with it
     const heat = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x53e6ff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
     heat.position.copy(e.local); heat.position.z += 0.05; heat.scale.setScalar(1.6 * e.size); heat.visible = false; S.body.add(heat);
-    return { e, pts: [], mesh, g, mat, heat, glow: e.flame.material.map };
+    return { e, pts: [], mesh, g, mat, heat, glow: e.flame.material.map, xc: XMAS ? new THREE.Color(tailHex(e.x)) : null };
   });
   const cyan = new THREE.Color(0x53e6ff), amber = new THREE.Color(0xffcc33);
   // dt real seconds; v the track's speed (the ribbon is laid in the track, so it streams back at v); show: drawing it
   function update(dt, v, show, th, greed, cam, t) {
     for (const r of ribbons) {
       // the flame: her flare in the new look (left white), 0.6.4's glow otherwise (main.js has just set its colour)
-      const flare = GFX.on && ART.flare && !greed;
+      const flare = GFX.on && ART.flare && !greed && !r.xc; // 0.8.2: at Christmas the plain glow, so the flame takes its red or green
       r.e.flame.material.map = flare ? ART.flare : r.glow; if (flare) r.e.flame.material.color.setRGB(1, 1, 1);
       const on = GFX.on && show && S.root.visible;
       r.mesh.visible = on; r.heat.visible = GFX.on && S.root.visible;
       if (!GFX.on) { r.pts.length = 0; continue; }
-      r.heat.material.color.copy(greed ? amber : cyan); r.heat.material.opacity = 0.18 + 0.22 * th + Math.random() * 0.05;
+      r.heat.material.color.copy(greed ? amber : r.xc || cyan); r.heat.material.opacity = 0.18 + 0.22 * th + Math.random() * 0.05;
       const hs = (1.3 + 0.9 * th) * (r.e.size || 1); r.heat.scale.set(hs, hs, 1);
       if (!on) { r.pts.length = 0; continue; }
       // age and carry what is laid; lay a new point at the nozzle
@@ -84,7 +85,7 @@ export function shipExtras(S, glowTex, scene, tier) {
       }
       r.g.setDrawRange(0, Math.max(0, n - 1) * 6);
       r.g.attributes.position.needsUpdate = true; r.g.attributes.aT.needsUpdate = true;
-      r.mat.uniforms.col.value.copy(greed ? amber : cyan).multiplyScalar(1.1 + 0.6 * th);
+      r.mat.uniforms.col.value.copy(greed ? amber : r.xc || cyan).multiplyScalar(1.1 + 0.6 * th);
       r.mat.uniforms.op.value = 0.85;
     }
   }

@@ -8,14 +8,14 @@
 //  - 0.6.0 (Evrtek 11-10: "No level has a timer"): a boss never retreats on a clock. The fight ends when the boss is beaten
 //    (or the ship is down). The watchdog below still takes over a boss that stops fighting, so a fight can always be won.
 // While a boss is up the course holds (no new course events), the scenery keeps streaming and its own music plays.
-import * as THREE from '../vendor/three/three.module.min.js?v=0.8.1';
-import { clamp } from './util.js?v=0.8.1';
-import { defineEnemy, defineWeakPoint } from './registry.js?v=0.8.1';
-import { SPAWN_D } from './space.js?v=0.8.1';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.8.2';
+import { clamp } from './util.js?v=0.8.2';
+import { defineEnemy, defineWeakPoint } from './registry.js?v=0.8.2';
+import { SPAWN_D } from './space.js?v=0.8.2';
 // 0.7.1, the new look: a boss is built inside its own context (its lit plates wear Kalakar's surface for it, gfxsurf.js),
 // and each weak point wears her mark for that boss in place of the round glow, in the code's colour and opacity
-import { within } from './gfxsurf.js?v=0.8.1';
-import { GFX, ART } from './gfx.js?v=0.8.1';
+import { within } from './gfxsurf.js?v=0.8.2';
+import { GFX, ART } from './gfx.js?v=0.8.2';
 
 const tmpV = new THREE.Vector3();
 // ---- attack helpers: (b, api, o) with o = the pattern step. `from` = a muzzle index (default 0).

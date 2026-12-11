@@ -3,33 +3,34 @@
 // 2 and 3 need (a push on the ship, a roll that answers things that are not shots, GREED lit by a boss).
 // Levels, kinds, scenery and bosses are modules (js/levels, js/pickups, js/obstacles, js/enemies, js/bosses);
 // this file runs whichever level is loaded and owns every rule that scores.
-import * as THREE from '../vendor/three/three.module.min.js?v=0.8.1';
-import { VERSION, clamp, damp, lerp, isTouch, fmt, store } from './util.js?v=0.8.1';
-import { Input } from './input.js?v=0.8.1';
-import { Audio, canonTrack, multRate } from './audio.js?v=0.8.1';
-import { buildShip } from './ship.js?v=0.8.1';
-import { Backdrop } from './backdrop.js?v=0.8.1';
-import { Course } from './course.js?v=0.8.1';
-import { Scenery } from './scenery.js?v=0.8.1';
-import { Particles, SPR } from './fx.js?v=0.8.1';
-import { Hud, artUrl } from './hud.js?v=0.8.1';
-import { CATALOGUE, GALAXIES, galaxy, entryOf, catalogueOf, gn, levelLabel, loadLevel, isMarker, Progress, grade, easeOf, starProgress } from './levels.js?v=0.8.1';
-import { POWERUPS, POWERUP_IDS } from './powerups.js?v=0.8.1';
-import { appear, DEFLECT_R } from './space.js?v=0.8.1';
-import { bossKind, weakPointKind } from './boss.js?v=0.8.1';
-import { Quality } from './quality.js?v=0.8.1';
-import { Post } from './post.js?v=0.8.1';
-import { UI } from './ui.js?v=0.8.1';
-import { Tips } from './tutorials.js?v=0.8.1';
-import * as Mult from './mult.js?v=0.8.1'; // 0.6.3: the multiplier's rules (Evrtek 11-11)
+import * as THREE from '../vendor/three/three.module.min.js?v=0.8.2';
+import { VERSION, clamp, damp, lerp, isTouch, fmt, store } from './util.js?v=0.8.2';
+import { Input } from './input.js?v=0.8.2';
+import { Audio, canonTrack, multRate } from './audio.js?v=0.8.2';
+import { buildShip } from './ship.js?v=0.8.2';
+import { Backdrop } from './backdrop.js?v=0.8.2';
+import { Course } from './course.js?v=0.8.2';
+import { Scenery } from './scenery.js?v=0.8.2';
+import { Particles, SPR } from './fx.js?v=0.8.2';
+import { Hud, artUrl } from './hud.js?v=0.8.2';
+import { CATALOGUE, GALAXIES, galaxy, entryOf, catalogueOf, gn, levelLabel, loadLevel, isMarker, Progress, grade, easeOf, starProgress } from './levels.js?v=0.8.2';
+import { POWERUPS, POWERUP_IDS } from './powerups.js?v=0.8.2';
+import { appear, DEFLECT_R } from './space.js?v=0.8.2';
+import { XMAS, tailHex, tailRGB } from './xmas.js?v=0.8.2';
+import { bossKind, weakPointKind } from './boss.js?v=0.8.2';
+import { Quality } from './quality.js?v=0.8.2';
+import { Post } from './post.js?v=0.8.2';
+import { UI } from './ui.js?v=0.8.2';
+import { Tips } from './tutorials.js?v=0.8.2';
+import * as Mult from './mult.js?v=0.8.2'; // 0.6.3: the multiplier's rules (Evrtek 11-11)
 // 0.7.0, THE NEW LOOK (Evrtek 12-03): a toggle, never a replacement (js/gfx.js). ?gfx=old is 0.6.4's look exactly.
-import { GFX, install as gfxInstall, setTier as gfxTier, loadArt, gradeOf, EXPOSURE } from './gfx.js?v=0.8.1';
-import { Post2 } from './post2.js?v=0.8.1';
-import { shipExtras } from './shipfx.js?v=0.8.1';
-import { RingFX } from './ringfx.js?v=0.8.1';
+import { GFX, install as gfxInstall, setTier as gfxTier, loadArt, gradeOf, EXPOSURE } from './gfx.js?v=0.8.2';
+import { Post2 } from './post2.js?v=0.8.2';
+import { shipExtras } from './shipfx.js?v=0.8.2';
+import { RingFX } from './ringfx.js?v=0.8.2';
 // 0.8.1, THE LAUNCH POD (Evrtek 12-08): roll into the cyan pod, it streaks to its rock and bursts it: SMASH! (js/smash.js;
 // ?smash=off: none)
-import { SMASH, sendPieces } from './smash.js?v=0.8.1';
+import { SMASH, sendPieces } from './smash.js?v=0.8.2';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -839,7 +840,7 @@ function shipVisual(dt, now) {
   S.rollLook(G.rolling ? clamp(G.rollT / T.rollTime, 0, 1) : -1, dt, G.state === 'play' || G.state === 'title' ? fx : null, quality.tier);
   powerupLooks(dt, now);
   const th = clamp((G.v - 40) / 100, 0.3, 1) * (G.greedOn ? 1.4 : 1) * (1 + (G.boostK || 0) * 0.5);
-  for (const e of S.engines) { const f = 0.8 + Math.random() * 0.25; e.flame.scale.set(0.8 * f + th * 0.4, 0.8 * f + th * 0.4, 1); e.flame.material.color.setHex(G.greedOn ? 0xffcc33 : 0x53e6ff); }
+  for (const e of S.engines) { const f = 0.8 + Math.random() * 0.25; e.flame.scale.set(0.8 * f + th * 0.4, 0.8 * f + th * 0.4, 1); e.flame.material.color.setHex(G.greedOn ? 0xffcc33 : XMAS ? tailHex(e.x) : 0x53e6ff); }
   S.root.visible = G.state === 'dying' || G.state === 'end' ? false : !(ship.invuln > 0 && Math.floor(now * 20) % 2 === 0);
   // 0.7.0, the new look: the engines' ribbons (laid in the track, so they stream back at its speed) and heat bloom
   SFX2.update(G.state === 'paused' ? 0 : dt, G.state === 'play' || G.state === 'title' || G.state === 'clear' ? G.v * (G.timeScale ?? 1) : 0, G.state === 'play' || G.state === 'title' || G.state === 'clear', th / 1.4, G.greedOn, camera, now);
@@ -849,8 +850,9 @@ function shipVisual(dt, now) {
     const n = Math.max(1, Math.round((quality.tier === 0 ? 2 : 3) / S.engines.length));
     for (const e of S.engines) {
       tmpV.copy(e.local); S.body.localToWorld(tmpV);
+      const xc = XMAS && !G.greedOn ? tailRGB(e.x) : null; // 0.8.2: Christmas sparks take their tail's red or green
       for (let i = 0; i < n; i++) fx.emit(tmpV.x + (Math.random() - 0.5) * 0.1, tmpV.y + (Math.random() - 0.5) * 0.1, tmpV.z + i * 0.4, {
-        life: 0.3, s0: 0.3 * (e.size || 1), s1: 0.05, r: G.greedOn ? 1 : 0.35, g: G.greedOn ? 0.8 : 0.85, b: G.greedOn ? 0.2 : 1, a: 0.85, carry: 1, spr: i ? SPR.spark : SPR.puff });
+        life: 0.3, s0: 0.3 * (e.size || 1), s1: 0.05, r: xc ? xc[0] : G.greedOn ? 1 : 0.35, g: xc ? xc[1] : G.greedOn ? 0.8 : 0.85, b: xc ? xc[2] : G.greedOn ? 0.2 : 1, a: 0.85, carry: 1, spr: i ? SPR.spark : SPR.puff });
     }
   }
 }
@@ -1143,7 +1145,7 @@ window.__sw.retry = () => (level && G.cp ? start(level.g || 1, level.n, { checkp
   const art = () => hud.preloadArt().then(() => { audio.held = 0; });
   audio.loadTrack(openingOf(level).track).then(art, art);
   window.__sw.warm = true;
-  if (params.has('test')) import('./testhooks.js?v=0.8.1').then((m) => m.install(window.__sw));
+  if (params.has('test')) import('./testhooks.js?v=0.8.2').then((m) => m.install(window.__sw));
   if (G.state !== 'boot') return; // a test or a dev link already started a run
   if (!BOOT_OLD) { openMenu(); return; }
   ui.pressToStart(() => {
