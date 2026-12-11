@@ -3,7 +3,7 @@
 // shadows instead), capped pixel ratio, and each cabinet's art loads only when it
 // comes near the front.
 import * as THREE from './vendor/three.module.min.js?v=r170';
-import { curve, layoutFor, wrapD, loadImage, paintWindowView, paintCarpet, paintSideArt, paintCoinDoor, paintRadial, paintBulbs, paintChromeSign } from './shared.js?v=0.6.1';
+import { curve, layoutFor, wrapD, loadImage, paintWindowView, paintCarpet, paintSideArt, paintCoinDoor, paintRadial, paintBulbs, paintChromeSign } from './shared.js?v=0.6.2';
 
 const CW = 0.64; // cabinet width (m)
 const PT = 0.03; // side panel thickness
@@ -211,6 +211,11 @@ export async function createRoom3D({ canvas, games, brand, onFirstFrame }) {
 	const haloGeo = new THREE.PlaneGeometry(2.6, 3.0);
 
 	const radialTex = canvasTex(paintRadial(256), false);
+	// Christmas (the site-wide gate, src/xmas.ts): a tree, window lights and snow outside.
+	let xmasTick = null;
+	if (document.documentElement.classList.contains('xmas')) {
+		import('./xmas3d.js?v=1').then((m) => { xmasTick = m.addXmas({ THREE, scene, WIN, WALL_Z, radialTex }); }).catch(() => {});
+	}
 	bgShadows.material.map = radialTex;
 	bgShadows.material.needsUpdate = true;
 	const bulbTex = canvasTex(paintBulbs());
@@ -416,6 +421,7 @@ export async function createRoom3D({ canvas, games, brand, onFirstFrame }) {
 		lampCol.copy(cabs[ctx.lamp.a].trim).lerp(cabs[ctx.lamp.b].trim, ctx.lamp.t);
 		focusLamp.color.copy(lampCol);
 		if (sign) sign.material.opacity = time % 9 > 8.75 && Math.sin(time * 80) > 0 ? 0.55 : 1;
+		if (xmasTick) xmasTick(time);
 		renderer.render(scene, camera);
 		if (first) { first = false; onFirstFrame && onFirstFrame(); }
 		// A device that cannot keep up gets fewer pixels: watched in windows of 120 frames

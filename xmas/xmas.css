@@ -1,0 +1,105 @@
+/* Christmas dress for reimertek.com: see xmas.js. Everything here is scoped to html.xmas. */
+
+/* 1. the strand of lights hanging under the top bar (the bar is sticky, so the lights travel with it) */
+html.xmas header.site-top,
+html.xmas header.top {
+	overflow: visible;
+}
+html.xmas .xmas-lights {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: calc(100% - 3px);
+	height: 34px;
+	pointer-events: none;
+	z-index: 2;
+}
+html.xmas .xmas-lights svg {
+	display: block;
+	overflow: visible;
+}
+html.xmas .xmas-lights .wire {
+	fill: none;
+	stroke: #1c3a28;
+	stroke-width: 1.6;
+}
+html.xmas .xmas-lights .cap {
+	fill: #3a4a3e;
+}
+html.xmas .xmas-lights .glass {
+	fill: var(--c);
+}
+html.xmas .xmas-lights .glow {
+	fill: var(--c);
+	opacity: 0.35;
+	filter: blur(3px);
+}
+html.xmas .xmas-lights .shine {
+	fill: #fff;
+	opacity: 0.7;
+}
+html.xmas .xmas-lights .bulb {
+	animation: xmas-twinkle 2.6s ease-in-out infinite;
+}
+@keyframes xmas-twinkle {
+	0%, 100% { opacity: 1; }
+	45% { opacity: 1; }
+	60% { opacity: 0.35; }
+	75% { opacity: 1; }
+}
+
+/* 2. the snow: over the page, under the top bar and the lights */
+html.xmas .xmas-snow {
+	position: fixed;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+	z-index: 45;
+}
+
+/* 3. the tree beside the page title (wide screens only: on a phone the title takes the width) */
+html.xmas .xmas-head {
+	position: relative;
+}
+html.xmas .xmas-tree {
+	position: absolute;
+	top: -18px;
+	left: calc(100% + 70px);
+	width: 170px;
+	pointer-events: none;
+}
+html.xmas .xmas-tree svg {
+	display: block;
+	width: 100%;
+	height: auto;
+	overflow: visible;
+}
+html.xmas .xmas-tree .orn {
+	fill: var(--c);
+	filter: drop-shadow(0 0 4px var(--c));
+	animation: xmas-twinkle 2.4s ease-in-out infinite;
+}
+html.xmas .xmas-tree .star {
+	fill: #ffd84a;
+	filter: drop-shadow(0 0 8px #ffcc33);
+	animation: xmas-star 3s ease-in-out infinite;
+	transform-origin: 100px 30px;
+}
+@keyframes xmas-star {
+	0%, 100% { transform: scale(1); }
+	50% { transform: scale(1.08); }
+}
+@media (max-width: 1080px) {
+	html.xmas .xmas-tree {
+		display: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html.xmas .xmas-lights .bulb,
+	html.xmas .xmas-tree .orn,
+	html.xmas .xmas-tree .star {
+		animation: none;
+	}
+}
