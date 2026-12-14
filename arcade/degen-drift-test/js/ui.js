@@ -4,43 +4,43 @@
 // never a system font; panels wear the key art's magenta-to-cyan edge; parts are illustrated; cars are drawn from their
 // own bodies; the results screen has its star and DEGENERATE moments; motion stops for reduced-motion. The garage's
 // actions call garage.js exactly as before (its logic is the cars builder's).
-import { VERSION, TEST_BUILD, cityMapOn } from './config.js?v=1.3.0-store5';
-import { STORE, canSave } from './store.js?v=1.3.0-store5';
-import { CARS, PRIZES, CLASSES, STARTERS, carById, bodyOf } from './data/cars.js?v=1.3.0-store5';
-import { foeById, foeOn } from './data/foes.js?v=1.3.0-store5';
-import { CATEGORIES, COSMETICS, SETUP, SETUP_TABS, category } from './data/upgrades.js?v=1.3.0-store5';
-import { BODIES } from './carbodies.js?v=1.3.0-store5';
-import { REGIONS, COURSES, DIFF_MAX } from './courses/index.js?v=1.3.0-store5';
-import { courseList, worldList, pick, mapSvg } from './courses/select.js?v=1.3.0-store5'; // 12-02: the worlds, then a world's courses
-import * as G from './garage.js?v=1.3.0-store5';
-import { ACTIONS, keyName } from './input.js?v=1.3.0-store5';
-import * as ART from './art.js?v=1.3.0-store5';
-import { Tips } from './tips.js?v=1.3.0-store5';
-import { Ghost } from './ghost.js?v=1.3.0-store5';
-import { Duel } from './duel/duelui.js?v=1.3.0-store5';
-import { DUELS, RULES } from './duel/duel.js?v=1.3.0-store5';
-import * as S from './duel/slips.js?v=1.3.0-store5';
-import { SlipsUI, SLIP } from './duel/slipsui.js?v=1.3.0-store5'; // 12-01 (ruling 55): racing for slips
-import { portraitHtml } from './duel/foeart.js?v=1.3.0-store5';
-import { emit, tally } from './career.js?v=1.3.0-store5';
-import { taps } from './loader.js?v=1.3.0-store5';
-import { fsOK, isFs, toggleFs, iphoneHint } from './fit.js?v=1.3.0-store5';
+import { VERSION, TEST_BUILD, cityMapOn } from './config.js?v=1.3.2-garage1';
+import { STORE, canSave } from './store.js?v=1.3.2-garage1';
+import { CARS, PRIZES, CLASSES, STARTERS, carById, bodyOf } from './data/cars.js?v=1.3.2-garage1';
+import { foeById, foeOn } from './data/foes.js?v=1.3.2-garage1';
+import { CATEGORIES, COSMETICS, SETUP, SETUP_TABS, category } from './data/upgrades.js?v=1.3.2-garage1';
+import { BODIES } from './carbodies.js?v=1.3.2-garage1';
+import { REGIONS, COURSES, DIFF_MAX } from './courses/index.js?v=1.3.2-garage1';
+import { courseList, worldList, pick, mapSvg } from './courses/select.js?v=1.3.2-garage1'; // 12-02: the worlds, then a world's courses
+import * as G from './garage.js?v=1.3.2-garage1';
+import { ACTIONS, keyName } from './input.js?v=1.3.2-garage1';
+import * as ART from './art.js?v=1.3.2-garage1';
+import { Tips } from './tips.js?v=1.3.2-garage1';
+import { Ghost } from './ghost.js?v=1.3.2-garage1';
+import { Duel } from './duel/duelui.js?v=1.3.2-garage1';
+import { DUELS, RULES } from './duel/duel.js?v=1.3.2-garage1';
+import * as S from './duel/slips.js?v=1.3.2-garage1';
+import { SlipsUI, SLIP } from './duel/slipsui.js?v=1.3.2-garage1'; // 12-01 (ruling 55): racing for slips
+import { portraitHtml } from './duel/foeart.js?v=1.3.2-garage1';
+import { emit, tally } from './career.js?v=1.3.2-garage1';
+import { taps } from './loader.js?v=1.3.2-garage1';
+import { fsOK, isFs, toggleFs, iphoneHint } from './fit.js?v=1.3.2-garage1';
 // 11-27 (4), the levels: the emblems, the rank badges, the moments and the share button
-import * as EM from './emblems.js?v=1.3.0-store5';
-import { levelRow, verdictHtml, starLock, levelLock, xpBlock, reveal, Moments, levelUpHtml, stampsHtml, slamStamps, carBadge, rivalTag, stamped, rank, tierOf, lvHex } from './levelui.js?v=1.3.0-store5';
-import { Share } from './share.js?v=1.3.0-store5';
+import * as EM from './emblems.js?v=1.3.2-garage1';
+import { levelRow, verdictHtml, starLock, levelLock, xpBlock, reveal, Moments, levelUpHtml, stampsHtml, slamStamps, carBadge, rivalTag, stamped, rank, tierOf, lvHex } from './levelui.js?v=1.3.2-garage1';
+import { Share } from './share.js?v=1.3.2-garage1';
 // 11-28, the garage build: the class badges (Kalakar's), the four bars
-import * as CB from './classbadges.js?v=1.3.0-store5';
-import { barsHtml } from './statbars.js?v=1.3.0-store5';
-import { BARS } from './stats.js?v=1.3.0-store5'; // 12-02: the bars' names, on a part's chips
-import * as TF from './tunefigs.js?v=1.3.0-store5'; // 11-30: tuning's readout
-import { complete } from './ach/engine.js?v=1.3.0-store5'; // 12-01: the achievements (js/ach/live.js has the rest)
-import { TROPHY } from './ach/live.js?v=1.3.0-store5';
+import * as CB from './classbadges.js?v=1.3.2-garage1';
+import { barsHtml } from './statbars.js?v=1.3.2-garage1';
+import { BARS } from './stats.js?v=1.3.2-garage1'; // 12-02: the bars' names, on a part's chips
+import * as TF from './tunefigs.js?v=1.3.2-garage1'; // 11-30: tuning's readout
+import { complete } from './ach/engine.js?v=1.3.2-garage1'; // 12-01: the achievements (js/ach/live.js has the rest)
+import { TROPHY } from './ach/live.js?v=1.3.2-garage1';
 // 11-28 (ruling 43): three save slots
-import { activeSlot, SLOT_COUNT } from './slots.js?v=1.3.0-store5';
+import { activeSlot, SLOT_COUNT } from './slots.js?v=1.3.2-garage1';
 // 11-28 (6): the player's name (the garage's neon sign)
-import { check as checkName, owner, NAME_MAX } from './playername.js?v=1.3.0-store5';
-import * as ONB from './onboard.js?v=1.3.0-store5'; // 12-03: the first play's way in (a new game's pick, the invitation card)
+import { check as checkName, owner, NAME_MAX } from './playername.js?v=1.3.2-garage1';
+import * as ONB from './onboard.js?v=1.3.2-garage1'; // 12-03: the first play's way in (a new game's pick, the invitation card)
 
 // 11-16 (fit): full screen, where the browser allows it (js/fit.js); the icon shows what a tap will do
 const FS_ICON = ['<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>'];
@@ -83,7 +83,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 // 12-03 (ruling 68): the city map (js/city/map.js and its stylesheet), fetched the first time it is wanted, never at boot;
 // only while the switch is on (config.js cityMapOn)
 let cityP = null, CITY = null;
-const cityMap = () => (cityP ||= Promise.all([import('./city/map.js?v=1.3.0-store5'), new Promise((ok) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `css/citymap.css?v=${VERSION}`; l.onload = l.onerror = () => ok(); document.head.appendChild(l); })])
+const cityMap = () => (cityP ||= Promise.all([import('./city/map.js?v=1.3.2-garage1'), new Promise((ok) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `css/citymap.css?v=${VERSION}`; l.onload = l.onerror = () => ok(); document.head.appendChild(l); })])
   .then(([m]) => (CITY = m), (e) => { cityP = null; throw e; }));
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 
@@ -156,10 +156,11 @@ export class UI {
     const g = this.g;
     switch (a) {
       case 'drive': if (G.needsPick(g.progress)) { this.openPick('courses'); break; } this.worlds(); break; // 11-28: a new profile picks its ride first
-      case 'golast': { const c = this.lastCourse(); if (!c) { this.worlds(); break; } g.choose(c.id); this.launch('golast', 'run'); break; } // 12-03 (ruling 66)
+      case 'golast': { const c = this.lastCourse(); if (!c) { this.worlds(); break; } g.choose(c.id); this.region = c.region; this.launch('golast', 'run'); break; } // 12-03 (ruling 66)
       // 12-02 (Evrtek on 1.2.4: "we don't need to see all the worlds in the same screen as the courses"): Drive opens the
       // worlds; a world tapped opens its courses; their Back returns to the worlds
       case 'worlds': this.worlds(); break;
+      case 'goracing': this.region = this.zone(); this.courses(); break; // 12-13 (ruling 80)
       case 'region': this.region = d.region; this.listPlace = null; this.courses(); break;
       case 'citylock': if (CITY) CITY.shake(this, d.region); break; // 12-03 (ruling 68): a locked district on the city map opens nothing
       case 'proving': { const f = this.provingGrounds(); if (f) f(); break; } // 12-02: the proving grounds' one way in (worldList)
@@ -578,7 +579,7 @@ export class UI {
     const chips = `<span class="chip">${esc(car.engine.toUpperCase())}</span><span class="chip">CONDITION ${cond}%</span><span class="chip">RATING ${G.rating(p)}</span>`;
     // your cars, when you own more than one (a tap brings one out), and tuning's button
     const cars = p.garage.length < 2 ? '' : CARS.concat(PRIZES).filter((c) => G.ownsCar(p, c.id)).map((c) => `<button class="gcar ${c.id === p.car ? 'cur' : ''} ${c.prize ? 'one' : ''}" data-act="drivecar" data-car="${c.id}" aria-label="${esc(c.name)}" title="${esc(c.name)}">${ART.carSide(BODIES[bodyOf(c.id)] || BODIES.kestrel, G.looksOf(p, c.id).paint, 'carside', 'g-' + c.id)}</button>`).join('');
-    this.room('garage', car, chips, barsHtml(now, next, 'gbars'), `<button class="btn back" data-act="back" data-to="${this.roomFrom()}" data-back>Back</button><div class="gcars">${cars}</div><button class="btn cyan tunebtn" data-act="tuning">${TUNE_ICON}<span>Tuning</span></button>`,
+    this.room('garage', car, chips, barsHtml(now, next, 'gbars'), `${this.roomWays()}<div class="gcars">${cars}</div><button class="btn cyan tunebtn" data-act="tuning">${TUNE_ICON}<span>Tuning</span></button>`,
       `${ART.title('GARAGE')}${levelRow(p, { hex: 26 })}${this.creditsHtml()}`,
       `<div class="tabs"><button class="tab ${tab === 'perf' ? 'on' : ''}" data-act="tab" data-tab="perf">Performance</button><button class="tab ${tab === 'looks' ? 'on' : ''}" data-act="tab" data-tab="looks">Looks</button></div>`, list, again);
     const strip = this.el.querySelector('.gcars'), cur = strip.querySelector('.cur');
@@ -633,7 +634,11 @@ export class UI {
   }
   menuBtn() { return `<button class="icon-btn homebtn" data-act="title" aria-label="Menu" title="Menu">${HOME}</button>`; } // 12-02
   creditsHtml() { return `<div class="credits num">${fmt(this.g.progress.credits)}<small>CREDITS</small></div>`; }
-  roomFrom() { const f = this.g.garageFrom; return f === 'course' || f === 'courses' || f === 'stake' || f === 'worlds' ? f : 'title'; } // (12-03: the city map's garage and car shop come back to it) // 11-18 (2): back where it was opened (12-01 later: a stake table's GARAGE and CAR SHOP come back to it)
+  // 12-13 (ruling 80, Evrtek: "we should not call this a 'back' and it should not go to the last race you did"): the garage and
+  // the car shop have two ways out, named for where they go: the world (Esc and a pad's B too), and the courses of the zone you
+  // are in: the one last opened or raced, after a fresh start the last course's, for a new career the first
+  roomWays() { return '<button class="btn" data-act="worlds" data-back>World</button><button class="btn primary" data-act="goracing">Go racing</button>'; }
+  zone() { const c = this.lastCourse(); return this.region || (c ? c.region : REGIONS[0].id); }
   // a row brought to the middle of the list
   toMiddle(sel) { const L = this.el.querySelector('.glist'), r = L && L.querySelector(sel); if (!r) return; const a = L.getBoundingClientRect(), b = r.getBoundingClientRect(); L.scrollTop += (b.top + b.bottom - a.top - a.bottom) / 2; }
   showPart(cat) { this.toMiddle(`.part[data-cat="${cat}"]`); }
@@ -665,7 +670,7 @@ export class UI {
       }
     }
     const chips = `<span class="chip">${esc(car.engine.toUpperCase())}</span><span class="chip">RATING ${own ? G.rating(p, vid) : car.rating[0]}</span><span class="chip">MAX ${car.rating[1]}</span>${vid !== p.car ? `<span class="chip vs">VS ${esc(carById(p.car).name)}</span>` : ''}`;
-    this.room('shop', car, chips, barsHtml(G.bars(p, p.car), vid !== p.car ? G.bars(p, vid) : null, 'gbars'), `<button class="btn back" data-act="back" data-to="${this.roomFrom()}" data-back>Back</button>`,
+    this.room('shop', car, chips, barsHtml(G.bars(p, p.car), vid !== p.car ? G.bars(p, vid) : null, 'gbars'), `${this.roomWays()}`,
       `${ART.title('CAR SHOP')}${levelRow(p, { hex: 26 })}${this.creditsHtml()}`, '', list, again);
     if (jump) this.toMiddle('.carcard.view');
   }

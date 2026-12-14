@@ -893,6 +893,9 @@ html { font-size: clamp(13px, calc(0.55vw + 0.9 * var(--vh1, 1vh)), 19px); } /* 
 .gfoot > * { pointer-events: auto; }
 .gcars { flex: 1; min-width: 0; display: flex; gap: 0.4rem; overflow-x: auto; touch-action: pan-x; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding: 2px; pointer-events: none; }
 .gcars::-webkit-scrollbar { display: none; }
+/* 12-13 (ruling 80): World and Go racing at the foot; your cars in a row of their own above them (beside them a small phone had
+   13 px left for the strip), Tuning at the far end */
+.gfoot { flex-wrap: wrap; } .gfoot .gcars { order: -1; flex: 1 0 100%; } .gfoot .gcars:empty { display: none; } .gfoot .tunebtn { margin-left: auto; }
 .gcars::before, .gcars::after { content: ""; margin: auto; }
 .gcar { pointer-events: auto; flex: none; width: 5.6rem; min-height: var(--tap); padding: 0.1rem 0.3rem; border-radius: 0.75rem; border: 1.5px solid rgba(160,120,255,0.35); background: linear-gradient(160deg, rgba(28,12,56,0.88), rgba(12,5,28,0.86)); }
 .gcar .carside { width: 100%; }

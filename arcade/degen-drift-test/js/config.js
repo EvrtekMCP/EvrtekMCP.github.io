@@ -1,7 +1,7 @@
 // DRIFTLINE: every tuning number in one place. The hidden debug panel (F9, or ?debug) edits these live and can copy
 // the result back out as JSON; nothing else in the game hard-codes a feel number.
 // Units: metres, seconds, kilograms, newtons, radians unless the name says otherwise (Deg, Kmh).
-export const VERSION = '1.3.0-store5';
+export const VERSION = '1.3.2-garage1';
 // 11-21 (Evrtek: "an on screen notice of what test version we're looking at"): the test build's number, shown with the
 // version on the title and in the pause menu (js/ui.js testLabel()). From test v18 the version's last number IS the test
 // number (v19 = 0.1.19). `node tools/release.mjs --bump X.Y.Z` sets both: 0.x.N gives N, 1.0.0 and on give null (no
@@ -13,7 +13,7 @@ export const GAME_URL = 'https://reimertek.com/arcade/degen-drift-13/'; // 12-06
 // until Evrtek approves the map; 1: the map for everyone. On a test build (tools/stage.mjs --test) or the bench on this PC
 // (127.0.0.1, localhost) the address can say for that visit: ?city=1 the map, ?city=0 the cards. The live game ignores it.
 // A test build with no ?city shows the map (12-04, below).
-export const UI_FLAGS = { cityMap: 1 }; // 12-06: Evrtek, "Let's push the new game live": the map for everyone
+export const UI_FLAGS = { cityMap: 1, santaHat: 1, xmasTrees: 1 }; // xmasTrees 12-10 (Evrtek): lit trees past the walls (scenery/xmas.js), 0 takes them off; // santaHat 12-10 (Evrtek): the seasonal topper on every car (carhat.js), 0 takes it off; // 12-06: Evrtek, "Let's push the new game live": the map for everyone
 export function cityMapOn() {
   try {
     const q = new URLSearchParams(location.search).get('city');
