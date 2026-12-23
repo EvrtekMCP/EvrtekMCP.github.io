@@ -8,8 +8,8 @@
 // where it floats (levels.js lays them after the level's own build, from the level's seed), the pod itself (a decor kind,
 // so the test pilots, which chase pickups, never chase it) with its line and its flight, and the pieces sent home. The
 // rules that score (SMASH!, the tally) are main.js's, beside every other rule that scores.
-import { THREE, defineDecor, rng, clamp, LEGACY_LINE, DEFLECT_R } from './api.js?v=0.8.2';
-import { param } from './params.js?v=0.8.2';
+import { THREE, defineDecor, rng, clamp, LEGACY_LINE, DEFLECT_R } from './api.js?v=0.8.3';
+import { param } from './params.js?v=0.8.3';
 
 export const SMASH = {
   on: param('smash') !== 'off',
@@ -115,8 +115,13 @@ export function layPods(L, lay, o) {
 // ---- the pod: a glowing cyan core caged in two dark belts (a pinball bumper, a little bomb), a soft halo, a slow turn,
 // and the dotted line to its rock crawling toward it. Launched: it flashes white and streaks down the line with a cyan
 // trail. Passed by: it goes cold and fades with its line. It hurts nothing and is never a target.
-let coreGeo, beltGeo, coreMat, beltMat, haloMat, dotMat;
+let coreGeo, beltGeo, coreMat, beltMat, haloMat, dotMat, swirlMat;
 const CYAN = 0x53e6ff, CORE = 0x62eaff, COLD = 0x50607a, HOT = 0xf2feff, DOTS = 22, HALO = 7.4;
+// 0.8.3 (Evrtek 12-22: the pod still did not say "roll into me"): THE SWIRL, a barrel roll in miniature round the pod. Two
+// bright wingtips, opposite each other like the Wake's, sweep one full turn in the roll's own 0.45 s with its easing and its
+// way round (clockwise as the player sees it, a roll's default), then hold level, then roll again. Each tip drags a comet
+// tail of where it was a moment ago, so the tail stretches in the turn and folds into a lamp when level.
+const SWIRL = { arm: 16, r: 2.6, turn: 0.45, every: 1.05, lag: 0.016, size: 1.15 };
 function dotTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 32;
   const x = c.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
@@ -132,7 +137,10 @@ function make() {
   const halo = new THREE.Sprite(haloMat.clone()); halo.scale.set(HALO, HALO, 1); g.add(halo);
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(DOTS * 3), 3));
   const line = new THREE.Points(geo, dotMat.clone()); line.frustumCulled = false; g.add(line);
-  g.userData = { spin, core: core.material, halo, line };
+  const sg = new THREE.BufferGeometry(), sn = SWIRL.arm * 2;
+  sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(sn * 3), 3)); sg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(sn * 3), 3));
+  const swirl = new THREE.Points(sg, swirlMat); swirl.frustumCulled = false; g.add(swirl);
+  g.userData = { spin, core: core.material, halo, line, swirl };
   return g;
 }
 export const podKind = defineDecor({
@@ -145,12 +153,13 @@ export const podKind = defineDecor({
     coreMat.userData.gfxGlow = 1.5; // the new look: it burns as the rings do (gfx.js; nothing in the old look)
     beltMat = new THREE.MeshLambertMaterial({ color: 0x3c4a5c, flatShading: true });
     haloMat = new THREE.SpriteMaterial({ map: api.glowTex, color: CYAN, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.55 });
-    dotMat = new THREE.PointsMaterial({ map: dotTexture(), color: CYAN, size: 1.0, sizeAttenuation: true, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending });
+    swirlMat = new THREE.PointsMaterial({ map: null, size: SWIRL.size, sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    dotMat = new THREE.PointsMaterial({ map: (swirlMat.map = dotTexture()), color: CYAN, size: 1.0, sizeAttenuation: true, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending });
   },
   spawn(e, ev, api) {
     e.obj = api.course.get('launch-pod', make);
     const u = e.obj.userData;
-    u.core.color.setHex(CORE); u.halo.material.color.setHex(CYAN); u.line.visible = false; e.obj.children[0].visible = true;
+    u.core.color.setHex(CORE); u.halo.material.color.setHex(CYAN); u.line.visible = false; e.obj.children[0].visible = true; u.swirl.visible = true;
     e.state = 'idle'; e.k = 0; e.done = false; e.target = null;
   },
   update(e, dt, api) {
@@ -174,7 +183,7 @@ export const podKind = defineDecor({
       const tg = e.tgt && e.tgt.alive && !e.tgt.hit ? e.tgt : null;
       const tx = tg ? tg.x : e.p0.x, ty = tg ? tg.y : e.p0.y, tz = tg ? tg.z : e.p0.z - 70;
       e.x = e.p0.x + (tx - e.p0.x) * q; e.y = e.p0.y + (ty - e.p0.y) * q; e.z = e.p0.z + (tz - e.p0.z) * q;
-      u.core.color.setHex(HOT); u.halo.material.opacity = 0.9; u.halo.scale.setScalar(HALO * 1.2); u.line.visible = false;
+      u.core.color.setHex(HOT); u.halo.material.opacity = 0.9; u.halo.scale.setScalar(HALO * 1.2); u.line.visible = false; u.swirl.visible = false;
       if (api.game.emit) for (let i = 0; i < 3; i++) api.game.emit(e.x + (Math.random() - 0.5) * 0.3, e.y + (Math.random() - 0.5) * 0.3, e.z + (Math.random() - 0.5) * 2,
         { life: 0.28, s0: 0.9, s1: 0.1, r: 0.45, g: 0.93, b: 1, a: 0.9, carry: 0, spr: 1 });
       if (k >= 1) {
@@ -197,8 +206,9 @@ export const podKind = defineDecor({
     } else u.line.visible = false;
     if (e.state === 'passed') {
       u.core.color.setHex(COLD); u.halo.material.color.setHex(COLD); u.halo.material.opacity = 0.2 * fade;
-      e.obj.children[0].visible = fade > 0.05;
+      e.obj.children[0].visible = fade > 0.05; u.swirl.visible = false;
     } else {
+      swirl(u.swirl, e.t);
       const pulse = 0.82 + 0.18 * Math.sin(e.t * 5);
       u.halo.material.opacity = 0.55 * pulse; u.halo.scale.setScalar(HALO * (0.94 + 0.06 * pulse));
     }
@@ -206,6 +216,24 @@ export const podKind = defineDecor({
     if (e.z > 14) e.alive = false;
   },
 });
+
+// the swirl's angle at time t: a full turn with the roll's easing (main.js), then level until the next
+function rollAngle(t) {
+  const c = ((t % SWIRL.every) + SWIRL.every) % SWIRL.every, k = Math.min(1, c / SWIRL.turn);
+  return -Math.PI * 2 * (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
+}
+function swirl(pts, t) {
+  const P = pts.geometry.attributes.position, C = pts.geometry.attributes.color, A = SWIRL.arm;
+  for (let i = 0; i < A; i++) {
+    const th = rollAngle(t - i * SWIRL.lag), f = Math.pow(1 - i / A, 1.2), w = i < 2 ? 1 : 0.5; // the head white-hot, the tail cyan
+    for (let a = 0; a < 2; a++) {
+      const j = a * A + i, q = th + a * Math.PI;
+      P.setXYZ(j, Math.cos(q) * SWIRL.r, Math.sin(q) * SWIRL.r, 0);
+      C.setXYZ(j, (0.33 + 0.67 * w) * f, (0.9 + 0.1 * w) * f, f);
+    }
+  }
+  P.needsUpdate = true; C.needsUpdate = true; pts.visible = true;
+}
 
 // ---- the pieces sent home: up to SMASH.pieces cyan shards from where the rock was, each homing on one of the nearest live
 // enemies ahead (round the three nearest), as a roll sends a shot home (course.echo). -> the shards sent (0: no enemy near)

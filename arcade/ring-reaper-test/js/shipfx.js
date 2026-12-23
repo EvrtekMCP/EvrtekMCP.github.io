@@ -11,9 +11,9 @@
 //    (gfx.js; one tile per 2.5 model units, roughness 1.0 on slate and 0.8 on gunmetal, as DIRECTION.md says), and her
 //    engine flare (white core, cyan fire, magenta rim) replaces the round glow on the two flames, left white. In GREED
 //    the flames keep 0.6.4's amber glow: amber is GREED's colour, and her flare is cyan.
-import * as THREE from '../vendor/three/three.module.min.js?v=0.8.2';
-import { GFX, ART } from './gfx.js?v=0.8.2';
-import { XMAS, tailHex } from './xmas.js?v=0.8.2';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.8.3';
+import { GFX, ART } from './gfx.js?v=0.8.3';
+import { XMAS, tailHex } from './xmas.js?v=0.8.3';
 
 const RIB_VS = `attribute float aT; attribute float aS; varying float vT; varying float vS;
 void main() { vT = aT; vS = aS; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
