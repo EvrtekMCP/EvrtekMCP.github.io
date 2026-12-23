@@ -10,8 +10,8 @@
 // Each loop is four bars of the core track (150 bpm, 1.6 s a bar), so the rhythm is the music's (rule 28, 30).
 // The beam's sides and the wall's gaps run in a fixed order, so the third time round you know what comes next.
 // 0.6.0 (Evrtek 11-10: no level has a timer): it no longer tears itself apart on a clock. The fight ends when it is beaten.
-import { THREE, defineBoss, buildModel, clamp } from '../../api.js?v=0.6.5';
-import { MESH } from './mesh.js?v=0.6.5';
+import { THREE, defineBoss, buildModel, clamp } from '../../api.js?v=0.8.3';
+import { MESH } from './mesh.js?v=0.8.3';
 
 const SCALE = 2.2, N = 8, PLATE_R = 11.5, EYE_R = 9;
 const BAR = 1.6, BEAT = 0.4;
@@ -111,7 +111,7 @@ export default defineBoss({
     const root = new THREE.Group(), inner = new THREE.Group();
     inner.rotation.y = Math.PI; root.add(inner); // her front is -Z; the ship is at +Z of the boss
     inner.add(buildModel(MESH.socket).group);
-    const eye = buildModel(MESH.eye, { own: ['#fff4ff*', '#140408*', '#ff4fd8*'] });
+    const eye = buildModel(MESH.eye, { own: ['#fff4ff*', '#140408*', '#ff4fd8*'], plasma: ['#fff4ff', '#ff4fd8'] }); // 0.7.1: Kalakar's plasma
     inner.add(eye.group);
     const meshOf = (key) => eye.group.getObjectsByProperty('isMesh', true).find((m) => m.material === eye.mats[key]);
     const pupil = meshOf('#140408*'), pring = meshOf('#ff4fd8*');

@@ -23,11 +23,12 @@
 //     its cheek low on one side: the rings lead out through it).
 //   add(d, 'g2-angler', { key, kind: 'side', side: 1, slow: false, lx, ly })   d = the mouth's middle; the level lays
 //   the lure ring itself (an extra) at d - LURE_LEAD with { cache: true, lureOf: key } at the lure point (lurePoint()).
-import { THREE, defineObstacle, clamp, SHIP_R } from '../../api.js?v=0.6.5';
-import { MESH } from './mesh.js?v=0.6.5';
-import { MESH as BAR } from './bar.js?v=0.6.5';
-import { MESH as CRACK } from './crack.js?v=0.6.5';
-import { morphModel, setMorph } from '../g2-bloomer/morph.js?v=0.6.5';
+import { THREE, defineObstacle, clamp, SHIP_R } from '../../api.js?v=0.8.3';
+import { MESH } from './mesh.js?v=0.8.3';
+import { MESH as BAR } from './bar.js?v=0.8.3';
+import { MESH as CRACK } from './crack.js?v=0.8.3';
+import { morphModel, setMorph } from '../g2-bloomer/morph.js?v=0.8.3';
+import { within } from '../../gfxsurf.js?v=0.8.3';
 
 // her proportions: rib radius 11, teeth reach 2.5 (open) to 9 (shut) from 10.6, the cheek gap at angle 0 (no teeth
 // within 0.6 rad of it), the lure ring 7 above the axis and 67 ahead of the mouth's middle, the mouth 70 long
@@ -56,7 +57,7 @@ function makeAngler() {
   const ribs = [morphModel(M.open, M.shut)]; g.add(ribs[0].group);
   g.add(new THREE.Mesh(BAR_GEO, new THREE.MeshStandardMaterial({ color: 0x132a36, metalness: 0.3, roughness: 0.55, flatShading: true })));
   // her head with its stalk and lamp; her amber ring is left out: the real lure ring (an extra) hangs where it was
-  const head = morphModel(MESH.head, null, { skip: ['#ffcc33*'] }); g.add(head.group);
+  const head = within('g2-angler-head', () => morphModel(MESH.head, null, { skip: ['#ffcc33*'] })); g.add(head.group); // 0.7.1: its hide at a head's tile
   // the deep angler's clue: her violet phase crack on its front teeth, and a green glow (the Shield Cell inside)
   const crack = morphModel(CRACK.crack, null); crack.group.position.set(0, -2, -MOUTH / 2 - 1); crack.group.scale.setScalar(1.6); g.add(crack.group);
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: 0x4dff8a, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 }));

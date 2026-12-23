@@ -15,11 +15,11 @@
 //                          your lane at speed from blueprints, firing everything from its open core. The shortest phase
 //   DEFEAT                 its cage collapses in on it and the crane arms fold, in a shower of sparks
 // (0.6.0, Evrtek 11-10: no level has a timer. It no longer leaves on a clock; the fight ends when it is beaten.)
-import { THREE, defineBoss, buildModel, clamp, damp, smoothstep, SPAWN_D } from '../../api.js?v=0.6.5';
-import { MESH } from './mesh.js?v=0.6.5';
-import { MESH as P } from './parts.js?v=0.6.5';
-import { beatClock } from '../../levels/level3/beat.js?v=0.6.5';
-import { follow } from '../../enemies/g3-shuttler/index.js?v=0.6.5';
+import { THREE, defineBoss, buildModel, clamp, damp, smoothstep, SPAWN_D } from '../../api.js?v=0.8.3';
+import { MESH } from './mesh.js?v=0.8.3';
+import { MESH as P } from './parts.js?v=0.8.3';
+import { beatClock } from '../../levels/level3/beat.js?v=0.8.3';
+import { follow } from '../../enemies/g3-shuttler/index.js?v=0.8.3';
 
 const TAU = Math.PI * 2;
 const SCALE = 1.9, HOLD = 110, HOLD_RUSH = 190;   // the Warden's size: enormous and exact, you feel small
@@ -60,12 +60,12 @@ function build(api, b) {
   for (let i = 0; i < 8; i++) {
     const a = i / 8 * TAU + Math.PI / 8, g = new THREE.Group();
     g.position.set(Math.cos(a) * 7.5, Math.sin(a) * 7.5, -0.5); g.rotation.set(0.35, 0, a - Math.PI / 2, 'ZYX');
-    const solid = buildModel(MESH.panelSolid, { own: ['#ff3355*'] }), plan = buildModel(MESH.panelPlan);
+    const solid = buildModel(MESH.panelSolid, { own: ['#ff3355*'] }), plan = buildModel(MESH.panelPlan, { surf: false }); // 0.7.1: a plan stays plain (a tell)
     g.add(solid.group, plan.group); plan.group.visible = false; b.cage.add(g);
     b.panels.push({ g, solid: solid.group, plan: plan.group, home: g.position.clone(), a, down: false, downT: 0, fall: 0 });
   }
   // the core: dark while the cage is shut, lit (her lilac-white) while a side is open
-  const lit = buildModel(MESH.coreLit), dark = buildModel(MESH.coreDark);
+  const lit = buildModel(MESH.coreLit, { plasma: ['#d8c8ff'] }), dark = buildModel(MESH.coreDark); // 0.7.1: the lit core wears Kalakar's plasma
   flip.add(lit.group, dark.group); lit.group.visible = false; b.coreLit = lit.group; b.coreDark = dark.group;
   b.coreMuzzle = new THREE.Object3D(); b.coreMuzzle.position.set(0, 0, -2.8); flip.add(b.coreMuzzle);
   b.coreCharge = glowSprite(api, 0xff3355, 3); b.coreCharge.position.set(0, 0, -2.9); flip.add(b.coreCharge);

@@ -13,7 +13,7 @@
 // HUD or any menu never rolls. No pointer lock: the steering is the pointer's own position, so a click moves nothing.
 // THE MODE (0.3.0): what the player is using right now, not what the device is. Any touch means 'touch'; a key or a
 // real mouse move means 'pc'. It switches live (a laptop with a touch screen), and every control text follows it.
-import { clamp, store } from './util.js?v=0.6.5';
+import { clamp, store } from './util.js?v=0.8.3';
 
 const DT_MS = 280, DT_PX = 40, TAP_MS = 250, TAP_PX = 14;
 export const DEFAULT_KEYS = { roll: ['Space', ''], greed: ['Shift', ''], pause: ['Escape', 'KeyP'], mouse: true };
@@ -48,7 +48,7 @@ export class Input {
     this.tx = 0; this.ty = 0;
     this.keys = new Set();
     this.mouseActive = false; this.mx = 0; this.my = 0;
-    this.req = { roll: null, greed: false, pause: false, music: false, any: false };
+    this.req = { roll: null, greed: false, pause: false, music: false, gfx: false, any: false };
     // live: every finger down on the field (not on a button), id -> its last spot (11-07: steering hands over among them)
     this.touch = { id: null, x: 0, y: 0, down: null, lastTap: null, live: new Map() };
     this.lastKind = 'none';
@@ -73,6 +73,7 @@ export class Input {
       else if (B.greed.includes(c)) this.req.greed = true;
       else if (B.pause.includes(c)) this.req.pause = true;
       else if (c === 'KeyM') this.req.music = true;
+      else if (c === 'KeyG') this.req.gfx = true; // 0.7.0: the new look on or off (main.js); a player's own binding of G wins
     });
     on(window, 'keyup', (e) => this.keys.delete(e.key.toLowerCase()));
     on(window, 'blur', () => this.keys.clear());

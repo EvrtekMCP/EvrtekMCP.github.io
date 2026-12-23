@@ -3,12 +3,21 @@
 // colours (levels/levelN.js, `looks`); its landmarks and its streams of scenery are its own (scenery.js).
 // 0.2.0 (ruling 5): the stars and the clouds used to wrap round to the far end at full brightness, a pop on
 // every wrap. Both now condense out of the far haze.
-import * as THREE from '../vendor/three/three.module.min.js?v=0.6.5';
-import * as TX from './textures.js?v=0.6.5';
-import { rng, lerp, clamp, smoothstep } from './util.js?v=0.6.5';
-import { FOG_NEAR, FOG_FAR } from './space.js?v=0.6.5';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.8.3';
+import * as TX from './textures.js?v=0.8.3';
+import { rng, lerp, clamp, smoothstep } from './util.js?v=0.8.3';
+import { FOG_NEAR, FOG_FAR } from './space.js?v=0.8.3';
+// 0.7.0, the new look (gfx.js): the nebula and far-star layers (sky2.js), Kalakar's skies on the sky sphere in place of
+// the painted ones once her set has loaded (sky2.js composes them per look), the fog's hue leaned toward the look's own
+// gas, and the rim light's colour from the sky's. With the look off, nothing here draws or changes anything.
+import { GFX, U as GU, gradeOf } from './gfx.js?v=0.8.3';
+import { Sky2, gasOf } from './sky2.js?v=0.8.3';
+// 0.7.1: the surfaces' moving lights (gfxsurf.js): galaxy 2's breathe; the reef's take the look's accent (its cloud colour),
+// galaxy 3's steel the look's key light
+import { surfUpdate } from './gfxsurf.js?v=0.8.3';
 
-const tmpCol = new THREE.Color();
+const tmpCol = new THREE.Color(), tmpA = new THREE.Color(), tmpB = new THREE.Color();
+const lum = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 export class Backdrop {
   constructor(scene, tier) {
     this.scene = scene; this.tier = tier;
@@ -26,7 +35,35 @@ export class Backdrop {
     this.sun = new THREE.DirectionalLight(0xffffff, 2.2); this.sun.position.set(-0.6, 1, 0.4);
     scene.add(this.hemi, this.sun);
     this._stars(); this._speedLines(); this._clouds();
+    this.sky2 = new Sky2(scene, tier); this.sky2.setOn(GFX.on);
   }
+  // 0.7.0: a look's fog. The old look: as authored. The new: its hue leans toward the look's gas by the galaxy's share,
+  // its brightness kept, so what reads in the haze reads the same
+  fogHex(L) {
+    if (!GFX.on) return L.fog;
+    const k = gradeOf((this.level && this.level.g) || 1).fogHue, f = tmpA.setHex(L.fog), g = gasOf(L), lf = lum(f), lg = lum(g);
+    if (lg < 1e-4 || lf < 1e-5) return L.fog;
+    return f.lerp(tmpB.copy(g).multiplyScalar(lf / lg), k).getHex();
+  }
+  // 0.7.0: draw this level's nebulae (once per look; on the loading screen, or when the new look is switched on)
+  nebulae(renderer) {
+    renderer = renderer || this.renderer; if (!renderer || !this.level || !GFX.on) return;
+    for (const id of Object.keys(this.looks)) this.sky2.make(this._key(id), this.looks[id], this.level.g || 1, renderer, this.level.n || 0);
+  }
+  // 0.7.0: the look switched, live: the layers, the sky's picture, and this look's fog and lights at once (a fade under
+  // way finishes on the spot)
+  gfx(on) {
+    if (on) this.nebulae();
+    this.sky2.setOn(on);
+    if (!this.look) return;
+    const L = this.L;
+    this.sky2.setLook(this._key(this.look), L, true);
+    if (this.fade < 1) { this.fade = 1; this.hemi.color.setHex(L.hemiSky); this.hemi.groundColor.setHex(L.hemiGround); this.sun.color.setHex(L.sun); this.cloudCol.setHex(L.cloud); }
+    this.skyA.material.map = this._skyMap(this.look); this.skyA.material.needsUpdate = true; this.skyB.material.opacity = 0;
+    this.scene.fog.color.setHex(this.fogHex(L));
+  }
+  // the sky sphere's picture for a look: Kalakar's composed sky in the new look (when it has one), else the painted one
+  _skyMap(id) { return (GFX.on && this.sky2.skyOf(this._key(id))) || this._skyTex(id); }
   _key(id) { return this.level.id + ':' + id; }
   _skyTex(id) {
     const k = this._key(id);
@@ -41,7 +78,8 @@ export class Backdrop {
   // for long. Each sky is also its look's environment map: Yori's slate and gunmetal are real metal, and metal
   // with nothing to reflect renders black.
   prepare(level, renderer, progress) {
-    this.useLevel(level);
+    this.useLevel(level); this.renderer = renderer;
+    this.nebulae(renderer);
     const ids = Object.keys(level.looks).filter((id) => !this.env[this._key(id)]);
     return new Promise((done) => {
       if (!ids.length) { done(); return; }
@@ -61,6 +99,7 @@ export class Backdrop {
   useLevel(level) {
     if (this.level === level) return;
     this.level = level; this.looks = level.looks; this.look = null;
+    this.sky2.keep(level.id + ':', [this.skyA.material.map, this.skyB.material.map]);
     for (const k of Object.keys(this.sky)) if (!k.startsWith(level.id + ':')) {
       if (this.skyA.material.map === this.sky[k] || this.skyB.material.map === this.sky[k]) continue;
       this.sky[k].dispose(); delete this.sky[k];
@@ -76,14 +115,16 @@ export class Backdrop {
     const sd = L.sunDir || [-0.6, 1, 0.4]; this.sun.position.set(sd[0], sd[1], sd[2]);
     this.sun.intensity = L.sunPower ?? 2.2; this.hemi.intensity = L.hemiPower ?? 1.6;
     const env = this.env[this._key(id)]; if (env) this.scene.environment = env;
+    if (GFX.on && !this.sky2.tex[this._key(id)]) this.nebulae(); // (a dev jump into a level made while the look was off)
+    this.sky2.setLook(this._key(id), L, instant || !this.skyA.material.map);
     if (instant || !this.skyA.material.map) {
-      this.skyA.material.map = this._skyTex(id); this.skyA.material.needsUpdate = true;
+      this.skyA.material.map = this._skyMap(id); this.skyA.material.needsUpdate = true;
       this.skyB.material.opacity = 0; this.fade = 1;
-      this.scene.fog.color.setHex(L.fog); this.hemi.color.setHex(L.hemiSky); this.hemi.groundColor.setHex(L.hemiGround); this.sun.color.setHex(L.sun);
+      this.scene.fog.color.setHex(this.fogHex(L)); this.hemi.color.setHex(L.hemiSky); this.hemi.groundColor.setHex(L.hemiGround); this.sun.color.setHex(L.sun);
       this.cloudCol.setHex(L.cloud);
       this.cloudLevel = L.clouds ?? 0.2; // a cut: in place at once, behind the fade from black
     } else {
-      this.skyB.material.map = this._skyTex(id); this.skyB.material.needsUpdate = true; this.skyB.material.opacity = 0; this.fade = 0;
+      this.skyB.material.map = this._skyMap(id); this.skyB.material.needsUpdate = true; this.skyB.material.opacity = 0; this.fade = 0;
       this._from = { fog: this.scene.fog.color.clone(), hs: this.hemi.color.clone(), hg: this.hemi.groundColor.clone(), sun: this.sun.color.clone(), cl: this.cloudCol.clone() };
     }
   }
@@ -138,7 +179,7 @@ export class Backdrop {
       this.fade = Math.min(1, this.fade + dt / 2.5);
       const f = this.fade, L = this.L, o = this._from;
       this.skyB.material.opacity = f;
-      this.scene.fog.color.copy(o.fog).lerp(tmpCol.setHex(L.fog), f);
+      this.scene.fog.color.copy(o.fog).lerp(tmpCol.setHex(this.fogHex(L)), f);
       this.hemi.color.copy(o.hs).lerp(tmpCol.setHex(L.hemiSky), f);
       this.hemi.groundColor.copy(o.hg).lerp(tmpCol.setHex(L.hemiGround), f);
       this.sun.color.copy(o.sun).lerp(tmpCol.setHex(L.sun), f);
@@ -146,6 +187,8 @@ export class Backdrop {
       if (f >= 1) { this.skyA.material.map = this.skyB.material.map; this.skyA.material.needsUpdate = true; this.skyB.material.opacity = 0; }
     }
     this.skyA.rotation.y = this.skyB.rotation.y = dist * 0.000015;
+    if (GFX.on) { this.sky2.update(dt, dist, cam, this.fade, performance.now() / 1000, this.px || 1); GU.gfxRimCol.value.copy(this.hemi.color); GU.gfxRimK.value = gradeOf((this.level && this.level.g) || 1).rim; }
+    if (GFX.on) { const t = performance.now() / 1000; GU.gfxTime.value = t % 1000; surfUpdate(t, this.cloudCol, this.sun.color); }
     this.skyA.position.copy(cam.position); this.skyB.position.copy(cam.position);
 
     // stars stream past, and brighten in from the far end instead of appearing there

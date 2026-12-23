@@ -3,8 +3,8 @@
 // lies), then the solid girder (Yori's: art-incoming/yori/g3/g3-bosses.js foremanCrane, the panel it carries) swings
 // into the plan from the side and comes down the lane at you. Fly over it or under it.
 //   api.spawn({ type: 'g3-foreman-girder', ny, side, boss }, z)    (only the Foreman spawns it)
-import { THREE, defineObstacle, buildModel, clamp, smoothstep } from '../../api.js?v=0.6.5';
-import { MESH as P } from './parts.js?v=0.6.5';
+import { THREE, defineObstacle, buildModel, clamp, smoothstep } from '../../api.js?v=0.8.3';
+import { MESH as P } from './parts.js?v=0.8.3';
 
 export const PLAN_T = 1.2;              // seconds the plan shows before the girder is swung in
 const SWING_T = 0.3;                     // the swing into the plan
@@ -12,7 +12,7 @@ const HALF = 0.95;                       // half the girder's height, metres (he
 const SHIP_IN = 0.5;                     // the ship's radius against it (rule 14)
 
 function make() {
-  const g = new THREE.Group(), plan = buildModel(P.carriedPlan).group, solid = buildModel(P.carried).group;
+  const g = new THREE.Group(), plan = buildModel(P.carriedPlan, { surf: false }).group, solid = buildModel(P.carried, { surf: 'boss:g3-foreman' }).group; // 0.7.1: the girder wears the Foreman's surface
   g.add(plan, solid); g.rotation.y = Math.PI; g.userData = { plan, solid }; // her front faces -Z: turned to face you
   return g;
 }

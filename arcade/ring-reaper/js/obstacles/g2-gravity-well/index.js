@@ -14,18 +14,24 @@
 //     orbit  it circles (cx, cy) in the normalised box, radii rx, ry, at w rad/s from phase ph (THE BINARY: two wells,
 //            phases half a turn apart). Without it the well sits at (nx, ny).
 //     k      strength of its pull and its bend (1)
-import { THREE, defineObstacle, buildModel, clamp, smoothstep } from '../../api.js?v=0.6.5';
-import { MESH } from './mesh.js?v=0.6.5';
+import { GFX, WHITE1, THREE, defineObstacle, buildModel, clamp, smoothstep } from '../../api.js?v=0.8.3';
+import { MESH } from './mesh.js?v=0.8.3';
 
 export const WELL = { r: 3.5, rim: 1.9, pullZ: 45, bendZ: 28, bend: 1300, pull: 2.4, pullCore: 9 };
 const MOTE = '#9affc0*';
+const GLOW_S = 2 * 6.8 / 0.359;   // her glow's size, mesh units (the group is scaled to the well)
 
 function make(green) {
   const m = buildModel(green ? MESH.green : MESH.well);
   let motes = null;
   m.group.traverse((o) => { if (o.isMesh && o.material && o.material.color && '#' + o.material.color.getHexString() === MOTE.slice(0, 7)) motes = o; });
   const g = new THREE.Group(); g.add(m.group);
-  g.userData = { motes };
+  // 0.7.1, the new look: Kalakar's glow (extra/obstacle/gravity-well.glow.png: the pale lensing ring, a three-arm swirl,
+  // motes; nothing in the middle), additive, behind the pearl. Her ring is at 0.359 of the picture's half-size; sized so it
+  // lies on the mesh's own lensing ring (r 6.8), which marks the rim's reach (SLINGSHOT!): one ring, where the rim ends.
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: WHITE1, color: 0xffffff, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+  glow.scale.set(GLOW_S, GLOW_S, 1); glow.position.z = -0.5; glow.visible = false; g.add(glow);
+  g.userData = { motes, glow };
   return g;
 }
 
@@ -53,6 +59,8 @@ export default defineObstacle({
     api.pose(e);
     e.spin += dt * 0.6;
     if (e.obj.userData.motes) e.obj.userData.motes.rotation.z = e.spin;
+    const gl = e.obj.userData.glow, art = GFX.sprite('obstacle.gravity-well.glow', null);
+    gl.visible = !!art; if (art) { gl.material.map = art; gl.material.rotation = e.spin * 0.4; }
     if (e.z > -480 && e.z < 25) {
       const W = e, K = WELL.bend * e.k * (e.r / WELL.r), R2 = e.r * e.r;
       // bend every shot passing it (in the plane across the lane; strongest level with it). The slingers' bolts already

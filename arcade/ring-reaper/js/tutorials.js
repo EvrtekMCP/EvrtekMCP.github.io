@@ -16,9 +16,9 @@
 // What has been seen is kept beside the records (levels.js Progress: 'ringreaper.seen', and the roll's own
 // 'ringreaper.tips'), so a returning player is never taught again. NEW GAME's erase clears both; nothing else does.
 // Options' TIPS switch turns them all off; ?test and the autopilot never see them; ?tips=1 or #tips-1 forces them on.
-import { store } from './util.js?v=0.6.5';
-import { param } from './params.js?v=0.6.5';
-import { POWERUPS } from './powerups.js?v=0.6.5';
+import { store } from './util.js?v=0.8.3';
+import { param } from './params.js?v=0.8.3';
+import { POWERUPS } from './powerups.js?v=0.8.3';
 
 export const TIP = {
   lead: 0.42,     // the roll line shows when the shot is this many seconds (the ship's time) from the ship
@@ -45,6 +45,9 @@ const keys = (input, action) => {
 const pu = (id, say) => ({ name: POWERUPS[id].name, say, icon: 'ui/pu/hud-' + POWERUPS[id].kind, color: POWERUPS[id].css, power: true });
 export const CARDS = {
   'incoming': { name: 'INCOMING', color: '#ff5470', roll: true, say: ({ input }) => (touch(input) ? 'double-tap' : keys(input, 'roll')) + ' to roll' },
+  // 0.8.1 (Evrtek 12-08): the launch pod, three words, once: when the first pod comes into view (as a power-up's line does),
+  // gone the moment one is launched. The rest it shows: its line to the rock, the streak, SMASH!
+  'launch-pod': { name: 'ROLL INTO IT', color: '#53e6ff', say: '' },
   'greed': { name: 'GREED READY', color: '#ffcc33', say: ({ input }) => (touch(input) ? 'tap the GREED button' : keys(input, 'greed')) + ' for double score' },
   // the six power-ups, by their pickup's kind name
   'shield-cell': pu('shield', 'half your shield back'),
@@ -109,7 +112,7 @@ export class Tips {
     const near = Math.min(TIP.far, TIP.ahead * Math.max(30, v));
     for (const e of list) {
       if (!e.alive || e.dead) continue;
-      const id = cardOf(e); if (!id || this.seen(id) || this.waiting(id)) continue;
+      const id = cardOf(e) || (e.type === 'launch-pod' && !e.done ? 'launch-pod' : null); if (!id || this.seen(id) || this.waiting(id)) continue;
       if (!(e.z < -2) || -e.z > near || (e.obj && !e.obj.visible) || !this.o.onScreen(e.x, e.y, e.z)) continue;
       this.queue.push({ id, e });
     }
@@ -148,6 +151,8 @@ export class Tips {
   }
   // a roll has just sent a shot back: the roll line has done its job, so it goes now
   deflected() { if (this.line && this.line.id === 'incoming') this.away(); }
+  // 0.8.1: a roll launched a pod: its line is learned (never shown again), and goes now if it is up
+  launched() { this.see('launch-pod'); if (this.line && this.line.id === 'launch-pod') this.away(); }
   show(id, extra = {}) {
     const c = CARDS[id];
     if (id !== 'incoming') this.see(id);

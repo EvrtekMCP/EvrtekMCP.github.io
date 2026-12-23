@@ -1,8 +1,8 @@
-// RING REAPER 0.6.5, Christmas (Evrtek 12-10): the Wake's two engine tails burn red (port, the left) and green (starboard,
+// RING REAPER 0.8.2, Christmas (Evrtek 12-10): the Wake's two engine tails burn red (port, the left) and green (starboard,
 // the right), like a ship's running lights, and a small Santa hat sits on the hull behind the visor. On by itself from
 // 1 December to 6 January; ?xmas=off (or #xmas-off) turns it off, ?xmas=on shows it any day. GREED keeps its amber.
-import * as THREE from '../vendor/three/three.module.min.js?v=0.6.5';
-import { param } from './params.js?v=0.6.5';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.8.3';
+import { param } from './params.js?v=0.8.3';
 
 const p = param('xmas');
 const d = new Date(), season = d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6);

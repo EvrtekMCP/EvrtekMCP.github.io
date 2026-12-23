@@ -12,8 +12,8 @@
 //     the shuttle starts from), still (taut and never plucked: a static line).
 // Every state is timed by its time to arrival (-z / speed), never the clock, so it rings where the course laid it at
 // any speed, GREED included, and its tell always runs its full length.
-import { THREE, defineObstacle, buildModel, clamp, smoothstep, SHIP_R, READ_D } from '../../api.js?v=0.6.5';
-import { MESH } from './mesh.js?v=0.6.5';
+import { THREE, defineObstacle, buildModel, clamp, smoothstep, SHIP_R, READ_D } from '../../api.js?v=0.8.3';
+import { MESH } from './mesh.js?v=0.8.3';
 
 const L = 40, HALF = L / 2, N = 28;                 // its length, and the points along it
 const RED = new THREE.Color(0xff3355), HOT = new THREE.Color(0xffd8e0), WHITE = new THREE.Color(0xe8eeff);
@@ -62,7 +62,7 @@ function makeThread() {
   const sp = spools(), left = buildModel(sp.L).group, right = buildModel(sp.R).group;
   left.position.x = -(HALF - 15); right.position.x = HALF - 15; // her spools sit at +-15 on a 30 m thread
   g.add(left, right);
-  const shuttle = buildModel(MESH.shuttle).group; shuttle.scale.setScalar(1.3); g.add(shuttle);
+  const shuttle = buildModel(MESH.shuttle, { surf: 'g3-warp-shuttle' }).group; shuttle.scale.setScalar(1.3); g.add(shuttle); // 0.7.1: the shuttle wears the machines' graphite, the spools the bulkheads'
   g.userData = { core, glow, lens, planA, planB, shuttle, last: -1 };
   return g;
 }

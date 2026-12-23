@@ -1,6 +1,6 @@
 # CREDITS
 
-**RING REAPER**, an arcade space-runner by **REIMERTEK STUDIOS**. Version 0.6.5, the player pass (and a Christmas look in season): three galaxies of ten levels, twelve bosses and six power-ups.
+**RING REAPER**, an arcade space-runner by **REIMERTEK STUDIOS**. Version 0.8.3, the launch pod (and a Christmas look in season): three galaxies of ten levels, twelve bosses and six power-ups.
 
 *Formerly STARWAKE, renamed 2026-11-08.*
 
@@ -19,7 +19,7 @@
 
 Dirigent planned the first ten levels; Fundi planned galaxies 2 and 3 and the power-ups. Indaga researched level design and wrote the checklist every level was built to.
 
-**Build:** Fundi, the studio's engineer. Level 1 and the level framework, then one Fundi per level for levels 3 to 10, and a sound Fundi. For galaxies 2 and 3, an integrator Fundi (the galaxy engine, the power-ups, the menus) and eight builder Fundis, three levels or a finale each, with a sound Fundi. Then the player pass (0.6.0). Every line of game code is original.
+**Build:** Fundi, the studio's engineer. Level 1 and the level framework, then one Fundi per level for levels 3 to 10, and a sound Fundi. For galaxies 2 and 3, an integrator Fundi (the galaxy engine, the power-ups, the menus) and eight builder Fundis, three levels or a finale each, with a sound Fundi. Then the player pass (0.6.0), and the new look (0.7.0: GRAPHICS in Options or on the pause card, or G, switches back to 0.6.4's). Every line of game code is original.
 
 **Art: Kalakar.**
 - The RING REAPER wordmark and all the call-out lettering, from GRAZE! to DEGENERATE.
@@ -31,6 +31,8 @@ Dirigent planned the first ten levels; Fundi planned galaxies 2 and 3 and the po
 - The REIMERTEK STUDIOS logo (The Portal mark and the chrome wordmark, approved 2026-11-09) on the opening splash.
 - The launcher, the loading screen, the galaxy chart, each galaxy's sector map and level select, the icons, the share card and the cabinet art.
 - The checkpoint (0.6.1): THE LINE, two spires with a tape of light between them that streams back as a wake when you break it (Evrtek's pick of her three designs).
+- The new look's textures (0.7.0, `art/gfx-v2/`): the Wake's hull plates and lights, the rings' energy band, the engine flare, the skies (each look's sky is composed from her galaxy's picture in that look's own colours) and the derelict's plating. Drawn by her own scripts.
+- The new look's second set (0.7.1, `art/gfx-v2/` and `art/gfx-v2/extra/`): the twelve bosses' surfaces and weak-point marks, the enemy families' hides, shells and plates, the rocks, crystals, roots and bulkheads, the glowing cores' plasma, the power-ups', boost ring's, shoal's, gate's and checkpoint's glows, the gravity well's halo, galaxy 2's reef, galaxy 3's steel and the four particle sprites. Drawn by her own scripts.
 - Her 2D art is drawn in code by her own renderer. Her ship, enemy, boss and scenery designs are vertex lists that the game builds into 3D at run time. No model files are loaded.
 
 ## What this folder holds

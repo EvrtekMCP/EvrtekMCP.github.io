@@ -8,10 +8,14 @@
 //  - 0.6.0 (Evrtek 11-10: "No level has a timer"): a boss never retreats on a clock. The fight ends when the boss is beaten
 //    (or the ship is down). The watchdog below still takes over a boss that stops fighting, so a fight can always be won.
 // While a boss is up the course holds (no new course events), the scenery keeps streaming and its own music plays.
-import * as THREE from '../vendor/three/three.module.min.js?v=0.6.5';
-import { clamp } from './util.js?v=0.6.5';
-import { defineEnemy, defineWeakPoint } from './registry.js?v=0.6.5';
-import { SPAWN_D } from './space.js?v=0.6.5';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.8.3';
+import { clamp } from './util.js?v=0.8.3';
+import { defineEnemy, defineWeakPoint } from './registry.js?v=0.8.3';
+import { SPAWN_D } from './space.js?v=0.8.3';
+// 0.7.1, the new look: a boss is built inside its own context (its lit plates wear Kalakar's surface for it, gfxsurf.js),
+// and each weak point wears her mark for that boss in place of the round glow, in the code's colour and opacity
+import { within } from './gfxsurf.js?v=0.8.3';
+import { GFX, ART } from './gfx.js?v=0.8.3';
 
 const tmpV = new THREE.Vector3();
 // ---- attack helpers: (b, api, o) with o = the pattern step. `from` = a muzzle index (default 0).
@@ -68,7 +72,7 @@ export const bossKind = defineEnemy({
   warm(api) {
     const L = api.level; if (!L || !L.boss) return null;
     const fake = { later() {}, weak: [], muzzles: [] };
-    const built = L.boss.def.build(api, fake);
+    const built = within('boss:' + L.boss.def.name, () => L.boss.def.build(api, fake));
     built.root.position.set(0, 0, -60); built.root.scale.setScalar(L.boss.def.scale || 1);
     api.scene.add(built.root);
     return () => api.scene.remove(built.root);
@@ -80,7 +84,7 @@ export const bossKind = defineEnemy({
 function setup(b, def, api) {
   b.def = def; b.state = 'enter'; b.t = 0; b.fightT = 0; b.pi = 0; b.loopT = 0; b.queue = []; b.alive = true; b.r = 6;
   b.hold = def.hold || 80; b.x = 0; b.y = def.y || 0; b.z = -SPAWN_D;
-  const built = def.build(api, b);
+  const built = within('boss:' + def.name, () => def.build(api, b));
   b.root = built.root; b.muzzles = built.muzzles && built.muzzles.length ? built.muzzles : [[0, 0, 2]];
   api.scene.add(b.root);
   b.glows = b.muzzles.map((m) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: api.glowTex, color: 0xff3355, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 })); s.position.set(m[0], m[1], m[2]); b.root.add(s); return s; });
@@ -139,7 +143,13 @@ function tick(b, dt, api) {
   // muzzle glows follow the muzzles (a boss may move them, lv-9's Twins)
   b.glows.forEach((g, i) => { const m = b.muzzles[i]; if (m) g.position.set(m[0], m[1], m[2]); });
   // weak points: follow the body; lit only while hittable (rule 25)
+  // 0.7.1: in the new look her mark for this boss (art/gfx-v2/extra/boss/<name>.weak.png), drawn at 3x the point's radius
+  // where the glow is 2.2x (the scale a boss sets itself, the Leviathan's, is taken as the base each frame)
+  const mark = (GFX.on && ART.weak[def.name]) || null;
   for (const w of b.weak) {
+    w.glow.material.map = mark || api.glowTex;
+    if (w.glow.scale.x !== w.sSet) w.sBase = w.glow.scale.x;
+    w.sSet = w.sBase * (mark ? 3 / 2.2 : 1); w.glow.scale.set(w.sSet, w.sSet, 1);
     w.glow.position.set(w.at[0], w.at[1], w.at[2]); if (w.obj && w.follow) w.obj.position.copy(w.glow.position);
     tmpV.set(w.at[0], w.at[1], w.at[2]); b.root.localToWorld(tmpV);
     w.ent.x = tmpV.x; w.ent.y = tmpV.y; w.ent.z = tmpV.z;

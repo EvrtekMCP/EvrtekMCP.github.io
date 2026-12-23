@@ -16,10 +16,10 @@
 //    basically replaces the visual of the ship". v2 keeps the ship the star: two glint arcs that ride the wingtips
 //    round the roll, a tip lamp that flares, a thin ripple that runs out to the deflect reach (space.js DEFLECT_R,
 //    2.3 m: the rim of what gets sent home) and fades, and cyan sparks the tips shed. Same 0.45 s, driven by rollLook().
-import * as THREE from '../vendor/three/three.module.min.js?v=0.6.5';
-import { buildModel, SHIP_V } from './models.js?v=0.6.5';
-import { DEFLECT_R } from './space.js?v=0.6.5';
-import { XMAS, santaHat } from './xmas.js?v=0.6.5';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.8.3';
+import { buildModel, SHIP_V } from './models.js?v=0.8.3';
+import { DEFLECT_R } from './space.js?v=0.8.3';
+import { XMAS, santaHat } from './xmas.js?v=0.8.3';
 
 const SCALE = 0.85; // root scale: model units to metres
 const tmpV = new THREE.Vector3();
@@ -46,7 +46,7 @@ export function buildShip(glowTex) {
   const beacon = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffb020, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.35 }));
   beacon.position.set(0, 0.55, -0.05); beacon.scale.set(0.9, 1.9, 1); body.add(beacon);
 
-  // 0.6.5, Christmas (xmas.js): a small Santa hat on top of the beacons' spine, where the camera behind the ship sees it
+  // 0.8.2, Christmas (xmas.js): a small Santa hat on top of the beacons' spine, where the camera behind the ship sees it
   if (XMAS) { const hat = santaHat(); hat.position.set(0, 0.74, -0.25); hat.scale.setScalar(1.6); hat.rotation.x = -0.1; body.add(hat); }
 
   // the deflector: light that exists only while the ship rolls
@@ -92,7 +92,7 @@ export function buildShip(glowTex) {
       // under the engine's plume (one a frame, small; a phone tier sheds every other frame)
       if (on && fx && (tier > 0 || Math.random() < 0.5)) for (const t of tips) {
         tmpV.copy(t); body.localToWorld(tmpV);
-        fx.emit(tmpV.x + (Math.random() - 0.5) * 0.06, tmpV.y + (Math.random() - 0.5) * 0.06, tmpV.z, { life: 0.22, s0: 0.16, s1: 0.03, r: 0.4, g: 0.92, b: 1, a: 0.7, carry: 1 });
+        fx.emit(tmpV.x + (Math.random() - 0.5) * 0.06, tmpV.y + (Math.random() - 0.5) * 0.06, tmpV.z, { life: 0.22, s0: 0.16, s1: 0.03, r: 0.4, g: 0.92, b: 1, a: 0.7, carry: 1, spr: 1 });
       }
     };
   }

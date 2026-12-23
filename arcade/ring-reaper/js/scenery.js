@@ -7,8 +7,10 @@
 //  - a SET PIECE (def.init + def.update) is one persistent thing (a planet, a floor, a skyline) that gets its
 //    weight every frame and fades itself in and out by it.
 // Scenery keeps its own odometer, so it streams on the title screen and carries straight into a run.
-import { rng } from './util.js?v=0.6.5';
-import { SPAWN_D } from './space.js?v=0.6.5';
+import { rng } from './util.js?v=0.8.3';
+import { SPAWN_D } from './space.js?v=0.8.3';
+// 0.7.1: a set piece is built inside its own context, so its lit parts can wear a surface (gfxsurf.js: galaxy 2's reef)
+import { within } from './gfxsurf.js?v=0.8.3';
 
 export class Scenery {
   constructor(api) {
@@ -23,7 +25,7 @@ export class Scenery {
     this.level = level; this.defs = level.scenery || [];
     for (const d of old) if (!this.defs.includes(d) && d.update && this.state.has(d)) { this.w.set(d, 0); d.update(this.state.get(d), 0, 0, api); }
     for (const d of this.defs) {
-      if (d.init && !this.state.has(d)) this.state.set(d, d.init(api) || {});
+      if (d.init && !this.state.has(d)) this.state.set(d, within(d.name, () => d.init(api)) || {});
       if (!this.R.has(d)) this.R.set(d, rng(hash(level.id + ':' + d.name)));
       // a cut: everything at the opening section's weight at once (it happens behind the fade from black)
       if (cut || !this.w.has(d)) this.w.set(d, this.want(d, section, 0));

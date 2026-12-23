@@ -2,10 +2,12 @@
 // level's events at the spawn line, streams them down the track, and runs every shot in flight: aimed fire, the
 // graze, the hit and the deflect. What each thing looks like and does lives in its kind (js/pickups, js/obstacles,
 // js/enemies, js/levels/*); what it scores lives in the game (main.js), reached through api.game.
-import * as THREE from '../vendor/three/three.module.min.js?v=0.6.5';
-import { GlowPoints } from './fx.js?v=0.6.5';
-import { getKind } from './registry.js?v=0.6.5';
-import { appear, Instanced, HIT_R, GRAZE_R, DEFLECT_R, SHOT_T, NET_S, NET_T, LEGACY_LINE } from './space.js?v=0.6.5';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.8.3';
+import { GlowPoints } from './fx.js?v=0.8.3';
+import { getKind } from './registry.js?v=0.8.3';
+import { appear, Instanced, HIT_R, GRAZE_R, DEFLECT_R, SHOT_T, NET_S, NET_T, LEGACY_LINE } from './space.js?v=0.8.3';
+// 0.7.1: a kind builds inside its own context, so its lit parts wear its surface (gfxsurf.js)
+import { within } from './gfxsurf.js?v=0.8.3';
 
 // While a level warms up (shaders compiling on a loading screen) its kinds run against this: every game call
 // does nothing, so a sample shrike does not flash a warning and a sample ring does not score.
@@ -27,7 +29,7 @@ export class Course {
     const next = [];
     for (const k of kinds) { if (!next.includes(k)) next.push(k); }
     for (const k of this.active) if (!next.includes(k)) { k.begin && k.begin(this.api); k.end && k.end(this.api); }
-    for (const k of next) if (!this.inited.has(k)) { this.inited.add(k); if (k.init) k.init(this.api); }
+    for (const k of next) if (!this.inited.has(k)) { this.inited.add(k); if (k.init) within(k.name, () => k.init(this.api)); }
     this.active = next;
   }
   // pooled scene objects, per kind name
@@ -63,7 +65,7 @@ export class Course {
     const api = this.api, box = api.box;
     const e = { id: this.nextId++, kind: k, type: ev.type, ev, x: ev.x ?? (ev.nx || 0) * box.x, y: ev.y ?? (ev.ny || 0) * box.y, z, pz: z,
       alive: true, appear: appear(z), sx: 1, sy: 1, sz: 1, t: 0, crossed: false };
-    if (k.spawn) k.spawn(e, ev, api);
+    if (k.spawn) within(k.name, () => k.spawn(e, ev, api));
     if (e.obj) this.api.pose(e);
     this.list.push(e);
     if (this.onSpawn) this.onSpawn(e);
@@ -116,7 +118,7 @@ export class Course {
     let i = 0;
     const undo = [];
     for (const k of this.active) {
-      if (k.warm) { const u = k.warm(api); if (u) undo.push(u); continue; }
+      if (k.warm) { const u = within(k.name, () => k.warm(api)); if (u) undo.push(u); continue; }
       if (k.role === 'weakpoint' || k.noWarm) continue;
       const ev = Object.assign({ type: k.name, nx: 0, ny: 0, side: 1, warm: true }, k.sample || {});
       const e = this.spawn(ev, -40 - (i++ % 8) * 6);

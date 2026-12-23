@@ -1,12 +1,13 @@
 // STARWAKE 0.4.0: the screens around the flying: the loading screen, the launcher (NEW GAME, CONTINUE, LEVEL
 // SELECT, OPTIONS), the galaxy chart (0.4.0), each galaxy's sector map with stars, the end card's stars, pause, and the
 // hidden dev menu (a tab a galaxy). Every level shares them; nothing here knows any one level.
-import { fmt, store, V } from './util.js?v=0.6.5';
-import { loadLevel, RANK_ORDER, MAX_STARS, GALAXIES, galaxy, catalogueOf, entryOf, levelLabel } from './levels.js?v=0.6.5';
-import { keyLabel, codeOf } from './input.js?v=0.6.5';
-import { param } from './params.js?v=0.6.5';
-import { tipsSetting, setTipsSetting } from './tutorials.js?v=0.6.5';
-import { DEMO, DEMO_BUILD, DEMO_TEXT, DEMO_LEVELS, demoEnds } from './demo.js?v=0.6.5';
+import { fmt, store, V } from './util.js?v=0.8.3';
+import { loadLevel, RANK_ORDER, MAX_STARS, GALAXIES, galaxy, catalogueOf, entryOf, levelLabel } from './levels.js?v=0.8.3';
+import { keyLabel, codeOf } from './input.js?v=0.8.3';
+import { param } from './params.js?v=0.8.3';
+import { tipsSetting, setTipsSetting } from './tutorials.js?v=0.8.3';
+import { DEMO, DEMO_BUILD, DEMO_TEXT, DEMO_LEVELS, demoEnds } from './demo.js?v=0.8.3';
+import { GFX } from './gfx.js?v=0.8.3';
 
 const $ = (id) => document.getElementById(id);
 const SCREENS = ['title', 'galaxies', 'select', 'options', 'confirm', 'dev', 'paused', 'end', 'credits', 'demo'];
@@ -62,6 +63,8 @@ export class UI {
     for (const b of document.querySelectorAll('[data-tog]')) b.addEventListener('click', () => { this.audio.unlock(); this.audio.toggle(b.dataset.tog); this.syncToggles(); });
     // 0.4.0: the first-time tips (js/tutorials.js; 0.6.2: the roll, GREED, the power-ups), on by default; a setting, so NEW GAME leaves it as it is
     $('tips-tog').addEventListener('click', () => { setTipsSetting(!tipsSetting()); this.syncToggles(); });
+    // 0.7.0: the new look or 0.6.4's, live (js/gfx.js; main.js applies it and calls syncToggles)
+    for (const b of document.querySelectorAll('[data-gfx]')) b.addEventListener('click', () => GFX.toggle());
     // the dev gestures: type "dev" on the launcher, or tap the studio name five times inside two seconds
     let typed = '';
     window.addEventListener('keydown', (e) => {
@@ -437,6 +440,7 @@ export class UI {
       else b.textContent = what + ': ' + (on ? 'ON' : 'OFF');
       b.classList.toggle('off', !on);
     }
+    for (const b of document.querySelectorAll('[data-gfx]')) { b.textContent = 'GRAPHICS: ' + (GFX.on ? 'NEW' : 'OLD'); b.classList.toggle('off', !GFX.on); b.setAttribute('aria-pressed', GFX.on ? 'true' : 'false'); }
     const t = $('tips-tog'), on = tipsSetting();
     t.querySelector('.sw').src = 'art/ui/toggle-' + (on ? 'on' : 'off') + '.png' + V; t.setAttribute('aria-label', 'TIPS' + (on ? ' on' : ' off')); t.classList.toggle('off', !on);
   }

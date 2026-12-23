@@ -13,7 +13,7 @@
 //   make(api) -> a Group (built once, pooled)      reset(g)  as new      idle(g, e, dt, api, a)  standing in the lane, a: 0..1
 //   taken(g, e, k, dt, api)  k: 0..1 over T seconds; g rides with the ship; the place itself has gone by e.z metres
 // (The other two drawings, the Reaped Ring and the Snapshot, are in git history: branch checkpoint-art, 3cc216f.)
-import { THREE, clamp, lerp, smooth } from '../../api.js?v=0.6.5';
+import { GFX, THREE, clamp, lerp, smooth } from '../../api.js?v=0.8.3';
 
 const WHITE = 0xffffff, PALE = 0xeaf6ff, BLUE = 0x9fd8ff, DEEP = 0x3f7fe0;
 
@@ -72,6 +72,8 @@ const out3 = (x) => 1 - Math.pow(1 - x, 3);
 
 // ============================================================================================================ THE LINE
 const X = 4.7, TOP = 8.5, BOT = 3.8;
+// 0.7.1, the new look: Kalakar's tape glow, square as she drew it; the stretched round glow otherwise
+function tapeLook(u, api) { const m = GFX.sprite('pickup.checkpoint.glow', api.glowTex); u.tapeGlow.material.map = m; u.tapeGlow.scale.y = m === api.glowTex ? 2.6 : X * 2.3; }
 export const LINE = {
   T: 0.55,
   make(api) {
@@ -106,6 +108,7 @@ export const LINE = {
   reset(g) { const u = g.userData; fresh(u.M); u.gate.position.set(0, 0, 0); u.tapeL.scale.x = u.tapeR.scale.x = 1; u.knot.scale.setScalar(1); u.knot.rotation.z = 0; dial(u.line, 0); for (const w of u.wake) { dial(w.l, 0); dial(w.r, 0); } for (const P of u.posts) { dial(P.flare, 0); P.lamp.scale.set(6, 6, 1); } },
   idle(g, e, dt, api, a) {
     const u = g.userData, h = hit(beatOf(api, e));
+    tapeLook(u, api);
     for (const P of u.posts) {
       dial(P.lamp, 0.7 + 0.3 * h); dial(P.beam, 0.7 + 0.3 * h);
       P.runs.forEach((r, i) => { const t = (e.t * 0.85 + i / 3) % 1; r.position.y = -BOT + t * (TOP + BOT); dial(r, Math.sin(t * Math.PI)); });
@@ -115,6 +118,7 @@ export const LINE = {
   },
   taken(g, e, k, dt, api) {
     const u = g.userData, snap = clamp(k / 0.14, 0, 1);
+    tapeLook(u, api);
     u.gate.position.set(e.x - g.position.x, e.y - g.position.y, e.z);                              // the spires stay where they stood and go by
     u.tapeL.scale.x = u.tapeR.scale.x = Math.max(0.001, 1 - smooth(snap)); dial(u.tapeGlow, 1 - snap); // the tape snaps back to each spire
     for (const P of u.posts) { dial(P.lamp, 1.4); const s = 6 * (1 + 1.6 * (1 - k)); P.lamp.scale.set(s, s, 1); dial(P.beam, 2.6); dial(P.flare, 1 - k); for (const r of P.runs) dial(r, 0); }

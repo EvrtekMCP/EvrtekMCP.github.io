@@ -11,14 +11,14 @@
 //   orbit: { r, w, a0 } (decor fish only): it circles the lane, r box-widths out (the Bait Ball).
 //   free: true (spawned by the Whirlmaw's gulp): it pours out of the boss's mouth; catching it gives shield and points, and
 //   it is never a ring (no total, no miss).
-import { THREE, definePickup, modelGroups, Instanced, GlowPoints, RING_R, SPAWN_D, clamp, smoothstep } from '../../api.js?v=0.6.5';
-import { MESH } from './mesh.js?v=0.6.5';
-import { pathAt } from '../../obstacles/g2-current/index.js?v=0.6.5';
+import { GFX, THREE, definePickup, modelGroups, Instanced, GlowPoints, RING_R, SPAWN_D, clamp, smoothstep } from '../../api.js?v=0.8.3';
+import { MESH } from './mesh.js?v=0.8.3';
+import { pathAt } from '../../obstacles/g2-current/index.js?v=0.8.3';
 
 const SCALE = 1.6;                         // her ring is 1.0 across the middle; the game's ring flies at 1.6
 const schools = new Map();                 // shoal id -> { got, missed, of }
 const tmpQ = new THREE.Quaternion(), tmpE = new THREE.Euler();
-let fishL = null, flickL = null, halo = null;
+let fishL = null, flickL = null, halo = null, glowTex0 = null;
 const SHOAL_BONUS = 1500;
 
 function layers(api, model, cap) { return modelGroups(model).map((g) => new Instanced(api.scene, g.geo, new THREE.MeshBasicMaterial({ color: g.color }), cap)); }
@@ -42,8 +42,8 @@ export default definePickup({
   countsAsRing: true,                      // every fish is a ring (a decor fish of the Bait Ball is not: ev.decor)
   hazard: null,
   sample: { keys: [[0, 0, 0]], idx: 0, of: 1, shoal: '_warm' },
-  init(api) { fishL = layers(api, MESH.fish, 400); flickL = layers(api, MESH.flick, 40); halo = new GlowPoints(api.scene, 600, api.glowTex); },
-  begin() { for (const L of fishL) L.begin(); for (const L of flickL) L.begin(); halo.begin(); },
+  init(api) { fishL = layers(api, MESH.fish, 400); flickL = layers(api, MESH.flick, 40); halo = new GlowPoints(api.scene, 600, api.glowTex); glowTex0 = api.glowTex; },
+  begin(api) { for (const L of fishL) L.begin(); for (const L of flickL) L.begin(); halo.begin(); halo.mat.uniforms.map.value = GFX.sprite('pickup.shoal.glow', glowTex0); }, // 0.7.1: her glow in the new look
   end() { for (const L of fishL) L.end(); for (const L of flickL) L.end(); halo.end(); },
   spawn(e, ev, api) {
     e.decor = !!(ev.decor || ev.free); e.anim = 0; e.wag = (ev.idx || 0) * 0.9 + (ev.d || 0) * 0.01;

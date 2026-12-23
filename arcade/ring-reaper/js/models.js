@@ -1,9 +1,12 @@
 // STARWAKE: three.js meshes from Yori's vertex lists (js/meshes.js, generated from her scene3d.js).
 // One mesh per colour group. Lit colours take her material spec (design sheet, revision 2); glowing colours are
 // unlit. Materials are shared per colour unless `own` asks for private copies (for parts that flash).
-import * as THREE from '../vendor/three/three.module.min.js?v=0.6.5';
-import { MESHES } from './meshes.js?v=0.6.5';
-import { param } from './params.js?v=0.6.5';
+import * as THREE from '../vendor/three/three.module.min.js?v=0.8.3';
+import { MESHES } from './meshes.js?v=0.8.3';
+import { param } from './params.js?v=0.8.3';
+// 0.7.1: Kalakar's surfaces (gfxsurf.js). A lit material made inside a kind's context wears that kind's surface, so the
+// shared ones are keyed by context too: two kinds that share a colour never share a material, or a surface.
+import { within, ctxKey } from './gfxsurf.js?v=0.8.3';
 
 // metalness / roughness per lit colour, from the sheet
 const SPEC = {
@@ -34,20 +37,26 @@ function geometry(model, i) {
   return g;
 }
 export function material(color, glow, own) {
-  const k = color + (glow ? '*' : '');
+  const k = color + (glow ? '*' : '@' + ctxKey());
   if (!own && matCache[k]) return matCache[k];
   let m;
-  if (glow) m = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide });
+  // 0.7.0, the new look (gfx.js): a glowing colour burns brighter, so the bloom catches it (the look off: as before)
+  if (glow) { m = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }); m.userData.gfxGlow = 1.6; }
   else { const [metalness, roughness] = SPEC[color] || [0.5, 0.45]; m = new THREE.MeshStandardMaterial({ color, metalness, roughness, flatShading: true, side: THREE.DoubleSide }); }
   if (!own) matCache[k] = m;
   return m;
 }
 // -> { group, parts: { body: Group, ring: Group, ... }, mats: { '#ff3355*': material, ... } }
-export function buildModel(model, { own = [] } = {}) {
+// 0.7.1 (gfxsurf.js, gfx.js): surf, a context of its own for this model (false: none, for a plan that must stay plain);
+// plasma, the glowing colours that wear Kalakar's core plasma in the new look (each then gets a material of its own)
+export function buildModel(model, { own = [], surf, plasma } = {}) {
+  if (surf !== undefined) return within(surf || null, () => buildModel(model, { own, plasma }));
   const group = new THREE.Group(), parts = {}, mats = {};
   groupsOf(model).forEach((g, i) => {
     const key = g.color + (g.glow ? '*' : '');
-    const mesh = new THREE.Mesh(geometry(model, i), material(g.color, g.glow, own.includes(key)));
+    const hot = !!(g.glow && plasma && plasma.includes(g.color));
+    const mesh = new THREE.Mesh(geometry(model, i), material(g.color, g.glow, own.includes(key) || hot));
+    if (hot) mesh.material.userData.gfxPlasma = 1;
     mats[key] = mesh.material;
     if (!parts[g.part]) { parts[g.part] = new THREE.Group(); group.add(parts[g.part]); }
     parts[g.part].add(mesh);
