@@ -32,11 +32,13 @@ var Touch = {
     cx: 0, cy: 0,           // where it actually is right now
     r: 0, knobR: 0, dead: 0,
     active: false, dirX: 0, dirY: 0,
-    pid: -1                 // which pointer is holding it, -1 for nobody
+    pid: -1,                // which pointer is holding it, -1 for nobody
+    see: 1
   },
-  btn: [],            // {id, cx, cy, r, label, down}
+  btn: [],            // {id, cx, cy, r, label, down, pid, see}; see: 1 plain, less when something is behind it
+  groundY: 0,         // css px: the top of THROW and JUMP. The camera keeps the street above it (camFeetLine)
+  show: 1,            // eases to 0 while he plays with a gamepad or the keys
   gear: { cx: 0, cy: 0, r: 0, down: false },
-  reset: { cx: 0, cy: 0, r: 0, down: false },
   owners: Object.create(null)   // pointerId -> control key
 };
 
@@ -55,6 +57,13 @@ function readSafeArea() {
   Touch.safe.b = parseFloat(cs.paddingBottom) || 0;
 }
 
+// How far the notch, the rounded corners and the phone's own white bar reach into the PICTURE, in its pixels: what has to be seen or
+// pressed stays that far from its edge. Nothing where the picture has black beside it.
+function touchInset(side) {
+  if (!Touch.on) return 0;
+  return Math.max(0, (Touch.safe[side] || 0) - (side === 'l' || side === 'r' ? Fit.ox : Fit.oy)) / Fit.scale;
+}
+
 function touchLayout(w, h) {
   Touch.w = w; Touch.h = h;
   readSafeArea();
@@ -62,13 +71,18 @@ function touchLayout(w, h) {
   // Everything is sized off the short edge, so portrait does not produce
   // buttons the size of dinner plates.
   var m = Math.min(w - s.l - s.r, h - s.t - s.b) * (TUNE.uiScale || 1);
-  var bx = w - s.r, by = h - s.b;
+  var by = h - s.b, left = !!TUNE.uiLeft;
+  // Everything is placed from the edge its thumb comes from, so the left-handed
+  // layout is this one in a mirror, with the notch still on its own side.
+  var inner = function (d) { return left ? s.l + d : w - s.r - d; };     // the buttons' side
+  var outer = function (d) { return left ? w - s.r - d : s.l + d; };     // the stick's side
+  var bx = w - s.r;
 
   var k = Touch.stick;
   k.r = m * 0.150;
   k.knobR = k.r * 0.40;
   k.dead = k.r * 0.26;
-  k.homeX = s.l + m * 0.235;
+  k.homeX = outer(m * 0.235);
   k.homeY = by - m * 0.235;
   if (!k.active) { k.cx = k.homeX; k.cy = k.homeY; }
 
@@ -76,15 +90,15 @@ function touchLayout(w, h) {
   // Measured against a 390 px-tall landscape phone: about 24 px of margin at the
   // corner, ~10 px between JUMP and THROW so a thumb roll cannot press both, and
   // DRINK set far enough away that reaching it has to be meant.
-  Touch.btn.push({ id: 'jump', cx: bx - m * 0.175, cy: by - m * 0.175, r: m * 0.112, label: 'JUMP', down: false, pid: -1 });
-  Touch.btn.push({ id: 'toss', cx: bx - m * 0.400, cy: by - m * 0.225, r: m * 0.096, label: 'THROW', down: false, pid: -1 });
-  Touch.btn.push({ id: 'drink', cx: bx - m * 0.197, cy: by - m * 0.400, r: m * 0.086, label: 'SPECIAL', down: false, pid: -1 });
+  Touch.btn.push({ id: 'jump', cx: inner(m * 0.175), cy: by - m * 0.175, r: m * 0.112, label: 'JUMP', down: false, pid: -1, see: 1 });
+  Touch.btn.push({ id: 'toss', cx: inner(m * 0.400), cy: by - m * 0.225, r: m * 0.096, label: 'THROW', down: false, pid: -1, see: 1 });
+  Touch.btn.push({ id: 'drink', cx: inner(m * 0.197), cy: by - m * 0.400, r: m * 0.086, label: 'SPECIAL', down: false, pid: -1, see: 1 });
+  Touch.groundY = Math.min(Touch.btn[0].cy - Touch.btn[0].r, Touch.btn[1].cy - Touch.btn[1].r) - 2;
 
-  var gr = Math.max(15, m * 0.052);
+  var gr = Math.max(20, m * 0.056);        // the pause button
   // Top RIGHT: the health bar owns the top-left corner now.
   // Below the status bar, which owns the top of the screen now.
   Touch.gear.cx = bx - gr - m * 0.03; Touch.gear.cy = HUD.h + gr + m * 0.02; Touch.gear.r = gr;
-  Touch.reset.cx = Touch.gear.cx - gr * 2.6; Touch.reset.cy = Touch.gear.cy; Touch.reset.r = gr;
 
   Touch.dirty = true;
 }
@@ -105,6 +119,8 @@ function stickApply(x, y) {
     var q = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
     nx = Math.round(Math.cos(q));
     ny = Math.round(Math.sin(q));
+    // A thumb that runs sinks. Down to 40 degrees below level is still level: crawling and dropping have to be meant.
+    if (ny > 0 && nx !== 0 && dy < Math.abs(dx) * 0.84) ny = 0;
   }
   if (nx !== k.dirX || ny !== k.dirY) Touch.dirty = true;
   k.dirX = nx; k.dirY = ny;
@@ -117,7 +133,8 @@ function stickGrab(x, y, pid) {
   // clear of the bottom edge. A stick sitting over the home indicator lets iOS
   // claim the drag as a system gesture, and the release never comes back.
   var lift = k.r * 0.55;
-  k.cx = Math.max(Touch.safe.l + k.r, Math.min(Touch.w * 0.5 - k.r * 0.2, x));
+  k.cx = TUNE.uiLeft ? Math.min(Touch.w - Touch.safe.r - k.r, Math.max(Touch.w * 0.5 + k.r * 0.2, x))
+                     : Math.max(Touch.safe.l + k.r, Math.min(Touch.w * 0.5 - k.r * 0.2, x));
   k.cy = Math.max(Touch.safe.t + k.r, Math.min(Touch.h - Touch.safe.b - k.r - lift, y));
   k.active = true;
   k.pid = pid;
@@ -146,9 +163,9 @@ function touchReleaseAll() {
   for (var i = 0; i < Touch.btn.length; i++) {
     var b = Touch.btn[i];
     if (b.down) { b.down = false; btnRelease(touchInputFor(b.id), now); }
-    b.pid = -1;
+    b.pid = -1; b.rolled = false;
   }
-  Touch.gear.down = false; Touch.reset.down = false;
+  Touch.gear.down = false;
   Touch.dirty = true;
 }
 
@@ -161,8 +178,8 @@ function touchAudit() {
   var now = performance.now() / 1000;
   for (var i = 0; i < Touch.btn.length; i++) {
     var b = Touch.btn[i];
-    if (b.down && Touch.owners[b.pid] !== b.id) {
-      b.down = false; b.pid = -1;
+    if (b.down && Touch.owners[b.pid] !== b.id && !(b.rolled && Touch.owners[b.pid])) {
+      b.down = false; b.pid = -1; b.rolled = false;
       btnRelease(touchInputFor(b.id), now);
       Touch.dirty = true;
     }
@@ -186,15 +203,14 @@ function installTouch(canvas, hooks) {
 
   canvas.addEventListener('pointerdown', function (e) {
     var t = performance.now() / 1000;
-    if (e.pointerType === 'touch' && !Touch.on) { Touch.on = true; touchLayout(Touch.w, Touch.h); }
+    if (e.pointerType === 'touch') {
+      Input.last = 'touch';
+      if (!Touch.on) { Touch.on = true; touchLayout(Touch.w, Touch.h); }
+    }
     var p = local(e);
 
-    if (hitCircle(Touch.gear, p.x, p.y, 8)) {
+    if (Touch.on && hitCircle(Touch.gear, p.x, p.y, 10)) {
       Touch.owners[e.pointerId] = 'gear'; Touch.gear.down = true; Touch.dirty = true;
-      e.preventDefault(); return;
-    }
-    if (hitCircle(Touch.reset, p.x, p.y, 8)) {
-      Touch.owners[e.pointerId] = 'reset'; Touch.reset.down = true; Touch.dirty = true;
       e.preventDefault(); return;
     }
     if (!Touch.on) return;
@@ -208,8 +224,8 @@ function installTouch(canvas, hooks) {
         e.preventDefault(); return;
       }
     }
-    if (p.x < Touch.w * 0.5) {
-      // A fresh thumb on the left half ALWAYS takes the stick. One thumb drives
+    if (TUNE.uiLeft ? p.x > Touch.w * 0.5 : p.x < Touch.w * 0.5) {
+      // A fresh thumb on the stick's half ALWAYS takes the stick. One thumb drives
       // it, so there is no case where stealing is wrong — and it means a stick
       // left stranded by a lost release heals the moment you touch it again,
       // instead of staying stuck until the page is reloaded.
@@ -229,6 +245,18 @@ function installTouch(canvas, hooks) {
     var p = local(e);
     if (who === 'stick') { stickApply(p.x, p.y); e.preventDefault(); return; }
     var b = btnByBtnId(who);
+    // THE ROLL. The finger has gone from JUMP over to THROW, or back: the other one is pressed as if it had come down there. JUMP stays
+    // held while he throws, or every throw in the air would cut his jump short.
+    var o = who === 'jump' ? btnByBtnId('toss') : who === 'toss' ? btnByBtnId('jump') : null;
+    if (o && hitCircle(o, p.x, p.y, 0)) {
+      var now = performance.now() / 1000;
+      Touch.owners[e.pointerId] = o.id;
+      if (o.down) btnRelease(touchInputFor(o.id), now);
+      o.down = true; o.pid = e.pointerId; o.rolled = false; btnPress(touchInputFor(o.id), now);
+      if (b.id === 'jump' && b.down) { b.rolled = true; b.pid = e.pointerId; }
+      else if (b.down) { b.down = false; btnRelease(touchInputFor(b.id), now); }
+      Touch.dirty = true; e.preventDefault(); return;
+    }
     if (b && b.down && !hitCircle(b, p.x, p.y, b.r * 0.85)) {
       b.down = false; Touch.dirty = true;
       btnRelease(touchInputFor(b.id), performance.now() / 1000);
@@ -247,13 +275,12 @@ function installTouch(canvas, hooks) {
       if (hitCircle(Touch.gear, local(e).x, local(e).y, 20)) hooks.toggleMenu();
       return;
     }
-    if (who === 'reset') {
-      Touch.reset.down = false; Touch.dirty = true;
-      if (hitCircle(Touch.reset, local(e).x, local(e).y, 20)) hooks.respawn();
-      return;
-    }
     var b = btnByBtnId(who);
     if (b) { b.down = false; Touch.dirty = true; btnRelease(touchInputFor(b.id), t); }
+    for (var i = 0; i < Touch.btn.length; i++) {                 // and the one this finger had rolled off
+      b = Touch.btn[i];
+      if (b.rolled && b.pid === e.pointerId) { b.rolled = false; if (b.down) { b.down = false; btnRelease(touchInputFor(b.id), t); } }
+    }
   }
 
   canvas.addEventListener('pointerup', endPointer);
@@ -271,17 +298,59 @@ function installTouch(canvas, hooks) {
 
 // --- Drawing ---------------------------------------------------------------
 
+// Is anything he has to see behind this circle: him, or somebody coming at him?
+// Boxes in css px against the circle's own box, which is near enough for a fade.
+function touchCovers(b, cam) {
+  var k = Fit.scale, x0 = (b.cx - b.r - Fit.ox) / k + cam.cx, x1 = (b.cx + b.r - Fit.ox) / k + cam.cx;
+  var y0 = (b.cy - b.r - Fit.oy) / k + cam.cy, y1 = (b.cy + b.r - Fit.oy) / k + cam.cy;
+  if (Stage.shown && P.x + P.w > x0 && P.x < x1 && P.y + P.h > y0 && P.y < y1) return true;
+  for (var i = 0; i < Foes.n; i++) {
+    var f = Foes.a[i];
+    if (f.alive && f.x + f.w > x0 && f.x < x1 && f.y + f.h > y0 && f.y < y1) return true;
+    if (f.alive && f.s1 && f.def.marks && f.def.marks(f, x0, y0, x1, y1)) return true;      // or the place where a boss is about to strike
+  }
+  for (i = 0; i < Shots.n; i++) { f = Shots.a[i]; if (f.x + 12 > x0 && f.x - 12 < x1 && f.y + 12 > y0 && f.y - 12 < y1) return true; }      // or something they threw
+  for (i = 0; i < Things.n; i++) { f = Things.a[i]; if (f.def.hurts && !f.gone && f.x + f.w > x0 && f.x < x1 && f.y + f.h > y0 && f.y < y1) return true; }      // or left burning on the floor
+  return false;
+}
+
+// Once a frame, before drawing: ease each control towards how much of it should show.
+function touchFade(cam) {
+  var k = Touch.stick, i, b;
+  Touch.show += ((Input.last === 'touch' || !Input.anyInputYet ? 1 : 0) - Touch.show) * 0.12;
+  k.see += ((touchCovers(k, cam) ? 0.4 : 1) - k.see) * 0.16;
+  for (i = 0; i < Touch.btn.length; i++) {
+    b = Touch.btn[i];
+    b.see += ((touchCovers(b, cam) ? 0.35 : 1) - b.see) * 0.16;
+  }
+}
+
+// A round leather button with a brass rim, in whole pixels as large as the bar's own, painted once for each size.
+var TouchDiscs = Object.create(null);
+var TOUCH_LOOK = { up: ['#2c130a', '#3d1c0e', '#54290f', '#c98a48', '#f2c684', '#7c4218'], down: ['#e07a2c', '#f0923a', '#ffb45c', '#fff0c8', '#ffffff', '#c98a48'], base: ['#241009', '#241009', '#34180c', '#8a5a34', '#b9804a', '#5a3018'] };
+function touchDisc(c, x, y, r, look) {
+  var u = hudPx(), n = Math.max(6, Math.round(2 * r / u)), key = n + look + u, d = TouchDiscs[key], g, i, j, L = TOUCH_LOOK[look];
+  if (!d) {
+    d = TouchDiscs[key] = document.createElement('canvas'); d.width = d.height = n; g = d.getContext('2d');
+    for (j = 0; j < n; j++) for (i = 0; i < n; i++) {
+      var X = i + 0.5 - n / 2, Y = j + 0.5 - n / 2, q = n / 2 - Math.sqrt(X * X + Y * Y), up = (-X - Y) / n;       // how far in from the rim, and how much towards the light
+      if (q < 0) continue;
+      g.fillStyle = q < 1 ? '#0c0504' : q < 3 ? (up > 0.42 ? L[4] : up < -0.42 ? L[5] : L[3]) : q < 4 ? '#0c0504' : q < 5.5 && up > 0.3 ? L[2] : up > -0.12 ? L[1] : L[0];
+      g.fillRect(i, j, 1, 1);
+    }
+  }
+  c.imageSmoothingEnabled = false;
+  c.drawImage(d, Math.round((x - n * u / 2) * Fit.dpr) / Fit.dpr, Math.round((y - n * u / 2) * Fit.dpr) / Fit.dpr, n * u, n * u);
+}
+
 function drawStick(c) {
-  var k = Touch.stick, a = TUNE.uiOpacity;
+  var k = Touch.stick, a = TUNE.uiOpacity * k.see * Touch.show;
   c.save();
   c.translate(k.cx, k.cy);
 
   // Base.
-  c.globalAlpha = a * 0.85;
-  c.beginPath(); c.arc(0, 0, k.r, 0, Math.PI * 2);
-  c.fillStyle = '#0d1420'; c.fill();
-  c.lineWidth = Math.max(1.5, k.r * 0.055);
-  c.strokeStyle = 'rgba(180,215,255,0.55)'; c.stroke();
+  c.globalAlpha = Math.min(1, a * 1.1);
+  touchDisc(c, 0, 0, k.r, 'base');
 
   // Eight ticks, so the lock is visible rather than something you discover.
   c.globalAlpha = a * 0.75;
@@ -290,8 +359,8 @@ function drawStick(c) {
     var lit = (Math.round(Math.cos(ang)) === k.dirX && Math.round(Math.sin(ang)) === k.dirY) &&
               (k.dirX !== 0 || k.dirY !== 0);
     c.save(); c.rotate(ang);
-    c.fillStyle = lit ? '#8fd0ff' : '#7d97b5';
-    c.globalAlpha = lit ? Math.min(0.95, a + 0.45) : a * 0.7;
+    c.fillStyle = lit ? '#ffd27a' : '#c08a52';
+    c.globalAlpha = lit ? Math.min(0.95, a + 0.45 * Touch.show) : a * 0.7;
     var tl = lit ? k.r * 0.30 : k.r * 0.18;
     c.fillRect(k.r * 0.60, -k.r * 0.055, tl, k.r * 0.11);
     c.restore();
@@ -301,53 +370,37 @@ function drawStick(c) {
   // is. What it shows and what the game receives have to be the same thing.
   var off = (k.dirX || k.dirY) ? k.r * 0.46 : 0;
   var inv = (k.dirX && k.dirY) ? 0.7071 : 1;
-  c.globalAlpha = Math.min(0.92, a + 0.30);
-  c.beginPath();
-  c.arc(k.dirX * inv * off, k.dirY * inv * off, k.knobR, 0, Math.PI * 2);
-  c.fillStyle = (k.dirX || k.dirY) ? '#8fd0ff' : '#1a2434';
-  c.fill();
-  c.lineWidth = Math.max(1.4, k.knobR * 0.14);
-  c.strokeStyle = 'rgba(220,236,255,0.8)'; c.stroke();
+  c.globalAlpha = Math.min(0.92, a + 0.30 * k.see * Touch.show);
+  touchDisc(c, k.dirX * inv * off, k.dirY * inv * off, k.knobR, k.dirX || k.dirY ? 'down' : 'up');
   c.restore();
 }
 
 function drawActionButton(c, b) {
-  var a = TUNE.uiOpacity;
+  var s = b.see * Touch.show, a = TUNE.uiOpacity * s;
   c.save();
-  c.globalAlpha = b.down ? Math.min(0.95, a + 0.4) : a;
-  c.beginPath(); c.arc(b.cx, b.cy, b.r, 0, Math.PI * 2);
-  c.fillStyle = b.down ? '#8fd0ff' : '#0d1420';
-  c.fill();
-  c.globalAlpha = b.down ? 0.95 : Math.min(0.8, a + 0.28);
-  c.lineWidth = Math.max(1.5, b.r * 0.07);
-  c.strokeStyle = b.down ? '#e8f6ff' : 'rgba(180,215,255,0.6)';
-  c.stroke();
-  c.globalAlpha = b.down ? 0.98 : Math.min(0.9, a + 0.42);
-  c.fillStyle = b.down ? '#0a1018' : '#dcecff';
-  c.font = '700 ' + Math.round(b.r * 0.40) + 'px ui-sans-serif, system-ui, -apple-system, sans-serif';
-  c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillText(b.label, b.cx, b.cy + b.r * 0.02);
+  c.globalAlpha = b.down ? Math.min(0.95, a + 0.4 * s) : Math.min(0.9, a * 1.25);
+  touchDisc(c, b.cx, b.cy, b.r, b.down ? 'down' : 'up');
+  c.globalAlpha = b.down ? 0.98 * s : Math.min(0.9, a + 0.42 * s);
+  // The game's own letters, as large as the ring lets them be.
+  var S = Math.max(1, Math.min(Math.round(b.r * 0.045 * Fit.dpr), Math.floor(b.r * 1.6 * Fit.dpr / uiTextW(b.label, 1)))) / Fit.dpr;
+  hudWord(c, b.label, b.cx, b.cy, S, b.down ? '#4a1c08' : '#fff2d8');
   c.restore();
 }
 
-function drawSmallButton(c, s, glyph) {
+function drawSmallButton(c, s) {
   c.save();
   c.globalAlpha = s.down ? 0.85 : Math.max(0.22, TUNE.uiOpacity * 0.75);
-  c.beginPath(); c.arc(s.cx, s.cy, s.r, 0, Math.PI * 2);
-  c.fillStyle = '#0d1420'; c.fill();
-  c.lineWidth = Math.max(1.2, s.r * 0.09);
-  c.strokeStyle = 'rgba(180,215,255,0.6)'; c.stroke();
-  c.fillStyle = '#dcecff';
-  c.font = '600 ' + Math.round(s.r * 0.95) + 'px ui-sans-serif, system-ui, sans-serif';
-  c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillText(glyph, s.cx, s.cy + s.r * 0.04);
+  touchDisc(c, s.cx, s.cy, s.r, 'up');
+  var u = Math.max(1, Math.round(s.r * 0.13)), i;                      // two bars: pause
+  c.globalAlpha = Math.min(1, c.globalAlpha + 0.3);
+  c.fillStyle = '#fff2d8'; for (i = -1; i < 2; i += 2) c.fillRect(Math.round(s.cx + i * 2 * u - u), Math.round(s.cy - 3 * u), 2 * u, 6 * u);
   c.restore();
 }
 
 function drawTouchUI(c) {
-  drawSmallButton(c, Touch.gear, '⚙');
-  drawSmallButton(c, Touch.reset, '↺');
-  if (!Touch.on) return;
+  if (!Touch.on) return;                // Esc is the pause button for everybody else
+  drawSmallButton(c, Touch.gear);
+  if (Touch.show < 0.02) return;
   drawStick(c);
   for (var i = 0; i < Touch.btn.length; i++) drawActionButton(c, Touch.btn[i]);
 }

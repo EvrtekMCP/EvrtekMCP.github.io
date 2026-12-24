@@ -124,3 +124,39 @@ html, body {
   height: 20px;
 }
 .p-chk { width: 18px; height: 18px; margin: 5px 0 0; accent-color: #8fd0ff; }
+
+/* A save as text: the one box in the game that is not drawn on the canvas. */
+#savebox {
+  position: fixed; inset: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(16, 16, 18, 0.72);
+}
+#savebox .sb-in {
+  width: min(560px, 92vw); padding: 14px 16px;
+  background: #351605; color: #e4e0e1;
+  border: 3px solid #101012; box-shadow: inset 0 0 0 2px #b16d30, 6px 6px 0 rgba(16, 16, 18, 0.5);
+}
+#savebox .sb-t { font-weight: 700; letter-spacing: 0.04em; margin-bottom: 8px; }
+#savebox textarea {
+  width: 100%; height: min(150px, 34vh); resize: none;
+  background: #e9dcc0; color: #4a2a14; border: 2px solid #101012; padding: 8px;
+  font: 12px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  -webkit-user-select: text; user-select: text; word-break: break-all;
+}
+#savebox .sb-m { min-height: 1.4em; margin: 6px 0; color: #e2a04e; font-size: 14px; }
+#savebox .sb-b { display: flex; gap: 10px; }
+#savebox button {
+  flex: 1; min-height: 42px; font: 700 15px ui-sans-serif, system-ui, sans-serif;
+  background: #7c330c; color: #e4e0e1; border: 2px solid #101012; box-shadow: inset 0 2px 0 #b16d30; cursor: pointer;
+}
+
+/* The letter that hops while the page is still loading (index.html). Drawn like the lost letters in the game. */
+#soon { position: fixed; inset: 0; z-index: 4; display: grid; place-items: center; pointer-events: none; opacity: 0; animation: soon-in 1ms 600ms forwards; }
+#soon::before {
+  content: ''; width: 68px; height: 48px; image-rendering: pixelated;
+  background: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABEAAAAMCAYAAACEJVa/AAAAXElEQVR42mPQkhL4TylmABFnd/T///3lEckYpA9uCEyAVANANIohMAlChqGrwTAE3RZixHEaAtPwoCoGjHc46OM0GK8hIAzSDMO41NDHEGIwdQ2BRRs5GG4IpRgAadNhttfHB5IAAAAASUVORK5CYII=) center / 100% 100% no-repeat;
+  animation: soon-hop 900ms steps(1) infinite;
+}
+@keyframes soon-in { to { opacity: 1; } }
+@keyframes soon-hop { 0%, 60% { transform: none; } 8%, 44% { transform: translateY(-12px); } 16%, 36% { transform: translateY(-20px); } 26% { transform: translateY(-24px); } 52% { transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { #soon::before { animation: none; } }

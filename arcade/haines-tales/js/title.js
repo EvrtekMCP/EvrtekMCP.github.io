@@ -15,11 +15,9 @@
 // anywhere — the dusk regrade is compositing, so it runs identically off
 // file:// and http.
 //
-// Wiring for CLU: titleBegin() at boot after sprProbe(); titleStep() once per
-// simulation step while titleActive(); titleDraw(bx) instead of renderWorld
-// while active; titlePress() from any keydown / pointerdown (the press that
-// starts the game). When titleStep() returns false the opening sequence owns
-// the screen. GAME_PROMPT belongs next to GAME_TITLE in js/version.js.
+// Wiring (js/flow.js): titleBegin() at boot after sprProbe(); titleStep() once
+// per simulation step and titleDraw(bx) while Flow.base is 'title'; titlePress()
+// from any press. Its menu is Screens.menu, drawn over this by flow.js.
 // ---------------------------------------------------------------------------
 
 // GAME_PROMPT, GAME_PROMPT_TOUCH and GAME_MAKER live in js/version.js,
@@ -27,9 +25,9 @@
 // screen's strings keep it company so there is one file to edit.
 
 // The beat sheet, in frames. See the brief; nothing here is a second.
-var TB = { cardIn: 22, cardHold: 90, cardCap: 180, cardOut: 22, sceneIn: 22, hold: 28,
+var TB = { cardIn: 22, cardHold: 90, cardCap: 1200, cardOut: 22, sceneIn: 22, hold: 28,
   gravity: 0.7, bounce: 0.4, landed: 8, settle: 20,
-  flash: 24, solid: 12, fadeOut: 22, alive: 200, drift: 4 };
+  alive: 200, drift: 4 };
 
 // One dog hop on the title: coil (3 frames at 16 fps), leap (the move, an arc),
 // land (2 at 18 fps), a beat. Distance per hop in px.
@@ -66,16 +64,40 @@ var DUSK_WINDOW_GLOW = ['#805018', '#6a4210'];   // two-step cycle, palette-cycl
 var Title = {
   on: false, state: 'off', t: 0, f: 0, pf: 0,
   skipCard: false, logoY: 0, mail: false, armed: false,
-  dusk: null, aliveT: 0, mover: 0, moverX: 0, oneShot: -1
+  dusk: null, aliveT: 0, mover: 0, moverX: 0, oneShot: -1,
+  look: null             // its picture (registerTitle)
 };
+
+// THE TITLE'S PICTURE is The night, js/title-night.js (Evrtek chose it out of three, 2026-12-24). The logo, its drop, the prompt and the menu
+// stay in here. It hands itself in with registerTitle({...}), because the node tools load this file without it:
+//   begin()       the picture opens, also when somebody comes back from the game: everything to its start
+//   step(armed)   once per simulation step from the first moment it can be seen; armed: the logo is down and he is waiting for a press
+//   land(n)       the logo has touched its line: 1 the hard one, 2 the settling
+//   press()       somebody has pressed start
+//   end()         the title is left, for the map or a level: every canvas of its own is let go of; begin() makes them again
+//   back(c, W, H)   everything behind the logo      front(c, W, H)   what stands before it (he does)
+function registerTitle(t) { Title.look = t; }
+function titleTell(what, a) { var L = Title.look; if (L && L[what]) L[what](a); }
+
+// What a picture has painted for itself is as large as a whole level's share of a phone's memory (looksDrop, js/looks.js): it goes when he does.
+function titleEnd() {
+  if (Title.shown && Title.look && Title.look.end) Title.look.end();
+  if (Title.dusk) for (var k in Title.dusk) if (Title.dusk[k] && Title.dusk[k].getContext) Title.dusk[k].width = 0;
+  Title.dusk = null; Title.shown = Title.on = false;
+  looksDropAll();
+}
+
+// Lets go of a canvas, or of every canvas that lies in an object.
+function titleFree(o) { if (!o) return; if (o.getContext) { o.width = 0; return; } for (var k in o) if (o[k] && o[k].getContext) o[k].width = 0; }
 
 function titleActive() { return Title.on; }
 function titleAttract() { /* attract mode hook: no demo to play, so nothing yet */ }
 
 function titleBegin() {
+  looksDropAll();                                                            // the copies of the level he comes from
   Title.on = true; Title.state = 'card'; Title.t = 0; Title.f = 0; Title.pf = 0;
-  Title.skipCard = false; Title.armed = false;
-  Title.aliveT = 0; Title.mover = 0; Title.hopT = 0; Title.oneShot = -1; Title.dusk = null;
+  Title.skipCard = false; Title.armed = false; Title.menu = false;
+  Title.aliveT = 0; Title.mover = 0; Title.hopT = 0; Title.oneShot = -1; Title.dusk = null; Title.shown = false;
   // Ask for every sheet now, so the card is where the wait happens. EVERY one,
   // read off the clip table (sprWarmAll, sprites.js): this was a hand-typed
   // list of six, and each sheet added after it loaded mid-level instead.
@@ -85,19 +107,23 @@ function titleBegin() {
 // The card holds (up to TB.cardCap) until every sheet has resolved; a failed
 // sheet counts as resolved.
 function titleSheetsReady() {
-  return sprSettled();
+  return sprSettled(true);
 }
 
-// The press that starts the game. Every beat is skippable by it.
+// Any press. Every beat is skippable by it.
 function titlePress() {
   if (!Title.on) return;
   var st = Title.state;
+  // ONE PRESS OPENS THE MENU, from any beat of this. Opening the page and
+  // carrying on with a save is two presses, and the second one is CONTINUE.
+  Title.menu = true;
   if (st === 'card' || st === 'cardOut') { Title.skipCard = true; return; }
-  if (st === 'sceneIn' || st === 'hold' || st === 'drop' || st === 'landed' || st === 'settle') { titleArm(); sfx('menu'); return; }
-  // PLAYER 1 - START, pressed: the coin-in chirp, and the title's music hands
-  // over to the level's under the flash (CLU, 0.10.0).
-  if (st === 'armed') { titleGo('confirm'); sfx('start'); musicPlay('level'); }
+  if (st !== 'armed') titleArm();
+  titleTell('press');
+  sfx('start');
 }
+// Back from the game: the scene with the logo already down and the menu open.
+function titleAgain() { titleBegin(); titleArm(); Title.menu = true; }
 function titleArm() { Title.state = 'armed'; Title.t = 0; Title.pf = 0; Title.logoY = 0; Title.armed = true; }
 function titleGo(st) { Title.state = st; Title.t = 0; }
 // How far above its line the logo starts: its own height plus the line's
@@ -112,6 +138,10 @@ function titleStep() {
   if (!Title.on) return false;
   Title.f++; Title.t++;
   var t = Title.t;
+  if (Title.look && Title.state !== 'card' && Title.state !== 'cardOut') {
+    if (!Title.shown) { Title.shown = true; titleTell('begin'); }
+    titleTell('step', Title.state === 'armed');
+  }
   switch (Title.state) {
     case 'card':
       if (t >= TB.cardCap || (t >= TB.cardHold && titleSheetsReady()) || (Title.skipCard && t >= TB.cardIn && titleSheetsReady())) titleGo('cardOut');
@@ -126,6 +156,7 @@ function titleStep() {
       Title.logoV += TB.gravity; Title.logoY += Title.logoV;
       if (Title.logoY >= 0) {
         Title.logoY = 0;
+        titleTell('land', Title.bounced ? 2 : 1);
         if (Title.bounced) titleGo('landed');
         else { Title.logoV = -Title.logoV * TB.bounce; Title.bounced = true; }
       }
@@ -133,10 +164,6 @@ function titleStep() {
     case 'landed': if (t >= TB.landed) titleGo('settle'); break;
     case 'settle': if (t >= TB.settle) titleArm(); break;
     case 'armed': Title.pf++; titleAliveStep(); break;
-    case 'confirm':
-      titleAliveStep();
-      if (t >= TB.flash + TB.solid + TB.fadeOut) { Title.on = false; Title.state = 'off'; return false; }
-      break;
   }
   return true;
 }
@@ -257,17 +284,27 @@ function titleDraw(ctx) {
     var cs = Math.max(3, Math.min(6, Math.floor(W * 0.4 / lfLayout(LF_DISPLAY, GAME_MAKER).w)));
     var card = buildWordmark(GAME_MAKER, cs);
     ctx.drawImage(card.canvas, (W - card.w) >> 1, ((H - card.h) >> 1));
+    if (st === 'card' && t > TB.cardHold + 30 && !titleSheetsReady()) titleWaits(ctx, W >> 1, ((H + card.h) >> 1) + 56, t);
     if (st === 'card') titleBlack(ctx, titleFadeAlpha(Math.min(t, TB.cardIn), TB.cardIn, true));
     else titleBlack(ctx, titleFadeAlpha(t, TB.cardOut, false));
     return;
   }
   titleScene(ctx);
   if (st === 'sceneIn') titleBlack(ctx, titleFadeAlpha(t, TB.sceneIn, true));
-  if (st === 'confirm' && t > TB.flash + TB.solid) titleBlack(ctx, titleFadeAlpha(t - TB.flash - TB.solid, TB.fadeOut, false));
+}
+
+// The pictures are still on their way (hundreds of them, on a slow line): a letter hops on the spot, so that nobody thinks it has stopped.
+function titleWaits(ctx, x, y, t) {
+  var k = (t % 54) / 27, hop = k < 1 ? Math.round(Math.sin(k * Math.PI) * 7) * 2 : 0, R = function (c, a, b, w, h) { ctx.fillStyle = c; ctx.fillRect(x - 17 + a * 2, y - hop + b * 2, w * 2, h * 2); }, i;
+  R('#2a1a10', 0, 0, 17, 12); R('#fbf4e2', 1, 1, 15, 10); R('#cdb88f', 1, 10, 15, 1);
+  for (i = 0; i < 8; i++) { R('#cdb88f', 1 + i, 1 + Math.round(i * 0.8), 1, 1); R('#cdb88f', 15 - i, 1 + Math.round(i * 0.8), 1, 1); }
+  R('#b8402f', 7, 5, 3, 3); R('#e07a5c', 7, 5, 2, 1);
 }
 
 function titleScene(ctx) {
   var W = view.w, H = view.h, st = Title.state, f = Title.f;
+  var L = titleSheetsReady() ? Title.look : null;
+  if (L) { titlePicture(ctx, L, W, H); return; }
   var ground = Math.round(H * TL.ground);
   var d = titleSheetsReady() ? titleBuildDusk() : null;
 
@@ -318,33 +355,51 @@ function titleScene(ctx) {
     ctx.fillStyle = '#7f7c75'; ctx.fillRect(0, ground, W, 4);
   }
 
-  // The carrier at x2, feet on the ground line, idle with the occasional one-shot.
+  titleLogo(ctx, W, H);
+
+  // The carrier at x2, feet on the ground line, idle with the occasional one-shot. In front of the banner: at his full height his cap reaches it.
   var cx = W >> 1;
   if (Title.oneShot >= 0 && SPR.clips['carrier.drink']) duskClip(ctx, 'carrier.drink', (Title.oneShot / 6) | 0, cx, ground, 2);
   else duskClip(ctx, 'carrier.idle', (f / 10) | 0, cx, ground, 2);
 
-  // The logo: still, except for its one drop.
-  if (st === 'drop' || st === 'landed' || st === 'settle' || st === 'armed' || st === 'confirm') {
-    var lg = buildTitle(GAME_TITLE, W, H);
-    var ly = Math.round(H * TL.titleTop) - lg.big.capTop + (st === 'drop' ? Title.logoY : 0);
-    ctx.drawImage(lg.canvas, (W - lg.w) >> 1, ly);
-  }
-
-  // The prompt: 32 lit, 32 dark, hard toggle. Confirm: 4/4 for 24 frames then solid.
-  if (st === 'armed' || st === 'confirm') {
-    var lit;
-    if (st === 'confirm') lit = Title.t < TB.flash ? ((Title.t >> 2) & 1) === 0 : true;
-    else lit = ((Title.pf >> 5) & 1) === 0;
-    if (lit) {
-      var touch = (typeof Touch !== 'undefined' && Touch.on);
-      drawUIText(ctx, touch ? GAME_PROMPT_TOUCH : GAME_PROMPT, cx, Math.round(H * TL.promptBase), 3, '#e4e0e1', 'center');
-    }
-    drawUIText(ctx, 'V' + GAME_VERSION + '   ' + GAME_MAKER + ' 2026', cx, Math.round(H * TL.creditBase), 2, '#a9a39f', 'center');
-  }
-
+  titlePrompt(ctx, W, H, ground);
   // Still waiting on art past the cap: four squares lighting in sequence. No word.
   if (!d) {
     var lit4 = ((f / 12) | 0) % 5;
     for (i = 0; i < 4; i++) { ctx.fillStyle = i < lit4 ? '#e4e0e1' : '#592307'; ctx.fillRect(W - 60 + i * 12, H - 20, 8, 8); }
   }
+}
+
+// The picture, the logo, whoever stands before the logo, the prompt.
+function titlePicture(ctx, L, W, H) {
+  if (!Title.shown) { Title.shown = true; titleTell('begin'); }
+  ctx.save(); L.back(ctx, W, H); ctx.restore(); ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = false;
+  titleLogo(ctx, W, H);
+  if (L.front) { ctx.save(); L.front(ctx, W, H); ctx.restore(); ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = false; }
+  titlePrompt(ctx, W, H, Math.round(H * TL.ground));
+}
+
+// The logo: still, except for its one drop. It steps aside for a screen with a heading of its own.
+function titleLogo(ctx, W, H) {
+  var st = Title.state;
+  if (Flow.top.length < 2 && (st === 'drop' || st === 'landed' || st === 'settle' || st === 'armed')) {
+    var lg = buildTitle(GAME_TITLE, W, H);
+    var ly = Math.round(H * TL.titleTop) - lg.big.capTop + (st === 'drop' ? Title.logoY : 0);
+    ctx.drawImage(lg.canvas, (W - lg.w) >> 1, ly);
+  }
+}
+
+// The prompt: 32 lit, 32 dark, hard toggle. It has done its job once the menu is up.
+function titlePrompt(ctx, W, H, ground) {
+  var cx = W >> 1;
+  if (Title.state === 'armed' && !Title.menu) {
+    ctx.globalAlpha = 0.55; ctx.fillStyle = '#141022'; ctx.fillRect(0, ground + 14, W, H - ground - 14); ctx.globalAlpha = 1;      // evening lies on the road, so that the words can be read
+    var lit = ((Title.pf >> 5) & 1) === 0;
+    if (lit) {
+      var touch = (typeof Touch !== 'undefined' && Touch.on);
+      uiTextS(ctx, touch ? GAME_PROMPT_TOUCH : GAME_PROMPT, cx, Math.round(H * TL.promptBase), 3, '#ffffff', 'center');
+    }
+    uiTextS(ctx, 'V' + GAME_VERSION + '   ' + GAME_MAKER + ' 2026', cx, Math.round(H * TL.creditBase) + 2, 2, '#c9c2bd', 'center');
+  }
+
 }

@@ -27,7 +27,8 @@ var SPR = {
   sheets: Object.create(null),   // file name -> { img, state: 0 pending 1 ok 2 failed }
   clips: Object.create(null),    // clip name -> definition
   loaded: 0, failed: 0, wanted: 0,
-  off: false, probed: false
+  off: false, probed: false,
+  tint: null          // a colour while the scene or the people are drawn in a light (looksLight, js/looks.js)
 };
 
 // EMBEDDED ART. A bundled build (tools/bundle.js) defines ART_INLINE before this
@@ -39,6 +40,57 @@ var SPR = {
 // found nothing, so every sheet fell back to its procedural stand-in.
 function sprInline(file) {
   return (typeof ART_INLINE !== 'undefined' && ART_INLINE && ART_INLINE[file]) || null;
+}
+
+// THE ARCADE'S PACKS (tools/arcade.js, 2026-12-24). Online, 657 sheets asked for one by one are 657 requests, and 589 more for companion lists
+// that do not exist, each answered with an error page. So there the sheets come in packs: `start` with the title, the map and everything the levels
+// share, then one for each world. ART_PACKS, set by that build's page, says so; a pack calls artPack() when it has come. Everywhere else (his copy,
+// the editor, the single file) there is no ART_PACKS and nothing here does anything.
+var PACKS = typeof ART_PACKS !== 'undefined' && ART_PACKS || null, PACK_AGAIN = [1, 3, 8, 15, 30];     // seconds before each further try
+
+function packOf(file) { var m = /^(w\d\d)-/.exec(file); return m && !PACKS.first[file] ? m[1] : 'start'; }          // first: the crowd on the title
+function packNo(name) { return name === 'start' ? 0 : +name.slice(1); }
+// The last world whose pictures this level may use. World 1 also dresses his own first level.
+function packNeed(id) { var m = /^w(\d\d)/.exec(id || ''); return m ? +m[1] : 1; }
+
+function packCall(name) {
+  var p = PACKS.at[name] || (PACKS.at[name] = { state: 0, tries: 0, settled: 0 }), s = document.createElement('script');
+  s.async = true;
+  s.src = SPR.dir + name + '.js?v=' + PACKS.v + (p.tries ? '&again=' + p.tries : '');
+  s.onerror = function () {
+    s.remove();
+    if (p.tries < PACK_AGAIN.length) setTimeout(function () { packCall(name); }, PACK_AGAIN[p.tries++] * 1000);
+    else packDone(name, 2);                                  // given up: what is missing is drawn in code
+  };
+  document.head.appendChild(s);
+}
+function artPack(name, files) {
+  for (var f in files) ART_INLINE[f] = files[f];
+  packDone(name, 1);
+}
+function packDone(name, state) {
+  var i = PACKS.names.indexOf(name), f;
+  PACKS.at[name].state = state;
+  for (f in SPR.sheets) if (!SPR.sheets[f].state && !SPR.sheets[f].img && packOf(f) === name) sprFetch(SPR.sheets[f], f);
+  if (i < 0 || i > 1) return;
+  // One after the other for the first two, so that he can begin; then the rest side by side, while he plays.
+  if (i === 0) { if (PACKS.names[1]) packCall(PACKS.names[1]); }
+  else for (i = 2; i < PACKS.names.length; i++) packCall(PACKS.names[i]);
+}
+// Is something this level is painted with still on its way?
+function packWait(id) {
+  if (!PACKS || SPR.off) return false;
+  var need = packNeed(id), i, p;
+  for (i = 0; i < PACKS.names.length; i++) if (packNo(PACKS.names[i]) <= need) { p = PACKS.at[PACKS.names[i]]; if (!p || !p.state) return true; }
+  for (p in SPR.sheets) if (!SPR.sheets[p].state && packNo(packOf(p)) <= need) return true;      // here, and still being unpacked
+  return false;
+}
+// How many sheets have come that this level may use: what is painted once and kept looks at this number, and paints again when it changes.
+function sprArrived() {
+  if (!PACKS) return SPR.loaded * 7 + SPR.failed * 3;
+  var need = packNeed(LevelCur.id), n = 0, k;
+  for (k in PACKS.at) if (packNo(k) <= need) n += PACKS.at[k].settled;
+  return n;
 }
 
 // The companion JSON, applied to a sheet: which clips are painted, and where
@@ -84,6 +136,12 @@ function sprSheet(file) {
   s = { img: null, state: 0, only: null };
   SPR.sheets[file] = s;
   SPR.wanted++;
+  // Its pack is still on its way: the pack fills it in when it is here (packDone).
+  if (PACKS && !(PACKS.at[packOf(file)] || { state: 0 }).state) return s;
+  return sprFetch(s, file);
+}
+function sprFetch(s, file) {
+  var pack = PACKS && PACKS.at[packOf(file)];
   // A sheet may carry a companion list of the clips actually PAINTED on it.
   // Art arrives over nine prompts and several days, so a sheet is normally part
   // empty — and an empty cell drawn faithfully is an invisible character. With
@@ -94,7 +152,7 @@ function sprSheet(file) {
   var inl = sprInline(file);
   // Bundled, and not in the bundle: the bundle IS the art folder, so this sheet
   // was never painted. Fail it here and make no request for it.
-  if (!inl && typeof ART_INLINE !== 'undefined' && ART_INLINE) { s.state = 2; SPR.failed++; return s; }
+  if (!inl && typeof ART_INLINE !== 'undefined' && ART_INLINE) { s.state = 2; SPR.failed++; if (pack) pack.settled++; return s; }
   if (inl) sprApplyJson(s, inl.json);
   else if (typeof fetch === 'function') {
     fetch(SPR.dir + file.replace(/\.png$/, '.json'))
@@ -106,10 +164,11 @@ function sprSheet(file) {
   var img = new Image();
   img.onload = function () {
     // A zero-sized decode is a broken file wearing a success event.
+    if (pack) pack.settled++;
     if (!img.naturalWidth) { s.state = 2; SPR.failed++; return; }
     s.img = img; s.state = 1; SPR.loaded++;
   };
-  img.onerror = function () { s.state = 2; SPR.failed++; };
+  img.onerror = function () { s.state = 2; SPR.failed++; if (pack) pack.settled++; };
   img.src = inl ? inl.png : SPR.dir + file;
   return s;
 }
@@ -140,11 +199,13 @@ function sprWarmAll() {
 
 // True once every sheet that has been asked for has resolved: painted, or
 // failed for good. A failed sheet counts as resolved; it is never coming.
-function sprSettled() {
+// `first`: only those the title and the map need, where the sheets come in packs.
+function sprSettled(first) {
   if (SPR.off) return true;
-  for (var f in SPR.sheets) if (SPR.sheets[f].state === 0) return false;
+  for (var f in SPR.sheets) if (SPR.sheets[f].state === 0 && !(first && PACKS && packOf(f) !== 'start')) return false;
   return true;
 }
+if (PACKS) { PACKS.at = Object.create(null); packCall(PACKS.names[0]); }      // at once, while the rest of the game is still being read
 
 // A clip is one animation: a horizontal strip of `frames` cells, `w` x `h` each,
 // starting at (x, y) on its sheet. ox/oy are where the entity's ORIGIN sits
@@ -178,7 +239,8 @@ function sprHas(name) {
 // Draw clip `name`, frame `f`, with its origin at (dx, dy) in BACKBUFFER pixels.
 // `flip` mirrors horizontally about the origin, which is why the origin is the
 // middle of the feet and not a corner.
-function sprDraw(ctx, name, f, dx, dy, flip) {
+// `pal`, optional, is a colour swap (sprRecolour, below).
+function sprDraw(ctx, name, f, dx, dy, flip, pal) {
   if (SPR.off) return false;
   var c = SPR.clips[name];
   if (!c) return false;
@@ -190,6 +252,8 @@ function sprDraw(ctx, name, f, dx, dy, flip) {
   // Not painted on this sheet yet: fail like a missing sheet so the caller
   // draws its procedural body instead of a cell of nothing.
   if (s.only && !s.only[name]) return false;
+  // The night's copy of the sheet, when the level has a light (js/looks.js).
+  var look = pal ? sprRecolour(s, pal) : s, img = SPR.flat ? sprSolid(s, SPR.flat) : SPR.tint ? sprTinted(look, SPR.tint) : look.img;
   var i = c.frames <= 1 ? 0 : ((f | 0) % c.frames + c.frames) % c.frames;
   var sx = c.x + i * c.w, sy = c.y + c.row * c.h;
   var px = Math.round(dx - (flip ? c.w - c.ox : c.ox));
@@ -198,12 +262,129 @@ function sprDraw(ctx, name, f, dx, dy, flip) {
     ctx.save();
     ctx.translate(px + c.w, py);
     ctx.scale(-1, 1);
-    ctx.drawImage(s.img, sx, sy, c.w, c.h, 0, 0, c.w, c.h);
+    ctx.drawImage(img, sx, sy, c.w, c.h, 0, 0, c.w, c.h);
     ctx.restore();
   } else {
-    ctx.drawImage(s.img, sx, sy, c.w, c.h, px, py, c.w, c.h);
+    ctx.drawImage(img, sx, sy, c.w, c.h, px, py, c.w, c.h);
   }
   return true;
+}
+
+// One flat colour in the sheet's own shape, made once: what a glow round somebody is drawn with (SPR.flat).
+function sprSolid(s, colour) {
+  if (!s.solid) s.solid = Object.create(null);
+  if (s.solid[colour]) return s.solid[colour];
+  var w = s.img.naturalWidth || s.img.width, h = s.img.naturalHeight || s.img.height, c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  var x = c.getContext('2d');
+  x.drawImage(s.img, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = colour; x.fillRect(0, 0, w, h);
+  return s.solid[colour] = c;
+}
+
+// --- Colour swaps ----------------------------------------------------------
+// A variant of an enemy is the same sheet in other colours: { '#aa3322':
+// '#334499' } reads "what is this red becomes that blue". A painted thing is
+// never one red but a ramp of them, light to dark, so an entry moves the whole
+// ramp: every pixel of that hue takes the new one and keeps its own light and
+// shade. A grey entry moves only greys. The recoloured sheet is made once, the
+// first time it is drawn, and kept.
+var SPR_HUE_NEAR = 26;                   // degrees either side that count as the same colour
+
+function sprRgb(hex) { var n = parseInt(hex.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function sprHsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  var hi = Math.max(r, g, b), lo = Math.min(r, g, b), l = (hi + lo) / 2, d = hi - lo, h = 0, s = 0;
+  if (d > 0.0001) {
+    s = l > 0.5 ? d / (2 - hi - lo) : d / (hi + lo);
+    h = hi === r ? (g - b) / d + (g < b ? 6 : 0) : hi === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  }
+  return [h * 60, s, l];
+}
+function sprFromHsl(h, s, l) {
+  var f = function (n) { var k = (n + h / 30) % 12; return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); };
+  return [f(0), f(8), f(4)];
+}
+// The swap, made ready once: each entry as hue, saturation and light.
+function sprPalRules(pal) {
+  var out = [];
+  for (var k in pal) {
+    var a = sprRgb(k), b = sprRgb(pal[k]);
+    out.push({ from: a, to: b, a: sprHsl(a[0], a[1], a[2]), b: sprHsl(b[0], b[1], b[2]) });
+  }
+  return out;
+}
+// One colour through the swap. Returns null when no entry is about it.
+function sprSwap(r, g, b, rules) {
+  var i, c, best = null, bd = 1e9;
+  for (i = 0; i < rules.length; i++) if (rules[i].from[0] === r && rules[i].from[1] === g && rules[i].from[2] === b) return rules[i].to;
+  var p = sprHsl(r, g, b);
+  for (i = 0; i < rules.length; i++) {
+    c = rules[i];
+    var grey = c.a[1] < 0.12, d;
+    if (grey !== (p[1] < 0.12)) continue;
+    if (grey) d = Math.abs(c.a[2] - p[2]) * 60;
+    else { d = Math.abs(c.a[0] - p[0]); if (d > 180) d = 360 - d; }
+    if (d < SPR_HUE_NEAR && d < bd) { bd = d; best = c; }
+  }
+  if (!best) return null;
+  var l = p[2] <= best.a[2] ? p[2] * best.b[2] / Math.max(0.02, best.a[2])
+        : 1 - (1 - p[2]) * (1 - best.b[2]) / Math.max(0.02, 1 - best.a[2]);
+  var s = best.a[1] < 0.12 ? best.b[1] : Math.min(1, p[1] * best.b[1] / best.a[1]);
+  return sprFromHsl(best.b[0], s, Math.max(0, Math.min(1, l)));
+}
+
+// The sheet in the swapped colours, as a sheet of its own ({ img }), so the
+// night's tint can go over it like any other. Off a file:// page the browser will not let
+// a canvas be read back, so there the swap is laid over the whole sheet as one
+// tint: less exact, still plainly a different one.
+function sprRecolour(sheet, pal) {
+  var key = '';
+  for (var k in pal) key += k + pal[k];
+  if (!sheet.swaps) sheet.swaps = Object.create(null);
+  if (sheet.swaps[key]) return sheet.swaps[key];
+  if (typeof document === 'undefined') return sheet;
+  var c = document.createElement('canvas'), w = c.width = sheet.img.naturalWidth || sheet.img.width, h = c.height = sheet.img.naturalHeight || sheet.img.height;
+  var g = c.getContext('2d'), rules = sprPalRules(pal), i;
+  g.drawImage(sheet.img, 0, 0);
+  try {
+    var d = g.getImageData(0, 0, w, h), a = d.data, seen = Object.create(null);
+    for (i = 0; i < a.length; i += 4) {
+      if (!a[i + 3]) continue;
+      var id = a[i] << 16 | a[i + 1] << 8 | a[i + 2], to = seen[id];
+      if (to === undefined) to = seen[id] = sprSwap(a[i], a[i + 1], a[i + 2], rules);
+      if (to) { a[i] = to[0]; a[i + 1] = to[1]; a[i + 2] = to[2]; }
+    }
+    g.putImageData(d, 0, 0);
+  } catch (e) {
+    if (rules.length) {
+      g.globalCompositeOperation = 'source-atop'; g.globalAlpha = 0.45;
+      g.fillStyle = pal[Object.keys(pal)[0]]; g.fillRect(0, 0, w, h);
+    }
+  }
+  return (sheet.swaps[key] = { img: c });
+}
+
+// The same swap for a drawing made in code: ask for each colour through this and
+// the kind's variants recolour themselves. foeCol(f, '#aa3322')
+var SprCols = Object.create(null);
+// The same for the light: what the code draws beside a sheet gets the tint the sheet is drawn in just now (night, storm), so that an
+// arm belongs to its body. Colour in, '#rrggbb' or 'rgb(..)'; colour out.
+var LitCols = Object.create(null);
+function litCol(col) {
+  var t = SPR.tint; if (!t || t.length !== 7 || t.charAt(0) !== '#') return col;
+  var key = t + col, to = LitCols[key]; if (to) return to;
+  var c = col.charAt(0) === '#' ? sprRgb(col) : col.replace(/[^\d,]/g, '').split(',').map(Number), b = sprRgb(t);
+  return (LitCols[key] = 'rgb(' + [0, 1, 2].map(function (k) { return Math.round(c[k] * b[k] / 255); }).join() + ')');
+}
+function foeCol(f, hex) {
+  var pal = f.def.pal;
+  if (!pal) return hex;
+  if (pal[hex]) return pal[hex];
+  var key = f.def.id + '/' + f.def.v + hex, to = SprCols[key];
+  if (to) return to;
+  var c = sprRgb(hex);
+  to = sprSwap(c[0], c[1], c[2], sprPalRules(pal));
+  return (SprCols[key] = to ? 'rgb(' + to.join() + ')' : hex);
 }
 
 // --- Animation state -------------------------------------------------------
@@ -231,8 +412,59 @@ function animStep(a, dt) {
 
 // Convenience: draw an entity's current animation, or report false so the
 // caller falls back to its rectangles.
-function sprDrawAnim(ctx, a, dx, dy, flip) {
-  return a && a.clip ? sprDraw(ctx, a.clip, a.frame, dx, dy, flip) : false;
+// The same picture as wide as the level says: its two ends as they are, what is between them over and over, cut where the
+// right end begins. x, y: the top left corner of the whole. left, right: how wide the ends are on the sheet.
+function sprStretch(ctx, name, f, x, y, w, left, right, pal) {
+  var c = !SPR.off && SPR.clips[name], s = c && (SPR.sheets[c.file] || sprSheet(c.file));
+  if (!s || s.state !== 1 || (s.only && !s.only[name])) return false;
+  var look = pal ? sprRecolour(s, pal) : s, img = SPR.flat ? sprSolid(s, SPR.flat) : SPR.tint ? sprTinted(look, SPR.tint) : look.img;
+  var i = c.frames <= 1 ? 0 : ((f | 0) % c.frames + c.frames) % c.frames, sx = c.x + i * c.w, sy = c.y + c.row * c.h, mid = c.w - left - right, q, n;
+  x = Math.round(x); y = Math.round(y); w = Math.round(w); q = x + left; right = Math.min(right, w - left);
+  ctx.drawImage(img, sx, sy, left, c.h, x, y, left, c.h);
+  for (; q < x + w - right; q += mid) { n = Math.min(mid, x + w - right - q); ctx.drawImage(img, sx + left, sy, n, c.h, q, y, n, c.h); }
+  if (right > 0) ctx.drawImage(img, sx + c.w - right, sy, right, c.h, x + w - right, y, right, c.h);
+  return true;
+}
+// The same upright, for a wall or a mast: `top` rows of the cell, the rows between again and again, `bottom` rows, h px in all.
+function sprStretchY(ctx, name, f, x, y, h, top, bottom, pal) {
+  var c = !SPR.off && SPR.clips[name], s = c && (SPR.sheets[c.file] || sprSheet(c.file));
+  if (!s || s.state !== 1 || (s.only && !s.only[name])) return false;
+  var look = pal ? sprRecolour(s, pal) : s, img = SPR.flat ? sprSolid(s, SPR.flat) : SPR.tint ? sprTinted(look, SPR.tint) : look.img;
+  var i = c.frames <= 1 ? 0 : ((f | 0) % c.frames + c.frames) % c.frames, sx = c.x + i * c.w, sy = c.y + c.row * c.h, mid = c.h - top - bottom, q, n, end;
+  x = Math.round(x); y = Math.round(y); h = Math.round(h); bottom = Math.min(bottom, h); top = Math.min(top, h - bottom); end = y + h - bottom;
+  if (top > 0) ctx.drawImage(img, sx, sy, c.w, top, x, y, c.w, top);
+  for (q = y + top; q < end; q += mid) { n = Math.min(mid, end - q); ctx.drawImage(img, sx, sy + top, c.w, n, x, q, c.w, n); }
+  if (bottom > 0) ctx.drawImage(img, sx, sy + c.h - bottom, c.w, bottom, x, end, c.w, bottom);
+  return true;
+}
+// The same, as high as the level says: a post, a chain. top, bottom: how high the ends are on the sheet. What is out of the picture is not drawn.
+function sprStretchV(ctx, name, f, x, y, h, top, bottom, pal) {
+  var c = !SPR.off && SPR.clips[name], s = c && (SPR.sheets[c.file] || sprSheet(c.file));
+  if (!s || s.state !== 1 || (s.only && !s.only[name])) return false;
+  var look = pal ? sprRecolour(s, pal) : s, img = SPR.flat ? sprSolid(s, SPR.flat) : SPR.tint ? sprTinted(look, SPR.tint) : look.img;
+  var i = c.frames <= 1 ? 0 : ((f | 0) % c.frames + c.frames) % c.frames, sx = c.x + i * c.w, sy = c.y + c.row * c.h, mid = c.h - top - bottom, q, n;
+  x = Math.round(x); y = Math.round(y); h = Math.round(h); q = y + top; bottom = Math.min(bottom, h - top);
+  ctx.drawImage(img, sx, sy, c.w, top, x, y, c.w, top);
+  for (; q < y + h - bottom; q += mid) { n = Math.min(mid, y + h - bottom - q); if (q + n > 0) ctx.drawImage(img, sx, sy + top, c.w, n, x, q, c.w, n); }
+  if (bottom > 0) ctx.drawImage(img, sx, sy + c.h - bottom, c.w, bottom, x, y + h - bottom, c.w, bottom);
+  return true;
+}
+// The same for something upright: `top` and `foot` rows of the clip stay whole, what is between them repeats, laid from the foot up.
+function sprStack(ctx, name, f, x, y, h, top, foot) {
+  var c = !SPR.off && SPR.clips[name], s = c && (SPR.sheets[c.file] || sprSheet(c.file));
+  if (!s || s.state !== 1 || (s.only && !s.only[name])) return false;
+  var img = SPR.flat ? sprSolid(s, SPR.flat) : SPR.tint ? sprTinted(s, SPR.tint) : s.img;
+  var i = c.frames <= 1 ? 0 : ((f | 0) % c.frames + c.frames) % c.frames, sx = c.x + i * c.w, sy = c.y + c.row * c.h, mid = c.h - top - foot, q, n;
+  x = Math.round(x); y = Math.round(y); h = Math.round(h);
+  if (h < top + foot) top = Math.max(0, h - foot);
+  if (foot > h) foot = h;
+  for (q = y + h - foot; q > y + top; q -= n) { n = Math.min(mid, q - y - top); ctx.drawImage(img, sx, sy + c.h - foot - n, c.w, n, x, q - n, c.w, n); }
+  if (top > 0) ctx.drawImage(img, sx, sy, c.w, top, x, y, c.w, top);
+  if (foot > 0) ctx.drawImage(img, sx, sy + c.h - foot, c.w, foot, x, y + h - foot, c.w, foot);
+  return true;
+}
+function sprDrawAnim(ctx, a, dx, dy, flip, pal) {
+  return a && a.clip ? sprDraw(ctx, a.clip, a.frame, dx, dy, flip, pal) : false;
 }
 
 // ---------------------------------------------------------------------------
@@ -580,8 +812,8 @@ var SPRITE_MANIFEST = [
   //
   // The city keeps the plain clip name `bg.far` and the plain sheet name
   // `bg-far.png` because it is the one that already exists and because
-  // js/title.js names both of them directly: the title screen is always the
-  // city at dusk, whatever level 1 is set to. The others are `bg.far.<id>`.
+  // js/title.js names both of them directly: the city at dusk stands in for
+  // the title's own picture if that is missing. The others are `bg.far.<id>`.
   { sheet: 'bg-far.png', clip: 'bg.far', w: 1024, h: 512, frames: 1, fps: 1, row: 0,
     bg: { id: 'city', name: 'City' },
     note: 'FAR LAYER, tiles horizontally and seamlessly. Distant rooftops, water tower, a church spire, hills beyond. Low contrast, cool, hazy — it must sit BEHIND everything without competing. THE DEFAULT: a level that names no background gets this one.' },
@@ -633,6 +865,14 @@ function bgFarList() {
     seen[m.bg.id] = 1;
     out.push({ id: m.bg.id, name: m.bg.name || m.bg.id, clip: m.clip, sheet: m.sheet });
   }
+  // The layered ones, registered with bgKind() (js/looks.js, contract section 6).
+  if (typeof BgKinds !== 'undefined')
+    for (i = 0; i < BgKinds.length; i++) {
+      var b = BgKinds[i];
+      if (seen[b.id]) continue;
+      seen[b.id] = 1;
+      out.push({ id: b.id, name: b.name || b.id, clip: null, layers: b.layers });
+    }
   return out;
 }
 

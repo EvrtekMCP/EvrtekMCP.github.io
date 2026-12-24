@@ -11,12 +11,16 @@
 // ---------------------------------------------------------------------------
 
 var IT_THICK = 0, IT_BAG = 1, IT_EXPRESS = 2, IT_RYE = 3, IT_GUMMY = 4, IT_PACKAGE = 5;
+// A LOST LETTER: the thing to look for. Up to three in a level, placed in the
+// level's items list, never in a block; the first in the list is letter 0. The
+// save remembers each one for good and the map shows which are still out there.
+var IT_LETTER = 6;
 
-var ITEM_NAME = ['THICK MAIL', 'MAIL BAG', 'EXPRESS', 'RYE & GINGER', 'GUMMY WORMS', 'PACKAGE'];
+var ITEM_NAME = ['THICK MAIL', 'MAIL BAG', 'EXPRESS', 'RYE & GINGER', 'GUMMY WORMS', 'PARCEL', 'LOST LETTER'];
 
 // What each one sounds like when he takes it (audio.js), in IT_ order. The bag
 // is a life, so it keeps the 1-up; until 0.10.0 the other five shared one chime.
-var ITEM_SFX = ['getThick', 'oneUp', 'getExpress', 'getRye', 'getGummy', 'getPackage'];
+var ITEM_SFX = ['getThick', 'oneUp', 'getExpress', 'getRye', 'getGummy', 'getPackage', 'getExpress'];
 
 var ITEM_MAX = 56;
 
@@ -28,7 +32,7 @@ var ITEM_BOX = TS * 0.875;
 var Items = { n: 0, a: [] };
 (function () {
   for (var i = 0; i < ITEM_MAX; i++)
-    Items.a.push({ x: 0, y: 0, w: ITEM_BOX, h: ITEM_BOX, kind: 0, homeY: 0, bob: 0, born: 0, vy: 0, settled: true });
+    Items.a.push({ x: 0, y: 0, w: ITEM_BOX, h: ITEM_BOX, kind: 0, homeY: 0, bob: 0, n: 0, born: 0, vy: 0, settled: true });
 })();
 
 function itemsClear() { Items.n = 0; }
@@ -40,7 +44,7 @@ function itemSpawn(px, py, kind, fall) {
   var it = Items.a[Items.n++];
   it.x = px; it.y = py;
   it.w = ITEM_BOX; it.h = ITEM_BOX;
-  it.kind = kind;
+  it.kind = kind; it.n = 0;
   it.homeY = py;
   it.bob = Math.random() * 6.283;
   it.settled = !fall;
@@ -50,9 +54,11 @@ function itemSpawn(px, py, kind, fall) {
 
 function itemsReset() {
   itemsClear();
+  var letters = 0;
   for (var i = 0; i < World.items.length; i++) {
     var s = World.items[i];
-    itemSpawn(s.tx * TS + (TS - ITEM_BOX) * 0.5, s.ty * TS, s.kind, false);   // centre the box in its tile
+    var it = itemSpawn(s.tx * TS + (TS - ITEM_BOX) * 0.5, s.ty * TS, s.kind, false);   // centre the box in its tile
+    if (it && s.kind === IT_LETTER) it.n = letters++;
   }
 }
 
@@ -71,15 +77,21 @@ function itemApply(kind) {
     case IT_THICK:
       P.mailTier = Math.min(MAIL_TIER_MAX, Math.max(1, P.mailTier | 0) + 1); break;
     case IT_BAG:
-      P.lives = Math.min(99, P.lives + 1); break;
+      // Where there are no lives to give, it is a full bag instead: his health and a package.
+      if (typeof Flow !== 'undefined' && Flow.mode === 'story') { P.hp = P.hpMax; P.grenades = Math.min(packMax(), P.grenades + 1); }
+      else P.lives = Math.min(99, P.lives + 1);
+      break;
     case IT_EXPRESS:
       P.pwExpress = true; break;
     case IT_RYE:
       P.ryeT = TUNE.ryeTime; break;
     case IT_GUMMY:
+      if (P.hp >= P.hpMax) Powers.lunch = 1;           // not hungry: it goes in the lunchbox
       P.hp = Math.min(P.hpMax, P.hp + (TUNE.hpPerCell | 0)); break;
     case IT_PACKAGE:
-      P.grenades = Math.min(TUNE.nadeMax | 0, P.grenades + 1); break;
+      P.grenades = Math.min(packMax(), P.grenades + 1); break;
+    default:
+      powerTake(kind);                       // the other twenty-four are in powers.js
   }
   // EVERY pickup comes through here — placed, out of a block, off a drone —
   // so one increment catches all three.
@@ -87,12 +99,13 @@ function itemApply(kind) {
   P.score += TUNE.scoreItem | 0;
   sfx(ITEM_SFX[kind] || 'itemGet');
   P.gotItem = kind;          // the HUD flashes this for a moment
-  P.gotItemT = 1.4;
+  P.gotItemT = PowerKinds[kind] && Powers.momentT > POWER_MOMENT ? Powers.momentT : 1.4;
 }
 
 function itemsStep(dt, now) {
   for (var i = 0; i < Items.n; i++) {
     var it = Items.a[i];
+    if (it.x > Near.r || it.x + it.w < Near.l) { it.bob += TUNE.itemBobRate * dt; continue; }
     if (!it.settled) {
       it.vy += 900 * (TS / 16) * dt;   // world px/s^2; pairs with the launch speed in itemSpawn
       it.y += it.vy * dt;
@@ -101,9 +114,11 @@ function itemsStep(dt, now) {
       it.bob += TUNE.itemBobRate * dt;
       it.y = it.homeY + Math.sin(it.bob) * TUNE.itemBob;
     }
+    powerPulls(it, dt);
     if (aabbOverlap(P, it)) {
       puff(it.x + it.w * 0.5, it.y + it.h * 0.5, 0, -50 * (TS / 16), 8, PAL.itemGlow);
       itemApply(it.kind);
+      if (it.kind === IT_LETTER && typeof flowLetter === 'function') flowLetter(it.n);
       itemKill(i); i--;
     }
   }
@@ -138,6 +153,20 @@ function checkReset(keepHit) {
   }
 }
 
+// Come back at flag i from now on.
+function checkTake(i) {
+  var c = Checks[i];
+  P.checkI = i;
+  P.checkX = c.x + c.w * 0.5 - P.w * 0.5;
+  P.checkY = c.y + c.h - standHeight();
+}
+
+// Does he stand at this flag when the level begins? Every level of the campaign has one there.
+function checkHome(c) {
+  var x = World.spawn.x, y = World.spawn.y;
+  return x < c.x + c.w && x + P.w > c.x && y > c.y && y - standHeight() < c.y + c.h;
+}
+
 function checkStep(dt) {
   if (!Check.armed) return;
   for (var i = 0; i < Checks.length; i++) {
@@ -146,16 +175,21 @@ function checkStep(dt) {
       if (c.flag < 1) c.flag = Math.min(1, c.flag + dt * 3.5);
       continue;
     }
+    // The flag he starts at is up before he comes. It counts and it saves like any other, but he has not reached anything: no chime, no
+    // jingle, no sparkle.
+    var home = checkHome(c);
+    if (home) c.flag = 1;
     if (aabbOverlap(P, c)) {
       c.hit = true;
-      // THE FURTHEST ONE WINS. Walking back to raise a flag you skipped must
-      // not move your respawn backwards behind one you have already reached.
-      var cx = c.x + c.w * 0.5 - P.w * 0.5;
-      if (cx > P.checkX) {
-        P.checkX = cx;
-        P.checkY = c.y + c.h - standHeight();
+      // THE LATEST IN THE LEVEL'S LIST WINS. Walking back to raise a flag you
+      // skipped must not move your respawn behind one you have already reached.
+      // By list and not by how far right it is, so a level can climb or double back.
+      if (P.checkX < 0 || i > P.checkI) {
+        checkTake(i);
+        if (typeof flowCheckpoint === 'function') flowCheckpoint(i, home);
       }
       P.score += TUNE.scoreCheck | 0;
+      if (home) continue;
       sfx('checkpoint');
       puff(c.x + c.w * 0.5, c.y, 0, -90 * (TS / 16), 14, PAL.flag);
     }

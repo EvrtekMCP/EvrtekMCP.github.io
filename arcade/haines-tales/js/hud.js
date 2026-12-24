@@ -2,23 +2,27 @@
 // ---------------------------------------------------------------------------
 // The status bar.
 //
-// A black band across the top, the way Castlevania and every arcade platformer
+// A dark band across the top, the way Castlevania and every arcade platformer
 // of that era did it: lives, health, score, ammunition and the clock, all in
-// one place that never moves and never overlaps the world.
+// one place that never moves and never overlaps the world. It is the flap of
+// his satchel: dark leather, a stitched seam, a worn edge, and he himself on a stamp.
 //
-// Drawn on the crisp overlay rather than in the pixel buffer, on purpose and
-// for now: it has to be legible while the numbers are still being argued about.
-// When Yori draws the real one it moves into the buffer and becomes art.
+// Drawn on the crisp overlay rather than in the pixel buffer, so that it stays
+// legible whatever size the picture is shown at; the figures are the game's own
+// small letters (js/ui.js), at whole pixels of the screen.
 // ---------------------------------------------------------------------------
 
-var HUD = { h: 0, top: 0, bar: 0, pad: 0, font: 12 };
+var HUD = { h: 0, top: 0, bar: 0, pad: 0, font: 12, lid: '', ln: 0 };
+// Counted off the level's file once, not sixty times a second.
+HUD.lettersOf = function (id) { if (HUD.lid !== id) { HUD.lid = id; HUD.ln = campaignLetters(id); } return HUD.ln; };
 
 function hudLayout(cssW, cssH) {
   // The phone's own top inset is its business: the black runs through it so the
   // notch sits in black, but nothing of OURS is placed above HUD.top. In
   // portrait on a Home Screen web app the score sat under the clock without it.
   HUD.top = Touch.safe.t || 0;
-  HUD.bar = Math.max(30, Math.min(52, Math.min(cssW, cssH) * 0.105));
+  // On a big screen it grows with the picture: at 1080 lines it was a thin strip with letters nobody could read from a chair.
+  HUD.bar = Math.max(30, Math.min(Math.max(52, Math.round(Math.min(cssW, cssH) * 0.077)), Math.min(cssW, cssH) * 0.105));
   HUD.h = HUD.top + HUD.bar;
   HUD.pad = Math.round(HUD.bar * 0.30);
   HUD.font = Math.round(HUD.bar * 0.34);
@@ -28,6 +32,34 @@ function hudTime(t) {
   if (t < 0) t = 0;
   var m = Math.floor(t / 60), s = Math.floor(t % 60);
   return m + ':' + (s < 10 ? '0' : '') + s;
+}
+
+// THE FIGURES. Every one has the same room, or a clock with a 1 in it would twitch. S is the size of one of their pixels in CSS px, always a
+// whole number of the screen's own; y is the middle; `lo` is the colour of their lower half. Returns the width.
+function hudSize(px, less) { return Math.max(1, Math.round(px * 0.103 * Fit.dpr) - (less || 0)) / Fit.dpr; }
+function hudWide(s, S) { for (var i = 0, w = -1; i < s.length; i++) w += s.charAt(i) === ':' ? 5 : 8; return w * S; }
+function hudText(c, s, x, y, S, col, align, lo) {
+  if (!UiFont.mask) uiFontBuild();
+  var w = hudWide(s, S), d = Fit.dpr, X = align === 'center' ? x - w * 0.5 : align === 'right' ? x - w : x, Y = Math.round((y - 3.5 * S) * d) / d - (UI_BASE - 7) * S;
+  var a = UiFont.ink[col] || (UiFont.ink[col] = lfTint(UiFont.mask, col, 0, 0)), b = lo && (UiFont.ink[lo] || (UiFont.ink[lo] = lfTint(UiFont.mask, lo, 0, 0))), cut = UI_BASE - 3;
+  X = Math.round(X * d) / d; c.imageSmoothingEnabled = false;
+  for (var i = 0; i < s.length; i++) {
+    var ch = s.charAt(i), g = uiGlyph(ch), room = ch === ':' ? 5 : 8, gx = X + Math.floor((room - g.w) * 0.5) * S;
+    c.drawImage(a, g.i * UI_CELL + g.l, 0, g.w, UI_ROWS, gx, Y, g.w * S, UI_ROWS * S);
+    if (b) c.drawImage(b, g.i * UI_CELL + g.l, cut, g.w, UI_ROWS - cut, gx, Y + cut * S, g.w * S, (UI_ROWS - cut) * S);
+    X += room * S;
+  }
+  return w;
+}
+var HUD_HI = '#fff8ea', HUD_LO = '#e6b978', HUD_DIM = '#8a6a52';
+// One pixel of the bar's own drawing in CSS px: a whole number of the screen's, thirteen to twenty-six of them to the bar.
+function hudPx() { return Math.max(1, Math.round(HUD.bar / 26 * Fit.dpr)) / Fit.dpr; }
+// A word in the middle of (x, y), its letters as close as they are in the menus.
+function hudWord(c, s, x, y, S, col) {
+  if (!UiFont.mask) uiFontBuild();
+  var d = Fit.dpr, X = Math.round((x - uiTextW(s, S) * 0.5) * d) / d, Y = Math.round((y - 3.5 * S) * d) / d - (UI_BASE - 7) * S, a = UiFont.ink[col] || (UiFont.ink[col] = lfTint(UiFont.mask, col, 0, 0));
+  c.imageSmoothingEnabled = false;
+  for (var i = 0; i < s.length; i++) { var g = uiGlyph(s.charAt(i)); c.drawImage(a, g.i * UI_CELL + g.l, 0, g.w, UI_ROWS, X, Y, g.w * S, UI_ROWS * S); X += (g.w + 1) * S; }
 }
 
 // The lives icon is HIS head — cropped out of carrier.idle frame 0 on the real
@@ -93,53 +125,38 @@ function hudIcon(c, x, y, s) {
   c.fillRect(x + s, y + s * 3, s * 5, s * 1.5);
 }
 
-function hudCapsule(c, x, y, w, h) {
-  var r = h * 0.5;
-  c.beginPath();
-  c.moveTo(x + r, y);
-  c.arcTo(x + w, y, x + w, y + h, r);
-  c.arcTo(x + w, y + h, x, y + h, r);
-  c.arcTo(x, y + h, x, y, r);
-  c.arcTo(x, y, x + w, y, r);
-  c.closePath();
+// One cell: a glass tube in whole pixels, its ends stepped round. n pixels of it are full.
+var HUD_RED = ['#ffb9a0', '#ff8a72', '#e8503f', '#d23c34', '#d23c34', '#b02c30', '#86202c'], HUD_GLASS = ['#2a100c', '#371610', '#3f1a12', '#471e14'];
+function hudTube(c, x, y, W, H, u, n, own) {
+  for (var r = 0; r < H; r++) {
+    var e = Math.min(r, H - 1 - r), i = e > 2 ? 0 : W < 24 ? (e ? 0 : 1) : [3, 1, 1][e], wide = W - 2 * i, k = e === 0 ? 0 : (e > 2 ? 0 : 1);
+    if (!own) {                                            // not earned yet: a row of stitches where it will sit
+      c.fillStyle = '#5b3420';
+      if (e === 0) for (k = i; k < W - i; k += 4) c.fillRect(x + k * u, y + r * u, 2 * u, u);
+      else if (r % 3) { c.fillRect(x + i * u, y + r * u, u, u); c.fillRect(x + (W - 1 - i) * u, y + r * u, u, u); }
+      continue;
+    }
+    c.fillStyle = '#0c0504'; c.fillRect(x + i * u, y + r * u, wide * u, u);
+    if (e === 0) continue;
+    i += 1 + (e === 1 ? 1 : 0); wide = W - 2 * i;
+    c.fillStyle = HUD_GLASS[Math.min(3, Math.floor((r - 1) * 4 / (H - 2)))]; c.fillRect(x + i * u, y + r * u, wide * u, u);
+    var f = Math.min(wide, n - i);
+    if (f <= 0) continue;
+    c.fillStyle = HUD_RED[Math.min(6, Math.floor((r - 1) * 7 / (H - 2)))]; c.fillRect(x + i * u, y + r * u, f * u, u);
+    if (r === 2 && f > 6) { c.fillStyle = '#ffffff'; c.fillRect(x + (i + 1) * u, y + r * u, 3 * u, u); }
+  }
 }
 
 // Long bubbles, not tiny blocks. Each cell is wide enough that a part-full one
 // reads as a fraction at a glance, which is the whole job of a health bar you
 // are meant to read while something is chasing you.
 function hudCells(c, x, y, w, h) {
-  var cells = Math.max(1, Math.min(6, TUNE.hpCells | 0));
-  var per = Math.max(1, TUNE.hpPerCell | 0);
-  var gap = Math.max(2, Math.round(h * 0.34));
-  var cw = (w - gap * 5) / 6;
+  var cells = Math.max(1, hpCells()), per = Math.max(1, TUNE.hpPerCell | 0), u = hudPx();
+  var gap = Math.max(2, Math.round(h * 0.24 / u)), H = Math.round(h / u), W = Math.floor((w / u - gap * 5) / 6);
   for (var i = 0; i < 6; i++) {
-    var cx = x + i * (cw + gap);
-    if (i >= cells) {                       // not earned yet: an empty outline
-      c.globalAlpha = 0.55;
-      hudCapsule(c, cx, y, cw, h);
-      c.strokeStyle = PAL.hpGhost;
-      c.lineWidth = 1.2;
-      c.stroke();
-      c.globalAlpha = 1;
-      continue;
-    }
-    hudCapsule(c, cx, y, cw, h);
-    c.fillStyle = PAL.hpEmpty;
-    c.fill();
-    var inCell = Math.max(0, Math.min(per, P.hp - i * per));
-    if (inCell > 0) {
-      c.save();
-      c.clip();                             // fill INSIDE the capsule, so a part
-      c.fillStyle = PAL.hpFill;             // cell keeps its rounded end
-      c.fillRect(cx, y, cw * (inCell / per), h);
-      c.fillStyle = PAL.hpTop;
-      c.fillRect(cx, y + h * 0.12, cw * (inCell / per), Math.max(1, h * 0.22));
-      c.restore();
-    }
-    hudCapsule(c, cx, y, cw, h);
-    c.strokeStyle = 'rgba(0,0,0,0.9)';
-    c.lineWidth = 1.2;
-    c.stroke();
+    var hp = Math.max(0, Math.min(per, P.hp - i * per));
+    // The last few points still show: the round end hid them, and he ran on with an empty bar.
+    hudTube(c, x + i * (W + gap) * u, y, W, H, u, hp > 0 ? Math.max(Math.round(H * 0.55), Math.round(W * hp / per)) : 0, i < cells);
   }
 }
 
@@ -162,56 +179,69 @@ function hudNade(c, x, y, s) {
 // is what you throw". The bar is still overlay text and not art; when Yori's
 // hud.png lands the whole row moves into the buffer together.
 function hudEnvelope(c, x, midY, tall) {
-  var u = Math.max(1, Math.round(tall / 6));
-  var w = 9 * u, h = 6 * u;
-  // One unit UP from the text's own middle. The power-up row deliberately sits
-  // low in the bar so that losing something is visible, and a solid glyph
-  // centred on that line puts its bottom row straight through the bar's own
-  // hairline border — a notch in the underline. Text gets away with it because
-  // only its descenders reach that far; a filled rectangle does not.
-  var ix = Math.round(x), iy = Math.round(midY - h * 0.5) - u;
-  c.fillStyle = PAL.mail;
-  c.fillRect(ix, iy, w, h);
-  c.fillStyle = PAL.mailFlap;
-  c.fillRect(ix, iy, w, u);                 // the flap, folded down
-  c.fillRect(ix + 3 * u, iy + 2 * u, 3 * u, 2 * u);
+  var u = Math.max(1, Math.round(tall / 8 * Fit.dpr)) / Fit.dpr, w = 11 * u, h = 8 * u, d = Fit.dpr;
+  // One unit UP from the text's own middle: a solid glyph centred on that line puts its foot on the bar's own edge.
+  var X = Math.round(x * d) / d, Y = Math.round((midY - h * 0.5) * d) / d - u, i;
+  c.fillStyle = '#fbf0d8'; c.fillRect(X, Y, w, h);
+  c.fillStyle = '#c9ae82'; c.fillRect(X, Y + h - u, w, u);
+  c.fillStyle = '#a86a34'; for (i = 0; i < 5; i++) { c.fillRect(X + i * u, Y + i * u, u, u); c.fillRect(X + (10 - i) * u, Y + i * u, u, u); }
+  c.fillStyle = '#c8402f'; c.fillRect(X + 4 * u, Y + 4 * u, 3 * u, 2 * u);
   return w;
+}
+
+// The leather itself: lit along the top, dark towards its foot, a seam of thread, and the edge where it is worn to gold.
+var HUD_HIDE = ['#4a2110', '#3a190c', '#33150a', '#2d1208', '#270f07', '#200c06'];
+function hudHide(c, w, h) {
+  var u = hudPx(), d = Fit.dpr, top = Math.round(HUD.top * d) / d, n = HUD_HIDE.length, b = h - top, i, y0, y1;
+  c.fillStyle = HUD_HIDE[1]; c.fillRect(0, 0, w, top + u);
+  for (i = 0; i < n; i++) { y0 = Math.round((top + b * i / n) * d) / d; y1 = Math.round((top + b * (i + 1) / n) * d) / d; c.fillStyle = HUD_HIDE[i]; c.fillRect(0, y0, w, y1 - y0); }
+  if (!top) { c.fillStyle = '#6b3417'; c.fillRect(0, 0, w, u); }
+  c.fillStyle = '#8a5a34'; for (i = 2 * u; i < w; i += 7 * u) c.fillRect(i, h - 4 * u, 4 * u, u);
+  c.fillStyle = '#140805'; for (i = 2 * u; i < w; i += 7 * u) c.fillRect(i, h - 3 * u, 4 * u, u);
+  c.fillStyle = '#a8642c'; c.fillRect(0, h - 2 * u, w, u);
+  c.fillStyle = '#0c0504'; c.fillRect(0, h - u, w, u);
+}
+// The stamp he looks out of. W by H in the bar's own pixels.
+function hudStamp(c, x, y, W, H, u) {
+  var i;
+  c.fillStyle = '#0c0504'; c.fillRect(x + u, y + u, W * u, H * u);
+  c.fillStyle = '#f6ead0'; c.fillRect(x, y, W * u, H * u);
+  c.fillStyle = '#d2b98c'; c.fillRect(x, y + (H - 1) * u, W * u, u);
+  c.fillStyle = '#33150a';
+  for (i = 1; i < W - 1; i += 3) { c.fillRect(x + i * u, y, u, u); c.fillRect(x + i * u, y + (H - 1) * u, u, u); }
+  for (i = 1; i < H - 1; i += 3) { c.fillRect(x, y + i * u, u, u); c.fillRect(x + (W - 1) * u, y + i * u, u, u); }
+  var sky = ['#5f9fc8', '#7db8d6', '#a5d2e0', '#cfe6e0'], a = H - 4;
+  for (i = 0; i < 4; i++) { c.fillStyle = sky[i]; c.fillRect(x + 2 * u, y + (2 + Math.round(a * i / 4)) * u, (W - 4) * u, (Math.round(a * (i + 1) / 4) - Math.round(a * i / 4)) * u); }
 }
 
 function drawHudBar(c) {
   var w = Fit.cssW, h = HUD.h;
   var sl = Touch.safe.l || 0, sr = Touch.safe.r || 0;
 
-  c.fillStyle = '#000000';
-  c.fillRect(0, 0, w, h);
-  c.fillStyle = 'rgba(143,208,255,0.35)';
-  c.fillRect(0, h - 1, w, 1);
+  hudHide(c, w, h);
 
-  var f = HUD.font;
-  c.font = '700 ' + f + 'px ui-monospace, SFMono-Regular, Menlo, monospace';
-  c.textBaseline = 'middle';
-  c.textAlign = 'left';
+  var f = HUD.font, S = hudSize(f, w < 520 ? 1 : 0);          // held upright a phone has no room for more
 
-  var mid = HUD.top + HUD.bar * 0.5;
-  var x = sl + HUD.pad;
+  var u = hudPx(), mid = HUD.top + (HUD.bar - 4 * u) * 0.5;
+  var x = sl + Math.round(HUD.pad * 0.6);
   var ps = Math.max(1, Math.round(HUD.bar * 0.055));      // pixel size for the icon
 
-  // Lives: his face off the sheet, the pixel head until it loads.
-  var fw = hudFace(c, x, mid, Math.round(HUD.bar * 0.8));
-  if (fw) x += fw + HUD.pad * 0.5;
-  else { hudIcon(c, x, mid - ps * 3, ps); x += ps * 9 + HUD.pad * 0.5; }
-  // WHERE THE PORTRAIT ENDS. The standing power-up row at the bottom of the bar
-  // starts here and not at the bar's left edge, because the portrait is drawn
-  // at 80% of the BAR's height and therefore reaches all the way down into that
-  // row. The words THICK and EXPRESS had always been printed over the bottom of
-  // his face and got away with it; a solid envelope did not — it landed on his
-  // chin and the ×3 beside it was unreadable against the cap. Found by
-  // magnifying the drawn bar rather than by looking at a screenshot.
-  var afterFace = x;
-  c.fillStyle = '#e8f2ff';
-  var lives = ('0' + Math.min(99, P.lives)).slice(-2);
-  c.fillText('×' + lives, x, mid + 1);
-  x += c.measureText('×' + lives).width + HUD.pad;
+  // Him: his face off the sheet, looking out of a stamp; the pixel head until it loads.
+  if (hudSheet(HUD_FACE.clip)) {
+    var sh = Math.round((HUD.bar - 6 * u) / u), sw = Math.round(sh * 1.2), sy = Math.round((mid - sh * u * 0.5) * Fit.dpr) / Fit.dpr;
+    hudStamp(c, x, sy, sw, sh, u);
+    c.save(); c.beginPath(); c.rect(x + u, sy - u, (sw - 2) * u, (sh - 1) * u); c.clip();
+    hudFace(c, x + (sw * u - (sh - 3) * u * 1.25) * 0.5, mid + u * 0.5, (sh - 3) * u);
+    c.restore();
+    x += sw * u + HUD.pad * 0.5;
+  } else { hudIcon(c, x, mid - ps * 3, ps); x += ps * 9 + HUD.pad * 0.5; }
+  // The story has no lives to count (js/flow.js).
+  var story = typeof Flow !== 'undefined' && Flow.mode === 'story';
+  if (!story) {
+    var lives = ('0' + Math.min(99, P.lives)).slice(-2);
+    x += hudText(c, '×' + lives, x, mid, S, HUD_HI, 'left', HUD_LO);
+  }
+  x += story ? HUD.pad * 0.5 : HUD.pad;
 
   // Health.
   var cellW = Math.min(w * 0.34, HUD.bar * 5.4);
@@ -223,64 +253,60 @@ function drawHudBar(c) {
   var nw = hudNadeSprite(c, x, mid, Math.round(HUD.bar * 0.7));
   if (nw) x += nw + HUD.pad * 0.4;
   else { hudNade(c, x, mid - ps * 2.5, ps); x += ps * 7 + HUD.pad * 0.4; }
-  c.fillStyle = P.grenades > 0 ? '#e8f2ff' : '#54657a';
-  c.fillText('×' + P.grenades, x, mid + 1);
-  x += c.measureText('×' + P.grenades).width;
+  x += hudText(c, '×' + P.grenades, x, mid, S, P.grenades > 0 ? HUD_HI : HUD_DIM, 'left', P.grenades > 0 ? HUD_LO : '');
+  // The level's lost letters: the ones he has. With the Route Map, the gaps for the
+  // ones he has not as well, and they jump when one of them is close by.
+  if (story) {
+    var of = HUD.lettersOf(LevelCur.id), lh = Math.round(HUD.bar * 0.32);
+    var map = powerHas('map'), near = map && letterNear();
+    if (of) x += HUD.pad;
+    for (var li = 0; li < of; li++) {
+      var got = saveLetterHas(LevelCur.id, li);
+      if (!got && !map) continue;
+      c.globalAlpha = got ? 1 : near ? 0.62 : 0.24;
+      x += hudEnvelope(c, x, mid + 2 - (near && !got ? Math.abs(Math.sin(P.gotItemT + Tally.elapsed * 9 + li)) * HUD.bar * 0.12 : 0), lh) + Math.round(HUD.bar * 0.12);
+      c.globalAlpha = 1;
+    }
+  }
   var leftEnd = x;
 
   // Clock, hard right, and red when it is nearly gone.
-  c.textAlign = 'right';
-  var t = Level.time;
-  c.fillStyle = (t <= 30 && (Math.floor(t * 2) & 1)) ? '#ff6b5e' : (t <= 30 ? '#ffb4ab' : '#e8f2ff');
-  c.fillText(hudTime(t), w - sr - HUD.pad, mid + 1);
-  var tw = c.measureText(hudTime(t)).width;
-  c.fillStyle = '#54657a';
-  c.font = '700 ' + Math.round(f * 0.72) + 'px ui-monospace, SFMono-Regular, Menlo, monospace';
-  var timeLeft = w - sr - HUD.pad - tw - HUD.pad * 0.5 - c.measureText('TIME').width;
-  c.fillText('TIME', w - sr - HUD.pad - tw - HUD.pad * 0.5, mid + 1);
+  // The story has nothing to run out of: his time so far, and only if he asked to see it.
+  var watch = story && powerHas('stopwatch');
+  var clock = !story || Opt.timer || watch, timeLeft = w - sr - HUD.pad;
+  var t = story ? 1e6 : Level.time;
+  if (clock) {
+  var ts = hudTime(story ? Tally.elapsed : t), late = t <= 30;
+  var tw = hudText(c, ts, w - sr - HUD.pad, mid, S, late ? (Math.floor(t * 2) & 1 ? '#ff6b5e' : '#ffb4ab') : HUD_HI, 'right', late ? '' : HUD_LO), sw = hudWide('0000000', S);
+  timeLeft = w - sr - HUD.pad - tw - HUD.pad * 0.6 - hudWide('TIME', S);
+  // A phone held upright has no room for the word: the score would stand on it.
+  if (timeLeft - leftEnd < sw + HUD.pad) timeLeft = w - sr - HUD.pad - tw;
+  else hudText(c, 'TIME', w - sr - HUD.pad - tw - HUD.pad * 0.6, mid, S, HUD_DIM, 'right');
+  // The Stopwatch: the time to beat, green while he is beating it.
+  var best = watch && Save.d && Save.d.levels[LevelCur.id] ? Save.d.levels[LevelCur.id].time : 0;
+  if (best) {
+    hudText(c, 'BEST ' + hudTime(best), w - sr - HUD.pad, HUD.top + HUD.bar - f * 0.42 - 3 * u, hudSize(f * 0.66), Tally.elapsed <= best ? '#9fe8b0' : '#ff9184', 'right');
+  }
+  }
 
   // Score, centred in whatever is left — measured between the left cluster and
   // the clock, not at half the width: the face and the parcel made the left
   // side wider and the score ran into the package count.
-  c.font = '700 ' + f + 'px ui-monospace, SFMono-Regular, Menlo, monospace';
-  c.textAlign = 'center';
-  c.fillStyle = '#e8f2ff';
-  c.fillText(('0000000' + P.score).slice(-7), Math.round((leftEnd + timeLeft) * 0.5), mid + 1);
+  var score = ('0000000' + P.score).slice(-7), room = timeLeft - leftEnd - HUD.pad, sS = S;
+  while (hudWide(score, sS) > room && sS * Fit.dpr > 1.5) sS -= 1 / Fit.dpr;
+  // Upright, with three letters found and the clock on, there is no room for it at all: then it waits for the count-up.
+  if (hudWide(score, sS) <= room) hudText(c, score, (leftEnd + timeLeft) * 0.5, mid, sS, HUD_HI, 'center', HUD_LO);
 
   // What you just picked up, briefly, under the bar.
-  if (P.gotItemT > 0) {
+  if (P.gotItemT > 0 && !(typeof flowOwns === 'function' && flowOwns())) {
     var a = Math.min(1, P.gotItemT / 0.45);
     c.globalAlpha = a;
-    c.fillStyle = PAL.itemGlow;
-    c.font = '700 ' + Math.round(f * 0.9) + 'px ui-sans-serif, system-ui, sans-serif';
-    c.fillText(ITEM_NAME[P.gotItem] || '', w * 0.5, h + f * 1.4);
+    // Something of his for good gets a line more, and longer to be read.
+    if (Powers.momentT > 0 && Powers.moment && Powers.moment.lasts === 'save') drawPowerBanner(c, w * 0.5, h + f * 0.7, f);
+    else { var gs = Math.max(2, Math.round(f / 8.5)); uiTextO(c, ITEM_NAME[P.gotItem] || '', w * 0.5, h + f * 1.4 + gs * 4, gs, PAL.itemGlow, 'center'); }
     c.globalAlpha = 1;
   }
 
-  // Standing power-ups, bottom left of the bar, so their loss is visible.
-  c.textAlign = 'left';
-  c.font = '700 ' + Math.round(f * 0.66) + 'px ui-sans-serif, system-ui, sans-serif';
-  var px2 = afterFace;
-  var py2 = HUD.top + HUD.bar - f * 0.42;
-  // THE MAIL TIER, as an envelope and a count. Evrtek, 2026-09-23: three levels
-  // of the envelope weapon, so the bar says WHICH ONE rather than the word
-  // THICK — which could only ever say on or off and would have to lie the
-  // moment there were three states.
-  //
-  // TIER 1 SHOWS NOTHING, exactly as no THICK showed nothing before it. Tier 1
-  // is the weapon everybody has and never loses; a permanent "×1" in the corner
-  // is a light that is always on, which is a light nobody reads. So the icon
-  // appearing means you went up and the icon vanishing means you came back down
-  // to bare mail — both of which are the events worth seeing.
-  var tier = Math.max(1, Math.min(MAIL_TIER_MAX, P.mailTier | 0));
-  if (tier > 1) {
-    var ew = hudEnvelope(c, px2, py2, Math.round(f * 0.72));
-    px2 += ew + 3;
-    c.fillStyle = PAL.itemGlow;
-    var mult = '×' + tier;
-    c.fillText(mult, px2, py2);
-    px2 += c.measureText(mult).width + 8;
-  }
-  if (P.pwExpress) { c.fillStyle = '#9fe8b0'; c.fillText('EXPRESS', px2, py2); px2 += c.measureText('EXPRESS').width + 8; }
-  if (P.ryeT > 0) { c.fillStyle = '#ffd27a'; c.fillText('RYE ' + P.ryeT.toFixed(1), px2, py2); }
+  // Everything he has that can end hangs under the bar as a picture (powers.js).
+  drawPowerTabs(c, sl + HUD.pad, h, Math.round(HUD.bar * 0.72));
 }

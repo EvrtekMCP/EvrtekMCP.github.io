@@ -19,6 +19,8 @@ var Input = {
   // Keyboard and touch write their own halves so neither can clear the other.
   kx: 0, ky: 0,
   tx: 0, ty: 0,
+  px: 0, py: 0,                  // the gamepad's half (pad.js)
+  last: 'keys',                  // what he used last: 'keys', 'touch' or 'pad', so a prompt can show the right button
   anyInputYet: false
 };
 
@@ -51,8 +53,16 @@ function btnTapped(b, now) {
 }
 
 function inputMerge() {
-  Input.x = Input.kx !== 0 ? Input.kx : Input.tx;
-  Input.y = Input.ky !== 0 ? Input.ky : Input.ty;
+  Input.x = Input.kx !== 0 ? Input.kx : Input.px !== 0 ? Input.px : Input.tx;
+  Input.y = Input.ky !== 0 ? Input.ky : Input.py !== 0 ? Input.py : Input.ty;
+}
+
+// Time is standing still for dt (a hit pause): a press that is still waiting to
+// be used does not grow old meanwhile.
+function inputHold(dt) {
+  if (!Input.jump.used) Input.jump.pressT += dt;
+  if (!Input.toss.used) Input.toss.pressT += dt;
+  if (!Input.drink.used) Input.drink.pressT += dt;
 }
 
 // --- Keyboard --------------------------------------------------------------
@@ -95,8 +105,9 @@ function installKeyboard(hooks) {
     if (KEY_TOSS[e.code]) { btnPress(Input.toss, t); handled = true; }
     if (KEY_DRINK[e.code]) { btnPress(Input.drink, t); handled = true; }
     if (e.code === 'KeyR') { hooks.respawn(); handled = true; }
-    if (e.code === 'Tab' || e.code === 'Escape') { hooks.toggleMenu(); handled = true; }
-    if (handled) { keyAxes(); e.preventDefault(); }
+    if (e.code === 'Tab' || e.code === 'Escape' || e.code === 'KeyP') { hooks.toggleMenu(); handled = true; }
+    if (e.code === 'F2') { hooks.tuning(); handled = true; }      // the knobs, for whoever is building this
+    if (handled) { Input.last = 'keys'; keyAxes(); e.preventDefault(); }
   }, { passive: false });
 
   window.addEventListener('keyup', function (e) {

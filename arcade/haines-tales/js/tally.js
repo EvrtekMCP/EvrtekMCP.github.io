@@ -56,13 +56,12 @@ function tallySnapshot() {
   var carried = 0;
   for (i = 0; i < World.foes.length; i++) if (World.foes[i].carry !== undefined && World.foes[i].carry !== null) carried++;
   Tally.maxItems = World.items.length + secrets + carried;
-  // Total enemy HP, with the boss counted once per phase. A FLOOR rather than a
-  // cap: the Postmaster summons dogs, and a summoned dog can be killed for more
+  // Total enemy HP, with a boss counted once per phase. A FLOOR rather than a
+  // cap: bosses call things in, and a summoned dog can be killed for more
   // damage than this. Read live from TUNE so a slider move cannot rot it.
   var dealt = 0;
   for (i = 0; i < World.foes.length; i++) {
-    var kind = World.foes[i].kind;
-    dealt += foeMaxHp(kind) * (kind === FOE_BOSS ? 3 : 1);
+    dealt += foeTotalHp(World.foes[i].kind, World.foes[i].v);
   }
   Tally.maxDealt = dealt;
 }
@@ -85,6 +84,7 @@ function tallyEnd(reason) {
   Tally.t = 0;
   Level.over = true;
   Level.reason = reason;
+  if (typeof flowTallied === 'function') flowTallied(reason);
   // Elapsed is accumulated, NOT computed as levelTime - Level.time: running out
   // of time costs a life and sets the clock BACK to full (world.js), leaving no
   // trace, so a run that timed out twice would report as the fastest of the day.
@@ -99,7 +99,7 @@ function tallyRows() {
   var pct = function (a, b) { return b > 0 ? Math.round(Math.min(1, a / b) * 100) : 0; };
   var cap = function (a, b) { return Math.min(a, b); };
   return [
-    { k: 'ENEMIES DEFEATED', v: cap(Tally.kills, Tally.maxKills), m: Tally.maxKills },
+    { k: 'ENEMIES BEATEN', v: cap(Tally.kills, Tally.maxKills), m: Tally.maxKills },
     { k: 'SECRETS FOUND', v: cap(Tally.secrets, Tally.maxSecrets), m: Tally.maxSecrets },
     { k: 'MAIL COLLECTED', v: cap(Tally.items, Tally.maxItems), m: Tally.maxItems },
     { k: 'BLOCKS BROKEN', v: cap(Tally.blocks, Tally.maxBlocks), m: Tally.maxBlocks },
@@ -135,8 +135,18 @@ function tallyGrade() {
   var max = Tally.maxKills + Tally.maxSecrets + Tally.maxItems + Tally.maxBlocks;
   var done = max > 0 ? Math.min(1, got / max) : 0;
   var hurt = Math.min(1, Tally.taken / Math.max(1, P.hpMax * 3));
-  var s = (Tally.reason === 'DELIVERED' ? 40 : 0) + done * 55 - hurt * 15 - P.deaths * 4;
+  var s = (Tally.reason === 'DELIVERED' ? 40 : 0) + done * 55 - hurt * 15 - Math.min(P.deaths * 4, 20);   // the story lets him try all day; it should not cost him more than a mark
   return s >= 90 ? 'S' : s >= 75 ? 'A' : s >= 60 ? 'B' : s >= 45 ? 'C' : s >= 25 ? 'D' : 'E';
+}
+
+// The grade landing. In the story a good one gets a jingle as well; a poor one
+// is not rubbed in.
+function tallyGradeSound() {
+  sfx(Tally.reason === 'OUT OF LIVES' ? 'tallyLost' : 'tallyGrade');
+  if (typeof Flow === 'undefined' || !Flow.on || typeof musicSting !== 'function') return;
+  var g = tallyGrade();
+  if (g === 'S' || g === 'A') musicSting('rankTop');
+  else if (g === 'B') musicSting('rank');
 }
 
 function tallyClock(secs) {
@@ -145,9 +155,7 @@ function tallyClock(secs) {
 }
 
 // ---------------------------------------------------------------------------
-// Drawing. On the UI canvas, AFTER the HUD, in CSS pixels — the same surface
-// and the same units the HUD uses, so it is crisp on a phone rather than
-// upscaled with the backbuffer.
+// The count-up. Drawn in the game's own pixels, as the slip a delivery leaves.
 // ---------------------------------------------------------------------------
 // THE WHOLE SCREEN POPULATES IN UNDER FIVE SECONDS, which is Evrtek's number
 // and is the constraint the rest of this is derived from rather than a target
@@ -173,7 +181,6 @@ var TALLY_ROW = TALLY_LBL + TALLY_CNT + TALLY_GAP;     // 28
 var TALLY_STILL = 16;       // a row that does not count (the score)
 var TALLY_GRADE = 18;
 var TALLY_TICK = 2;         // a tick every other frame while a row counts
-var TALLY_BTN = { x: 0, y: 0, w: 0, h: 0 };
 
 // When each row STARTS, in frames from the panel opening. Counting rows take
 // TALLY_ROW; a still one takes TALLY_STILL.
@@ -210,7 +217,7 @@ function tallyStep() {
       sfx('tallyRow');
     }
   }
-  if (Tally.t === tallyRowStart(rows.length, rows) + TALLY_GRADE) sfx('tallyGrade');
+  if (Tally.t === tallyRowStart(rows.length, rows) + TALLY_GRADE) tallyGradeSound();
 }
 
 // What a row reads RIGHT NOW: its final value scaled by how far it has counted.
@@ -230,13 +237,10 @@ function tallyShownRows() {
 function tallyGradeIn() { return Tally.t >= tallyRows().length && Tally.t >= tallyRowStart(tallyRows().length, tallyRows()); }
 function tallyDone() { return Tally.t >= tallyTotal(tallyRows()); }
 
-// A press: skip the count-up if it is still running, otherwise TRY AGAIN.
+// A press while it is still counting: all of it, now.
 function tallyPress() {
-  if (!Tally.open) return false;
-  if (!tallyDone()) { Tally.t = tallyTotal(tallyRows()); sfx('menu'); return true; }
-  sfx('start');
-  tallyRestart();
-  return true;
+  if (!Tally.open || tallyDone()) return;
+  Tally.t = tallyTotal(tallyRows()); tallyGradeSound();
 }
 
 // TRY AGAIN. This REBUILDS THE LEVEL, and it has to.
@@ -255,121 +259,99 @@ function tallyRestart() {
   playerSpawn();
   P.lives = TUNE.startLives | 0;
   P.score = 0;
-  P.checkX = -1; P.checkY = -1;
+  P.checkX = P.checkY = P.checkI = -1;
   // A WIN leaves the power-ups on: playerStripRun only runs from playerDie, so
   // the DELIVERED path would hand run two a free THICK and EXPRESS.
   playerStripRun();
   tallyReset();
   foesReset(); itemsReset(); checkReset(false);
+  if (typeof Parts !== 'undefined') Parts.n = 0;   // the last level's dust
   stageBegin();
   if (typeof camSnap === 'function') camSnap();
 }
 
-function tallyDraw(c) {
+// `buttons` ([key, words] pairs, or null until the counting is done) and `sel`
+// come from Screens.results (js/screens.js), which is what presses them.
+function tallyDraw(c, buttons, sel) {
   if (!Tally.open) return;
-  var W = Fit.cssW, H = Fit.cssH;
-  var win = Tally.reason === 'DELIVERED';
-  var a = Math.min(1, Tally.t / TALLY_IN);
+  var W = view.w, H = view.h, win = Tally.reason === 'DELIVERED', k = Math.min(1, Tally.t / TALLY_IN);
+  scrDim(c, 0.62 * k);
+  var top = Math.ceil(HUD.h / Fit.scale) + 8, w = Math.min(700, W - 24), h = H - top - 10, x = Math.round((W - w) / 2);
+  var y = top + Math.round((1 - k) * (1 - k) * 90);
+  tallySlip(c, x, y, w, h);
+  var words = win ? (Flow.mode === 'score' && !Flow.next ? 'RUN COMPLETE' : 'DELIVERED') : Tally.reason;
+  uiHead(c, words, x + (w - 206) / 2, y + 22, 3, w - 236);
 
-  c.save();
-  c.globalAlpha = a * 0.82;
-  c.fillStyle = '#0b0f19';
-  c.fillRect(0, 0, W, H);
-  c.globalAlpha = 1;
-
-  var pad = Math.max(14, Math.round(H * 0.035));
-  var pw = Math.min(Math.round(W * 0.78), Math.round(H * 1.25));
-  var ph = Math.round(H * 0.84);
-  var px = Math.round((W - pw) * 0.5);
-  var py = Math.round((H - ph) * 0.5) + Math.round((1 - a) * H * 0.06);
-
-  c.globalAlpha = a;
-  c.fillStyle = '#141c2b';
-  c.fillRect(px, py, pw, ph);
-  c.fillStyle = win ? '#e2b04e' : '#c2506b';
-  c.fillRect(px, py, pw, Math.max(3, Math.round(ph * 0.012)));
-
-  var f = Math.max(11, Math.round(ph * 0.042));
-  c.textBaseline = 'middle';
-
-  // Heading. The two endings say different things and look different.
-  c.font = '700 ' + Math.round(f * 1.5) + 'px ui-monospace, SFMono-Regular, Menlo, monospace';
-  c.fillStyle = win ? '#e2b04e' : '#c2506b';
-  c.textAlign = 'center';
-  c.fillText(win ? 'DELIVERED' : Tally.reason, px + pw * 0.5, py + pad + f);
-
-  var rows = tallyRows();
-  var y = py + pad + f * 3.1;
-  var lh = (ph - (y - py) - pad * 3.4) / (rows.length + 1);
-
-  for (var i = 0; i < rows.length; i++) {
-    var r = rows[i];
-    var pr = tallyRowProgress(i, rows);
-    if (pr < 0) { y += lh; continue; }              // not on screen yet
-    var v = tallyRowValue(i, rows);
-    var counting = !r.still && pr < 1;
-
-    // SCORE gets a rule above it and its own weight. It is the sum of the rows
-    // rather than another one of them, and it arrives whole.
-    if (r.big) {
-      c.globalAlpha = a * 0.35;
-      c.fillStyle = '#7e8aa3';
-      c.fillRect(px + pad * 1.4, Math.round(y - lh * 0.52), pw - pad * 2.8, 1);
-      c.globalAlpha = a;
-    }
-
-    var fs2 = r.big ? Math.round(f * 1.25) : f;
-    c.font = '700 ' + fs2 + 'px ui-monospace, SFMono-Regular, Menlo, monospace';
-    c.textAlign = 'left';
-    c.fillStyle = r.big ? '#c9c2b4' : '#7e8aa3';
-    c.fillText(r.k, px + pad * 1.4, y);
-
-    var txt;
-    if (r.time) txt = tallyClock(v);
-    else if (r.m >= 0) txt = v + ' / ' + r.m;
-    else txt = v + (r.suffix || '');
-
-    c.textAlign = 'right';
-    // Still counting: dimmer, so the eye knows the number is not final yet.
-    // Landed on its maximum: green, because a maximum is worth saying out loud.
-    if (counting) c.fillStyle = '#b9b2a4';
-    else if (r.m >= 0 && v >= r.m && r.m > 0) c.fillStyle = '#9fe8b0';
-    else c.fillStyle = r.big ? '#e2b04e' : '#e6e1d3';
-    c.fillText(txt, px + pw - pad * 1.4, y);
-    y += lh;
+  var rows = tallyRows(), n = rows.length, y0 = y + 80, lh = Math.floor((h - 80 - 76) / (n + 0.4)), rw = w - 242;
+  // The form is printed before anything is written on it: a line for every count, and the ring where the postmark goes.
+  for (var g = 0; g < n - 1; g++) for (var gx = 0; gx < rw; gx += 6) uiRect(c, x + 20 + gx, y0 + (g + 1) * lh - 2, 3, 1, '#c3ab7c');
+  var S = lh >= 26 ? 3 : 2;
+  for (var i = 0; i < n; i++) {
+    var r = rows[i], pr = tallyRowProgress(i, rows);
+    if (pr < 0) continue;
+    var v = tallyRowValue(i, rows), base = y0 + i * lh + Math.round(lh * 0.78);
+    if (r.big) { uiRect(c, x + 20, y0 + i * lh + 2, rw, 2, UI_C.cardLo); base = Math.max(base + 6, y0 + i * lh + 6 + (S + 1) * 8); }
+    var txt = r.time ? tallyClock(v) : r.m >= 0 ? v + '/' + r.m : v + (r.suffix || '');
+    uiText(c, r.k, x + 22, base, S, r.big ? UI_C.cardInk : UI_C.tan);
+    // Dim while it counts, green when it landed on everything there was.
+    uiText(c, txt, x + 20 + rw, base, r.big ? S + 1 : S, pr < 1 && !r.still ? UI_C.cardLo : r.m > 0 && v >= r.m ? '#3f7c46' : UI_C.cardInk, 'right');
   }
 
-  // The grade lands last, after every row has finished counting.
-  if (tallyGradeIn()) {
-    c.textAlign = 'center';
-    c.font = '700 ' + Math.round(f * 2.4) + 'px ui-monospace, SFMono-Regular, Menlo, monospace';
-    c.fillStyle = '#e2b04e';
-    c.fillText(tallyGrade(), px + pw * 0.5, y + f * 0.35);
+  // His letters, and the rank banged down on the slip like a postmark.
+  var cx = x + w - 104, cy = y0 + 76, story = Flow.mode === 'story';
+  if (!tallyGradeIn()) for (i = 0; i < 40; i += 2) uiRect(c, Math.round((cx + Math.cos(i * Math.PI / 20) * 56) / 2) * 2 - 2, Math.round((cy + Math.sin(i * Math.PI / 20) * 56) / 2) * 2 - 2, 4, 4, '#cdb88f');
+  else {
+    var since = Tally.t - tallyRowStart(n, rows), note = '';
+    tallyStamp(c, tallyGrade(), cx, cy, since < 5 ? 5 - since : 0);
+    if (story && Flow.beat) note = Flow.beat.rank ? 'NEW BEST' : Flow.beat.time ? 'FASTEST YET' : '';
+    if (Flow.runBest) note = 'BEST RUN';
+    if (note) uiText(c, note, cx, cy + 100, uiSize(note, 3, 180), UI_C.red, 'center');
   }
+  var of = story ? campaignLetters(LevelCur.id) : 0;
+  for (i = 0; i < of; i++) tallyLetter(c, cx - of * 24 + i * 48 + 6, cy + 118, saveLetterHas(LevelCur.id, i));
 
-  // TRY AGAIN. Drawn, not a DOM button — installKeyboard gives up Space and the
-  // arrow keys while a real <button> has focus, so one would quietly eat half
-  // the controls for the rest of the session.
-  if (tallyDone()) {
-    var bw = Math.round(pw * 0.52), bh = Math.round(f * 2.4);
-    var bx2 = Math.round(px + (pw - bw) * 0.5), by2 = Math.round(py + ph - pad - bh);
-    TALLY_BTN.x = bx2; TALLY_BTN.y = by2; TALLY_BTN.w = bw; TALLY_BTN.h = bh;
-    var pulse = ((Tally.t >> 5) & 1) === 0;
-    c.fillStyle = pulse ? '#e2b04e' : '#8a6a2d';
-    c.fillRect(bx2, by2, bw, bh);
-    c.fillStyle = '#141c2b';
-    c.font = '700 ' + Math.round(f * 1.05) + 'px ui-monospace, SFMono-Regular, Menlo, monospace';
-    c.textAlign = 'center';
-    c.fillText('TRY AGAIN', bx2 + bw * 0.5, by2 + bh * 0.5 + 1);
-  } else {
-    TALLY_BTN.w = 0;
+  if (!buttons) return;
+  var bn = buttons.length, bw = Math.floor((w - 40 - (bn - 1) * 10) / bn), by = y + h - 68;
+  if (bn === 1) bw = 300;
+  var bx0 = x + (w - bw * bn - 10 * (bn - 1)) / 2;
+  for (i = 0; i < bn; i++) {
+    var px = bx0 + i * (bw + 10), on = i === sel, bs = 3;
+    uiNip(c, px, by, bw, 52, 2, UI_C.ink);
+    uiNip(c, px + 2, by + 2, bw - 4, 48, 2, on ? (((Tally.t >> 4) & 1) ? UI_C.rust : UI_C.leather) : UI_C.brown);
+    if (on) uiRect(c, px + 6, by + 2, bw - 12, 2, UI_C.gold);
+    while (bs > 1 && uiTextW(buttons[i][1], bs) > bw - 20) bs--;
+    uiText(c, buttons[i][1], px + bw / 2, by + 37, bs, on ? UI_C.paper : UI_C.tan, 'center');
+    uiHot(i, px, by - 4, bw, 60);
   }
-  c.restore();
 }
-
-// Did a tap land on the button? In CSS pixels, the same space tallyDraw uses.
-function tallyHit(cssX, cssY) {
-  if (!Tally.open || TALLY_BTN.w <= 0) return false;
-  return cssX >= TALLY_BTN.x && cssX <= TALLY_BTN.x + TALLY_BTN.w &&
-         cssY >= TALLY_BTN.y && cssY <= TALLY_BTN.y + TALLY_BTN.h;
+// The slip: cream paper with an airmail edge, a line of holes down to the stub where the postmark goes, and a few specks of the road.
+function tallySlip(c, x, y, w, h) {
+  uiPanel(c, x, y, w, h, 'paper');
+  scrAirmail(c, x + 4, y + 4, w - 8, 8); scrAirmail(c, x + 4, y + h - 10, w - 8, 6);
+  uiRect(c, x + 4, y + 12, w - 8, 2, '#d8c69c'); uiRect(c, x + 4, y + h - 12, w - 8, 2, '#d8c69c');
+  uiRect(c, x + w - 204, y + 14, 200, h - 26, '#e2d2ae');
+  for (var i = 18; i < h - 18; i += 10) { uiRect(c, x + w - 206, y + i, 4, 4, '#a98f62'); uiRect(c, x + w - 206, y + i, 4, 1, '#7c6440'); }
+  for (i = 0; i < 46; i++) uiRect(c, x + 10 + (i * 173) % (w - 24), y + 18 + (i * 89) % (h - 40), i % 5 ? 2 : 4, 2, i & 1 ? '#dfcfa9' : '#f2e8d0');
+}
+// One of the level's letters: the envelope itself, or the dotted place where it would lie.
+function tallyLetter(c, x, y, got) {
+  if (got) { c.globalAlpha = 0.3; uiRect(c, x + 2, y + 4, 36, 26, '#4a2a14'); c.globalAlpha = 1; uiEnvelope(c, x, y, 3); return; }
+  for (var i = 0; i < 36; i += 6) { uiRect(c, x - 2 + i, y - 2, 4, 2, '#a98f62'); uiRect(c, x - 2 + i, y + 24, 4, 2, '#a98f62'); }
+  for (i = 0; i < 28; i += 6) { uiRect(c, x - 2, y - 2 + i, 2, 4, '#a98f62'); uiRect(c, x + 32, y - 2 + i, 2, 4, '#a98f62'); }
+}
+// A round postmark with the rank in it. `up` lifts it off the paper: for the last
+// few steps before it lands it is bigger than it will be.
+var TALLY_INK = Object.create(null);
+function tallyStamp(c, g, x, y, up) {
+  var r = 60 + up * 8, col = g === 'S' ? '#c98a1e' : g === 'E' ? '#8a7a6a' : UI_C.red, q = 4;
+  c.fillStyle = col;
+  for (var yy = -r; yy < r; yy += q) {
+    var o = Math.sqrt(Math.max(0, r * r - yy * yy)), a = r - 8, n = Math.abs(yy) < a ? Math.sqrt(a * a - yy * yy) : 0;
+    o = Math.round(o / q) * q; n = Math.round(n / q) * q;
+    if (n) { c.fillRect(x - o, y + yy, o - n, q); c.fillRect(x + n, y + yy, o - n, q); } else c.fillRect(x - o, y + yy, 2 * o, q);
+  }
+  for (var i = 0; i < 4; i++) { c.fillRect(x - r - 24, y - 26 + i * 16, 22, 4); c.fillRect(x + r + 2, y - 26 + i * 16, 22, 4); }
+  // The letter is the title's own face: in the small one a D is an O.
+  var key = g + col, m = TALLY_INK[key] || (TALLY_INK[key] = lfTint(lfMask(LF_DISPLAY, g, 1).canvas, col, 0, 0)), s = 5 + (up >> 1);
+  c.drawImage(m, Math.round(x - m.width * s / 2), Math.round(y - m.height * s / 2) + (g === 'S' ? 0 : 1), m.width * s, m.height * s);
 }

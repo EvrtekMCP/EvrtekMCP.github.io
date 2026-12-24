@@ -37,9 +37,9 @@ var LEVEL_CH_TILE = { '.': 0, '#': 1, '-': 2, '^': 3, 'B': 4 };
 // The keys this version of the format understands. Anything else is ignored
 // with a warning rather than a throw — the format is going to grow, and a level
 // written by a later editor must still open in an earlier game.
-var LEVEL_KEYS = ['meta', 'spawn', 'pickup', 'tiles', 'drops', 'foes', 'items', 'bins',
+var LEVEL_KEYS = ['meta', 'spawn', 'pickup', 'tiles', 'drops', 'foes', 'things', 'items', 'bins',
                   'decoys', 'trees', 'scenery', 'labels', 'checks', 'sections',
-                  'surfaces', 'platforms', 'materials', 'ledges', 'blocks', 'arena'];
+                  'surfaces', 'platforms', 'materials', 'ledges', 'blocks', 'arena', 'cams', 'rooms'];
 
 // --- the registries, generated from the engine ------------------------------
 //
@@ -58,10 +58,18 @@ function levelKindTable(prefix, valid) {
     if (!re.test(k)) continue;
     var v = g[k];
     if (typeof v !== 'number' || v !== (v | 0) || v < 0) continue;   // FOE_NAME is an array; FOE_MAX is a count
-    if (valid && !valid(v)) continue;
     var name = k.slice(prefix.length).toLowerCase();
+    if (valid && !valid(v, name)) continue;
     byName[name] = v; byVal[v] = name; names.push(name);
   }
+  names.sort();
+  return { byName: byName, byVal: byVal, names: names };
+}
+
+function levelThingTable() {
+  var byName = Object.create(null), byVal = Object.create(null), names = [];
+  if (typeof ThingKinds !== 'undefined')
+    for (var i = 0; i < ThingKinds.length; i++) { byName[ThingKinds[i].id] = i; byVal[i] = ThingKinds[i].id; names.push(ThingKinds[i].id); }
   names.sort();
   return { byName: byName, byVal: byVal, names: names };
 }
@@ -69,10 +77,10 @@ function levelKindTable(prefix, valid) {
 function levelKinds() {
   if (LevelKinds) return LevelKinds;
   LevelKinds = {
-    // FOE_MAX is a pool size, not a kind. FOE_NAME is the engine's own list of
-    // what a kind can be, so its length is the honest upper bound.
-    foe: levelKindTable('FOE_', function (v) {
-      return (typeof FOE_NAME === 'undefined') ? true : v < FOE_NAME.length;
+    // A kind is what foeKind() registered under that very name, which leaves
+    // out FOE_MAX (a pool size) whatever number it is.
+    foe: levelKindTable('FOE_', function (v, name) {
+      return !!FOE_DEFS[v] && FOE_DEFS[v].id === name;
     }),
     item: levelKindTable('IT_', function (v) {
       return (typeof ITEM_NAME === 'undefined') ? true : v < ITEM_NAME.length;
@@ -88,7 +96,9 @@ function levelKinds() {
     // What a breakable block is made of (2026-09-24). BLOCK_JAR in world.js
     // would be legal in a level file and its own brush in the Blocks group,
     // with no edit here and none there.
-    block: levelKindTable('BLOCK_')
+    block: levelKindTable('BLOCK_'),
+    // What moves or does something: off the thingKind() registry, by its id.
+    thing: levelThingTable()
   };
   return LevelKinds;
 }
@@ -144,6 +154,7 @@ function levelBuild(id, atTx, atTy) {
 
   World.w = m.w | 0; World.h = m.h | 0;
   World.px = World.w * TS; World.py = World.h * TS;
+  World.ground = (m.ground | 0) || World.h;   // the row the backgrounds are hung by
   World.t = new Uint8Array(World.w * World.h);
   World.bhp = new Uint8Array(World.w * World.h);
   World.surf = new Uint8Array(World.w);
@@ -153,6 +164,7 @@ function levelBuild(id, atTx, atTy) {
   World.mat = null; World.pstyle = null;  // per tile: from the file's runs below, or worked out at the end
   World.labels.length = 0;
   World.foes.length = 0;
+  World.things.length = 0;
   World.items.length = 0;
   World.bins.length = 0;
   World.decoys.length = 0;
@@ -163,7 +175,12 @@ function levelBuild(id, atTx, atTy) {
   World.check.tx = 0; World.check.ty = 0;
   World.checks.length = 0; World.sections.length = 0;
   World.arena = null;
+  World.cams.length = 0; World.rooms.length = 0;
   World.pickup = null;
+  World.bossDone = false;
+  // Levels of the new worlds (w02-1 and on) fill up again behind him when he
+  // goes back to a checkpoint; the first world's do not.
+  World.respawnFoes = !/^w\d\d-/.test(id);
   // WHICH FAR BACKGROUND. A level that names none wears the default, which is
   // what every level written before 2026-09-23 does — the field is additive and
   // an older file opens and plays unchanged. An id this build does not know is
@@ -292,7 +309,19 @@ function levelBuild(id, atTx, atTy) {
     var carry = (o.carry === undefined || o.carry === null)
       ? undefined : levelLookup(K.item, o.carry, 'carried item', o.tx + ',' + o.ty);
     var leash = (o.leash === undefined || o.leash === null) ? undefined : o.leash;
-    foe(fk, o.tx | 0, o.ty | 0, o.face, carry, leash);
+    if (o.v && !foeDef(fk).variants[o.v] && typeof console !== 'undefined')
+      console.warn('level: unknown variant "' + o.v + '" of enemy "' + o.kind + '" at ' + o.tx + ',' + o.ty +
+                   ' — this build knows: ' + (foeVariants(fk).join(' ') || 'none') + '. It is the plain one.');
+    // A form may also be said as a number: "up": 1 is "v": "up".
+    var form = o.v; if (!form) for (var fn in foeDef(fk).variants) if (o[fn] > 0) form = fn;
+    foe(fk, o.tx | 0, o.ty | 0, o.face, carry, leash, form || undefined, o.link);
+  }
+
+  var things = doc.things || [];
+  for (i = 0; i < things.length; i++) {
+    o = things[i];
+    var hk = levelLookup(K.thing, o.kind, 'thing', o.tx + ',' + o.ty);
+    if (hk !== undefined) thing(hk, o);
   }
 
   var bins = doc.bins || [];
@@ -322,10 +351,17 @@ function levelBuild(id, atTx, atTy) {
 
   if (doc.arena) arena(doc.arena.enterTx | 0, doc.arena.gateTx | 0, doc.arena.gateTop | 0, doc.arena.gateBot | 0);
 
+  // Its own camera zones (camZoneAt, render.js). Absent means the camera's own rules all the way.
+  var cams = doc.cams || [];
+  for (i = 0; i < cams.length; i++) World.cams.push(cams[i]);
+  // And its rooms (drawRooms, looks.js): a shop, a hold, a mill, with walls of their own behind them.
+  var rooms = doc.rooms || [];
+  for (i = 0; i < rooms.length; i++) World.rooms.push(rooms[i]);
+
   // Where the truck comes for him when there is no boss (2026-09-26). Absent —
   // which is level 1 and every file written before today — means none: the
   // level ends at its boss, as it always did.
-  if (doc.pickup) pickup(doc.pickup.tx | 0, doc.pickup.ty | 0);
+  if (doc.pickup) pickup(doc.pickup.tx | 0, doc.pickup.ty | 0, doc.pickup.near | 0);
 
   worldClassify(looksGiven);
   // The maxima, taken now because the level eats its own evidence: blockHit()
@@ -343,6 +379,8 @@ function levelBuild(id, atTx, atTy) {
   var hasAt = atTx !== undefined && atTx !== null && isFinite(atTx);
   var hasAtY = hasAt && atTy !== undefined && atTy !== null && isFinite(atTy);
   if (hasAt) levelSpawnAt(atTx | 0, hasAtY ? (atTy | 0) : undefined);
+
+  thingsReset();                          // here, so whoever builds a level cannot forget it
 
   LevelCur.id = id;
   LevelCur.at = hasAt ? (atTx | 0) : null;
@@ -386,6 +424,15 @@ function levelSpawnAt(tx, ty) {
       var d = (byRow ? (dx * dx + dy * dy) * 1048576 : 0) + Math.abs(dx) * 1024 + (dx > 0 ? 512 : 0) + (World.h - y);
       if (d < bestD) { bestD = d; best = x; bestY = y; }
     }
+  }
+  // A level that is one long train has hardly a tile to stand on: whatever carries him (`stand`, js/things.js) counts as well.
+  for (var i = 0; typeof ThingKinds !== 'undefined' && i < World.things.length; i++) {
+    var def = ThingKinds[World.things[i].kind], o = World.things[i].spec, r = o.ty | 0, c0 = o.tx | 0, c1 = c0 + ((o.w | 0) || (def ? def.w : 1)) - 1;
+    if (!def || !def.stand) continue;
+    var c = Math.max(Math.min(c0 + 1, c1), Math.min(c1 - 1, tx)), ddx = c - tx, ddy = byRow ? r - ty : 0;
+    if (Math.abs(ddx) > 24 || r < 2 || tileAt(c, r - 1) !== EMPTY || tileAt(c, r - 2) !== EMPTY) continue;
+    var dd = (byRow ? (ddx * ddx + ddy * ddy) * 1048576 : 0) + Math.abs(ddx) * 1024 + (ddx > 0 ? 512 : 0) + (World.h - r);
+    if (dd < bestD) { bestD = dd; best = c; bestY = r; }
   }
   if (best < 0) {
     if (typeof console !== 'undefined') console.warn('level: nowhere to stand near tile ' + tx + '; keeping the level\'s own spawn.');

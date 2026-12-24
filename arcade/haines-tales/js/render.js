@@ -12,7 +12,13 @@ var VIEW_H = 496;                 // default backbuffer height, overridden by TU
 var ASPECT_MIN = 1.48, ASPECT_MAX = 2.60;
 
 var view = { w: 880, h: VIEW_H };
-var Cam = { x: 0, y: 0, prevX: 0, prevY: 0 };
+var Cam = {
+  x: 0, y: 0, prevX: 0, prevY: 0, vx: 0, vy: 0,
+  dir: 1, ext: 0,                 // which way he is going, and the furthest he has got that way
+  lead: 0, leadV: 0,              // how far ahead of that point it looks
+  gy: 0, drop: 0, air: false, stiff: 0,    // the height of his last footing; how far down it is looking
+  zone: null, soft: 1, zoom: 1    // the level's own rule for this stretch, and how far into it we have eased
+};
 
 var back = null, bx = null;       // backbuffer canvas + context
 
@@ -83,7 +89,8 @@ function attachBackbuffer(canvasEl) {
 }
 
 function resizeView(cssW, cssH) {
-  var vh = Math.max(120 * (TS / 16), (TUNE.viewH | 0) || VIEW_H);
+  // A camera zone may show more or less of the world (Cam.zoom, 1 is normal).
+  var vh = Math.max(120 * (TS / 16), Math.round(((TUNE.viewH | 0) || VIEW_H) / (Cam.zoom || 1)));
   if (vh % 2) vh++;
   var aspect = cssW / Math.max(1, cssH);
   var w = Math.round(vh * Math.max(ASPECT_MIN, Math.min(ASPECT_MAX, aspect)));
@@ -94,50 +101,231 @@ function resizeView(cssW, cssH) {
 }
 
 // --- Camera ----------------------------------------------------------------
+//
+// He runs at 12.8 tiles a second, so what the camera is for is SEEING WHAT IS
+// COMING. Three ideas, all old ones:
+//
+//   AHEAD   it sits up to camLead tiles in front of him, more the faster he
+//           goes. It follows a point that already moves at his speed, so there
+//           is no lag to eat the lead (the first version lost 1.2 of its 2.9
+//           tiles that way).
+//   STILL   turning round does not swing it. It keeps the furthest point he
+//           reached and waits there until he has come camTurn tiles back; two
+//           quick turns in a fight move it by nothing at all.
+//   LEVEL   a jump does not move it. It holds the height of the last thing he
+//           stood on until he lands somewhere else or leaves a band of about a
+//           jump and a bit. Falling is the exception: it goes with him and
+//           looks further down the faster he drops.
+//
+// Every move is a critically damped spring on a moving target, so nothing
+// jumps and nothing overshoots. A level can place zones that override it:
+// see camZoneAt.
+
+var CAM_EDGE = 4.5;            // tiles: he is never nearer the side of the picture than this
+var CAM_REST = 1.75;           // tiles of lead while he stands still
+var CAM_BAND = 4.25;           // tiles above his last footing before it goes up with him
+var CAM_DROP = 3.5;            // tiles it looks down, at full falling speed
 
 function clampCamX(x) { return Math.max(0, Math.min(World.px - view.w, x)); }
-function clampCamY(y) { return Math.max(0, Math.min(World.py - view.h, y)); }
+// On a phone the picture may run a little past the bottom of the level, so the
+// street can clear the thumbs in a level with little ground under it. drawTiles
+// carries the last row on down.
+function clampCamY(y) { return Math.max(0, Math.min(World.py - view.h + camUnder(), y)); }
+
+function camTouch() { return typeof Touch !== 'undefined' && Touch.on && Touch.groundY > 0; }
+function camUnder() { return camTouch() ? TS * 3 : 0; }
 
 function camAnchorY() { return view.h * (TUNE.camAnchor || 0.655); }
 
+// Where the soles of his feet sit in the picture, in world px from the top. The
+// tuned place, or higher if THROW and JUMP would cover the street there.
+function camFeetLine() {
+  var line = camAnchorY() + standHeight() * 0.5;
+  if (camTouch()) line = Math.min(line, Math.max(view.h * 0.5, (Touch.groundY - Fit.oy) / Fit.scale));
+  return line;
+}
+
+// A LEVEL'S OWN CAMERA. World.cams, from "cams" in the level file: the first
+// zone whose columns he is in, or null.
+//   x0, x1   columns, x1 one past the last
+//   y        the floor row to hold the picture at, whatever he does
+//   lock     true: the picture never shows outside x0..x1; if the zone is
+//            narrower than the picture it stands still in the middle of it
+//   lead     tiles of look-ahead here instead of camLead
+//   zoom     1 is normal, 0.8 shows a quarter more, 1.25 comes closer
+function camZoneAt(px) {
+  var a = World.cams;
+  if (!a) return null;
+  for (var i = 0; i < a.length; i++) if (px >= a[i].x0 * TS && px < a[i].x1 * TS) return a[i];
+  return null;
+}
+
+// The middle of him, or the spot he is about to be dropped at: the truck drives
+// into a still picture instead of dragging it in from the left.
+function camMid() {
+  if (typeof Stage !== 'undefined' && (Stage.phase === ST_INTRO_DRIVE || Stage.phase === ST_INTRO_DOOR))
+    return Stage.truckTo + TUNE.truckDoorX + P.w * 0.5;
+  return P.x + P.w * 0.5;
+}
+
+// A boss who is awake, if there is one: he is worth looking at.
+function camBoss() {
+  if (!World.arena || !World.arena.sealed) return null;
+  for (var i = 0; i < Foes.n; i++) {
+    var f = Foes.a[i];
+    if (f.alive && f.s1 && (f.def ? f.def.boss : f.kind === FOE_BOSS)) return f;
+  }
+  return null;
+}
+
+// Keeps the middle of the picture inside a locked zone.
+function camZoneX(z, fx) {
+  if (!z || !z.lock) return fx;
+  var a = z.x0 * TS + view.w * 0.5, b = z.x1 * TS - view.w * 0.5;
+  return a >= b ? (z.x0 + z.x1) * TS * 0.5 : Math.max(a, Math.min(b, fx));
+}
+
 function camSnap() {
-  Cam.x = Cam.prevX = clampCamX(P.x + P.w * 0.5 - view.w * 0.5);
-  Cam.y = Cam.prevY = clampCamY(P.y + P.h * 0.5 - camAnchorY());
+  var mid = camMid(), z = camZoneAt(mid);
+  var max = (z && z.lead !== undefined ? z.lead : TUNE.camLead) * TS;
+  Cam.zone = z;
+  camZoom(z && z.zoom ? z.zoom : 1, 1);
+  Cam.dir = P.facing < 0 ? -1 : 1;
+  Cam.ext = mid;
+  Cam.lead = Cam.dir * Math.min(max, CAM_REST * TS); Cam.leadV = 0;
+  Cam.gy = z && z.y !== undefined ? z.y * TS : P.y + P.h;
+  Cam.drop = 0; Cam.soft = 1; Cam.air = false; Cam.stiff = 0;
+  Cam.x = Cam.prevX = clampCamX(camZoneX(z, mid + Cam.lead) - view.w * 0.5);
+  Cam.y = Cam.prevY = clampCamY(Cam.gy - camFeetLine());
+  Cam.vx = Cam.vy = 0;
+}
+
+// Zoom changes the size of the backbuffer, so it moves in steps of 1/64 and only
+// when a zone asks for it.
+function camZoom(want, dt) {
+  if (Cam.zoom === want) return;
+  var was = Cam.zoom, d = want - was, step = dt * 0.45;
+  Cam.zoom = Math.abs(d) <= step ? want : was + (d > 0 ? step : -step);
+  if (Cam.zoom !== want && Math.round(Cam.zoom * 64) === Math.round(was * 64)) return;
+  var mx = Cam.x + view.w * 0.5, h0 = view.h;
+  if (typeof fitView === 'function') fitView();
+  Cam.x = Cam.prevX = mx - view.w * 0.5;                       // about the middle...
+  Cam.y = Cam.prevY = Cam.y + (h0 - view.h) * (TUNE.camAnchor || 0.655);   // ...and about his feet
 }
 
 function camStep(dt) {
   Cam.prevX = Cam.x; Cam.prevY = Cam.y;
-  // A little look-ahead in the direction of travel: you see where you are
-  // going rather than where you have been, which reads as the game keeping up.
-  var lead = Math.max(-TS * 2.875, Math.min(TS * 2.875, P.vx * 0.24));
-  var tx = clampCamX(P.x + P.w * 0.5 - view.w * 0.5 + lead);
-  var ty = clampCamY(P.y + P.h * 0.5 - camAnchorY());
-  var kx = 1 - Math.exp(-11 * dt);
-  var ky = 1 - Math.exp(-(P.grounded ? 9 : 5.5) * dt);
-  Cam.x += (tx - Cam.x) * kx;
-  Cam.y += (ty - Cam.y) * ky;
+  var mid = camMid(), feet = P.y + P.h, z = camZoneAt(mid);
+  if (z !== Cam.zone) { Cam.zone = z; Cam.soft = 0; }           // a new rule is eased into
+  Cam.soft = Math.min(1, Cam.soft + dt / 0.9);
+  camZoom(z && z.zoom ? z.zoom : 1, dt);
+
+  // --- Sideways ---
+  var max = Math.min((z && z.lead !== undefined ? z.lead : TUNE.camLead) * TS, view.w * 0.5 - CAM_EDGE * TS);
+  var d = Cam.dir;
+  var backBy = (Cam.ext - mid) * d;            // how far he has come back from his furthest point
+  if (backBy <= 0) { Cam.ext = mid; backBy = 0; }
+  // Mid-air it waits longer: kicking up a shaft is not changing his mind.
+  else if (P.knockT <= 0 && P.vx * d < -60 && backBy > TS * TUNE.camTurn * (P.grounded ? 1 : 2.4)) {
+    Cam.lead = Cam.ext + Cam.lead - mid;       // the same point, counted from the new side
+    Cam.ext = mid; backBy = 0;
+    d = Cam.dir = -d;
+    Cam.soft = Math.min(Cam.soft, 0.3);        // and swung round to gently
+  }
+  var boss = camBoss(), want = Cam.lead, w;
+  if (boss) want = Math.max(-max, Math.min(max, (boss.x + boss.w * 0.5 - Cam.ext) * 0.4));
+  else if (backBy === 0) {
+    var s = Math.max(0, Math.min(1, P.vx * d / TUNE.maxRun));
+    var rest = Math.min(max, CAM_REST * TS);
+    want = d * (rest + (max - rest) * s * s * (3 - 2 * s));
+  }
+  // Out quickly, home slowly: he stops for a second far more often than for good.
+  w = boss ? 2.2 : (want - Cam.lead) * d > 0 ? 4.6 : 1.5;
+  Cam.leadV += (w * w * (want - Cam.lead) - 2 * w * Cam.leadV) * dt;
+  Cam.leadV = Math.max(-560, Math.min(560, Cam.leadV));
+  Cam.lead += Cam.leadV * dt;
+
+  var fx = Cam.x + view.w * 0.5, raw = Cam.ext + Cam.lead, tx = camZoneX(z, raw);
+  tx = clampCamX(tx - view.w * 0.5) + view.w * 0.5;
+  // The target's own speed, so the spring has nothing to catch up with. None at
+  // the edge of the world, in a locked room, or while he is doubling back.
+  var tv = Math.abs(tx - raw) > 0.5 ? 0 : (backBy > 0 ? 0 : P.vx) + Cam.leadV;
+  w = 14 * (0.25 + 0.75 * Cam.soft);
+  Cam.vx += (w * w * (tx - fx) + 2 * w * (tv - Cam.vx)) * dt;
+  fx += Cam.vx * dt;
+  if (!z || !z.lock) {
+    var edge = view.w * 0.5 - CAM_EDGE * TS;
+    fx = Math.max(mid - edge, Math.min(mid + edge, fx));
+  }
+  Cam.x = clampCamX(fx - view.w * 0.5);
+  if (Cam.x !== fx - view.w * 0.5) Cam.vx = 0;
+
+  // --- Up and down ---
+  var line = camFeetLine(), ref, ref0 = Cam.gy, ty, vy = 0, air;
+  // A wall is footing once it has carried him up a couple of tiles. Brushing one in a jump is not.
+  air = !P.grounded && !(P.onWall && Math.abs(feet - Cam.gy) > TS * 2.5);
+  if (z && z.y !== undefined) {
+    ref = z.y * TS; w = 6; Cam.drop = 0;
+    Cam.gy = feet;
+  } else if (!air) {
+    if (Cam.air) Cam.stiff = 5;                 // stiffer as he lands: it stops with him, not after him
+    Cam.stiff = Math.max(0, Cam.stiff - 26 * dt);
+    Cam.drop -= Cam.drop * Math.min(1, 6 * dt);
+    Cam.gy = feet; ref = feet + Cam.drop; w = (P.onWall ? 5 : 6.5) + Cam.stiff;
+  } else if (feet > ref0) {
+    // Below the last thing he stood on: down with him, and looking further down.
+    var k = Math.max(0, P.vy) / TUNE.maxFall;
+    Cam.drop += (CAM_DROP * TS * k * k - Cam.drop) * Math.min(1, 7 * dt);
+    ref = feet + Cam.drop; vy = P.vy; w = 11;
+  } else {
+    ref = Math.min(ref0, feet + CAM_BAND * TS); w = 8;
+    if (ref < ref0) vy = P.vy;
+  }
+  Cam.air = air;
+  ty = clampCamY(ref - line);
+  if (ty !== ref - line) vy = 0;
+  if (P.lost) {                                  // nothing down there: the picture stays with the road and he drops out of it
+    var deep = Math.max(Cam.y, P.footY + FALL_SEEN * TS - view.h);
+    if (ty > deep) { ty = deep; vy = 0; }
+  }
+  w *= 0.35 + 0.65 * Cam.soft;
+  Cam.vy += (w * w * (ty - Cam.y) + 2 * w * (vy - Cam.vy)) * dt;
+  Cam.y += Cam.vy * dt;
+  // Whatever a zone asks for, he stays in the picture.
+  if (Stage.phase === ST_PLAY && feet < World.py && !P.lost) {
+    var hi = P.y - TS * 1.6, lo = feet + TS - view.h;
+    if (Cam.y > hi) { Cam.y = hi; Cam.vy = Math.min(Cam.vy, 0); }
+    if (Cam.y < lo) { Cam.y = lo; Cam.vy = Math.max(Cam.vy, 0); }
+  }
+  var cy = clampCamY(Cam.y);
+  if (cy !== Cam.y) { Cam.y = cy; Cam.vy = 0; }
 }
 
 // --- Particles: a fixed pool, never allocated after boot -------------------
+// The bursts themselves are in feel.js (fxDust, fxSpark, fxPaper and so on),
+// which every simulation file may call. puff() is the first one, kept as it was.
 
-var PART_MAX = 96;
+var PART_MAX = 256;
 var Parts = { n: 0, a: [] };
 (function () {
   for (var i = 0; i < PART_MAX; i++)
-    Parts.a.push({ x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, r: 1, c: '#cdd9e8' });
+    Parts.a.push({ x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, r: 1, c: '#cdd9e8', k: 0, g: 0, d: 1, s: 0 });
 })();
+
+function partAdd(k, x, y, vx, vy, life, r, col, g, drag) {
+  if (Parts.n >= PART_MAX) return null;
+  var p = Parts.a[Parts.n++];
+  p.k = k; p.x = x; p.y = y; p.vx = vx; p.vy = vy;
+  p.life = p.max = life; p.r = r; p.c = col; p.g = g; p.d = drag;
+  p.s = Math.random() * 6.283;
+  return p;
+}
 
 function puff(x, y, vx, vy, n, col) {
   var u = TS / 16;                        // spreads and grain sizes were authored at TS = 16
-  for (var i = 0; i < n && Parts.n < PART_MAX; i++) {
-    var p = Parts.a[Parts.n++];
-    p.x = x; p.y = y;
-    p.vx = vx + (Math.random() - 0.5) * 46 * u;
-    p.vy = vy + (Math.random() - 0.5) * 34 * u;
-    p.max = p.life = 0.22 + Math.random() * 0.24;
-    p.r = (1 + (Math.random() * 1.6 | 0)) * u;
-    p.c = col || PAL.dust;
-  }
+  for (var i = 0; i < n && Parts.n < PART_MAX; i++)
+    partAdd(0, x, y, vx + (Math.random() - 0.5) * 46 * u, vy + (Math.random() - 0.5) * 34 * u,
+            0.22 + Math.random() * 0.24, (1 + (Math.random() * 1.6 | 0)) * u, col || PAL.dust, 260 * u, 0.94);
 }
 
 function partsStep(dt) {
@@ -150,17 +338,35 @@ function partsStep(dt) {
       continue;
     }
     p.x += p.vx * dt; p.y += p.vy * dt;
-    p.vy += 260 * (TS / 16) * dt; p.vx *= 0.94;
+    p.vy += p.g * dt; p.vx *= p.d;
+    if (p.k === 2) {                      // paper: it catches the air and slides about
+      p.s += 9 * dt; p.x += Math.sin(p.s) * 46 * dt;
+      if (p.vy > 95) p.vy = 95;
+    } else if (p.k === 8) {
+      p.s += p.w * dt;                    // a piece of a block: it falls out of the picture, past everything
+    } else if (p.k === 5 && p.vy > 0 && isBlocking(tileAt(Math.floor(p.x / TS), Math.floor(p.y / TS)))) {
+      p.y = Math.floor(p.y / TS) * TS - 1; p.vy *= -0.36; p.vx *= 0.6;
+    }
   }
 }
 
 function drainFx() {
   var mid = P.x + P.w * 0.5, u = TS / 16;   // launch speeds were authored at TS = 16
-  if (P.fxLand) { puff(mid, P.y + P.h, 0, -26 * u, 5); P.fxLand = 0; }
-  if (P.fxJump) { puff(mid, P.y + P.h, 0, -10 * u, P.fxJump === 2 ? 7 : 4); P.fxJump = 0; }
-  if (P.fxWall) { puff(mid, P.y + P.h * 0.6, P.vx * 0.25, 0, 7); P.fxWall = 0; }
-  if (P.fxHurt) { puff(mid, P.y + P.h * 0.5, 0, -60 * u, 9, PAL.spike); P.fxHurt = 0; }
+  if (P.fxLand) { feelLand(P.impact); P.fxLand = 0; }
+  if (P.fxJump) { feelJump(P.fxJump === 2); P.fxJump = 0; }
+  if (P.fxWall) {
+    fxCloud(P.vx > 0 ? P.x : P.x + P.w, P.y + P.h * 0.8, P.vx > 0 ? 1 : -1, 2);
+    fxDust(P.vx > 0 ? P.x : P.x + P.w, P.y + P.h * 0.7, P.vx > 0 ? 1 : -1, 5);
+    Feel.sqV = -1.6; P.fxWall = 0;
+  }
+  if (P.fxHurt) {
+    puff(mid, P.y + P.h * 0.5, 0, -60 * u, 6, PAL.spike);
+    fxPaper(mid, P.y + P.h * 0.4, P.vx > 0 ? 1 : -1, 5);
+    feelHit(0.5, mid, P.y + P.h * 0.4);
+    P.fxHurt = 0;
+  }
   if (P.fxToss) { puff(mid + P.aimX * P.w, P.y + P.h * 0.35, 0, 0, 2, PAL.mail); P.fxToss = 0; }
+  feelFeet();
 }
 
 // --- Drawing ---------------------------------------------------------------
@@ -193,7 +399,7 @@ function farPainted(cx, cy) {
   // a clip; an id this build has never heard of falls back to the city, and a
   // background whose SHEET is not painted yet fails exactly the way a missing
   // sheet has always failed here — drawParallax draws its rectangles instead.
-  var name = bgFarClip(World.background);
+  var now = looksNow().def, name = bgFarClip(now && now.old ? now.old : World.background);
   var c = SPR.clips[name];
   if (!c || !sprHas(name)) return false;
   var sheet = SPR.sheets[c.file];
@@ -204,7 +410,7 @@ function farPainted(cx, cy) {
   var top = Math.round(view.h * 0.62 - c.h + cy * 0.06);
   var x0 = -(((Math.round(f) % c.w) + c.w) % c.w);
   for (var x = x0; x < view.w; x += c.w)
-    bx.drawImage(sheet.img, c.x, c.y, c.w, c.h, x, top, c.w, c.h);
+    bx.drawImage(sprTinted(sheet, SPR.tint), c.x, c.y, c.w, c.h, x, top, c.w, c.h);
   return true;
 }
 
@@ -241,10 +447,7 @@ function drawParallax(cx, cy) {
 // you see from underneath, which is the only face a ceiling ever shows. Indexed
 // by SURF_*, and the last two are the tiles brick and ceiling were before they
 // were materials — no new art.
-var TILE_SURF_CLIP = ['tile.street', 'tile.kerb', 'tile.pavement', 'tile.grass', 'tile.dirt',
-                      'tile.cobble', 'tile.planks', 'tile.stone',
-                      'tile.moss', 'tile.mud', 'tile.sandstone',
-                      'tile.brick', 'tile.roof'];
+// TILE_SURF_CLIP lives in js/looks.js, filled by surfKind().
 
 // What a solid tile is made of. A World built before World.mat existed has
 // none, and reads as street, which is what SURF_STREET = 0 has always meant.
@@ -257,7 +460,7 @@ function matAt(tx, ty) {
 // show: that is the fix ruling 42 asked for ("if a block or box or crate are
 // placed on top of pavers the paver becomes dirt instead"). The edges answer
 // as tileAt does: the sides and the top of the world are solid, the bottom open.
-function solidAt(tx, ty) { return tileAt(tx, ty) === SOLID; }
+function solidAt(tx, ty) { return tileAt(tx, ty) === SOLID && !gateAt(tx, ty); }
 
 // WHAT A ONE-WAY LEDGE IS BUILT OF, by the ledge's own style (per tile since
 // 0.9.0, so two ledges in one column can differ).
@@ -269,8 +472,7 @@ function solidAt(tx, ty) { return tileAt(tx, ty) === SOLID; }
 // the opposite of "add variety without repainting anything". The city's
 // background keeps the plain `bg.far` name for the same reason. Only the two
 // NEW styles need new art.
-var PLAT_CLIP = ['tile.oneway', 'plat.grate', 'plat.stone',
-                 'plat.log', 'plat.vine', 'plat.scaffold'];
+// PLAT_CLIP lives in js/looks.js, filled by platKind().
 
 function platStyleAt(tx, ty) {
   return World.pstyle ? World.pstyle[wIdx(tx, ty)] | 0 : PLAT_WOOD;
@@ -280,6 +482,14 @@ function platClipFor(tx, ty) {
   return PLAT_CLIP[platStyleAt(tx, ty)] || 'tile.oneway';
 }
 
+// Which end of a ledge this tile is, for a style that has painted ends: 0 left,
+// 1 right, 2 alone, -1 the middle. A ledge that runs into a wall has no end there.
+function platEnd(tx, ty) {
+  var l = platRunsOn(tx - 1, ty), r = platRunsOn(tx + 1, ty);
+  return l ? (r ? -1 : 1) : (r ? 0 : 2);
+}
+function platRunsOn(tx, ty) { var v = tileAt(tx, ty); return v === ONEWAY || v === SOLID; }
+
 // WHAT A BREAKABLE BLOCK IS MADE OF, by the tile's block style (2026-09-24).
 // Indexed by BLOCK_*, one row of blocks.png each.
 //
@@ -288,7 +498,7 @@ function platClipFor(tx, ty) {
 // and cracking in its three states right now. Keying crates straight to an
 // undrawn block.crate would have swapped level 1's blocks for rectangles until
 // Yori delivered. The moment block.crate IS painted it wins, with no edit.
-var BLOCK_CLIP = ['block.crate', 'block.barrel', 'block.metal', 'block.basket'];
+// BLOCK_CLIP lives in js/looks.js, filled by blockKind().
 
 function blockStyleAt(tx, ty) {
   return World.bstyle ? World.bstyle[wIdx(tx, ty)] | 0 : 0;
@@ -317,31 +527,26 @@ function tileClipFor(tx, ty, v) {
   if (v === HAZARD) return 'tile.hazard';
   if (v !== SOLID) return null;
   var k = matAt(tx, ty);
+  var d = SURF_DEF[k], face = TILE_SURF_CLIP[k] || 'tile.street';
+  if (!d) return face;
   // BRICK is brick all the way through: a wall looks the same from every side.
-  if (k === SURF_BRICK) return 'tile.brick';
-  // CEMENT is the ceiling's slab: the face you can see from below is the
-  // soffit, and the mass above it is brick. One row of cement, however deep
-  // the slab goes — exactly the ceiling 0.8.6 drew, now because the tile is
-  // cement and not because it touches the top of the world.
-  if (k === SURF_CEMENT) return solidAt(tx, ty + 1) ? 'tile.brick' : 'tile.roof';
+  if (d.face === 'all') return face;
+  // A CEILING (cement) shows its face from below, and the mass above it is
+  // brick. One row of it, however deep the slab goes.
+  if (d.face === 'below') return solidAt(tx, ty + 1) ? (d.under || 'tile.brick') : face;
   // A PAVING shows its face wherever nothing solid covers it — under open air,
   // a crate, a ledge or spikes alike — and earth where something does. So a
   // street can float, sit on brick, or be stacked three deep in one column, and
   // each one is the street it was painted as.
-  if (solidAt(tx, ty - 1)) return 'tile.dirt';
-  return TILE_SURF_CLIP[k] || 'tile.street';
+  if (!solidAt(tx, ty - 1)) return face;
+  if (d.sub && !solidAt(tx, ty - 2)) return d.sub;
+  return d.under || 'tile.dirt';
 }
 
 // Which VARIANT. Fixed per tile position, never random per frame, or the road
 // would boil. A cheap integer hash of the coordinates: the same tile is the
 // same variant every frame and for the whole run, but neighbours differ.
-// How often a tile is the PLAIN frame, per material, as a percentage. A surface
-// is a single row a few hundred tiles long, so features on it are punctuation.
-// A bulk fill is thousands of tiles stacked fifteen deep, and the same rate
-// turns it into wallpaper: at 38% the ceiling grew a standpipe every third
-// brick. The rule is the material's AREA, not its taste — the more of it there
-// is, the rarer the feature has to be to still read as one.
-var TILE_PLAIN = { 'tile.brick': 90, 'tile.dirt': 86, 'tile.roof': 80 };
+// TILE_PLAIN, how often each clip shows its plain frame, is in js/looks.js.
 
 function tileVariant(tx, ty, n, name) {
   if (n <= 1) return 0;
@@ -379,11 +584,23 @@ function tilePainted(tx, ty, v, sx, sy) {
   } else if (v === HAZARD) {
     f = Math.floor(Level.time * 8) % c.frames;          // animated, and shared so a row pulses together
   } else {
+    if (v === ONEWAY) {
+      var pd = PLAT_DEF[platStyleAt(tx, ty)], end = pd && pd.ends ? platEnd(tx, ty) : -1;
+      if (end >= 0 && sprDraw(bx, pd.ends, end, sx + TS * 0.5, sy + TS, false)) return true;
+    }
     f = tileVariant(tx, ty, c.frames, name);
   }
   // sprClip defaults a cell origin to (w/2, h), so a tile is placed by its
   // CENTRE-BOTTOM, not its top-left corner.
-  return sprDraw(bx, name, f, sx + TS * 0.5, sy + TS, false);
+  if (v === HAZARD && tileAt(tx, ty - 1) === SOLID && tileAt(tx, ty + 1) !== SOLID) {      // under a ceiling it hangs
+    bx.save(); bx.translate(sx + TS * 0.5, sy); bx.scale(1, -1); var hung = sprDraw(bx, name, f, 0, 0, false); bx.restore(); return hung;
+  }
+  if (v !== HAZARD || !SPR.tint) return sprDraw(bx, name, f, sx + TS * 0.5, sy + TS, false);
+  // In a dark level what hurts stays as clear as he is.
+  var lit = SPR.tint; looksLight('who');
+  var drew = sprDraw(bx, name, f, sx + TS * 0.5, sy + TS, false);
+  SPR.tint = lit;
+  return drew;
 }
 
 // --- placeholders for the kinds that have no art yet ------------------------
@@ -397,6 +614,19 @@ function tilePainted(tx, ty, v, sx, sy) {
 // Each is keyed to the MATERIAL rather than decorated freely — cobble is
 // rounded lumps, planks run along the way you walk, stone is big flat slabs —
 // so the placeholder and the painted tile will read as the same idea.
+
+// A registered kind with no art yet: its own drawing, or its three colours. The
+// kinds older than js/looks.js have neither and use the rectangles below.
+function lookFallback(d, tx, ty, sx, sy, open, h) {
+  if (!d || (!d.fallback && !d.cols)) return false;
+  if (d.fallback) { d.fallback(bx, sx, sy, tx, ty, open); return true; }
+  bx.fillStyle = d.cols[1] || d.cols[0]; bx.fillRect(sx, sy, TS, h);
+  if (open) { bx.fillStyle = d.cols[0]; bx.fillRect(sx, sy, TS, Math.min(8, h >> 1)); }
+  bx.fillStyle = d.cols[2] || d.cols[0];
+  if (open) bx.fillRect(sx, sy + Math.min(8, h >> 1), TS, 2);
+  if (h === TS) bx.fillRect(sx + ((tx * 11 + ty * 7) % 24), sy + 14 + ((tx * 5 + ty * 13) % 12), 6, 2);
+  return true;
+}
 
 function surfFallback(tx, ty, sx, sy, u) {
   var k = matAt(tx, ty);                             // the tile's own material, not its column's (0.9.0)
@@ -566,18 +796,58 @@ function drawTiles(cx, cy) {
   var x0 = Math.max(0, Math.floor(cx / TS));
   var x1 = Math.min(World.w - 1, Math.ceil((cx + view.w) / TS));
   var y0 = Math.max(0, Math.floor(cy / TS));
-  var y1 = Math.min(World.h - 1, Math.ceil((cy + view.h) / TS));
-  var u = TS / 16;               // art unit: every tile detail below was authored at TS = 16
+  var y1 = Math.min(World.h - 1 + camUnder() / TS, Math.ceil((cy + view.h) / TS));
+  if (drawTilesKept(cx, cy, x0, y0, x1, y1)) paintTiles(cx, cy, x0, y0, x1, y1, 2);
+  else paintTiles(cx, cy, x0, y0, x1, y1, 0);
+}
 
-  for (var ty = y0; ty <= y1; ty++) {
+// What holds a ledge up from above (platKind's `hung`: [light, dark]): a thin chain from each free end up to the first thing over it, or out of the picture.
+function ledgeChain(d, x, tx, ty, cy) {
+  var t = ty - 1, y = ty * TS - cy + 2, v;
+  while (t >= 0 && (v = tileAt(tx, t)) !== SOLID && v !== ONEWAY) t--;
+  var top = t < 0 ? -8 : Math.max(-8, (t + (v === ONEWAY ? 0.5 : 1)) * TS - cy);
+  if (y < top + 8 || top > view.h) return;
+  lookChain(x + 2, top, y, looksMix(d.hung[0], '#707890', 0.5), looksMix(d.hung[1], '#707890', 0.45), t >= 0);
+}
+
+// What holds a ledge up, for a kind that asks for it (platKind's `posts`): a pole under each free end, down to the first thing
+// that stands there, and off the picture over a hole. An end that runs into a wall is held by the wall.
+function drawLedgePosts(cx, cy) {
+  var x0 = Math.max(0, Math.floor(cx / TS)), x1 = Math.min(World.w - 1, Math.ceil((cx + view.w) / TS)), low = Math.min(World.h - 1, Math.ceil((cy + view.h) / TS));
+  for (var tx = x0; tx <= x1; tx++) for (var ty = 0; ty < World.h; ty++) {
+    if (tileAt(tx, ty) !== ONEWAY) continue;
+    var d = PLAT_DEF[platStyleAt(tx, ty)], l = tileAt(tx - 1, ty), r = tileAt(tx + 1, ty);
+    if (d && d.hung && ((l !== ONEWAY && l !== SOLID) || (r !== ONEWAY && r !== SOLID))) ledgeChain(d, tx * TS - cx + (l !== ONEWAY && l !== SOLID ? 10 : TS - 14), tx, ty, cy);
+    if (!d || !d.posts || !((l !== ONEWAY && l !== SOLID) || (r !== ONEWAY && r !== SOLID))) continue;
+    var b = ty + 1, v;
+    while (b <= low && (v = tileAt(tx, b)) !== SOLID && v !== ONEWAY) b++;
+    var x = tx * TS - cx + (l !== ONEWAY ? 8 : TS - 14), y = ty * TS - cy + 8, h = b * TS - cy - y;
+    if (h < TS || y + h < 0) continue;
+    lookPole(x + 3, y, y + h, d.posts[0], d.posts[1], LEGS_AIR[String(d.id).slice(0, 3)] || '#606c80');
+  }
+}
+
+// part 0: every tile, straight to the screen (the editor). The game keeps the
+// street painted (drawTilesKept, js/looks.js): part 1 is what goes into the kept
+// pieces, all but the animated spikes, and part 2 is the spikes.
+function paintTiles(cx, cy, x0, y0, x1, y1, part) {
+  var u = TS / 16;               // art unit: every tile detail below was authored at TS = 16
+  if (part !== 2) drawLegs(cx, cy, x0, y0, x1, y1);              // what holds the hanging ground up (js/looks.js)
+
+  for (var row = y0; row <= y1; row++) {
+    var ty = Math.min(row, World.h - 1);        // below the level, the last row goes on down
     for (var tx = x0; tx <= x1; tx++) {
       var v = World.t[wIdx(tx, ty)];
-      if (v === EMPTY) continue;
-      var sx = tx * TS - cx, sy = ty * TS - cy;
+      if (v === EMPTY || v === SHUT || (row !== ty && v !== SOLID)) continue;
+      if (part && (v === HAZARD) !== (part === 2)) continue;
+      if (v === SOLID && gateAt(tx, ty)) continue;                   // the door of a boss's room: drawGate
+      var sx = tx * TS - cx, sy = row * TS - cy;
 
       if (tilePainted(tx, ty, v, sx, sy)) continue;
 
       if (v === SOLID) {
+        var sd = SURF_DEF[matAt(tx, ty)];
+        if (lookFallback(sd, tx, ty, sx, sy, sd && (sd.face === 'all' || !solidAt(tx, ty + (sd.face === 'below' ? 1 : -1))), TS)) continue;
         bx.fillStyle = PAL.rock;
         bx.fillRect(sx, sy, TS, TS);
         if (tileAt(tx, ty - 1) !== SOLID) {
@@ -603,14 +873,14 @@ function drawTiles(cx, cy) {
         if (tileAt(tx - 1, ty) !== SOLID) bx.fillRect(sx, sy + 3 * u, 1 * u, TS - 3 * u);
         if (tileAt(tx + 1, ty) !== SOLID) bx.fillRect(sx + TS - 1 * u, sy + 3 * u, 1 * u, TS - 3 * u);
       } else if (v === ONEWAY) {
-        platFallback(tx, ty, sx, sy, u);
+        if (!lookFallback(PLAT_DEF[platStyleAt(tx, ty)], tx, ty, sx, sy, true, 10)) platFallback(tx, ty, sx, sy, u);
       } else if (v === BREAK) {
         var maxHp = Math.max(1, TUNE.blockHp | 0);
         var left = World.bhp[wIdx(tx, ty)] || maxHp;
         var gone = 1 - left / maxHp;
         var bk = blockStyleAt(tx, ty);
         if (bk !== BLOCK_CRATE && BLOCK_CLIP[bk]) {
-          blockFallback(bk, tx, ty, sx, sy, u);
+          if (!lookFallback(BLOCK_DEF[bk], tx, ty, sx, sy, true, TS)) blockFallback(bk, tx, ty, sx, sy, u);
           blockCracks(sx, sy, u, gone, PAL.blockCrack);
         } else {
           // BLOCK_CRATE: the brick this block has always been, pixel for pixel.
@@ -636,18 +906,96 @@ function drawTiles(cx, cy) {
       }
     }
   }
+  if (part !== 2) drawTileEdges(cx, cy, x0, y0, x1, y1);
+}
+
+// A disc in rows of four pixels, with a hole of radius `hole` in it and a darker rim.
+function drawBall(x, y, r, hole, col, rim) {
+  for (var k = 0; k < 2; k++) {
+    var R = k ? r * 0.8 : r, H = k ? hole * 1.12 : hole;
+    if (H >= R) break;
+    bx.fillStyle = k ? col : rim;
+    for (var dy = -Math.floor(R / 4) * 4; dy < R; dy += 4) {
+      var o = Math.round(Math.sqrt(Math.max(0, R * R - dy * dy)) / 4) * 4;
+      var i = Math.abs(dy) < H ? Math.round(Math.sqrt(H * H - dy * dy) / 4) * 4 : 0;
+      if (!i) bx.fillRect(x - o, y + dy, o * 2, 4);
+      else if (o > i) { bx.fillRect(x - o, y + dy, o - i, 4); bx.fillRect(x + i, y + dy, o - i, 4); }
+    }
+  }
 }
 
 function drawParts(cx, cy) {
   for (var i = 0; i < Parts.n; i++) {
-    var p = Parts.a[i];
-    var a = p.life / p.max;
-    if (a > 1) a = 1;
-    bx.globalAlpha = a;
+    var p = Parts.a[i], a = p.life / p.max, r = p.r, x, y, q, h;
+    if (a > 1 && p.k) continue;                 // has not gone off yet
+    x = Math.round(p.x - cx); y = Math.round(p.y - cy);
     bx.fillStyle = p.c;
-    bx.fillRect(Math.round(p.x - cx), Math.round(p.y - cy), p.r, p.r);
+    switch (p.k) {
+      case 1:                                   // spark: a streak along its own path, white hot at first
+        if (a > 0.7) bx.fillStyle = '#ffffff';
+        for (q = 0; q < 3; q++)
+          bx.fillRect(Math.round(x - p.vx * 0.012 * q), Math.round(y - p.vy * 0.012 * q), r, r);
+        break;
+      case 2:                                   // paper: seen flat, edge on, flat again, with a shaded back
+        h = Math.sin(p.s * 1.7);
+        q = Math.max(1, Math.round(Math.abs(h) * r));
+        if (a < 0.25) bx.globalAlpha = a * 4;
+        if (h < 0) bx.fillStyle = PAL.mailFlap;
+        bx.fillRect(x - r, y - (q >> 1), r * 2, q);
+        break;
+      case 3:                                   // cloud: swells, then thins out from under itself
+        q = Math.max(2, Math.round(r * (0.7 + 0.9 * (1 - a))));
+        bx.globalAlpha = a > 0.5 ? 0.85 : a * 1.7;
+        bx.fillRect(x - q, y - (q >> 1) - 1, q * 2, q + 1);
+        bx.fillRect(x - (q >> 1) - 1, y - q, q + 2, q * 2 - 1);
+        break;
+      case 4:                                   // star: four points, closing
+        q = Math.max(1, Math.round(r * (a > 0.75 ? (1 - a) * 4 : a * 1.3)));
+        bx.fillRect(x - q, y - 1, q * 2 + 1, 2);
+        bx.fillRect(x - 1, y - q, 2, q * 2 + 1);
+        bx.fillRect(x - 2, y - 2, 4, 4);
+        break;
+      case 5:                                   // chip: a lump with a lit top
+        if (a < 0.25) bx.globalAlpha = a * 4;
+        bx.fillRect(x, y, r, r);
+        bx.fillStyle = 'rgba(255,255,255,0.28)';
+        bx.fillRect(x, y, r, 1);
+        break;
+      case 6:                                   // ring: opens fast and slows, thins as it goes
+        q = r * (1 - a * a);
+        bx.globalAlpha = Math.min(1, a * 1.6);
+        h = Math.max(2, Math.round(7 * a));
+        for (var n = 0; n < 28; n++)
+          bx.fillRect(Math.round(x + Math.cos(n * 0.2244) * q - h * 0.5), Math.round(y + Math.sin(n * 0.2244) * q - h * 0.5), h, h);
+        break;
+      case 7:                                   // fireball: white, then hot, then a hole eaten out of the middle
+        drawBall(x, y, r * (a > 0.8 ? 0.8 : 1), a > 0.62 ? 0 : r * (1 - a / 0.62), a > 0.8 ? '#ffffff' : a > 0.45 ? '#ffe9a8' : p.c, p.c);
+        break;
+      case 8:
+        if (a < 0.2) bx.globalAlpha = a * 5;
+        drawPiece(p, x, y);
+        break;
+      default:
+        bx.globalAlpha = a > 1 ? 1 : a;
+        bx.fillRect(x, y, r, r);
+    }
+    bx.globalAlpha = 1;
   }
-  bx.globalAlpha = 1;
+}
+
+// One quarter (p.r, 0 to 3) of a block's own cell, turned in quarter turns so
+// every pixel stays square, on a dark edge so it reads against anything.
+function drawPiece(p, x, y) {
+  var c = SPR.clips[p.c], s = c && SPR.sheets[c.file];
+  if (!s || s.state !== 1) return;
+  var img = SPR.tint ? sprTinted(s, SPR.tint) : s.img, hw = c.w >> 1, hh = c.h >> 1;
+  bx.save();
+  bx.translate(x, y);
+  bx.rotate(Math.round(p.s / (Math.PI / 2)) * Math.PI / 2);
+  bx.fillStyle = PAL.outline || '#17120f';
+  bx.fillRect(-(hw >> 1) - 1, -(hh >> 1) - 1, hw + 2, hh + 2);
+  bx.drawImage(img, c.x + Math.min(p.f, c.frames - 1) * c.w + (p.r & 1 ? hw : 0), c.y + c.row * c.h + (p.r > 1 ? hh : 0), hw, hh, -(hw >> 1), -(hh >> 1), hw, hh);
+  bx.restore();
 }
 
 // Tumbling mail. Drawn in four axis-aligned phases rather than rotated — a
@@ -657,6 +1005,7 @@ function drawToss(cx, cy) {
   for (var i = 0; i < Toss.n; i++) {
     var m = Toss.a[i];
     var x = Math.round(m.x - cx), y = Math.round(m.y - cy);
+    if ((m.k || m.pass) && drawMail(m, x, y)) continue;
     var ph = ((m.spin / (Math.PI * 0.5)) | 0) & 3;
     // shots.png: every row is centred in a 32 cell, so the floor is 16 below the middle.
     if (sprDraw(bx, 'shot.mail', ph, x, y + 16, false)) continue;
@@ -675,17 +1024,90 @@ function drawToss(cx, cy) {
 // Placeholder carrier. Proportions are derived from his height so the drawing
 // still reads when the slider moves. Yori draws the real one.
 function drawPlayer(cx, cy, alpha) {
+  if (feelDying()) { drawDying(cx, cy); return; }
+  if (P.inside) return;                                // the thing that has him draws what shows of him
   var x = Math.round(P.prevX + (P.x - P.prevX) * alpha - cx);
-  var y = Math.round(P.prevY + (P.y - P.prevY) * alpha - cy);
+  // footDrop: on a slope his feet are drawn on the line under his middle.
+  var fy = P.prevY + P.prevDrop;
+  var y = Math.round(fy + (P.y + P.footDrop - fy) * alpha - cy);
   var w = P.w, h = P.h, f = P.facing;
+  // A kick is drawn the way it flies, though he may already be holding back at the wall.
+  if (P.anim && P.anim.clip === 'carrier.wallKick') f = P.vx < 0 ? -1 : 1;
 
   // Blink through the invincibility window rather than vanishing.
-  if (P.invulnT > 0 && (Math.floor(P.invulnT * 18) & 1)) return;
+  if (P.invulnT > 0 && !(Powers.cheerT > 0) && (Math.floor(P.invulnT * 18) & 1)) return;
 
   // The painted version if it exists, the rectangles if it does not. Origin is
   // the middle of the feet so art can be any size without moving the hitbox.
-  if (!sprDrawAnim(bx, P.anim, x + w * 0.5, y + h, f < 0)) drawPlayerBody(x, y, w, h, f);
-  drawPlayerAura(x, y, w, h);
+  // Squash and stretch: a pixel or three, about the soles of his feet.
+  var sq = Math.max(-5, Math.min(5, Feel.sq)), bent = Math.abs(sq) >= 0.8;
+  if (bent) {
+    bx.save();
+    bx.translate(x + w * 0.5, y + h); bx.scale(1 + sq / 58, 1 - sq / 80); bx.translate(-x - w * 0.5, -y - h);
+  }
+  if (P.ryeT > 0) drawRye(x, y, w, h, f);
+  if (!sprDrawAnim(bx, P.anim, x + w * 0.5, y + h, f < 0)) { drawPlayerBody(x, y, w, h, f); drawPlayerAura(x, y, w, h); }
+  if (bent) bx.restore();
+}
+
+// The rye: he shines. His own outline in gold, breathing, and two sparks going round him. It has to be
+// obvious that it is on, and obvious that it is going: at the end it flickers.
+var RYE_GOLD = ['#ffd24a', '#ffe88c', '#fffbe0', '#ffe88c'];
+function drawRye(x, y, w, h, f) {
+  if (P.ryeT < 1.2 && (Math.floor(P.ryeT * 12) & 1)) return;
+  var i, j, a = P.ryeT * 5, r = 3 + Math.round(Math.sin(P.ryeT * 14)), old = bx.globalAlpha;
+  SPR.flat = RYE_GOLD[Math.floor(P.ryeT * 14) & 3];
+  for (j = r; j > 0; j -= 2) {
+    bx.globalAlpha = old * (j === r && r > 2 ? 0.5 : 1);
+    for (i = 0; i < 8; i++) if (!sprDrawAnim(bx, P.anim, x + w * 0.5 + Math.round(Math.cos(i * 0.7854) * j), y + h + Math.round(Math.sin(i * 0.7854) * j), f < 0)) i = 8;
+  }
+  SPR.flat = '';
+  bx.globalAlpha = old; bx.fillStyle = '#fffbe0';
+  for (i = 0; i < 2; i++, a += Math.PI) {
+    var sx = Math.round(x + w * 0.5 + Math.cos(a) * (w * 0.5 + 16)), sy = Math.round(y + h * 0.5 + Math.sin(a * 1.3) * h * 0.42);
+    bx.fillRect(sx - 1, sy - 5, 2, 10); bx.fillRect(sx - 5, sy - 1, 10, 2); bx.fillRect(sx - 2, sy - 2, 4, 4);
+  }
+}
+
+// Where he went down, while the simulation waits (feelDeath, feel.js). The clip
+// is six frames; it plays over the first two thirds and holds its last picture.
+function drawDying(cx, cy) {
+  if (Feel.dpit) return;
+  var a = Feel.deadOver ? 1 : 1 - Feel.dead / Feel.deadMax;
+  var x = Math.round(Feel.dx - cx), y = Math.round(Feel.dy - cy);
+  if (!sprDraw(bx, 'carrier.die', Math.min(5, Math.floor(a * 9)), x + Feel.dw * 0.5, y + Feel.dh, Feel.dface < 0))
+    drawPlayerBody(x, y, Feel.dw, Feel.dh, Feel.dface);
+}
+
+// The picture closing to a circle round a point, and opening again. In rows of
+// four pixels, so its edge is as chunky as everything else. k: 0 shut, 1 open.
+function drawIris(px, py, k) {
+  if (k >= 1) return;
+  var far = Math.sqrt(Math.max(px, view.w - px) * Math.max(px, view.w - px) + Math.max(py, view.h - py) * Math.max(py, view.h - py));
+  var r = far * Math.max(0, k), y, h, half;
+  bx.fillStyle = '#0b0e15';
+  for (y = 0; y < view.h; y += 4) {
+    h = y + 2 - py;
+    half = r * r > h * h ? Math.round(Math.sqrt(r * r - h * h) / 4) * 4 : 0;
+    if (!half) { bx.fillRect(0, y, view.w, 4); continue; }
+    if (px - half > 0) bx.fillRect(0, y, Math.round(px - half), 4);
+    if (px + half < view.w) bx.fillRect(Math.round(px + half), y, view.w - Math.round(px + half), 4);
+  }
+}
+
+// Over everything in the picture: the flash, and the circle.
+function drawFeel(cx, cy) {
+  if (Feel.flashT > 0) {
+    bx.globalAlpha = Feel.flashA * Math.max(0, Feel.flashT / Feel.flashMax);
+    bx.fillStyle = Feel.flashC;
+    bx.fillRect(0, 0, view.w, view.h);
+    bx.globalAlpha = 1;
+  }
+  if (Feel.dead > 0 && Feel.dead <= IRIS_STEPS) {
+    var ex = Math.max(0, Math.min(view.w, Feel.dx + Feel.dw * 0.5 - cx)), ey = Math.max(0, Math.min(view.h - 40, Feel.dy + Feel.dh * 0.6 - cy));
+    drawIris(ex, ey, Math.pow((Feel.dead - 1) / IRIS_STEPS, 1.5));
+  } else if (Feel.iris > 0)
+    drawIris(P.x + P.w * 0.5 - cx, P.y + P.h * 0.5 - cy, Math.pow(1 - Feel.iris / IRIS_STEPS, 1.7));
 }
 
 // Whatever must sit OVER whichever body was drawn — the painted one or the
@@ -1033,25 +1455,6 @@ function drawBoss(f, cx, cy) {
     bx.fillRect(fc > 0 ? x - 3 * u : x + w - 5 * u, y + 18 * u, 8 * u, 14 * u);
   }
 
-  drawBossBar(f, cx, cy);
-}
-
-// Health, and which phase this is. Three pips and a bar for the ten hits. Drawn
-// separately because it belongs over the art as much as over the rectangles.
-function drawBossBar(f, cx, cy) {
-  var x = Math.round(f.x - cx), y = Math.round(f.y - cy), w = f.w;
-  var u = TS / 16;                       // the bar was authored at TS = 16
-  var bw = w + 12 * u, bxx = x - 6 * u, byy = y - 12 * u;
-  bx.fillStyle = 'rgba(8,12,20,0.8)';
-  bx.fillRect(bxx - 1 * u, byy - 1 * u, bw + 2 * u, 7 * u);
-  bx.fillStyle = '#7e2f45';
-  bx.fillRect(bxx, byy, bw, 5 * u);
-  bx.fillStyle = f.phase === 2 ? '#ffd27a' : PAL.flag;
-  bx.fillRect(bxx, byy, Math.max(0, Math.round(bw * (f.hp / Math.max(1, f.maxHp)))), 5 * u);
-  for (var ph = 0; ph < 3; ph++) {
-    bx.fillStyle = ph <= f.phase ? '#ffe08a' : '#3d4a63';
-    bx.fillRect(bxx + ph * 5 * u, byy - 5 * u, 3 * u, 3 * u);
-  }
 }
 
 // --- Enemy fire and the bins ----------------------------------------------
@@ -1061,6 +1464,15 @@ function drawShots(cx, cy) {
   for (var i = 0; i < Shots.n; i++) {
     var s = Shots.a[i];
     var x = Math.round(s.x - cx), y = Math.round(s.y - cy);
+    if (s.o.draw) { s.o.draw(s, cx, cy); continue; }
+    if (s.o.clip && SPR.clips[s.o.clip]) {
+      var sc = SPR.clips[s.o.clip];
+      if (sprDraw(bx, s.o.clip, Math.floor(s.age * sc.fps), x, y + (sc.h >> 1), s.vx < 0)) continue;
+    }
+    if (s.o.back && !s.sent) {                       // this one can be sent back: a halo that says so
+      var hr = Math.round(s.r + 5 + 2 * Math.sin(s.age * 14));
+      bx.strokeStyle = '#ffd24a'; bx.lineWidth = 2; bx.beginPath(); bx.arc(x, y, hr, 0, Math.PI * 2); bx.stroke();
+    }
     if (s.kind === 1) {                              // a dropped bomb: half a tile
       if (sprDraw(bx, 'shot.bomb', (s.spin / (Math.PI * 2 / 3)) | 0, x, y + 16, false)) continue;
       bx.fillStyle = PAL.parcel;
@@ -1129,6 +1541,21 @@ function drawDecoys(cx, cy) {
 
 // Placeholder furniture. None of it collides; it is here so the level reads as
 // a neighbourhood until Yori's sheets land and replace the lot.
+// THE STREET DRESSING TOGGLE (0.10.2). On by default; `?dress=0` in the
+// game's address turns the hedges, parked cars and hydrants off, so the street
+// can be played both ways and compared. Only those three kinds: nothing else
+// in any level changes. main.js reads the address; the editor never sets it,
+// so the editor always shows them.
+var DRESS = true;
+function sceneIsDressing(kind) {
+  return kind === SC_HEDGE || kind === SC_CAR || kind === SC_HYDRANT;
+}
+
+function sceneFront(d) { return !!d.front; }
+function sceneBack(d) { return !!d.back && !d.front; }
+function drawSceneryBack(cx, cy) { drawSceneSet(cx, cy, sceneBack); }
+function drawSceneryFront(cx, cy) { drawSceneSet(cx, cy, sceneFront); }
+
 function drawScenery(cx, cy) {
   var u = TS / 16;                         // every piece below was authored at TS = 16
   // Two passes: the depot GATES first, everything else after. Painted, the gates
@@ -1141,6 +1568,8 @@ function drawScenery(cx, cy) {
   for (var i = 0; i < World.scenery.length; i++) {
     var s = World.scenery[i];
     if ((s.kind === SC_GATES) !== (pass === 0)) continue;
+    if (SC_DEF[s.kind]) { if (!SC_DEF[s.kind].front && !SC_DEF[s.kind].back) drawScenePiece(s, cx, cy); continue; }
+    if (!DRESS && sceneIsDressing(s.kind)) continue;
     var x = Math.round(s.tx * TS - cx), y = Math.round(s.ty * TS - cy);
     if (x < -180 * u || x > view.w + 180 * u) continue;
     switch (s.kind) {
@@ -1320,6 +1749,26 @@ function drawScenery(cx, cy) {
         if (sprDraw(bx, 'scen.truckBay', 0, x + 20 * u, y, false)) break;
         bx.fillStyle = PAL.wallDark; bx.fillRect(x, y - 8 * u, 40 * u, 8 * u);
         break;
+      // The street dressing (props.png). Each is anchored at the middle of its
+      // placeholder, and the placeholder stays as the fallback, as above.
+      case SC_HEDGE:                           // two tiles of privet; s.v picks the cut
+        if (sprDraw(bx, 'prop.hedge', s.v, x + 16 * u, y, false)) break;
+        bx.fillStyle = PAL.leafDark; bx.fillRect(x, y - 22 * u, 32 * u, 22 * u);
+        bx.fillStyle = PAL.leaf; bx.fillRect(x + 2 * u, y - 24 * u, 28 * u, 6 * u);
+        break;
+      case SC_CAR:                             // four tiles, parked; s.v picks the colour
+        if (sprDraw(bx, 'prop.car', s.v, x + 32 * u, y, false)) break;
+        bx.fillStyle = (s.v & 1) ? '#3f6fb8' : '#b8473f';
+        bx.fillRect(x + 2 * u, y - 22 * u, 60 * u, 14 * u);
+        bx.fillRect(x + 14 * u, y - 34 * u, 34 * u, 12 * u);
+        bx.fillStyle = PAL.win; bx.fillRect(x + 18 * u, y - 31 * u, 12 * u, 8 * u); bx.fillRect(x + 33 * u, y - 31 * u, 12 * u, 8 * u);
+        bx.fillStyle = '#2a2a2e'; bx.fillRect(x + 8 * u, y - 9 * u, 12 * u, 9 * u); bx.fillRect(x + 44 * u, y - 9 * u, 12 * u, 9 * u);
+        break;
+      case SC_HYDRANT:                         // one tile
+        if (sprDraw(bx, 'prop.hydrant', 0, x + 8 * u, y, false)) break;
+        bx.fillStyle = '#c8423a'; bx.fillRect(x + 4 * u, y - 18 * u, 8 * u, 18 * u);
+        bx.fillRect(x + 2 * u, y - 12 * u, 12 * u, 4 * u);
+        break;
       default:                               // anything new, until it is painted
         bx.fillStyle = PAL.wallDark; bx.fillRect(x, y - 8 * u, 40 * u, 8 * u);
         break;
@@ -1349,33 +1798,247 @@ function drawBins(cx, cy) {
   }
 }
 
+// --- Enemies ----------------------------------------------------------------
+// One enemy, whatever state it is in. Its painted clip if its sheet has it, its
+// own code drawing if not, and on top of either the four things the engine does
+// to all of them the same way: the wind-up's outline, the white of a hit, the
+// squash of a boot on the head, the stars after it, and the fall when it is
+// beaten. The kinds never draw those themselves.
+
+// The two spare canvases an outline or a white flash is cut out on. Made the
+// first time one is needed, grown when a boss needs more.
+var FoeCut = { a: null, b: null, w: 0, h: 0 };
+function foeCutFit(w, h) {
+  if (!FoeCut.a) { FoeCut.a = document.createElement('canvas'); FoeCut.b = document.createElement('canvas'); }
+  if (FoeCut.w < w || FoeCut.h < h) {
+    FoeCut.w = Math.max(FoeCut.w, w); FoeCut.h = Math.max(FoeCut.h, h);
+    FoeCut.a.width = FoeCut.b.width = FoeCut.w; FoeCut.a.height = FoeCut.b.height = FoeCut.h;
+  }
+}
+// The picture on `a`, filled flat with one colour, left on `b`.
+function foeCutTint(col) {
+  var c = FoeCut.b.getContext('2d');
+  c.globalCompositeOperation = 'copy';
+  c.drawImage(FoeCut.a, 0, 0);
+  c.globalCompositeOperation = 'source-in';
+  c.fillStyle = col; c.fillRect(0, 0, FoeCut.w, FoeCut.h);
+  c.globalCompositeOperation = 'source-over';
+  return FoeCut.b;
+}
+
+function drawFoeBody(f, cx, cy) {
+  if (f.def.paint && f.def.paint(f, cx, cy)) return;
+  if (sprDrawAnim(bx, f.anim, Math.round(f.x - cx) + f.w * 0.5, Math.round(f.y - cy) + f.h, f.facing < 0, f.def.pal)) return;
+  if (f.def.draw) f.def.draw(f, cx, cy);
+  else drawFoePlain(f, cx, cy);
+}
+
+// A kind nobody has drawn yet: a solid little body with a lit top, a shaded
+// foot and eyes on the side it faces, so it is an enemy and not a missing file.
+function drawFoePlain(f, cx, cy) {
+  var x = Math.round(f.x - cx), y = Math.round(f.y - cy), w = Math.round(f.w), h = Math.round(f.h);
+  var c = foeCol(f, f.def.col || '#8a6f9c');
+  bx.fillStyle = '#1b1420'; bx.fillRect(x - 2, y + 4, w + 4, h - 6); bx.fillRect(x + 4, y - 2, w - 8, h + 2);
+  bx.fillStyle = c; bx.fillRect(x, y + 6, w, h - 10); bx.fillRect(x + 6, y, w - 12, h - 2);
+  bx.fillStyle = 'rgba(255,255,255,0.28)'; bx.fillRect(x + 6, y + 2, w - 12, 4);
+  bx.fillStyle = 'rgba(0,0,0,0.28)'; bx.fillRect(x + 2, y + h - 12, w - 4, 8);
+  var ex = f.facing > 0 ? x + w - 18 : x + 6, ey = y + Math.round(h * 0.28);
+  bx.fillStyle = '#fff6dd'; bx.fillRect(ex, ey, 5, 7); bx.fillRect(ex + 7, ey, 5, 7);
+  bx.fillStyle = '#1b1420'; bx.fillRect(ex + (f.facing > 0 ? 2 : 0), ey + 2, 3, 4); bx.fillRect(ex + 7 + (f.facing > 0 ? 2 : 0), ey + 2, 3, 4);
+}
+
+// How white a hit makes it for a moment, 0 to 1. Something as big as a boss must not flash the picture at every letter of a steady hand:
+// three times a second at the most, and never so white that one cannot see what he is about to do.
+function foeWhite(f) {
+  if (!f.alive || f.flash <= 0.62) return 0;
+  if (!f.def.boss && f.w < TS * 5) return 1;
+  var t = Things.now;
+  if (!(t >= f.whiteT && t - f.whiteT <= 0.36)) f.whiteT = t;
+  return t - f.whiteT < 0.1 ? 0.45 : 0;
+}
+
+function drawFoe(f, cx, cy) {
+  var tell = foeTelling(f), white = foeWhite(f);
+  var mx = f.x - cx + f.w * 0.5, foot = f.y - cy + f.h, shaped = false;
+
+  if (f.def.under) f.def.under(f, cx, cy);              // a string, a shadow: behind it, and never lit up by a tell
+
+  if (!f.alive) {
+    // Beaten. On its back and falling, or its painted end where it stands; it
+    // blinks out over the last few frames, except a boss, who stays down.
+    if (!f.def.boss && f.dieT < 0.16 && (Math.floor(f.dieT * 30) & 1)) return;
+    if (f.dieFlip) {
+      bx.save(); shaped = true;
+      bx.translate(0, Math.round(foot * 2 - f.h)); bx.scale(1, -1);
+    }
+  } else if (f.squashT > 0) {
+    // Down hard, then a little too tall, then itself again.
+    var k = f.squashT / 0.22, s = k > 0.45 ? 0.62 + (1 - k) * 0.3 : 1 + Math.sin(k / 0.45 * Math.PI) * 0.1;
+    if (f.def.boss) s = 1 + (s - 1) * 0.3;              // a giant gives a little, he does not go flat
+    bx.save(); shaped = true;
+    bx.translate(Math.round(mx), Math.round(foot)); bx.scale(1 + (1 - s) * 0.7, s); bx.translate(-Math.round(mx), -Math.round(foot));
+  }
+
+  if ((tell || white) && typeof document !== 'undefined') drawFoeCut(f, cx, cy, tell, white);
+  else drawFoeBody(f, cx, cy);
+  if (shaped) bx.restore();
+  if (f.alive && f.def.over) f.def.over(f, cx, cy);        // aim lines and marks: as long as they like, never cut to its outline
+  if (tell > 0) drawFoeGlint(f, cx, cy, tell);
+  if (f.alive && f.stunT > 0) drawFoeStars(f, cx, cy);
+}
+
+function drawFoeCut(f, cx, cy, tell, white) {
+  var pad = Math.max(f.def.boss ? 180 : 96, Math.ceil(f.w * 0.5)), w = Math.ceil(f.w) + pad * 2, h = Math.ceil(f.h) + pad * 2;
+  foeCutFit(w, h);
+  var x = Math.round(f.x - cx) - pad, y = Math.round(f.y - cy) - pad, main = bx, a = FoeCut.a.getContext('2d');
+  a.clearRect(0, 0, FoeCut.w, FoeCut.h);
+  a.imageSmoothingEnabled = false;
+  bx = a;
+  try { drawFoeBody(f, Math.round(f.x) - pad, Math.round(f.y) - pad); }
+  finally { bx = main; }
+  if (tell) {
+    // The beat quickens: slow enough to notice, then too fast to miss.
+    var left = f.tellT, beat = Math.sin((tell * tell * 9 + tell * 3) * f.tellDur * Math.PI * 2) > -0.2;
+    var rim = foeCutTint(tell > 0.8 ? '#ffffff' : beat ? '#ffcf3f' : '#d9482f'), o = beat || left < 0.15 ? 3 : 2;
+    bx.drawImage(rim, x - o, y); bx.drawImage(rim, x + o, y); bx.drawImage(rim, x, y - o); bx.drawImage(rim, x, y + o);
+    bx.drawImage(rim, x - 2, y - 2); bx.drawImage(rim, x + 2, y - 2); bx.drawImage(rim, x - 2, y + 2); bx.drawImage(rim, x + 2, y + 2);
+  }
+  bx.drawImage(FoeCut.a, x, y);
+  if (white) { var was = bx.globalAlpha; bx.globalAlpha = was * white; bx.drawImage(foeCutTint('#ffffff'), x, y); bx.globalAlpha = was; }
+}
+
+// The last quarter of a wind-up: a star at the front of its head. Now.
+function drawFoeGlint(f, cx, cy, tell) {
+  if (tell < 0.75) return;
+  var k = Math.sin((tell - 0.75) * 4 * Math.PI), r = Math.round(5 + 11 * k);
+  var x = Math.round(f.x - cx + f.w * (f.facing > 0 ? 0.82 : 0.18)), y = Math.round(f.y - cy + f.h * 0.2);
+  bx.fillStyle = '#fff3c4';
+  bx.fillRect(x - r, y - 1, r * 2, 2); bx.fillRect(x - 1, y - r, 2, r * 2);
+  bx.fillStyle = '#ffffff';
+  bx.fillRect(x - (r >> 1), y - 2, r, 4); bx.fillRect(x - 2, y - (r >> 1), 4, r);
+}
+
+// Three stars going round a sore head.
+function drawFoeStars(f, cx, cy) {
+  var mx = f.x - cx + f.w * 0.5, y = f.y - cy - 8, r = Math.min(30, f.w * 0.45 + 4);
+  for (var i = 0; i < 3; i++) {
+    var a = f.stunT * 9 + i * Math.PI * 2 / 3, sx = Math.round(mx + Math.cos(a) * r), sy = Math.round(y + Math.sin(a) * 5);
+    var big = Math.sin(a) > -0.3 ? 2 : 1;
+    bx.fillStyle = '#7a4a12'; bx.fillRect(sx - 4 - big, sy - 2, 8 + big * 2, 4); bx.fillRect(sx - 2, sy - 4 - big, 4, 8 + big * 2);
+    bx.fillStyle = big > 1 ? '#ffe27a' : '#e2a33a'; bx.fillRect(sx - 3 - big, sy - 1, 6 + big * 2, 2); bx.fillRect(sx - 1, sy - 3 - big, 2, 6 + big * 2);
+  }
+}
+
 function drawFoes(cx, cy) {
   for (var i = 0; i < Foes.n; i++) {
     var f = Foes.a[i];
-    if (!f.alive) continue;
-    if (sprDrawAnim(bx, f.anim, Math.round(f.x - cx) + f.w * 0.5, Math.round(f.y - cy) + f.h, f.facing < 0)) {
-      if (f.kind === FOE_BOSS) drawBossBar(f, cx, cy);
-      continue;
-    }
-    switch (f.kind) {
-      case FOE_DOG:   drawDog(f, cx, cy); break;
-      case FOE_BOX:   drawBox(f, cx, cy); break;
-      case FOE_DRONE: drawDrone(f, cx, cy); break;
-      case FOE_GNOME: drawGnome(f, cx, cy); break;
-      case FOE_PANDA: drawPanda(f, cx, cy); break;
-      default:        drawBoss(f, cx, cy); break;
-    }
+    if (!f.alive && f.dieT <= 0) continue;
+    if (!f.def.boss && (f.x + f.w < cx - 160 || f.x > cx + view.w + 160)) continue;      // a boss out of the picture still marks where it will hit
+    drawFoe(f, cx, cy - Math.round(f.footDrop || 0));      // on a slope, his feet on the line (things.js)
   }
+}
+
+// --- The boss bar -----------------------------------------------------------
+// At the foot of the screen, once his arena has shut: his name, his health with
+// the last blow still showing pale behind it, and one pip a phase, lit from the
+// phase he is on. Two bosses are two bars.
+function drawBossBars() {
+  var row = 0;
+  for (var i = 0; i < Foes.n; i++) {
+    var f = Foes.a[i];
+    if (!f.def.boss || !f.s1 || (!f.alive && f.barHp <= 0.002)) continue;
+    var k = f.def.bar ? f.def.bar(f) : 1;                  // a kind may let it fade: bar(f), 0 to 1
+    if (k <= 0) continue;
+    if (k < 1) bx.globalAlpha = k;
+    drawBossBar(f, row++);
+    bx.globalAlpha = 1;
+  }
+}
+
+function drawBossBar(f, row) {
+  var want = f.alive ? Math.max(0, f.hp) / Math.max(1, f.maxHp) : 0;
+  // Fills when the fight starts and after a phase; after a blow it follows down slowly.
+  if (f.barHp < want) f.barHp = Math.min(want, f.barHp + 0.022); else f.barHp = Math.max(want, f.barHp - 0.006);
+  var w = Math.round(Math.min(380, view.w * 0.46)), x = Math.round((view.w - w) * 0.5), y = view.h - 26 - row * 44 - Math.round(touchInset('b') * 0.6), h = 10;
+  var full = Math.min(want, f.barHp), last = f.phase >= f.def.phases - 1 && f.def.phases > 1;
+  var lit = f.flash > 0.5, C = last ? ['#ffe2a0', '#ffb84e', '#f0912c', '#d8741f', '#a84e1c'] : ['#ffc0a8', '#f2705c', '#d8413a', '#bb2f34', '#86202c'], i;
+  // His own bar is cut from the same leather and brass as the one at the top.
+  uiNip(bx, x - 8, y - 6, w + 16, h + 14, 2, 'rgba(12,5,4,0.45)');
+  uiNip(bx, x - 8, y - 8, w + 16, h + 14, 2, '#0c0504'); uiNip(bx, x - 6, y - 6, w + 12, h + 10, 2, '#7c3a16');
+  uiRect(bx, x - 4, y - 6, w + 8, 2, '#e2a04e'); uiRect(bx, x - 2, y - 2, w + 4, h + 4, '#0c0504');
+  uiRect(bx, x, y, w, h, '#33100f'); uiRect(bx, x, y + h - 2, w, 2, '#4a1a16');
+  uiRect(bx, x, y, w * f.barHp, h, '#ffe9b8');
+  var fw = Math.round(w * full);
+  for (i = 0; i < 5; i++) uiRect(bx, x, y + i * h / 5, fw, h / 5, lit ? '#ffffff' : C[i]);
+  for (i = 1; i < 4; i++) uiRect(bx, x + w * i / 4 - 1, y, 2, h, 'rgba(12,5,4,0.35)');
+  for (var ph = 0; ph < f.def.phases && f.def.phases > 1; ph++) {                                   // a wax seal for every round he has left
+    var px = x + w - 14 - (f.def.phases - 1 - ph) * 18, py = y - 26, on = ph >= f.phase && f.alive;
+    uiNip(bx, px - 2, py - 2, 18, 16, 4, '#0c0504');
+    uiNip(bx, px, py, 14, 12, 2, on ? (ph === f.phase ? '#e0483a' : '#a83030') : '#4a3228');
+    if (on) { uiRect(bx, px + 2, py + 8, 10, 2, '#7c1f28'); uiRect(bx, px + 4, py + 4, 6, 4, '#7c1f28'); uiRect(bx, px + 2, py + 2, 4, 2, '#ffb9a0'); }
+  }
+  var name = bossNameArt(f.def.name);
+  if (name) bx.drawImage(name, x - 6, y - 8 - name.height);            // on top of the bar's frame, whatever size the letters are cut
+}
+
+// The name in the game's own small letters, white with a dark edge, cut once.
+var BossNames = Object.create(null);
+function bossNameArt(s) {
+  if (BossNames[s] !== undefined) return BossNames[s];
+  if (typeof lfMask !== 'function') return (BossNames[s] = null);
+  var m = lfMask(LF_UI, s, 2).canvas, c = lfCanvas(m.width * 2, m.height * 2), g = lfCtx(c);
+  g.drawImage(lfTint(lfDilate(m, 1), '#0b0f18', 0, 0), 0, 0, c.width, c.height);
+  g.drawImage(lfTint(m, '#f4f1e6', 0, 0), 0, 0, c.width, c.height);
+  return (BossNames[s] = c);
+}
+
+// HIS NAME IS SLAPPED ON THE PICTURE LIKE A LABEL ON A PARCEL, once a level, half a second after his door has fallen: whoever was looking at
+// the door looks up. bossWake() in js/enemy.js starts it; it reads nothing and changes nothing in the game.
+var BossTag = { level: null, at: 0, name: '', hit: false }, BossTags = Object.create(null);
+function bossTagStart(f) {
+  if (BossTag.level === World.t || !f.def.name) return;
+  BossTag.level = World.t; BossTag.at = Things.now + 0.55; BossTag.name = f.def.name; BossTag.hit = false;
+}
+function drawBossTag() {
+  var t = Things.now - BossTag.at, img, up, s;
+  if (BossTag.level !== World.t || t < 0 || t > 2.2 || !(img = bossTagArt(BossTag.name))) return;
+  if (!BossTag.hit) { BossTag.hit = true; sfx('tallyGrade'); feelShake(0.35); }
+  up = t > 1.85 ? (t - 1.85) / 0.35 : 0; s = t < 0.1 ? 2.4 - t * 14 : 1;                 // down on it like a fist, off again like a sticker
+  s *= Math.min(1, (view.w - 60) / (img.width * 2));
+  bx.save(); bx.globalAlpha = Math.max(0, Math.min(1, 0.35 + t * 7) * (1 - up));
+  bx.translate(Math.round(view.w / 2), Math.round(view.h * 0.235 - up * up * 70)); bx.scale(s, s);
+  bx.drawImage(img, -img.width, -img.height, img.width * 2, img.height * 2);
+  bx.restore();
+}
+function bossTagArt(s) {
+  if (BossTags[s] !== undefined) return BossTags[s];
+  if (typeof lfMask !== 'function') return (BossTags[s] = null);
+  var m = lfMask(LF_DISPLAY, s, 0).canvas, w = m.width + 40, h = m.height + 22, c = lfCanvas(w, h), g = lfCtx(c), i, k, o, r, R;
+  g.fillStyle = '#1a2230'; g.fillRect(0, 2, w, h - 2);
+  g.fillStyle = '#fff6e0'; g.fillRect(2, 2, w - 4, h - 6); g.fillStyle = '#e6d3ac'; g.fillRect(2, h - 6, w - 4, 2);
+  for (i = 5; i < w - 6; i += 7) for (k = 0; k < 2; k++) {                                // the holes along its edges, as round a postage stamp
+    g.clearRect(i, k ? h - 3 : 2, 4, k ? 3 : 2); g.fillStyle = '#1a2230'; g.fillRect(i - 1, k ? h - 5 : 3, 6, 2); if (!k) g.clearRect(i, 0, 4, 3);
+  }
+  g.fillStyle = '#b8282c'; g.fillRect(8, 7, w - 16, 1); g.fillRect(8, h - 9, w - 16, 1); g.fillRect(8, 7, 1, h - 15); g.fillRect(w - 9, 7, 1, h - 15);
+  g.drawImage(lfTint(m, '#7c1a24', 0, 0), 20, 11); g.drawImage(lfTint(m, '#c8322e', 0, 0), 20, 10);
+  g.fillStyle = 'rgba(48,64,110,0.55)';                                                  // the postmark, half over the corner
+  for (r = 9; r < 16; r += 5) for (i = 0; i < 96; i++) g.fillRect(Math.round(w - 24 + Math.cos(i * 0.0654) * r), Math.round(h * 0.5 + Math.sin(i * 0.0654) * r), 1, 1);
+  for (k = -2; k < 3; k++) for (i = 0; i < 26; i++) g.fillRect(w - 40 - i, Math.round(h * 0.5 + k * 4 + Math.sin(i * 0.6)), 1, 1);
+  R = lfCanvas(w + 12, h + Math.ceil(w * 0.07) + 8); o = lfCtx(R);
+  o.translate(R.width / 2, R.height / 2); o.rotate(-0.055); o.drawImage(c, -w / 2, -h / 2);
+  return (BossTags[s] = R);
 }
 
 // --- Items, the package in flight, and the checkpoint ----------------------
 
-var ITEM_CLIP = ['item.thick', 'item.bag', 'item.express', 'item.rye', 'item.gummy', 'item.package'];
+var ITEM_CLIP = ['item.thick', 'item.bag', 'item.express', 'item.rye', 'item.gummy', 'item.package', 'item.letter'];
 
 function drawItem(it, cx, cy) {
   var x = Math.round(it.x - cx), y = Math.round(it.y - cy);
   var clip = ITEM_CLIP[it.kind];
   var u = TS / 16;                                  // the pickups were authored at TS = 16
+  if (it.kind === IT_LETTER) { drawLetter(it, x + it.w * 0.5, y + it.h * 0.5); return; }
+  if (PowerKinds[it.kind]) { drawPower(it, x + (it.w >> 1), y + (it.h >> 1)); return; }
   // Anchored centre-bottom on the item's own box, so the art follows ITEM_BOX.
   if (sprHas(clip) && sprDraw(bx, clip, Math.floor(it.bob * 2), x + it.w * 0.5, y + it.h, false)) return;
   // A soft cross of light under everything, so a pickup reads from across the
@@ -1423,6 +2086,33 @@ function drawItem(it, cx, cy) {
   }
 }
 
+// The lost letter: bigger than anything else he picks up, and slowly turning over
+// on itself so it catches the eye across a screen. One he already has at home is
+// only its outline: still there, and nothing to go out of your way for.
+var LETTER_W = [26, 22, 12, 4, 12, 22];
+function drawLetter(it, x, y) {
+  var had = typeof Flow !== 'undefined' && Flow.on && saveLetterHas(LevelCur.id, it.n);
+  var f = Math.floor(it.bob * 1.6) % 6, w = LETTER_W[f], h = 20, x0 = Math.round(x) - (w >> 1), y0 = Math.round(y) - 10, i;
+  bx.globalAlpha = had ? 0.45 : 1;
+  if (!had) {
+    bx.globalAlpha = 0.35; bx.fillStyle = PAL.itemGlow;
+    var g = 2 + ((it.bob * 2) & 1) * 2;
+    bx.fillRect(x0 - 4 - g, y0 + 6, w + 8 + 2 * g, 8); bx.fillRect(Math.round(x) - 5, y0 - 4 - g, 10, h + 8 + 2 * g);
+    bx.globalAlpha = 1;
+  }
+  bx.fillStyle = '#2a1a10'; bx.fillRect(x0 - 2, y0 - 2, w + 4, h + 4);
+  bx.fillStyle = had ? '#8f8577' : '#fbf4e2'; bx.fillRect(x0, y0, w, h);
+  if (w > 10) {
+    bx.fillStyle = had ? '#6d6458' : '#cdb88f';
+    bx.fillRect(x0, y0 + h - 2, w, 2);
+    if (f < 2 || f === 5) {                          // the back: the flap and the seal
+      for (i = 0; i < w / 2; i += 2) { bx.fillRect(x0 + i, y0 + Math.round(i * 0.8), 2, 2); bx.fillRect(x0 + w - 2 - i, y0 + Math.round(i * 0.8), 2, 2); }
+      if (!had) { bx.fillStyle = '#b8402f'; bx.fillRect(Math.round(x) - 3, y0 + 8, 6, 6); bx.fillStyle = '#e07a5c'; bx.fillRect(Math.round(x) - 3, y0 + 8, 2, 2); }
+    } else { bx.fillRect(x0 + 2, y0 + 8, w - 6, 2); bx.fillRect(x0 + 2, y0 + 12, w - 8, 2); }
+  }
+  bx.globalAlpha = 1;
+}
+
 function drawItems(cx, cy) {
   for (var i = 0; i < Items.n; i++) drawItem(Items.a[i], cx, cy);
 }
@@ -1453,8 +2143,19 @@ function drawCheckpoint(cx, cy) {
   for (var ci = 0; ci < Checks.length; ci++) drawOneCheckpoint(Checks[ci], cx, cy);
 }
 
+// What stands on a thing whose floor lies up to three quarters of a tile below its row (a track cart's does) is drawn down there: how far, in px.
+function drawOnto(x, feet) {
+  if (typeof Things === 'undefined' || isBlocking(tileAt(Math.floor(x / TS), Math.floor((feet + 1) / TS)))) return 0;
+  for (var i = 0; i < Things.n; i++) {
+    var s = Things.a[i].sf;
+    if (s && s.on && !Things.a[i].gone && s.y0 === s.y1 && x >= s.x0 && x <= s.x1 && s.y0 > feet && s.y0 <= feet + TS * 0.75) return s.y0 - feet;
+  }
+  return 0;
+}
+
 function drawOneCheckpoint(Check, cx, cy) {
-  var x = Math.round(Check.x - cx), y = Math.round(Check.y - cy);
+  if (rideOver(Check.x + Check.w * 0.5, Check.y + Check.h)) return;
+  var x = Math.round(Check.x - cx), y = Math.round(Check.y + drawOnto(Check.x + Check.w * 0.5, Check.y + Check.h) - cy);
   if (x < -TS * 2 || x > view.w + TS * 2) return;
   var w = Check.w, h = Check.h;
   var u = TS / 16;                       // authored at TS = 16, against Check.w/Check.h
@@ -1497,56 +2198,88 @@ function drawOneCheckpoint(Check, cx, cy) {
 // before it ever arrives. Placeholder like all furniture here: drawn from the
 // truck's own livery colours until a sheet is painted for it.
 //
-// Not drawn while the level has a boss room, because it does nothing then (the
-// boss room wins; see pickupLive in world.js) and a stop that never stops
+// Not drawn while a boss still stands between him and it, because it does
+// nothing then (pickupLive in world.js) and a stop that never stops
 // would be a lie on the street.
 function drawPickup(cx, cy) {
   if (typeof pickupLive !== 'function' || !pickupLive()) return;
   var pk = World.pickup, u = TS / 16;                  // authored at TS = 16, like the rest
-  var x = Math.round(pk.tx * TS - cx), y = Math.round(pk.ty * TS - cy);
+  var x = Math.round(pk.tx * TS + TS * 0.5 - cx), y = Math.round(pk.ty * TS - cy);
   if (x < -TS * 10 || x > view.w + TS * 2) return;
 
-  // The bay: dashes along the kerb edge of the road, from the post to where
-  // the truck's door will be, and a bar across each end.
-  var an = pickupAnchor(pk);
-  var bay1 = Math.round(an.x + TUNE.truckPark + TUNE.truckDoorX + TUNE.bodyW - cx);
-  bx.fillStyle = PAL.yellow;
-  for (var dx = x + TS; dx < bay1; dx += 10 * u) bx.fillRect(dx, y, Math.min(6 * u, bay1 - dx), 1 * u);
-  bx.fillRect(x + TS, y, 1 * u, 3 * u);
-  bx.fillRect(bay1 - 1 * u, y, 1 * u, 3 * u);
-
-  // The post, and the plate on it above his head — he stands at the stop, so a
-  // sign at head height is a sign his cap covers (it did, at 40u: checked in
-  // the browser, 2026-09-26).
-  bx.fillStyle = PAL.post;
-  bx.fillRect(x + 7 * u, y - 50 * u, 2 * u, 50 * u);
-  // The sign: a plate with the truck on it, in the truck's own colours.
-  bx.fillStyle = PAL.truckDark; bx.fillRect(x, y - 62 * u, 16 * u, 12 * u);
-  bx.fillStyle = PAL.sign;      bx.fillRect(x + 1 * u, y - 61 * u, 14 * u, 10 * u);
-  bx.fillStyle = PAL.truckStripe;
-  bx.fillRect(x + 2 * u, y - 59 * u, 8 * u, 5 * u);    // box
-  bx.fillRect(x + 10 * u, y - 57 * u, 3 * u, 3 * u);   // cab
-  bx.fillStyle = PAL.truckWheel;
-  bx.fillRect(x + 3 * u, y - 54 * u, 2 * u, 2 * u);
-  bx.fillRect(x + 10 * u, y - 54 * u, 2 * u, 2 * u);
+  // The bay: dashes along the kerb edge of the road, from the post to where the truck's door will be, and a bar across each end.
+  // Only where there is a road: a train roof and a cloud have no kerb.
+  if (!/^w(0[3-9]|10)-/.test(LevelCur.id || '')) {
+    var an = pickupAnchor(pk);
+    var bay1 = Math.round(an.x + TUNE.truckPark + TUNE.truckDoorX + TUNE.bodyW - cx);
+    bx.fillStyle = PAL.yellow;
+    for (var dx = x + TS; dx < bay1; dx += 10 * u) bx.fillRect(dx, y, Math.min(6 * u, bay1 - dx), 1 * u);
+    bx.fillRect(x + TS, y, 1 * u, 3 * u);
+    bx.fillRect(bay1 - 1 * u, y, 1 * u, 3 * u);
+  }
+  // The post, and the round sign on it above his head: he stands at the stop, so a sign at head height is a sign his cap covers.
+  bx.drawImage(mailStop(), x - 24, y - 128);
 }
 
-// The mail truck. Generic livery only — it is OUR postal service, and a real
-// one's marks are a rights question nobody needs.
+// The mail stop: a blue disc with an envelope on a white post, the same sign the truck wears. Drawn once, pixel by pixel.
+var MAIL_STOP = null;
+function mailStop() {
+  if (MAIL_STOP) return MAIL_STOP;
+  var c = document.createElement('canvas'), g = c.getContext('2d'), i, j, r; c.width = 48; c.height = 128;
+  var box = function (col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  box('#1c1626', 20, 44, 8, 84); box('#d0ccc4', 21, 44, 6, 83); box('#f4f0e6', 22, 44, 2, 83); box('#98a0ac', 25, 44, 2, 83);
+  box('#1c1626', 14, 120, 20, 8); box('#585468', 15, 121, 18, 6); box('#98a0ac', 15, 121, 18, 2);
+  for (i = 0; i < 48; i++) for (j = 0; j < 48; j++) {
+    r = Math.sqrt((i - 23.5) * (i - 23.5) + (j - 23.5) * (j - 23.5)); if (r > 23.6) continue;
+    box(r > 22.4 ? '#1c1626' : r > 19 ? '#f4f0e6' : r > 18 ? '#1f3f74' : i + j < 34 ? '#5a90c8' : i + j < 62 ? '#2f5f9f' : '#1f3f74', i, j, 1, 1);
+  }
+  box('#1c1626', 11, 15, 26, 18); box('#f4f0e6', 12, 16, 24, 16); box('#d0ccc4', 12, 30, 24, 2);
+  for (i = 0; i < 12; i++) { j = 16 + Math.round(i * 0.75); box('#585468', 12 + i, j, 1, 2); box('#585468', 35 - i, j, 1, 2); }
+  return MAIL_STOP = c;
+}
+
+// HIS RIDE. The mail truck, and in the other worlds whatever carries the same white box: a rail trolley, a boat on wheels, a small
+// airship. A world's own is the clip 'w03.ride' and so on, 'ride.truck' is everybody's. Eight cells: 0 to 3 driving, 4 to 7 the
+// shutter going up. The shutter is in the middle of the cell, so that middle goes where he stands when he hops out (js/stage.js).
+// It always faces right: it comes, backs off behind him while he starts running, backs in again at the end and drives away.
+// Generic livery only — it is OUR postal service, and a real one's marks are a rights question nobody needs.
+function rideClip() {
+  var m = /^(w\d\d)-/.exec(LevelCur.id || ''), c = m && SPR.clips[m[1] + '.ride'] ? m[1] + '.ride' : 'ride.truck';
+  return SPR.clips[c] && sprHas(c) ? c : '';
+}
+// Does his ride stand in front of this spot? The first mailbox of a level is where it stops, and its post looked out from under the floor.
+function rideOver(x, foot) {
+  if (typeof Stage === 'undefined') return false;                    // in the editor nobody drives up
+  var play = Stage.phase === ST_PLAY;
+  if (Stage.phase === ST_LEAVE || (play && !(Stage.away >= 0 && Stage.away < 3)) || Math.abs(Stage.truckY - foot) > 4 || !rideClip()) return false;
+  var t = play ? Math.max(0, Stage.away - 0.55) : 0, wx = play ? Stage.truckTo - 260 * t * t : Stage.truckX;
+  return Math.abs(x - wx - TUNE.truckDoorX - P.w * 0.5) < 96;
+}
+function rideWall(c, row) { return isBlocking(tileAt(c, row - 1)) && isBlocking(tileAt(c, row - 2)); }
+
 function drawTruck(cx, cy) {
-  if (Stage.phase === ST_PLAY) return;
-  var x = Math.round(Stage.truckX - cx), y = Math.round(Stage.truckY - cy);
+  var play = Stage.phase === ST_PLAY, wx = Stage.truckX, door = Stage.door;
+  if (Stage.phase === ST_LEAVE || (play && !(Stage.away >= 0 && Stage.away < 3))) return;      // out by a door: no ride at all
+  var clip = rideClip(), x, y;
+  if (clip) {
+    if (play) { door = Math.max(0, 1 - Stage.away / 0.4); var t = Math.max(0, Stage.away - 0.55); wx = Stage.truckTo - 260 * t * t; }
+    var mid = TUNE.truckDoorX + P.w * 0.5, off = Math.abs(wx - Stage.truckTo), lift = clip === 'w09.ride' ? Math.round(off * 0.3) : 0;
+    var fr = off > 0.5 ? ((Math.floor(wx / 26) % 4) + 4) % 4 : 4 + Math.min(3, Math.floor(door * 3.99));
+    // It comes out from behind a wall, not through it.
+    var row = Math.floor((Stage.truckY - 1) / TS), c0 = Math.floor((Stage.truckTo + mid) / TS), l = -1e6, r = 1e6, c;
+    for (c = c0; c > c0 - 30 && c >= 0; c--) if (rideWall(c, row)) { l = (c + 1) * TS; break; }
+    for (c = c0; c < c0 + 30 && c < World.w; c++) if (rideWall(c, row)) { r = c * TS; break; }
+    x = Math.round(wx + mid - cx); y = Math.round(Stage.truckY + drawOnto(Stage.truckTo + mid, Stage.truckY) - cy) - lift;
+    if (x < -200 || x > view.w + 200) return;
+    bx.save(); bx.beginPath(); bx.rect(Math.max(-9, l - cx), -400, Math.min(view.w + 9, r - cx) - Math.max(-9, l - cx), 1600); bx.clip();
+    sprDraw(bx, clip, fr, x, y, false);
+    bx.restore();
+    return;
+  }
+  if (play) return;                                    // the box below is what stands in while the sheet loads
+  x = Math.round(Stage.truckX - cx); y = Math.round(Stage.truckY - cy);
   var u = TS / 16;                                     // the truck was authored at TS = 16
   var w = 76 * u, h = 46 * u;
-  var flip = Stage.phase >= ST_OUTRO_DRIVE;
-
-  if (sprHas('truck.drive')) {
-    var clip = Stage.door > 0 && Stage.door < 1 ? 'truck.doorOpen'
-             : Stage.door >= 1 ? 'truck.doorOpen' : 'truck.drive';
-    var fr = Stage.door > 0 ? Math.floor(Stage.door * 3) : Math.floor(Stage.t * 12);
-    if (sprDraw(bx, clip, fr, x, y, flip)) return;
-  }
-
   var top = y - h;
   bx.fillStyle = PAL.truckWheel;                       // wheels
   bx.fillRect(x - 26 * u, y - 9 * u, 16 * u, 9 * u);
@@ -1569,25 +2302,57 @@ function drawTruck(cx, cy) {
   bx.fillRect(x - 6 * u, top + 12 * u + dh, 22 * u, 2 * u);
 }
 
+function bossDown() {
+  if (Stage.phase < ST_OUTRO_DRIVE) return false;
+  for (var i = 0; i < Foes.n; i++) if (Foes.a[i].def.boss && !Foes.a[i].alive) return true;
+  return false;
+}
+
 function renderWorld(alpha) {
   var cx = Math.round(Cam.prevX + (Cam.x - Cam.prevX) * alpha);
   var cy = Math.round(Cam.prevY + (Cam.y - Cam.prevY) * alpha);
-  drawSky();
-  drawParallax(cx, cy);
+  if (feelDying()) { cx = Math.round(Feel.dcx); cy = Math.round(Feel.dcy); }   // still looking at where he fell
+  cx = Math.round(clampCamX(cx + Feel.sx)); cy = Math.round(clampCamY(cy + Feel.sy));
+  // A background registered with bgKind() draws its own sky and layers; the
+  // light it asks for tints the scene fully and the people lightly (js/looks.js).
+  if (!drawBackdrop(cx, cy)) { drawSky(); drawParallax(cx, cy); }
+  drawRooms(cx, cy);
+  looksLight('scene');
+  drawSceneryBack(cx, cy);
+  drawGlows(cx, cy, true);
+  drawLedgePosts(cx, cy);
+  drawThings(cx, cy, alpha, true);
   drawTiles(cx, cy);
+  drawGate(cx, cy);
   drawScenery(cx, cy);
   drawTrees(cx, cy);
   drawDecoys(cx, cy);
   drawBins(cx, cy);
+  drawGlows(cx, cy);
+  looksLight('who');
   drawCheckpoint(cx, cy);
   drawPickup(cx, cy);
+  var late = bossDown();                      // the truck that comes for him parks before the loser, not behind him
+  if (!late) drawTruck(cx, cy);
+  drawThings(cx, cy, alpha);
   drawItems(cx, cy);
+  drawDecoy(cx, cy);
   drawFoes(cx, cy);
+  if (late) drawTruck(cx, cy);
   drawParts(cx, cy);
   drawToss(cx, cy);
   drawNades(cx, cy);
   drawShots(cx, cy);
-  drawTruck(cx, cy);
-  if (Stage.shown) drawPlayer(cx, cy, alpha);
+  if (Stage.shown) { drawPowersBack(cx, cy, alpha); drawPlayer(cx, cy, alpha); if (!feelDying()) drawPowers(cx, cy, alpha); }
+  looksLight('scene');
+  drawThingsFront(cx, cy, alpha);
+  drawSceneryFront(cx, cy);
+  looksLight(null);
+  drawBackdropFront(cx, cy);
+  drawWeather(cx, cy);
+  drawThingsOver(cx, cy);
+  drawFeel(cx, cy);
+  drawBossBars();
+  drawBossTag();
   return { cx: cx, cy: cy };
 }

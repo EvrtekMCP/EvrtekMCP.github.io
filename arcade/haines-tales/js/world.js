@@ -11,6 +11,7 @@
 
 var TS = 32;              // tile size, px
 var EMPTY = 0, SOLID = 1, ONEWAY = 2, HAZARD = 3, BREAK = 4;
+var SHUT = 5;             // a thing is in the way here (a shut door); see thingSolid, never in a file
 
 // Scenery. None of it collides with anything — it exists so the level reads as
 // a neighbourhood rather than as a tileset with a theme name attached. A tree
@@ -30,7 +31,13 @@ var SC_HOUSE = 0, SC_FENCE = 1, SC_LAMP = 2, SC_MAILBOX = 3, SC_BARRIER = 4,
     // the doorway. Handing that name to a 128 x 216 jungle hut would have put
     // two jungle huts in the depot doorway the day huts.png lands. The sheet
     // (huts.png) and the clip (prop.hut) are exactly as the art brief names them.
-    SC_HOUSE2 = 20, SC_HUT2 = 21;
+    SC_HOUSE2 = 20, SC_HUT2 = 21,
+    // THE STREET DRESSING (0.10.2, 2026-12-03). A hedge, a parked car and a
+    // fire hydrant were painted on props.png with the first items batch and
+    // never given a kind, so no level could place them. Three kinds, drawn
+    // from that sheet, and like every kind here they collide with nothing.
+    // `?dress=0` hides all three in the game, to compare (render.js, DRESS).
+    SC_HEDGE = 22, SC_CAR = 23, SC_HYDRANT = 24;
 
 // The editor's words for the scenery kinds whose constant does not say it well
 // enough. Sparse on purpose: a kind with no entry here is shown as its own name
@@ -39,6 +46,8 @@ var SC_HOUSE = 0, SC_FENCE = 1, SC_LAMP = 2, SC_MAILBOX = 3, SC_BARRIER = 4,
 var SC_NAME = [];
 SC_NAME[SC_HOUSE2] = 'House, set 2';
 SC_NAME[SC_HUT2] = 'Hut / ruin';
+SC_NAME[SC_CAR] = 'Parked car';
+SC_NAME[SC_HYDRANT] = 'Fire hydrant';
 
 var World = {
   w: 0, h: 0,            // in tiles
@@ -46,6 +55,7 @@ var World = {
   t: null,               // Uint8Array
   spawn: { x: 0, y: 0 },
   foes: [],
+  things: [],            // what moves or does something (js/things.js)
   bins: [],
   decoys: [],           // garden gnomes that are only ever garden gnomes
   trees: [],
@@ -56,7 +66,11 @@ var World = {
   check: { tx: 0, ty: 0 },
   checks: [],           // every checkpoint, in placement order; `check` stays the first
   sections: [],         // [startTx, name] — the level describes itself, run.js reads this
+  cams: [],             // the level's own camera zones, in tiles: see camZoneAt in render.js
+  rooms: [],            // stretches with another background behind them, in tiles: see drawRooms in looks.js
   arena: null,          // { enterTx, gateTx, gateTop, gateBot, sealed }
+  bossDone: false,      // the arena's boss is beaten and the room is open again (a level with a pickup as well)
+  respawnFoes: true,    // the first world's rule: the beaten stay beaten. False in the new worlds (enemy.js, foesRespawned)
   pickup: null,         // { tx, ty } — where the truck comes for him when there is no boss (see pickup())
   bhp: null,            // how much life each breakable tile has left
   plat: null,           // one entry per COLUMN: an OLD file's ledge style, read once (see worldLegacyLooks)
@@ -68,6 +82,7 @@ var World = {
   // sprites.js (city, city2, jungle, mountains), set from the level file's
   // meta.background. It is art and nothing else: the physics has never seen it,
   // which is why it is one string here and not a layer.
+  ground: 0,            // the level's ground row: art only, the backgrounds are hung by it (js/looks.js)
   background: (typeof BG_FAR_DEFAULT === 'undefined') ? 'city' : BG_FAR_DEFAULT
 };
 
@@ -90,7 +105,7 @@ function tileAt(tx, ty) {
 }
 
 // A breakable block is solid until it is not. Collision must not care which.
-function isBlocking(v) { return v === SOLID || v === BREAK; }
+function isBlocking(v) { return v === SOLID || v === BREAK || v === SHUT; }
 
 // Level state that is not terrain.
 var Level = { time: 0, over: false, reason: '' };
@@ -101,19 +116,29 @@ function levelTick(dt) {
   if (Level.over || (typeof Stage !== 'undefined' && Stage.lock)) return;
   // Elapsed is accumulated here and nowhere else. It cannot be computed as
   // levelTime - Level.time, because running out of time sets the clock BACK to
-  // full six lines below and leaves no trace — so a run that timed out twice
+  // full a few lines below and leaves no trace — so a run that timed out twice
   // would report as the fastest of the day.
   if (typeof Tally !== 'undefined') Tally.elapsed += dt;
+  var left = Math.ceil(Level.time);
   Level.time -= dt;
+  // He hears it run out: once at half a minute, as its figures turn red, and then the last ten seconds, one by one. In the story it never
+  // gets that far: flowStep sets it back every step.
+  if (Math.ceil(Level.time) < left && (left === 31 || (left <= 11 && left > 1))) sfx('clockLow');
   if (Level.time <= 0) {
     Level.time = 0;
     playerHurt(P.hpMax + 1, P.facing > 0 ? -1 : 1);
-    Level.time = TUNE.levelTime;
+    Level.time = levelClock();
   }
 }
 
+// The last level of a world has a whole road and then a boss: two and a half minutes more. Not 1-1, whose boss waits in 1-3.
+function levelClock() {
+  var i = World.arena && typeof campaignIndex === 'function' ? campaignIndex(LevelCur.id) : 0;
+  return TUNE.levelTime + (i > 0 && campaignRoute()[i].last ? 150 : 0);
+}
+
 function levelReset() {
-  Level.time = TUNE.levelTime;
+  Level.time = levelClock();
   Level.over = false;
   Level.reason = '';
 }
@@ -136,8 +161,13 @@ function label(tx, ty, text) { World.labels.push({ x: tx * TS, y: ty * TS, text:
 // level needs it narrower than TUNE.droneLeash: the pond drone's home is
 // three tiles from the park's exit arch, and on the default ten-tile leash it
 // hovered over the doorway and dived on everyone who walked through.
-function foe(kind, tx, ty, face, carry, leash) {
-  World.foes.push({ kind: kind, tx: tx, ty: ty, face: face || -1, carry: carry, leash: leash });
+// `v`, optional, is which variant of the kind it is (enemy.js, `vars`).
+// `link`, optional: the number it rings when its kind has something to ring (enemy.js, `sends`).
+function foe(kind, tx, ty, face, carry, leash, v, link) {
+  var o = { kind: kind, tx: tx, ty: ty, face: face || -1, carry: carry, leash: leash };
+  if (v) o.v = v;
+  if (link) o.link = link | 0;
+  World.foes.push(o);
 }
 function dog(tx, ty, face) { foe(FOE_DOG, tx, ty, face); }
 function bin(tx, ty) { World.bins.push({ tx: tx, ty: ty, lid: true }); }
@@ -415,8 +445,20 @@ function arena(enterTx, gateTx, gateTop, gateBot) {
 function arenaReset() {
   var a = World.arena;
   if (!a) return;
-  a.sealed = false;
+  a.sealed = false; a.gateT = -9;
   for (var y = a.gateTop; y <= a.gateBot; y++) World.t[wIdx(a.gateTx, y)] = EMPTY;
+}
+
+// The gate column empties. Only the door; who is inside is arenaReopen's and
+// bossBeaten's business.
+function arenaOpen() {
+  var a = World.arena;
+  if (!a || !a.sealed) return;
+  a.sealed = false; a.gateT = Things.now;
+  for (var y = a.gateTop; y <= a.gateBot; y++) {
+    World.t[wIdx(a.gateTx, y)] = EMPTY;
+    puff(a.gateTx * TS + TS * 0.5, y * TS + TS * 0.5, 0, -40, 2, PAL.rockTop);
+  }
 }
 
 // Reopened. The gate column empties, the Postmaster goes back to his mark and
@@ -431,27 +473,35 @@ function arenaReset() {
 function arenaReopen() {
   var a = World.arena;
   if (!a || !a.sealed) return;
-  a.sealed = false;
-  for (var y = a.gateTop; y <= a.gateBot; y++) {
-    World.t[wIdx(a.gateTx, y)] = EMPTY;
-    puff(a.gateTx * TS + TS * 0.5, y * TS + TS * 0.5, 0, -40, 2, PAL.rockTop);
-  }
+  arenaOpen();
   for (var i = 0; i < Foes.n; i++) {
     var f = Foes.a[i];
-    if (f.kind === FOE_BOSS && f.alive) bossStandDown(f); // on his mark, inert, wounds and phase kept
+    if (f.def.boss && f.alive) bossStandDown(f);         // on his mark, inert, wounds and phase kept
     else if (f.summoned) { f.alive = false; f.deadT = 0; }  // his dogs go with the fight
   }
   Shots.n = 0;
-  musicPlay('level');
+  musicPlay(typeof flowTrack === 'function' ? flowTrack(false) : 'level');
+}
+
+// The flag at his door counts for whoever jumped clean over it: else a death in the room sends him back a whole stretch.
+function arenaFlag(a) {
+  for (var i = Checks.length - 1; i > P.checkI; i--) {
+    var c = Checks[i], d = a.gateTx - c.x / TS;
+    if (!Check.armed || c.hit || d < 0 || d > 16) continue;
+    c.hit = true; checkTake(i);
+    if (typeof flowCheckpoint === 'function') flowCheckpoint(i);
+    return;
+  }
 }
 
 function arenaStep() {
   var a = World.arena;
-  if (!a) return;
+  if (!a || World.bossDone) return;
   // Sealed, and he is outside it: he died in there and came back to a flag.
   if (a.sealed) { if (P.x + P.w < a.gateTx * TS) arenaReopen(); return; }
   if (P.x + P.w * 0.5 < a.enterTx * TS) return;
-  a.sealed = true;
+  arenaFlag(a);
+  a.sealed = true; a.gateT = Things.now;                 // when it began to fall (drawGate, js/looks.js)
   for (var y = a.gateTop; y <= a.gateBot; y++) {
     World.t[wIdx(a.gateTx, y)] = SOLID;
     // The gate is BRICK. It is the only tile in the game that turns solid while
@@ -461,11 +511,17 @@ function arenaStep() {
     if (World.mat) World.mat[wIdx(a.gateTx, y)] = SURF_BRICK;
     puff(a.gateTx * TS + TS * 0.5, y * TS + TS * 0.5, 0, -80, 4, PAL.rockTop);
   }
-  for (var i = 0; i < Foes.n; i++) if (Foes.a[i].kind === FOE_BOSS) Foes.a[i].s1 = 1;
+  var song = typeof flowTrack === 'function' ? flowTrack(true) : 'boss';
+  for (var i = 0; i < Foes.n; i++) {
+    if (!Foes.a[i].def.boss || !Foes.a[i].alive) continue;
+    bossWake(Foes.a[i]);
+    if (Foes.a[i].def.song) song = Foes.a[i].def.song;
+  }
+  feelShake(0.6);
   // The loudest sound in the level is this door — and until 0.10.0 it made
   // none. The boss track opens with a hit on the same frame.
   sfx('gateSlam');
-  musicPlay('boss');
+  musicPlay(song);
 }
 
 // THE PICKUP. Evrtek, 2026-09-26, asking what ends a level with no boss in it —
@@ -478,14 +534,15 @@ function arenaStep() {
 // "items" in the code and in the editor, and this is where the truck stops for
 // him. One per level, like the spawn and the arena. What reaching it means,
 // and the outro it starts, are in stage.js (stagePickupReached, stagePickup).
-function pickup(tx, ty) { World.pickup = { tx: tx, ty: ty }; }
+// `near`, if a level gives it: only within that many rows of the marker's ground, for a level that comes home over its own start.
+function pickup(tx, ty, near) { World.pickup = { tx: tx, ty: ty, near: near | 0 }; }
 
-// THE BOSS ROOM WINS. A level with both is a level with a fight in it, and a
-// pickup that still worked would be a way round the fight — walk past the
-// door and the truck takes you home. So while the level has an arena the pickup
-// is inert: it does not trigger and the game does not draw it. The editor warns
-// about the pair on save and on Play.
-function pickupLive() { return !!World.pickup && !World.arena; }
+// THE FIGHT COMES FIRST. A level with both is a level with a fight in it, and a
+// pickup that worked from the start would be a way round it — walk past the
+// door and the truck takes you home. So the pickup is inert, and not drawn,
+// until the boss is beaten: then the room opens and the pickup is where the
+// level ends (bossBeaten, enemy.js). With no pickup, beating him ends it.
+function pickupLive() { return !!World.pickup && (!World.arena || World.bossDone); }
 
 // Where the truck parks for it: the middle of the marker's column and the top
 // of the ground it stands on (ty is the ground row, the way the spawn's and a
@@ -528,13 +585,16 @@ function blockHit(tx, ty, dmg) {
   if (left > 0) {
     World.bhp[i] = left;
     sfx('blockHit', tx * TS + TS * 0.5, ty * TS + TS * 0.5);
-    puff(tx * TS + TS * 0.5, ty * TS + TS * 0.5, 0, -60, 3, PAL.brickDust);
+    fxChips(tx * TS + TS * 0.5, ty * TS + TS * 0.5, 2);
+    feelHit(0.12, tx * TS + TS * 0.5, ty * TS + TS * 0.5);
     return false;
   }
+  fxBreak(tx, ty);
   World.t[i] = EMPTY;
   World.bhp[i] = 0;
   sfx('blockBreak', tx * TS + TS * 0.5, ty * TS + TS * 0.5);
-  puff(tx * TS + TS * 0.5, ty * TS + TS * 0.5, 0, -120, 10, PAL.brickDust);
+  puff(tx * TS + TS * 0.5, ty * TS + TS * 0.5, 0, -120, 5, PAL.brickDust);
+  feelHit(0.22, tx * TS + TS * 0.5, ty * TS + TS * 0.5);
   P.score += TUNE.scoreBlock | 0;
   if (typeof Tally !== 'undefined') Tally.blocks++;
   var drop = World.drops[i];
@@ -565,6 +625,7 @@ function buildSandbox() {
   World.mat = null; World.pstyle = null;  // and these by the old rules, from the two lines above
   World.labels.length = 0;
   World.foes.length = 0;
+  World.things.length = 0;
   World.bins.length = 0;
   World.decoys.length = 0;
   World.trees.length = 0;
@@ -575,10 +636,12 @@ function buildSandbox() {
   World.check.tx = 0; World.check.ty = 0;
   World.checks.length = 0; World.sections.length = 0;
   World.arena = null;
+  World.cams.length = 0; World.rooms.length = 0;
   World.pickup = null;                  // the sandbox ends at its boss, like level 1
   World.background = BG_FAR_DEFAULT;    // the sandbox is a test rig; it wears the default
 
   var G = 25;   // the floor everything returns to
+  World.ground = G;
 
   // Boundary walls, and a roof over the whole thing. Without the roof a
   // determined player wall-kicks up a building side and runs along the sky.
@@ -716,6 +779,7 @@ function buildSandbox() {
 
   World.spawn.x = 5 * TS;
   World.spawn.y = (G - 1) * TS;        // his FEET; playerSpawn sits his box on it
+  thingsReset();
 }
 
 // --- Collision -------------------------------------------------------------

@@ -44,6 +44,8 @@ var AUD = {
   stingBus: null, kitS: null,   // the victory sting, which outlives musicStop()
   noise: null,         // one second of white noise, built once
   pulse: null,         // a 25% pulse wave, built once (the arpeggio's voice)
+  pulse12: null,       // a 12% pulse, thinner still, and
+  organ: null,         // a drawbar organ: the full game's extra waves
   curve: null,         // the boss bass's drive, built once
   vMusic: 0.55,
   vSfx: 0.80,
@@ -93,6 +95,7 @@ function audioInit() {
 // every sound as numbers, which is the only way anyone on the grid hears them.
 function audioBuild(c) {
   AUD.ctx = c;
+  Mus.big = Mus.small = 0; Mus.due = '';         // its clock starts anew
   AUD.pan = typeof c.createStereoPanner === 'function';
 
   // A compressor on the master, not for loudness but because a blast, a
@@ -152,6 +155,14 @@ function audioBuild(c) {
     im[h] = (2 / (h * Math.PI)) * (1 - Math.cos(2 * Math.PI * h * 0.25));
   }
   AUD.pulse = c.createPeriodicWave ? c.createPeriodicWave(re, im) : null;
+  var re12 = new Float32Array(H), im12 = new Float32Array(H), reO = new Float32Array(9), imO = new Float32Array(9);
+  for (h = 1; h < H; h++) {
+    re12[h] = (2 / (h * Math.PI)) * Math.sin(2 * Math.PI * h * 0.125);
+    im12[h] = (2 / (h * Math.PI)) * (1 - Math.cos(2 * Math.PI * h * 0.125));
+  }
+  imO[1] = 1; imO[2] = 0.7; imO[3] = 0.45; imO[4] = 0.35; imO[6] = 0.2; imO[8] = 0.12;
+  AUD.pulse12 = c.createPeriodicWave ? c.createPeriodicWave(re12, im12) : null;
+  AUD.organ = c.createPeriodicWave ? c.createPeriodicWave(reO, imO) : null;
 
   // The drive: a soft clip, so the boss bass growls rather than buzzes.
   AUD.curve = new Float32Array(1024);
@@ -366,6 +377,22 @@ function audEngine(t, f0, f1, dur, vel, B) {
   b.start(t); b.stop(t + dur + 0.02);
 }
 
+// A gust: looped noise through a band that opens and shuts again.
+function audGust(t, f0, f1, dur, vel, B) {
+  var c = AUD.ctx;
+  var s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = AUD.noise; s.loop = true;
+  b.type = 'bandpass'; b.Q.value = 2.5;
+  b.frequency.setValueAtTime(f0, t);
+  b.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.45);
+  b.frequency.exponentialRampToValueAtTime(f0, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vel, t + dur * 0.45);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(b); b.connect(g); g.connect(B);
+  s.start(t, Math.random() * 0.9); s.stop(t + dur + 0.02);
+}
+
 // --- Sound effects ---------------------------------------------------------
 //
 // [ retrigger floor, length, enemy ]
@@ -410,8 +437,30 @@ var SFX = {
   gateSlam: [0.50, 0.85, 0], bossPhase: [0.40, 0.83, 0], bossDie: [0.50, 1.53, 0],
   truckIn: [0.50, 1.24, 0], truckDoor: [0.20, 0.48, 0], truckOut: [0.50, 1.61, 0],
   clockLow: [0.40, 0.23, 0], menu: [0.05, 0.08, 0], start: [0.30, 0.35, 0],
-  tallyTick: [0.02, 0.04, 0], tallyRow: [0.10, 0.09, 0], tallyGrade: [0.40, 0.55, 0]
+  tallyTick: [0.02, 0.04, 0], tallyRow: [0.10, 0.09, 0], tallyGrade: [0.40, 0.55, 0], tallyLost: [0.40, 0.14, 0],
+  // The full game: things in the levels, fighting, the menus and the map.
+  awning: [0.08, 0.23, 0], awningDip: [0.08, 0.17, 0], awningThrow: [0.08, 0.23, 0], spring: [0.08, 0.31, 0], platform: [0.20, 0.14, 0], belt: [0.25, 0.23, 0],
+  'switch': [0.10, 0.30, 0], door: [0.20, 0.46, 0], crumble: [0.12, 0.51, 0],
+  waterIn: [0.15, 0.32, 0], waterOut: [0.15, 0.27, 0], slide: [0.18, 0.30, 0], wind: [0.60, 0.98, 0],
+  lamp: [0.08, 0.29, 0], tube: [0.20, 0.45, 0],
+  mailBack: [0.06, 0.17, 0], stomp: [0.06, 0.18, 0], foeTell: [0.12, 0.20, 1], bossTell: [0.25, 0.47, 1],
+  menuMove: [0.03, 0.06, 0], menuOk: [0.05, 0.18, 0], menuBack: [0.05, 0.17, 0], menuNo: [0.10, 0.21, 0],
+  // The other twenty-four powerups (powers.js), and what they do.
+  getKeep: [0.4, 0.4, 0], getCoffee: [0.06, 0.5, 0], getMagnet: [0.06, 0.46, 0], getUmbrella: [0.06, 0.36, 0], getSprings: [0.06, 0.42, 0],
+  getBubble: [0.06, 0.4, 0], getDecoy: [0.06, 0.4, 0], getSlow: [0.06, 0.98, 0], getPriority: [0.06, 0.4, 0], getMail: [0.06, 0.44, 0],
+  powerOut: [0.2, 0.3, 0], bubblePop: [0.1, 0.2, 0], lunch: [0.3, 0.7, 0], paperTear: [0.1, 0.22, 0], chainJump: [0.05, 0.16, 0],
+  mailCatch: [0.05, 0.08, 0], rollHit: [0.08, 0.16, 0], toss_registered: [0.05, 0.2, 0], toss_airmail: [0.05, 0.2, 0], toss_returnpost: [0.05, 0.26, 0],
+  toss_chain: [0.05, 0.2, 0], toss_tube: [0.05, 0.26, 0], toss_heavy: [0.05, 0.22, 0],
+  save: [0.40, 0.38, 0], mapStep: [0.10, 0.10, 0], letterGet: [0.20, 0.72, 0]
 };
+
+// A world brings its own sounds, from its own file:
+//   if (typeof sfxAdd === 'function') sfxAdd('w04.stamp', [0.20, 0.35, 1], function (t, B) {
+//     hiss('lowpass', 900, 200, 1, 0.20, 0.30, t, B); tone('sine', 120, 50, 0.18, 0.30, t, B); });
+// The three numbers are the ones above; the names begin with the world's, so two worlds never collide. The node tools have no
+// audio.js, hence the typeof. Then sfx('w04.stamp', x, y) plays it like any other.
+var SFX_OWN = {};
+function sfxAdd(name, spec, play) { SFX[name] = spec; SFX_OWN[name] = play; if (AUD.last) AUD.last[name] = -10; }
 
 // x, y: where in the WORLD it happened, for anything that happens somewhere
 // (rule 3 at the top). Leave them off for the carrier's own sounds and the
@@ -434,6 +483,7 @@ function sfx(name, x, y) {
   var B = placed ? audPlace(vol) : AUD.sfxBus;
   var r, i;   // scratch for the per-sound random and the odd loop, declared once
 
+  if (SFX_OWN[name]) { SFX_OWN[name](t, B); return true; }
   switch (name) {
 
     // --- Movement. Short, soft, and pitched high enough to sit above the
@@ -568,12 +618,81 @@ function sfx(name, x, y) {
       tone('triangle', 784, 784, 0.08, 0.20, t + 0.06, B);
       tone('triangle', 1175, 1175, 0.16, 0.20, t + 0.13, B);
       break;
+    // The twenty-four in powers.js. What is his for good gets the band's fanfare
+    // (musicSting('powerup')) with a glint here; the rest get the
+    // sound of the thing itself with a chime on its tail, so the ear learns them apart.
+    case 'getKeep':                                    // a glint under the fanfare, which the band plays
+      hiss('highpass', 2500, 9000, 1, 0.34, 0.16, t, B);
+      for (i = 0; i < 4; i++) tone('sine', 2093 + i * 523, 2093 + i * 523, 0.16, 0.10, t + i * 0.06, B);
+      break;
+    case 'getCoffee':                                  // poured, sipped, awake
+      for (i = 0; i < 4; i++) tone('sine', 300 + i * 70, 520 + i * 90, 0.05, 0.18, t + i * 0.055, B);
+      tone('square', 880, 880, 0.05, 0.16, t + 0.24, B); tone('square', 1175, 1175, 0.05, 0.16, t + 0.29, B); tone('square', 1760, 1760, 0.14, 0.17, t + 0.34, B);
+      break;
+    case 'getMagnet':                                  // a hum that leans in, and a clank
+      tone('sawtooth', 110, 330, 0.22, 0.16, t, B); tone('sine', 220, 660, 0.22, 0.20, t, B);
+      tone('triangle', 1480, 1470, 0.22, 0.20, t + 0.22, B); hiss('bandpass', 3800, 2400, 5, 0.05, 0.22, t + 0.22, B);
+      break;
+    case 'getUmbrella':                                // fwump, and up it goes
+      hiss('lowpass', 500, 2600, 1, 0.12, 0.42, t, B); tone('triangle', 660, 990, 0.10, 0.20, t + 0.10, B); tone('triangle', 1320, 1320, 0.16, 0.18, t + 0.18, B);
+      break;
+    case 'getSprings':
+      for (i = 0; i < 3; i++) tone('sine', 240 + i * 120, 760 + i * 220, 0.10, 0.26 - i * 0.04, t + i * 0.10, B);
+      tone('triangle', 1568, 1568, 0.10, 0.14, t + 0.30, B);
+      break;
+    case 'getBubble':
+      for (i = 0; i < 6; i++) tone('sine', 700 + (i * 389 % 700), 1500 + (i * 389 % 700), 0.035, 0.22, t + i * 0.045, B);
+      tone('triangle', 1319, 1319, 0.12, 0.18, t + 0.26, B);
+      break;
+    case 'getDecoy':                                   // paper unfolding, twice
+      hiss('bandpass', 2200, 5200, 2, 0.09, 0.30, t, B); hiss('bandpass', 3000, 6400, 2, 0.09, 0.28, t + 0.11, B);
+      tone('square', 784, 784, 0.06, 0.13, t + 0.20, B); tone('square', 784, 784, 0.12, 0.13, t + 0.27, B);
+      break;
+    case 'getSlow':                                    // the whole street winding down
+      tone('sawtooth', 700, 90, 0.50, 0.13, t, B); tone('sine', 1400, 180, 0.50, 0.16, t, B);
+      for (i = 0; i < 4; i++) hiss('bandpass', i & 1 ? 1500 : 2300, i & 1 ? 1400 : 2200, 8, 0.03, 0.40, t + 0.08 + i * (0.16 + i * 0.035), B);
+      break;
+    case 'getPriority':                                // slap goes the sticker
+      hiss('lowpass', 2400, 400, 1, 0.06, 0.46, t, B); tone('square', 988, 988, 0.06, 0.16, t + 0.09, B); tone('square', 1480, 1480, 0.06, 0.16, t + 0.15, B); tone('square', 1976, 1976, 0.14, 0.16, t + 0.21, B);
+      break;
+    case 'getMail':                                    // thump of the stamp, then a post horn
+      hiss('lowpass', 900, 180, 1, 0.08, 0.40, t, B); tone('sine', 170, 90, 0.08, 0.30, t, B);
+      tone('sawtooth', 587, 587, 0.09, 0.12, t + 0.10, B); tone('triangle', 587, 587, 0.09, 0.18, t + 0.10, B);
+      tone('sawtooth', 880, 880, 0.20, 0.12, t + 0.20, B); tone('triangle', 880, 880, 0.20, 0.18, t + 0.20, B);
+      break;
+    case 'powerOut':
+      tone('triangle', 880, 830, 0.10, 0.20, t, B); tone('triangle', 587, 523, 0.18, 0.20, t + 0.10, B);
+      break;
+    case 'bubblePop':
+      hiss('highpass', 1500, 6000, 1, 0.05, 0.42, t, B); tone('sine', 900, 1900, 0.05, 0.34, t, B); tone('sine', 1300, 2300, 0.05, 0.20, t + 0.05, B); tone('sine', 1100, 2500, 0.05, 0.16, t + 0.10, B);
+      break;
+    case 'lunch':                                      // lid, munch, munch, better
+      tone('triangle', 1900, 1500, 0.05, 0.18, t, B);
+      for (i = 0; i < 3; i++) hiss('bandpass', 1500, 700, 2, 0.06, 0.36, t + 0.10 + i * 0.11, B);
+      tone('sine', 523, 1047, 0.12, 0.26, t + 0.44, B); tone('triangle', 1568, 1568, 0.12, 0.16, t + 0.54, B);
+      break;
+    case 'paperTear': hiss('highpass', 1800, 5200, 2, 0.18, 0.34, t, B); break;
+    case 'chainJump': tone('triangle', 1500, 2600, 0.06, 0.24, t, B); tone('triangle', 2100, 3300, 0.07, 0.18, t + 0.05, B); break;
+    case 'mailCatch': tone('triangle', 1100, 1500, 0.05, 0.42, t, B); hiss('bandpass', 2000, 1200, 2, 0.04, 0.46, t, B); break;
+    case 'rollHit': hiss('lowpass', 700, 160, 1, 0.12, 0.44, t, B); tone('sine', 150, 70, 0.12, 0.34, t, B); break;
+    // Each kind of mail leaves his hand in its own voice.
+    case 'toss_registered': r = 0.95 + Math.random() * 0.1; hiss('bandpass', 2000 * r, 600 * r, 1.2, 0.15, 0.46, t, B); tone('triangle', 520 * r, 260 * r, 0.11, 0.32, t, B); break;
+    case 'toss_airmail': r = 0.95 + Math.random() * 0.1; hiss('highpass', 3000 * r, 7000 * r, 1, 0.16, 0.26, t, B); tone('triangle', 1500 * r, 2600 * r, 0.09, 0.22, t, B); break;
+    case 'toss_returnpost':
+      r = 0.95 + Math.random() * 0.1;
+      for (i = 0; i < 3; i++) hiss('bandpass', (3200 - i * 500) * r, (1700 - i * 300) * r, 2, 0.06, 0.56 - i * 0.11, t + i * 0.075, B);
+      tone('triangle', 900 * r, 1300 * r, 0.10, 0.18, t, B);
+      break;
+    case 'toss_chain': r = 0.95 + Math.random() * 0.1; hiss('bandpass', 4200 * r, 1300 * r, 1.3, 0.11, 0.54, t, B); tone('square', 2100 * r, 2000 * r, 0.03, 0.10, t, B); tone('square', 2600 * r, 2500 * r, 0.03, 0.08, t + 0.05, B); break;
+    case 'toss_tube': hiss('lowpass', 2600, 300, 1, 0.20, 0.58, t, B); tone('sine', 260, 70, 0.14, 0.44, t, B); hiss('highpass', 3500, 6000, 1, 0.14, 0.14, t + 0.05, B); break;
+    case 'toss_heavy': tone('sine', 220, 130, 0.16, 0.36, t, B); hiss('lowpass', 900, 300, 1, 0.14, 0.32, t, B); break;
     case 'checkpoint':
       // The mailbox flag going up. A two-note fanfare and a metallic ring, so
       // it is heard over whatever the player was doing at the time.
-      tone('triangle', 587, 587, 0.12, 0.26, t, B);
-      tone('triangle', 880, 880, 0.30, 0.26, t + 0.12, B);
-      tone('sine', 1760, 1740, 0.45, 0.09, t + 0.12, B);
+      r = audKey(9);                   // its two notes belong to the song that is on
+      tone('triangle', 587 * r, 587 * r, 0.12, 0.26, t, B);
+      tone('triangle', 880 * r, 880 * r, 0.30, 0.26, t + 0.12, B);
+      tone('sine', 1760 * r, 1740 * r, 0.45, 0.09, t + 0.12, B);
       hiss('highpass', 3000, 5000, 1, 0.08, 0.10, t, B);
       break;
 
@@ -811,6 +930,163 @@ function sfx(name, x, y) {
       tone('triangle', 784, 784, 0.10, 0.22, t + 0.09, B);
       tone('triangle', 1175, 1175, 0.34, 0.24, t + 0.18, B);
       hiss('highpass', 3200, 5200, 1, 0.09, 0.09, t + 0.18, B);
+      break;
+    case 'tallyLost':
+      // The same stamp on a lost run: it comes down, and nothing rises after it.
+      tone('sine', 150, 70, 0.10, 0.34, t, B);
+      hiss('lowpass', 1100, 300, 1, 0.07, 0.26, t, B);
+      break;
+
+    // --- The full game: the things in a level. -------------------------------
+    case 'awning':
+      // Canvas taking his weight, then throwing him: a flap and a rising boing.
+      hiss('bandpass', 900, 2200, 1.4, 0.10, 0.26, t, B);
+      tone('triangle', 210, 560, 0.15, 0.28, t + 0.01, B);
+      tone('sine', 420, 1120, 0.18, 0.12, t + 0.02, B);
+      break;
+    case 'awningDip':                                   // the same in two halves,
+      hiss('bandpass', 1300, 600, 1.4, 0.11, 0.26, t, B);   // for a thing that waits between them
+      tone('sine', 300, 150, 0.11, 0.20, t, B);
+      break;
+    case 'awningThrow':
+      hiss('bandpass', 900, 2200, 1.4, 0.08, 0.20, t, B);
+      tone('triangle', 210, 640, 0.16, 0.28, t, B);
+      tone('sine', 420, 1280, 0.19, 0.12, t + 0.01, B);
+      break;
+    case 'spring':
+      // Tighter and higher than the awning, with the coil still ringing after.
+      tone('square', 280, 1150, 0.12, 0.17, t, B);
+      tone('triangle', 1150, 900, 0.05, 0.12, t + 0.12, B);
+      tone('triangle', 900, 1100, 0.05, 0.09, t + 0.17, B);
+      tone('triangle', 1100, 950, 0.06, 0.06, t + 0.22, B);
+      break;
+    case 'platform':
+      // A platform setting off or arriving: a soft wooden clunk on a chain.
+      hiss('lowpass', 700, 220, 1.5, 0.08, 0.24, t, B);
+      tone('sine', 165, 120, 0.09, 0.20, t, B);
+      tone('triangle', 660, 640, 0.05, 0.05, t + 0.03, B);
+      break;
+    case 'belt':
+      for (i = 0; i < 3; i++) {
+        hiss('bandpass', 1400, 900, 4, 0.03, 0.22, t + i * 0.06, B);
+        tone('square', 95, 85, 0.03, 0.09, t + i * 0.06, B);
+      }
+      break;
+    case 'switch':
+      // Clack, then the answer: whatever it opened has heard it.
+      hiss('bandpass', 2600, 1400, 4, 0.03, 0.34, t, B);
+      tone('square', 240, 190, 0.05, 0.18, t, B);
+      tone('triangle', 784, 784, 0.07, 0.17, t + 0.07, B);
+      tone('triangle', 1175, 1175, 0.13, 0.17, t + 0.14, B);
+      break;
+    case 'door':
+      hiss('bandpass', 500, 900, 2, 0.30, 0.22, t, B);
+      tone('sawtooth', 82, 118, 0.30, 0.13, t, B);
+      tone('sine', 110, 55, 0.14, 0.30, t + 0.29, B);
+      hiss('lowpass', 1000, 220, 1, 0.09, 0.24, t + 0.29, B);
+      break;
+    case 'crumble':
+      // Cracks first (that is the warning), the fall after them.
+      for (i = 0; i < 4; i++)
+        hiss('bandpass', 2200 - i * 350, 900, 3, 0.035, 0.24, t + i * 0.055 + Math.random() * 0.02, B);
+      hiss('lowpass', 900, 160, 1, 0.26, 0.26, t + 0.20, B);
+      tone('square', 120, 52, 0.18, 0.13, t + 0.20, B);
+      break;
+    case 'waterIn':
+      hiss('lowpass', 3200, 420, 1, 0.24, 0.36, t, B);
+      tone('sine', 420, 130, 0.13, 0.22, t, B);
+      tone('sine', 520, 980, 0.06, 0.10, t + 0.16, B);
+      tone('sine', 700, 1300, 0.05, 0.07, t + 0.24, B);
+      break;
+    case 'waterOut':
+      hiss('bandpass', 900, 3600, 1, 0.17, 0.26, t, B);
+      tone('sine', 260, 760, 0.12, 0.16, t, B);
+      tone('sine', 1500, 1900, 0.03, 0.07, t + 0.15, B);
+      tone('sine', 1250, 1700, 0.03, 0.05, t + 0.21, B);
+      break;
+    case 'slide':
+      hiss('bandpass', 2400, 1500, 1.5, 0.24, 0.19, t, B);
+      hiss('highpass', 5200, 4200, 1, 0.20, 0.045, t, B);
+      break;
+    case 'wind':
+      audGust(t, 380, 1150, 0.95, 0.24, B);
+      break;
+    case 'lamp':
+      // A match-strike of light: a small glassy tick and a warm hum of it on.
+      hiss('highpass', 4200, 6500, 2, 0.03, 0.15, t, B);
+      tone('sine', 1320, 1320, 0.20, 0.12, t + 0.02, B);
+      tone('triangle', 660, 662, 0.24, 0.10, t + 0.02, B);
+      break;
+    case 'tube':
+      // The pneumatic post: a gulp, then a long rush going away.
+      tone('sine', 190, 460, 0.09, 0.28, t, B);
+      hiss('bandpass', 700, 3400, 2.2, 0.34, 0.26, t + 0.05, B);
+      tone('sine', 380, 1500, 0.32, 0.08, t + 0.06, B);
+      break;
+
+    // --- Fighting.
+    case 'mailBack':
+      // His own letter coming back: the throw's swish turned round and soured.
+      hiss('bandpass', 1300, 4200, 1.3, 0.11, 0.34, t, B);
+      tone('square', 620, 1310, 0.09, 0.17, t, B);
+      tone('square', 657, 1390, 0.09, 0.10, t, B);
+      break;
+    case 'stomp':
+      r = 0.96 + Math.random() * 0.08;
+      tone('sine', 230 * r, 85 * r, 0.08, 0.38, t, B);
+      hiss('lowpass', 1300, 300, 1, 0.05, 0.24, t, B);
+      tone('square', 420 * r, 880 * r, 0.10, 0.17, t + 0.05, B);
+      break;
+    case 'foeTell':
+      // The one sound every enemy's wind-up may share: two dry rising blips.
+      tone('square', 740, 780, 0.05, 0.12, t, B);
+      tone('square', 988, 1040, 0.09, 0.13, t + 0.08, B);
+      break;
+    case 'bossTell':
+      tone('sawtooth', 98, 147, 0.34, 0.20, t, B);
+      tone('sawtooth', 139, 208, 0.34, 0.13, t, B);
+      hiss('bandpass', 500, 2400, 2, 0.34, 0.12, t, B);
+      tone('square', 880, 880, 0.10, 0.12, t + 0.34, B);
+      break;
+
+    // --- The menus, the map, the save. Quiet and short: they are heard more
+    // than anything but a throw.
+    case 'menuMove':
+      tone('triangle', 700, 740, 0.035, 0.13, t, B);
+      break;
+    case 'menuOk':
+      tone('triangle', 659, 659, 0.05, 0.17, t, B);
+      tone('triangle', 988, 988, 0.11, 0.17, t + 0.045, B);
+      break;
+    case 'menuBack':
+      tone('triangle', 659, 659, 0.05, 0.15, t, B);
+      tone('triangle', 440, 440, 0.10, 0.15, t + 0.045, B);
+      break;
+    case 'menuNo':
+      tone('square', 185, 175, 0.07, 0.12, t, B);
+      tone('square', 185, 170, 0.09, 0.12, t + 0.09, B);
+      break;
+    case 'save':
+      // A rubber stamp: thump, and one small bell to say it is safe.
+      tone('sine', 150, 70, 0.07, 0.30, t, B);
+      hiss('lowpass', 1100, 300, 1, 0.05, 0.22, t, B);
+      tone('sine', 1568, 1568, 0.26, 0.10, t + 0.09, B);
+      tone('sine', 2349, 2349, 0.20, 0.05, t + 0.09, B);
+      break;
+    case 'mapStep':
+      r = 0.95 + Math.random() * 0.10;
+      hiss('bandpass', 1100 * r, 600, 2, 0.04, 0.17, t, B);
+      tone('triangle', 330 * r, 290 * r, 0.04, 0.10, t, B);
+      break;
+    case 'letterGet':
+      // One of the three lost letters: the hook's first four notes, on a bell.
+      r = audKey(9);
+      tone('triangle', 880 * r, 880 * r, 0.10, 0.20, t, B);
+      tone('triangle', 1047 * r, 1047 * r, 0.10, 0.20, t + 0.09, B);
+      tone('triangle', 1175 * r, 1175 * r, 0.10, 0.20, t + 0.18, B);
+      tone('triangle', 1319 * r, 1319 * r, 0.42, 0.22, t + 0.27, B);
+      tone('sine', 2637 * r, 2637 * r, 0.40, 0.07, t + 0.27, B);
+      hiss('highpass', 5000, 7000, 1, 0.16, 0.05, t + 0.27, B);
       break;
   }
   return true;
@@ -1101,7 +1377,10 @@ var Mus = {
   step: 0,
   nextT: 0,
   spb: 0,              // seconds per step
-  on: false
+  on: false,
+  big: 0,              // until when a fanfare has the floor, and a small jingle (musHeld)
+  small: 0,
+  due: ''              // a fanfare that waits for the one before it
 };
 
 // --- The instruments -------------------------------------------------------
@@ -1309,9 +1588,215 @@ function musHit(k, t) {
   }
 }
 
+// --- The full game's instruments (js/songs.js plays them) --------------------
+// One voice builder and a table of shapes, so a new instrument is a line of
+// numbers. The three tracks above do not come through here: they keep the
+// instruments they were tuned on, so they sound exactly as they did.
+//
+//   w     wave: sine square triangle sawtooth, p25 p12 (thin pulses), org
+//   w2 n2 l2 det   a second oscillator: its wave, pitch ratio, level, detune
+//   a d s r        attack, decay, sustain level, release. s 0 means it rings
+//                  for a + d whatever the written length is (a bell, a pluck)
+//   lp lk          filter cutoff: a fixed part plus lk times the note's pitch
+//   lt ls          the cutoff it moves to, as a multiple, and how long it takes
+//   v             vibrato depth in cents; it comes in late, on held notes only
+//   e             goes to the echo
+//   g             a trim, for a wave that carries further than it looks
+var MUS_INST = {
+  lead:    { w: 'square', w2: 'p25', n2: 1, l2: 0.5, det: 7, a: 0.008, d: 0.10, s: 0.70, r: 0.05, lp: 2600, lk: 2, v: 11, e: 1 },
+  pulse:   { w: 'p25', a: 0.006, d: 0.12, s: 0.62, r: 0.05, lp: 2800, lk: 2, v: 11, e: 1 },
+  thin:    { w: 'p12', a: 0.006, d: 0.10, s: 0.60, r: 0.05, lp: 3200, lk: 2, v: 13, e: 1 },
+  reed:    { w: 'p25', w2: 'p25', n2: 1, l2: 0.9, det: 14, a: 0.022, d: 0.10, s: 0.80, r: 0.06, lp: 1900, lk: 1.6, v: 7, e: 1 },
+  harp:    { w: 'square', w2: 'p12', n2: 1, l2: 0.6, det: 5, a: 0.030, d: 0.12, s: 0.78, r: 0.07, lp: 900, lk: 1.7, lt: 1.35, ls: 0.12, v: 16, e: 1 },
+  fiddle:  { w: 'sawtooth', w2: 'p25', n2: 1, l2: 0.35, det: 4, a: 0.026, d: 0.10, s: 0.82, r: 0.05, lp: 1500, lk: 1.8, v: 17, e: 1 },
+  strings: { w: 'sawtooth', w2: 'sawtooth', n2: 1, l2: 1, det: 15, a: 0.090, d: 0.20, s: 0.88, r: 0.16, lp: 1500, lk: 1, v: 9, e: 1 },
+  brass:   { w: 'sawtooth', w2: 'sawtooth', n2: 1, l2: 0.8, det: 9, a: 0.022, d: 0.14, s: 0.80, r: 0.06, lp: 380, lk: 1.4, lt: 2.6, ls: 0.09, v: 8, e: 1 },
+  whistle: { w: 'sine', w2: 'triangle', n2: 1, l2: 0.35, det: 3, a: 0.030, d: 0.10, s: 0.90, r: 0.07, v: 20, e: 1, air: 0.10 },
+  choir:   { w: 'triangle', w2: 'p25', n2: 1, l2: 0.30, det: 12, a: 0.120, d: 0.20, s: 0.90, r: 0.22, lp: 900, lk: 1, v: 14, e: 1 },
+  organ:   { w: 'org', w2: 'org', n2: 2, l2: 0.35, det: 4, a: 0.012, d: 0.05, s: 0.95, r: 0.05, v: 6, e: 1 },
+  pad:     { w: 'sawtooth', w2: 'sawtooth', n2: 1, l2: 1, det: 16, a: 0.110, d: 0.20, s: 0.90, r: 0.14, lp: 1300, lk: 0 },
+  glass:   { w: 'triangle', w2: 'sine', n2: 2, l2: 0.35, det: 10, a: 0.160, d: 0.30, s: 0.85, r: 0.30, v: 10, e: 1 },
+  bell:    { w: 'sine', w2: 'sine', n2: 3.01, l2: 0.42, a: 0.003, d: 0.85, s: 0, r: 0, e: 1 },
+  celesta: { w: 'triangle', w2: 'sine', n2: 4, l2: 0.28, a: 0.003, d: 0.55, s: 0, r: 0, e: 1 },
+  xylo:    { w: 'triangle', w2: 'sine', n2: 3.93, l2: 0.55, a: 0.002, d: 0.20, s: 0, r: 0, e: 1 },
+  pluck:   { w: 'p25', w2: 'triangle', n2: 1, l2: 0.9, det: 4, a: 0.003, d: 0.24, s: 0, r: 0, lp: 700, lk: 5, lt: 0.35, ls: 0.16, e: 1 },
+  pizz:    { w: 'triangle', w2: 'sawtooth', n2: 1, l2: 0.25, a: 0.004, d: 0.16, s: 0, r: 0, lp: 600, lk: 3, lt: 0.4, ls: 0.10 },
+  chip:    { w: 'p25', a: 0.003, d: 0.10, s: 0, r: 0, e: 1 },
+  // Basses. Each has something above 100 Hz in it, or a phone plays silence.
+  round:   { g: 0.34, w: 'triangle', w2: 'sine', n2: 2, l2: 0.55, a: 0.007, d: 0.16, s: 0.62, r: 0.04, lp: 900, lk: 2 },
+  tuba:    { w: 'sawtooth', w2: 'triangle', n2: 2, l2: 0.6, a: 0.016, d: 0.10, s: 0.66, r: 0.04, lp: 180, lk: 3 },
+  upright: { w: 'triangle', w2: 'sawtooth', n2: 2, l2: 0.22, a: 0.005, d: 0.40, s: 0, r: 0, lp: 300, lk: 6, lt: 0.4, ls: 0.22 },
+  timp:    { w: 'sine', w2: 'sine', n2: 1.5, l2: 0.35, a: 0.004, d: 0.55, s: 0, r: 0 }
+};
+
+function musWave(o, w) {
+  var pw = w === 'p25' ? AUD.pulse : w === 'p12' ? AUD.pulse12 : w === 'org' ? AUD.organ : null;
+  if (pw) o.setPeriodicWave(pw);
+  else o.type = (w === 'p25' || w === 'p12') ? 'square' : w === 'org' ? 'sine' : w;
+}
+
+function musEnv(p, S, t, dur, vel, end) {
+  var a = Math.min(S.a, dur * 0.5);
+  p.setValueAtTime(0.0001, t);
+  p.exponentialRampToValueAtTime(vel, t + a);
+  if (!S.s) { p.exponentialRampToValueAtTime(0.0001, end); return; }
+  var gate = t + Math.max(a + 0.01, dur * 0.97), kn = Math.min(t + a + S.d, gate);
+  p.exponentialRampToValueAtTime(vel * S.s, kn);
+  p.setValueAtTime(vel * S.s, gate);
+  p.exponentialRampToValueAtTime(0.0001, end);
+}
+
+// bend: 1, the note is scooped up to from a semitone under it; 2, a chord held
+// still, with no vibrato. 'saw' and 'drive'
+// are the first level's bass and the Postmaster's.
+function musTone(k, t, f, dur, vel, out, bend, id) {
+  if (id === 'saw' || id === 'drive') { musBass(k, t, f, dur, vel, id === 'drive'); return; }
+  var c = AUD.ctx, S = MUS_INST[id];
+  if (S.g) vel *= S.g;
+  var end = S.s ? t + dur + S.r : t + S.a + S.d;
+  var o = c.createOscillator(), g = c.createGain(), o2 = null, g2 = null, head = g;
+  // A dial that does not move is set, not scheduled: the browser works out a
+  // scheduled dial again for every sample, and that is most of a note's cost.
+  musWave(o, S.w);
+  if (bend === 1) { o.frequency.setValueAtTime(f * 0.944, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.07); }
+  else o.frequency.value = f;
+  musEnv(g.gain, S, t, dur, vel, end);
+  if (S.lp) {
+    var lp = c.createBiquadFilter(), cut = Math.min(9000, S.lp + f * S.lk);
+    lp.type = 'lowpass'; lp.Q.value = 0.8;
+    if (S.lt) { lp.frequency.setValueAtTime(cut, t); lp.frequency.exponentialRampToValueAtTime(Math.min(11000, cut * S.lt), t + S.ls); }
+    else lp.frequency.value = cut;
+    lp.connect(g); head = lp;
+  }
+  if (S.w2) {
+    o2 = c.createOscillator(); g2 = c.createGain();
+    musWave(o2, S.w2);
+    if (bend === 1) { o2.frequency.setValueAtTime(f * 0.944 * S.n2, t); o2.frequency.exponentialRampToValueAtTime(f * S.n2, t + 0.07); }
+    else o2.frequency.value = f * S.n2;
+    if (S.det) { o.detune.value = -S.det * 0.5; o2.detune.value = S.det * 0.5; }
+    // The upper partial of a struck thing dies first; that is what makes it struck.
+    if (S.s) g2.gain.value = S.l2;
+    else { g2.gain.setValueAtTime(S.l2, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + (end - t) * 0.55); }
+    o2.connect(g2); g2.connect(head);
+    o2.start(t); o2.stop(end + 0.02);
+  }
+  if (S.v && bend !== 2 && dur > 0.26) {
+    var lfo = c.createOscillator(), lg = c.createGain();
+    lfo.frequency.value = 5.4;
+    lg.gain.value = 0;
+    lg.gain.setValueAtTime(0, t + 0.14);
+    // Onto the frequency, not the detune: a moving detune is a power of two
+    // worked out for every sample, and that is dear on a phone.
+    lg.gain.linearRampToValueAtTime(f * (Math.pow(2, S.v / 1200) - 1), t + 0.14 + Math.min(0.25, dur * 0.4));
+    lfo.connect(lg); lg.connect(o.frequency);
+    if (o2 && S.n2 === 1) lg.connect(o2.frequency);
+    lfo.start(t); lfo.stop(end + 0.02);
+  }
+  if (S.air) hiss('bandpass', f * 2, f * 2.2, 4, Math.min(0.09, dur), vel * S.air * 4, t, out);
+  o.connect(head); g.connect(out);
+  if (S.e) g.connect(k.send);
+  o.start(t); o.stop(end + 0.02);
+}
+
+// The rest of the drum kit. (Kick, snare, hats, crash and toms are the ones
+// the first three tracks use.)
+function musDrum(k, t, id, vel, out) {
+  switch (id) {
+    case 'kick': musKick(k, t, 0.50 * vel); break;
+    case 'snare': musSnare(k, t, 0.26 * vel); break;
+    case 'hat': musHat(k, t, 0.10 * vel, false); break;
+    case 'ohat': musHat(k, t, 0.075 * vel, true); break;
+    case 'crash': musCrash(k, t, 0.16 * vel); break;
+    case 'tomL': musTom(k, t, 1, 0.34 * vel); break;
+    case 'tomM': musTom(k, t, 2, 0.34 * vel); break;
+    case 'tomH': musTom(k, t, 3, 0.34 * vel); break;
+    case 'soft':                                     // a felt beater: no click
+      tone('sine', 105, 48, 0.17, 0.40 * vel, t, out);
+      break;
+    case 'brush':
+      hiss('bandpass', 3000, 2200, 0.7, 0.10, 0.17 * vel, t, out);
+      break;
+    case 'chug':                                     // steam: a low brush
+      hiss('bandpass', 1300, 800, 0.9, 0.07, 0.24 * vel, t, out);
+      break;
+    case 'clap':
+      hiss('bandpass', 1500, 1300, 1.4, 0.03, 0.22 * vel, t, out);
+      hiss('bandpass', 1600, 1200, 1.4, 0.12, 0.22 * vel, t + 0.018, out);
+      break;
+    case 'shake':
+      hiss('highpass', 5200, 6000, 0.8, 0.045, 0.075 * vel, t, out);
+      break;
+    case 'tamb':
+      hiss('highpass', 7600, 8200, 2, 0.09, 0.075 * vel, t, out);
+      break;
+    case 'sleigh':
+      tone('triangle', 5200, 5150, 0.09, 0.016 * vel, t, out);
+      tone('sine', 6700, 6650, 0.11, 0.016 * vel, t, out);
+      hiss('highpass', 7000, 7600, 2, 0.08, 0.05 * vel, t, out);
+      break;
+    case 'wood':
+      tone('sine', 1150, 1050, 0.05, 0.15 * vel, t, out);
+      tone('triangle', 1720, 1600, 0.025, 0.06 * vel, t, out);
+      break;
+    case 'woodL':
+      tone('sine', 780, 720, 0.06, 0.16 * vel, t, out);
+      tone('triangle', 1180, 1100, 0.03, 0.06 * vel, t, out);
+      break;
+    case 'tick':                                     // a clock's escapement
+      hiss('bandpass', 4200, 3600, 6, 0.018, 0.22 * vel, t, out);
+      tone('sine', 2400, 2300, 0.018, 0.05 * vel, t, out);
+      break;
+    case 'clank':                                    // metal on metal, no chord
+      tone('triangle', 1210, 1195, 0.16, 0.055 * vel, t, out);
+      tone('sine', 2730, 2700, 0.12, 0.045 * vel, t, out);
+      hiss('bandpass', 3400, 2600, 4, 0.04, 0.16 * vel, t, out);
+      break;
+    case 'ride':
+      hiss('highpass', 6800, 6400, 3, 0.22, 0.040 * vel, t, out);
+      tone('sine', 5100, 5080, 0.12, 0.007 * vel, t, out);
+      break;
+    case 'boom':                                     // the floor of a big hit
+      tone('sine', 92, 33, 0.62, 0.52 * vel, t, out);
+      hiss('lowpass', 900, 90, 1, 0.40, 0.26 * vel, t, out);
+      break;
+    case 'gust':                                     // wind, over the best part of a second
+      musGust(k, t, vel, out);
+      break;
+  }
+}
+
+function musGust(k, t, vel, out) {
+  var c = AUD.ctx;
+  var s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = AUD.noise; s.loop = true;
+  b.type = 'bandpass'; b.Q.value = 3.5;
+  b.frequency.setValueAtTime(420, t);
+  b.frequency.exponentialRampToValueAtTime(1150, t + 0.9);
+  b.frequency.exponentialRampToValueAtTime(360, t + 2.2);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.16 * vel, t + 0.9);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 2.2);
+  s.connect(b); b.connect(g); g.connect(out);
+  s.start(t, Math.random() * 0.9); s.stop(t + 2.25);
+}
+
+// A compiled song (js/songs.js): one flat list per step, six numbers or names
+// a note: instrument, pitch (0 for a drum), length in steps, level, pan, bend.
+function musEvents(k, ev, t, spb) {
+  if (!ev) return;
+  for (var i = 0; i < ev.length; i += 6) {
+    var out = ev[i + 4] < 0 ? k.left : ev[i + 4] > 0 ? k.right : k.out;
+    if (ev[i + 1] > 0) musTone(k, t, ev[i + 1], ev[i + 2] * spb, ev[i + 3], out, ev[i + 5], ev[i]);
+    else musDrum(k, t, ev[i], ev[i + 3], out);
+  }
+}
+
 // --- The sequencer ---------------------------------------------------------
 
 function musStep(tr, step, t) {
+  // A song of the full game is already worked out, step by step. Swing holds
+  // back every second sixteenth.
+  if (tr.ev) { musEvents(Mus.kit, tr.ev[step], t + ((step & 1) ? tr.swing * Mus.spb : 0), Mus.spb); return; }
   var k = Mus.kit, spb = Mus.spb, v, arr;
   var bar = (step / tr.bar) | 0;
   var s = tr.song[tr.secOf[bar]];
@@ -1375,28 +1860,51 @@ function musStart(name) {
   Mus.name = name;
   Mus.want = name;
   Mus.spb = 60 / tr.bpm / tr.div;
-  Mus.kit.delay.delayTime.setValueAtTime(Mus.spb * tr.echo, t);
+  Mus.kit.delay.delayTime.setValueAtTime(Math.min(1, Mus.spb * tr.echo), t);
+  Mus.kit.send.gain.setValueAtTime(tr.wet || 0.32, t);
   Mus.step = 0;
   Mus.nextT = t + 0.06;
   Mus.on = true;
 }
 
+// THE JINGLES AND THE TUNES TAKE TURNS. A fanfare (a level won, a boss beaten, a
+// grade, a run that is over) has the floor to its last note. Whatever tune is
+// asked for meanwhile waits and comes in right behind it: the one that was asked
+// for last, so a screen he has left again never plays its tune late. A second
+// fanfare waits its turn as well (Mus.due). The small ones go over the level's
+// own tune, which steps back for them; only a screen's tune waits for those too.
+var MUS_SMALL = { powerup: 1, checkpoint: 1, letter: 1 }, MUS_BREATH = 0.12;
+function musHeld(name) {
+  var t = AUD.ctx.currentTime;
+  return t < Mus.big || (t < Mus.small && !/^(level|boss|w\d)/.test(name));
+}
+
+// 'level' and 'boss' mean this level's, whichever world it is in: world.js and
+// stage.js ask for those two and need not know the map (musicHere, songs.js).
 function musicPlay(trackName) {
+  if (typeof musicHere === 'function') trackName = musicHere(trackName);
   if (!MUSIC[trackName]) return;
+  if (Mus.want !== trackName) Mus.due = '';       // another place: what waited its turn belongs to the last one
   Mus.want = trackName;
   audioInit();
   // If the context is still asleep the tick picks this up the moment it wakes,
   // which is what makes "start the music on the title screen" work on iOS.
-  if (audioReady() && Mus.name !== trackName) musStart(trackName);
+  if (!audioReady() || Mus.name === trackName) return;
+  if (musHeld(trackName)) musFade(); else musStart(trackName);
 }
 
 function musicStop() {
-  Mus.want = '';
-  if (!Mus.on || !AUD.ctx) { Mus.on = false; Mus.name = ''; return; }
-  var t = AUD.ctx.currentTime;
-  Mus.bus.gain.cancelScheduledValues(t);
-  Mus.bus.gain.setValueAtTime(Mus.bus.gain.value, t);
-  Mus.bus.gain.linearRampToValueAtTime(0, t + 0.35);
+  Mus.want = Mus.due = '';
+  musFade();
+}
+// The tune goes. A jingle that is sounding is on a bus of its own and rings on.
+function musFade() {
+  if (Mus.on && AUD.ctx) {
+    var t = AUD.ctx.currentTime;
+    Mus.bus.gain.cancelScheduledValues(t);
+    Mus.bus.gain.setValueAtTime(Mus.bus.gain.value, t);
+    Mus.bus.gain.linearRampToValueAtTime(0, t + 0.35);
+  }
   Mus.on = false;
   Mus.name = '';
 }
@@ -1408,13 +1916,80 @@ function musicStop() {
 // 0.9 s late, so it lands after the Postmaster's fall rather than on top of
 // it, and after the pickup's chime has rung.
 
+//
+// The full game's jingles are songs too (js/songs.js, STINGS): 'powerup',
+// 'checkpoint', 'letter', 'rank', 'rankTop', 'worldClear', 'runOver'. They start at
+// once, in the key of whatever is playing, and the track steps back while they do.
+
 function musicSting(name) {
-  if (name !== 'victory' || !audioReady()) return;
-  musVictory(AUD.kitS, AUD.ctx.currentTime + 0.9);
+  if (!audioReady()) return;
+  // The two for a win come after his fall, as above; the one for a lost run when
+  // the four falling steps of the last life are down.
+  var late = name === 'victory' ? 0.9 : name === 'runOver' ? 0.75 : 0.02, t = AUD.ctx.currentTime;
+  if (name === 'victory' && typeof musicVictoryName === 'function') name = musicVictoryName();
+  if (!MUS_SMALL[name] && t < Mus.big) Mus.due = name;
+  else musJingle(name, t + late);
+}
+function musJingle(name, t) {
+  var tr = typeof STINGS !== 'undefined' ? STINGS[name] : null, end;
+  if (name === 'victory') end = musVictory(AUD.kitS, t);
+  else if (!tr) return;
+  else {
+    var spb = 60 / tr.bpm / tr.div;
+    end = musStingKey(AUD.kitS, tr, audKey(tr.tonic), t, spb);
+    if (Mus.on && Mus.bus) {
+      var g = Mus.bus.gain, len = tr.endStep * spb;
+      g.cancelScheduledValues(t);
+      g.setValueAtTime(g.value, t);
+      g.linearRampToValueAtTime(0.38, t + 0.04);
+      g.setValueAtTime(0.38, t + len * 0.7);
+      g.linearRampToValueAtTime(1, t + len * 0.7 + 0.5);
+    }
+  }
+  if (MUS_SMALL[name]) Mus.small = end + MUS_BREATH; else Mus.big = end + MUS_BREATH;
+}
+
+// Only a lost run cuts in: on a fanfare that is still sounding (the last life can go on the walk from a beaten boss to the truck), and on its
+// own few notes when he does not wait for them (musicWatch). What has been handed over goes down with its bus in a tenth of a second, and
+// the next jingle gets a new one.
+function musCut() {
+  Mus.due = '';
+  if (!AUD.ctx || AUD.ctx.currentTime >= Math.max(Mus.big, Mus.small)) return;
+  var c = AUD.ctx, t = c.currentTime, old = AUD.stingBus;
+  old.gain.cancelScheduledValues(t); old.gain.setValueAtTime(1, t); old.gain.linearRampToValueAtTime(0, t + 0.12);
+  setTimeout(function () { old.disconnect(); }, 400);
+  AUD.stingBus = c.createGain(); AUD.stingBus.gain.value = 1; AUD.stingBus.connect(AUD.musicBus);
+  AUD.kitS = audKit(c, AUD.stingBus);
+  Mus.big = Mus.small = 0;
+}
+
+// How far to move a tune written on the note `from` (0 is C, 9 is A) so that it
+// sits in the key of the song that is playing: the shortest way there.
+function audKey(from) {
+  if (!Mus.on || !Mus.track) return 1;
+  var key = Mus.track.tonic === undefined ? (Mus.name === 'boss' ? 3 : 9) : Mus.track.tonic;
+  return Math.pow(2, ((key - from + 18) % 12 - 6) / 12);
+}
+
+// Returns when its last note ends.
+function musStingKey(k, tr, ratio, t, spb) {
+  var end = t;
+  k.delay.delayTime.setValueAtTime(Math.min(1, spb * tr.echo), t);
+  for (var s = 0; s < tr.endStep; s++) {
+    var ev = tr.ev[s];
+    if (!ev) continue;
+    for (var i = 0; i < ev.length; i += 6) {
+      var out = ev[i + 4] < 0 ? k.left : ev[i + 4] > 0 ? k.right : k.out;
+      if (ev[i + 1] > 0) { musTone(k, t + s * spb, ev[i + 1] * ratio, ev[i + 2] * spb, ev[i + 3], out, ev[i + 5], ev[i]); end = Math.max(end, t + (s + ev[i + 2]) * spb); }
+      else musDrum(k, t + s * spb, ev[i], ev[i + 3], out);
+    }
+  }
+  return end;
 }
 
 function musVictory(k, t) {
   var q = 60 / 140 / 4, i;                       // a sixteenth at 140 bpm
+  k.delay.delayTime.setValueAtTime(0.3, t);      // a jingle may have moved it
   for (i = 0; i < 3; i++) musSnare(k, t + i * q, 0.10 + i * 0.05);
   // Da-da-da...
   for (i = 0; i < 3; i++) musLead(k, t + i * q, hz(440, 7), q * 0.9, 0.15, 'square');
@@ -1431,6 +2006,7 @@ function musVictory(k, t) {
   musPad(k, t + 11 * q, 220, 0, 4, 7, q * 11, 0.07);
   musBass(k, t + 11 * q, 55, q * 9, 0.30, false);
   musKick(k, t + 11 * q, 0.5); musCrash(k, t + 11 * q, 0.20);
+  return t + 22 * q;                             // the end of its last note
 }
 
 // Called once per simulation step. dt is accepted and ignored on purpose: the
@@ -1438,6 +2014,7 @@ function musVictory(k, t) {
 // Everything scheduled here is stamped with a WebAudio time, so a dropped
 // frame costs nothing and a 120 Hz screen changes nothing.
 function audioTick(dt) {
+  if (typeof musicWatch === 'function') musicWatch();
   if (!audioReady()) return;
 
   // The drones' engines go quiet the step nobody is driving them — the title,
@@ -1450,10 +2027,13 @@ function audioTick(dt) {
     }
   }
 
-  if (Mus.want && Mus.want !== Mus.name) { musStart(Mus.want); return; }
+  // What has waited for a jingle comes in now, but not on a screen he is leaving:
+  // the iris is closing on it, and the next one asks for its own.
+  var now = AUD.ctx.currentTime, leaving = typeof Flow !== 'undefined' && Flow.wipe.dir < 0, next = Mus.due;
+  if (next && !leaving && now >= Mus.big) { Mus.due = ''; musJingle(next, now + 0.02); }
+  if (Mus.want && Mus.want !== Mus.name) { if (!leaving && !musHeld(Mus.want)) musStart(Mus.want); return; }
   if (!Mus.on || !Mus.track) return;
 
-  var now = AUD.ctx.currentTime;
   // A backgrounded tab suspends the clock. Without this the sequencer would
   // come back to a cursor minutes in the past and dump ten thousand notes into
   // the graph in one frame.
@@ -1494,7 +2074,7 @@ function audioFromPlayer() {
   if (P.fxHurt && AUD.ctx.currentTime - AUD.last.die > 0.1) sfx('hurt');
   // 1 is mail, at whatever tier he has; 2 is a package, which says its own
   // 'nade' from the line that threw it.
-  if (P.fxToss === 1) sfx(P.mailTier >= 3 ? 'throw3' : P.mailTier === 2 ? 'throw2' : 'throw');
+  if (P.fxToss === 1) sfx(Powers.mail ? 'toss_' + Powers.mail : P.mailTier >= 3 ? 'throw3' : P.mailTier === 2 ? 'throw2' : 'throw');
 }
 
 // --- The gesture unlock ----------------------------------------------------
@@ -1506,29 +2086,21 @@ function audioFromPlayer() {
 
 (function () {
   if (typeof window === 'undefined' || !window.addEventListener) return;
+  // For as long as the page lives, not only until the sound first comes up: a call, Siri or an alarm takes it away again, and an iPhone
+  // gives it back only to a finger. Until 2026-12-23 the game asked once, on coming back, and then played on in silence. Which end of a
+  // tap a phone accepts is its own business, so both are asked. While the sound runs this is one comparison.
   function wake() {
-    audioInit();
-    if (audioReady()) {
-      // Drop the listeners only once the context actually came up. A first tap
-      // that is refused (it happens on iOS during a page transition) must not
-      // be the only chance the game gets.
-      window.removeEventListener('pointerdown', wake, true);
-      window.removeEventListener('touchstart', wake, true);
-      window.removeEventListener('mousedown', wake, true);
-      window.removeEventListener('keydown', wake, true);
-      AUD.started = true;
-    }
+    if (audioReady()) { AUD.started = true; return; }
+    if (!document.hidden) audioInit();
   }
-  window.addEventListener('pointerdown', wake, true);
-  window.addEventListener('touchstart', wake, true);
-  window.addEventListener('mousedown', wake, true);
-  window.addEventListener('keydown', wake, true);
+  ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'keydown', 'click'].forEach(function (n) { window.addEventListener(n, wake, true); });
 
   // iOS suspends the context when the phone is locked or the app is switched
-  // away from, and never resumes it by itself.
+  // away from, and never resumes it by itself. Android does not suspend it at
+  // all, and a drone's engine hums on in his pocket: so we do.
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && AUD.ctx && AUD.ctx.state !== 'running' && AUD.ctx.resume) {
-      AUD.ctx.resume();
-    }
+    if (!AUD.ctx) return;
+    if (document.hidden) { if (AUD.ctx.state === 'running' && AUD.ctx.suspend) AUD.ctx.suspend(); }
+    else if (AUD.ctx.state !== 'running' && AUD.ctx.resume) AUD.ctx.resume();
   });
 })();

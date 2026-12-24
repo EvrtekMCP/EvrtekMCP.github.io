@@ -17,33 +17,25 @@ var acc = 0, lastT = 0, fps = 60, fpsT = 0, fpsN = 0, frameMs = 0;
 
 function hooks() {
   return {
-    toggleMenu: menuToggle,
-    respawn: function () {
-      levelReset();
-      playerSpawn();
-      P.lives = TUNE.startLives | 0;
-      P.score = 0;
-      P.checkX = -1; P.checkY = -1;
-      foesReset(); itemsReset(); checkReset(false);
-      stageBegin();
-      camSnap();
-    }
+    toggleMenu: flowPause,     // Esc, P, Tab, and the pause button
+    tuning: menuToggle,        // F2. The knobs are ours; no screen a player sees leads to them
+    // R and the touch restart button. 0.10.2: this is TRY AGAIN now, exactly
+    // (tallyRestart, tally.js). It used to reset the people and not the
+    // world, so a restart mid-level kept every crate already broken, lost the
+    // prizes inside them for good, and the score card added the earlier
+    // attempt's crates into the new one (Custos, 2026-12-03). One function for
+    // both, so they cannot drift apart again.
+    // In the story it is the quick way back to the last flag instead.
+    respawn: flowRetry
   };
 }
 
-function layout() {
-  var cssW = window.innerWidth, cssH = window.innerHeight;
-  // A container can report zero during its own first layout pass. Sizing the
-  // canvas to nothing there leaves a blank page that never recovers.
-  if (cssW < 2 || cssH < 2) { requestAnimationFrame(layout); return; }
-  var dpr = Math.min(2, window.devicePixelRatio || 1);
-  Fit.cssW = cssW; Fit.cssH = cssH; Fit.dpr = dpr;
-
-  hudLayout(cssW, cssH);
+// The game canvas inside the page. Contain rather than stretch: the backbuffer
+// width already tracks the screen's aspect, so bars only appear on a shape no
+// phone actually has. Called again when a camera zone zooms (camZoom, render.js).
+function fitView() {
+  var cssW = Fit.cssW, cssH = Fit.cssH;
   resizeView(cssW, cssH);
-
-  // Contain rather than stretch: the backbuffer width already tracks the
-  // screen's aspect, so bars only appear on a shape no phone actually has.
   var scale = Math.min(cssW / view.w, cssH / view.h);
   Fit.scale = scale;
   Fit.ox = (cssW - view.w * scale) * 0.5;
@@ -52,6 +44,21 @@ function layout() {
   game.style.height = (view.h * scale) + 'px';
   game.style.left = Fit.ox + 'px';
   game.style.top = Fit.oy + 'px';
+}
+
+function layout() {
+  var cssW = window.innerWidth, cssH = window.innerHeight;
+  // A container can report zero during its own first layout pass. Sizing the
+  // canvas to nothing there leaves a blank page that never recovers.
+  if (cssW < 2 || cssH < 2) { requestAnimationFrame(layout); return; }
+  var dpr = Math.min(2, window.devicePixelRatio || 1);
+  // He has turned the phone: let him find his grip again.
+  if (Touch.on && Fit.cssW && (Fit.cssW > Fit.cssH) !== (cssW > cssH) && flowPad()) flowPause();
+  Fit.cssW = cssW; Fit.cssH = cssH; Fit.dpr = dpr;
+
+  readSafeArea();                  // before the bar is laid out: it starts under the notch
+  hudLayout(cssW, cssH);
+  fitView();
 
   ui.width = Math.round(cssW * dpr);
   ui.height = Math.round(cssH * dpr);
@@ -67,15 +74,13 @@ function layout() {
 function simulate(dt) {
   var now = performance.now() / 1000;
   audioTick(dt);
-  // THE TITLE OWNS THE SIMULATION WHILE IT IS UP. The level is already built
-  // and the opening sequence is already armed behind it, but nothing in the
-  // world moves and the clock does not start until the press. audioTick is
-  // above this on purpose: the scheduler keeps running, because the press is
-  // also the browser gesture that lets sound play at all.
-  if (typeof titleActive === 'function' && titleActive()) { titleStep(); return; }
-  // The tally freezes the world the same way. It opens AFTER the outro on a
-  // win, so the truck has already finished driving off by the time this bites.
-  if (typeof tallyActive === 'function' && tallyActive()) { tallyStep(); return; }
+  // Is this step the level's at all? The title, the map, a menu, the count-up
+  // and the half second he is down all belong to js/flow.js, and the world
+  // stands still behind them. audioTick is above this on purpose: the music
+  // carries on, and the first press is also what lets sound play at all.
+  if (flowStep(dt)) return;
+  // A hit pause, or the half second in which he goes down: nothing moves.
+  if (feelHold(dt)) return;
   levelTick(dt);
   stageStep(dt);
   playerStep(dt, now);
@@ -138,10 +143,9 @@ function drawOverlay(cam) {
     for (var k = 0; k < lines.length; k++) ux.fillText(lines[k], Fit.cssW - pad, y + k * 14);
   }
 
-  drawHudBar(ux);
-  // The joypad would sit on top of the panel and under the finger going for
-  // TRY AGAIN.
-  if (!(typeof tallyActive === 'function' && tallyActive())) drawTouchUI(ux);
+  if (flowTop() !== 'options') drawHudBar(ux);        // that screen needs the whole height
+  // The joypad would sit on top of a menu and under the finger going for it.
+  if (flowPad()) { if (Touch.on) touchFade(cam); drawTouchUI(ux); }
   Touch.dirty = false;
 }
 
@@ -154,59 +158,24 @@ function frame(t) {
   if (!(dt > 0)) dt = STEP;
   if (dt > 0.25) dt = 0.25;            // a backgrounded tab must not teleport
 
+  padPoll(performance.now() / 1000, dt);
   acc += dt;
   var steps = 0;
   while (acc >= STEP && steps < MAX_CATCHUP) { simulate(STEP); acc -= STEP; steps++; }
   if (steps === MAX_CATCHUP) acc = 0;  // stop trying to catch up; drop the time
 
-  if (typeof titleActive === 'function' && titleActive()) {
-    titleDraw(bx);
-    ux.clearRect(0, 0, Fit.cssW, Fit.cssH);   // no HUD, no touch pad, over the title
+  if (flowCovers()) {
+    flowDraw(bx);
+    ux.clearRect(0, 0, Fit.cssW, Fit.cssH);   // no HUD, no touch pad, over a screen of its own
   } else {
     var cam = renderWorld(acc / STEP);
+    flowOver(bx);                             // whatever is open on top of the level
     drawOverlay(cam);
-    // LAST, and after drawOverlay rather than inside it: the HUD bar and the
-    // touch pad are drawn at the end of that function and would otherwise paint
-    // straight over the panel.
-    if (typeof tallyDraw === 'function') tallyDraw(ux);
   }
 
   frameMs = performance.now() - t0;
   fpsN++; fpsT += dt;
   if (fpsT >= 0.5) { fps = fpsN / fpsT; fpsN = 0; fpsT = 0; }
-}
-
-// The press that starts the game, from a key, a tap, a click or a cabinet
-// button. Registered in the CAPTURE phase deliberately, so it is seen before
-// the game's own handlers: Space is the jump key, and a press that reached
-// installKeyboard would sit in the jump buffer and spend itself on the first
-// frame of play. Stopping it here is the difference between starting the game
-// and starting the game with a jump.
-function titleInstall() {
-  var press = function (e) {
-    if (e.repeat) return;
-    var onTitle = typeof titleActive === 'function' && titleActive();
-    var onTally = typeof tallyActive === 'function' && tallyActive();
-    if (!onTitle && !onTally) return;
-    if (onTitle) titlePress();
-    else {
-      // A tap has to land ON the button; a key always counts. Fit.ox/oy are the
-      // letterbox offsets, and the panel is drawn in CSS pixels, so a pointer
-      // event's clientX/Y are already in the right space.
-      if (e.type === 'pointerdown' && !tallyHit(e.clientX, e.clientY)) return;
-      tallyPress();
-    }
-    e.preventDefault();
-    // stopImmediatePropagation, NOT stopPropagation. Both this listener and
-    // installKeyboard's are on the window object, and stopPropagation only stops
-    // the event reaching OTHER nodes — listeners already on the same one still
-    // run. Measured before the fix: the Space that started the game left
-    // Input.jump.held true, so the carrier jumped the moment the truck put him
-    // down. It is the same press; it must not be two.
-    e.stopImmediatePropagation();
-  };
-  window.addEventListener('keydown', press, true);
-  window.addEventListener('pointerdown', press, true);
 }
 
 // The query string, parsed once. Written out rather than handed to
@@ -229,25 +198,22 @@ function queryParams() {
   return q;
 }
 
-// WHICH WORLD THE GAME BOOTS INTO.
+// WHAT THE ADDRESS OPENS.
 //
-// THE DEMO (Evrtek, 2026-10-17: "only the one level. Just to let people test it
-// out"): the game boots into his HAINES AVENUE, levels/level-1-1.js, made in the
-// editor, and index.html loads no other level. levels/level1.js and the rest
-// stay in the repo for the tools and the editor, out of the demo's path; any of
-// them still plays by name, which is what the editor's Play button does.
-//
-//   (nothing)                 BOOT_LEVEL, from levels/level-1-1.js
-//   ?level=<id>               any level file loaded by a script tag above
+//   (nothing)                 the title, its menu, and the whole game (js/flow.js)
+//   ?unlock=1                 ...with every level open on the map, for testing
+//   ?level=<id>               straight into that level, no title: the tools and
+//                             the editor's Play button. On its own, by today's
+//                             rules: lives, the clock, TRY AGAIN.
 //   ?level=<id>&at=<tx>       ...starting at tile <tx> — the editor's Play button
 //   ?level=<id>&at=<tx>&aty=<ty>  ...nearest tile <tx>,<ty> (0.9.0: somewhere to
 //                             stand no longer has to be ground, so the row matters)
 //   ?room=sandbox             the old control sandbox, which is code, not data
 //
-// A level named that is not loaded falls back to the demo's level rather than to
-// a blank page, and says so in the console. A blank page is the one outcome that
+// A level named that is not loaded falls back to the first one rather than to a
+// blank page, and says so in the console. A blank page is the one outcome that
 // tells nobody anything.
-var BOOT_LEVEL = 'level-1-1';     // index.html loads this file and no other level
+var BOOT_LEVEL = 'level-1-1';     // also what stands behind the title until he picks
 
 function bootWorld() {
   var q = queryParams();
@@ -257,6 +223,7 @@ function bootWorld() {
     buildSandbox(); LevelCur.id = null; LevelCur.at = null; return;
   }
 
+  DRESS = !(q.dress === '0' || q.dress === 'off');   // the street dressing, 0.10.2 (render.js)
   var id = q.level || BOOT_LEVEL;
   var at = (q.at === undefined || q.at === '') ? null : parseInt(q.at, 10);
   var aty = (q.aty === undefined || q.aty === '') ? null : parseInt(q.aty, 10);
@@ -275,8 +242,10 @@ function boot() {
 
   attachBackbuffer(game);
   sprProbe();          // one request decides whether any art exists
-  if (typeof titleBegin === 'function') { titleBegin(); titleInstall(); }
+  sprWarmAll();        // ask for every sheet now, whichever way he came in
   tuneLoad();
+  var q = queryParams(), free = !!(q.level || q.room || q.sandbox !== undefined);
+  flowBoot(free, q);
   bootWorld();
   levelReset();
   playerSpawn();
@@ -293,6 +262,7 @@ function boot() {
   installTouch(ui, hooks());
 
   layout();
+  flowSettings(false);  // again, now that there are buttons to size
   window.addEventListener('resize', layout);
   window.addEventListener('orientationchange', function () { setTimeout(layout, 120); });
   if (window.visualViewport) window.visualViewport.addEventListener('resize', layout);
@@ -300,7 +270,9 @@ function boot() {
     if (!document.hidden) { lastT = performance.now(); acc = 0; }
   });
 
-  document.title = GAME_TITLE + ' — demo';
+  document.title = GAME_TITLE;
+  game.setAttribute('aria-label', GAME_TITLE);   // what a screen reader calls the canvas
+  var soon = document.getElementById('soon'); if (soon) soon.remove();
   lastT = performance.now();
   requestAnimationFrame(frame);
 }

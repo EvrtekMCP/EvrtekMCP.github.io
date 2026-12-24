@@ -130,6 +130,12 @@ var TUNE_SPEC = [
 
   // ---- Shared by everything that is not the dog --------------------------
   { g: 'Enemies', k: 'foeHurt', l: 'Stunned for', v: 0.25, min: 0, max: 1.5, s: 0.05, u: 's' },
+  { g: 'Enemies', k: 'stompOn', l: 'Bounce off heads', v: 1, min: 0, max: 1, s: 1, u: '', t: 'bool',
+    d: 'Falling onto an enemy bounces him and leaves it seeing stars. No damage: only mail beats enemies. Spiky ones hurt, and the Postmaster is stood on, not bounced on.' },
+  { g: 'Enemies', k: 'stompBounce', l: 'Bounce', v: 520, min: 0, max: 1240, s: 10, u: 'px/s' },
+  { g: 'Enemies', k: 'stompHigh', l: 'Bounce, jump held', v: 800, min: 0, max: 1400, s: 10, u: 'px/s',
+    d: 'A touch over a full jump, so a bounce is a way up as well as a way out.' },
+  { g: 'Enemies', k: 'stompStun', l: 'Seeing stars for', v: 0.6, min: 0, max: 3, s: 0.05, u: 's' },
   { g: 'Enemies', k: 'shotDamage', l: 'Enemy shot damage', v: 12, min: 0, max: 100, s: 1, u: 'HP' },
   { g: 'Enemies', k: 'shotLife', l: 'Enemy shot lifetime', v: 4, min: 0.5, max: 10, s: 0.1, u: 's' },
   { g: 'Enemies', k: 'shotGravity', l: 'Dropped bomb arc', v: 1040, min: 0, max: 4000, s: 10, u: 'px/s\u00b2' },
@@ -266,6 +272,18 @@ var TUNE_SPEC = [
   { g: 'Level', k: 'scoreBlock', l: 'Points: a block', v: 10, min: 0, max: 500, s: 5, u: '' },
   { g: 'Level', k: 'scoreCheck', l: 'Points: the checkpoint', v: 500, min: 0, max: 5000, s: 50, u: '' },
 
+  // ---- Camera and feel ----------------------------------------------------
+  { g: 'Feel', k: 'camLead', l: 'Camera looks ahead', v: 5, min: 0, max: 8, s: 0.25, u: 'tiles',
+    d: 'At top speed. Standing still it is under two.' },
+  { g: 'Feel', k: 'camTurn', l: 'Camera waits on a turn', v: 1.5, min: 0, max: 5, s: 0.25, u: 'tiles',
+    d: 'How far back he comes before the picture turns round with him.' },
+  { g: 'Feel', k: 'shake', l: 'Screen shake', v: 1, min: 0, max: 1, s: 0.25, u: '×' },
+  { g: 'Feel', k: 'hitPause', l: 'Hit pause', v: 1, min: 0, max: 1, s: 1, u: '', t: 'bool' },
+  { g: 'Feel', k: 'flashes', l: 'Flashes', v: 1, min: 0, max: 1, s: 1, u: '', t: 'bool' },
+  { g: 'Feel', k: 'rumble', l: 'Gamepad rumble', v: 1, min: 0, max: 1, s: 0.25, u: '×' },
+  { g: 'Feel', k: 'uiLeft', l: 'Left-handed buttons', v: 0, min: 0, max: 1, s: 1, u: '', t: 'bool',
+    d: 'On: the stick is under the right thumb and the buttons under the left.' },
+
   // ---- Sandbox ------------------------------------------------------------
   { g: 'Sandbox', k: 'camAnchor', l: 'He sits this far down', v: 0.655, min: 0.4, max: 0.85, s: 0.005, u: '\u00d7',
     d: 'A fraction of the screen height. 0.5 put him dead centre, which spent half the screen on the unusable dark under the street. Two thirds down shows sky instead.' },
@@ -321,6 +339,8 @@ function tuneLoad() {
     // would override are decisions, not preferences.
     if (!blob || blob.__v !== TUNE_VERSION) return;
     var o = blob.t || {};
+    // One of our knobs is missing in it: it was saved by an older game under the same number (the demo of October knew 146). The same rule.
+    for (var n = 0; n < TUNE_SPEC.length; n++) if (typeof o[TUNE_SPEC[n].k] !== 'number') return;
     // Only keys the spec still knows about, so a removed knob cannot resurrect.
     for (var i = 0; i < TUNE_SPEC.length; i++) {
       var s = TUNE_SPEC[i];

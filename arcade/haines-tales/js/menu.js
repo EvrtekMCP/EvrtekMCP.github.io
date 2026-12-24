@@ -120,7 +120,7 @@ function menuAfterChange(s) {
   var r = Menu.rows[s.k];
   r.val.textContent = menuFormat(s, TUNE[s.k]);
   // A few knobs change the furniture rather than the physics.
-  if (s.k === 'uiScale' || s.k === 'uiOpacity') { touchLayout(Touch.w, Touch.h); Touch.dirty = true; }
+  if (s.k === 'uiScale' || s.k === 'uiOpacity' || s.k === 'uiLeft') { touchLayout(Touch.w, Touch.h); Touch.dirty = true; }
   if (s.k === 'viewH') layout();   // the backbuffer itself changes size
   if (s.k === 'airJumps') P.airJumps = Math.min(P.airJumps, TUNE.airJumps | 0);
   clearTimeout(Menu.saveT);

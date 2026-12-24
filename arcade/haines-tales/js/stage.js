@@ -18,7 +18,8 @@
 
 var ST_INTRO_DRIVE = 0, ST_INTRO_DOOR = 1, ST_INTRO_OUT = 2,
     ST_PLAY = 3,
-    ST_OUTRO_DRIVE = 4, ST_OUTRO_DOOR = 5, ST_OUTRO_IN = 6, ST_DONE = 7;
+    ST_OUTRO_DRIVE = 4, ST_OUTRO_DOOR = 5, ST_OUTRO_IN = 6, ST_DONE = 7,
+    ST_LEAVE = 8;          // no truck: he walks out through a door (stageLeave)
 
 var Stage = {
   phase: ST_PLAY,
@@ -29,6 +30,7 @@ var Stage = {
   door: 0,               // 0 shut, 1 fully open
   shown: true,           // is the carrier drawn
   endX: 0, endY: 0,      // where the outro truck parks
+  away: -1,              // seconds since he hopped out: the truck backs off behind him (drawing only, js/render.js); -1 = no truck
   pickupDue: false,      // he crossed the pickup while hopping out; the truck comes as play begins
   voiced: -1             // the phase whose sound has been played (stageVoice)
 };
@@ -39,6 +41,7 @@ function stageBegin() {
   Stage.lock = true;
   Stage.door = 0;
   Stage.shown = false;
+  P.facing = 1;                                  // whichever way he looked when the last level ended
   // It arrives from off screen to the left and parks just short of him, so the
   // first thing the player sees moving is the thing he is about to get out of.
   Stage.truckTo = World.spawn.x - TUNE.truckPark;
@@ -47,10 +50,11 @@ function stageBegin() {
   Stage.truckY = World.spawn.y;
   Stage.endX = 0; Stage.endY = 0;
   Stage.pickupDue = false;
+  Stage.away = -1;
   Stage.voiced = -1;
   // At boot this runs BEHIND the title screen, which has its own track; the
   // title hands over to the level's when it is pressed (title.js).
-  musicPlay((typeof titleActive === 'function' && titleActive()) ? 'title' : 'level');
+  musicPlay((typeof titleActive === 'function' && titleActive()) ? 'title' : typeof flowTrack === 'function' ? flowTrack(false) : 'level');
 }
 
 // Called the moment the Postmaster goes down — and, since 2026-09-26, the
@@ -64,15 +68,58 @@ function stageFinish(atX, atFeet) {
   if (Stage.phase !== ST_PLAY) return;
   Stage.phase = ST_OUTRO_DRIVE;
   Stage.t = 0;
+  Stage.away = -1;
   Stage.lock = true;
   Stage.door = 0;
   // It comes in from the right this time, and parks beside wherever he is
   // standing when the fight ends.
   var ax = (atX === undefined) ? P.x + P.w * 0.5 : atX;
-  Stage.truckY = (atFeet === undefined) ? P.y + P.h : atFeet;
-  Stage.truckTo = ax + TUNE.truckPark;
+  Stage.truckY = (atFeet === undefined) ? stageGround(ax, P.y + P.h) : atFeet;
+  Stage.truckTo = Math.min(ax + TUNE.truckPark, stageWall(ax, Stage.truckY) - 128 - TUNE.truckDoorX - P.w * 0.5);
+  if (atX === undefined) stageBeside(ax);
   Stage.truckFrom = Stage.truckTo + TUNE.truckRunUp;
   Stage.truckX = Stage.truckFrom;
+}
+
+// Nobody parks on the loser: the ride (256 px of it) stops beside him, on the side nearer to where it was going, if there is
+// whole ground for it there and he can walk to its door in time. Otherwise it stays where it was, in front of him.
+function stageBeside(px) {
+  var off = TUNE.truckDoorX + P.w * 0.5, row = Math.floor((Stage.truckY + 1) / TS);
+  for (var i = 0; i < Foes.n; i++) {
+    var f = Foes.a[i], mid = Stage.truckTo + off, l = f.x - 20, r = f.x + f.w + 20, best = 0;
+    if (!f.def.boss || f.alive || mid + 128 <= l || mid - 128 >= r || f.y > Stage.truckY || f.y + f.h < Stage.truckY - 192) continue;
+    for (var s = -1; s <= 1; s += 2) {
+      var m = s < 0 ? l - 128 : r + 128, ok = Math.abs(m - px) < 420;
+      for (var c = Math.floor((m - 124) / TS); ok && c <= Math.floor((m + 124) / TS); c++) ok = isBlocking(tileAt(c, row)) && !isBlocking(tileAt(c, row - 1)) && !isBlocking(tileAt(c, row - 2));
+      if (ok && (!best || Math.abs(m - mid) < Math.abs(best - mid))) best = m;
+    }
+    if (best) Stage.truckTo = best - off;
+    return;
+  }
+}
+
+// The ground under him, for the truck to stand on. He wins half his fights in mid-jump, or up on a shelf: a truck wants whole
+// ground, and over a hole the nearest of it. Standing on the ground it is where he stands.
+function stageGround(x, feet) {
+  var c = Math.floor(x / TS), top = Math.max(0, Math.floor((feet - 1) / TS));
+  for (var k = 0; k < 25; k++) {
+    var col = c + (k & 1 ? -((k + 1) >> 1) : k >> 1);
+    if (col < 0 || col >= World.w) continue;
+    for (var r = Math.max(1, top); r < World.h; r++) if (tileAt(col, r) === SOLID && tileAt(col, r - 1) !== SOLID) return r * TS;
+  }
+  return feet;
+}
+
+// Up on something while the truck waits below: he drops through whatever lets him (player.js asks).
+function stageDrops() {
+  return (Stage.phase === ST_OUTRO_DRIVE || Stage.phase === ST_OUTRO_DOOR || Stage.phase === ST_OUTRO_IN) && Stage.truckY - P.y - P.h > TS * 0.75;
+}
+
+// Where the first wall to the right of here begins (the level's end is one): the ride stops in front of it, all 256 px of it.
+function stageWall(x, feet) {
+  var c = Math.floor(x / TS), row = Math.floor((feet - 1) / TS), end = c + 26;
+  for (c++; c < end && c < World.w; c++) if (isBlocking(tileAt(c, row - 1)) && isBlocking(tileAt(c, row - 2))) break;
+  return c * TS;
 }
 
 // HAS HE REACHED THE PICKUP?  [CLU, 2026-09-26 — Evrtek's to overrule]
@@ -97,6 +144,7 @@ function stageFinish(atX, atFeet) {
 function stagePickupReached() {
   if (typeof pickupLive !== 'function' || !pickupLive()) return false;
   var x0 = World.pickup.tx * TS, x1 = x0 + TS;
+  if (World.pickup.near && Math.abs(P.y + P.h - World.pickup.ty * TS) > World.pickup.near * TS) return false;
   var a = P.prevX + P.w * 0.5, b = P.x + P.w * 0.5;
   return Math.max(a, b) >= x0 && Math.min(a, b) < x1;
 }
@@ -109,12 +157,23 @@ function stagePickupReached() {
 // crossed it in mid-jump. The clock stops here, as it stops for the boss:
 // levelTick does not run while the truck has him.
 function stagePickup() {
-  if (typeof bossClearField === 'function') bossClearField();
+  if (typeof foesClear === 'function') foesClear();
   if (typeof musicStop === 'function') musicStop();
   sfx('checkpoint');                  // the one chime a stop already means: you made it here
   if (typeof musicSting === 'function') musicSting('victory');   // and then the fanfare
   var an = pickupAnchor(World.pickup);
   stageFinish(an.x, an.feet);
+}
+
+// The other way to end a level, with no truck in it: he walks to x (px), in at a door, and is gone. The thing that is the
+// door calls this (world 10's little one).
+var STAGE_LEAVE = 1.7;
+function stageLeave(x) {
+  if (Stage.phase !== ST_PLAY) return;
+  Stage.phase = ST_LEAVE; Stage.t = 0; Stage.lock = true; Stage.door = 0; Stage.endX = x;
+  if (typeof foesClear === 'function') foesClear();
+  if (typeof musicStop === 'function') musicStop();
+  if (typeof musicSting === 'function') musicSting('victory');
 }
 
 function stageEased(a) { return 1 - (1 - a) * (1 - a); }   // ease out, so it settles
@@ -170,10 +229,12 @@ function stageStep(dt) {
         Stage.phase = ST_PLAY;
         Stage.lock = false;
         Stage.t = 0;
+        Stage.away = 0;
       }
       break;
 
     case ST_PLAY:
+      if (Stage.away >= 0) Stage.away += dt;
       // The one ending a level can have without a boss in it.
       if (Stage.pickupDue || stagePickupReached()) { Stage.pickupDue = false; stagePickup(); }
       break;
@@ -209,6 +270,17 @@ function stageStep(dt) {
             Level.reason = 'DELIVERED';
           }
         }
+      }
+      break;
+
+    case ST_LEAVE:
+      if (Stage.shown) {
+        var lx = Stage.endX - P.x - P.w * 0.5;
+        if (Math.abs(lx) > 6 && Stage.t < 1.5) { P.facing = lx > 0 ? 1 : -1; P.vx = P.facing * TUNE.maxRun * 0.45; }
+        else { P.vx = 0; Stage.shown = false; Stage.t = 0; }
+      } else if (Stage.t > STAGE_LEAVE && !Level.over) {
+        Level.over = true; Level.reason = 'DELIVERED';
+        if (typeof tallyEnd === 'function') tallyEnd('DELIVERED');
       }
       break;
 

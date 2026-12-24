@@ -14,23 +14,27 @@
 <!-- The name in static tags (2026-10-18, cabinet 06): Haines said yes on 10-17,
      and a Home Screen icon, a browser tab before boot and a link preview cannot
      wait for js/version.js. GAME_TITLE still renames everything the game draws. -->
-<title>HAINES TALES — demo</title>
+<title>HAINES TALES</title>
 <meta name="apple-mobile-web-app-title" content="Haines Tales">
 <!-- Cabinet icons and share card (Yori, 2026-10-18). Local files, relative
      paths: the game still makes no external request and runs from a file. -->
-<link rel="icon" href="haines-tales-favicon.svg" type="image/svg+xml">
-<link rel="icon" href="haines-tales-favicon.ico" sizes="any">
-<link rel="apple-touch-icon" href="haines-tales-touch-icon.png">
+<link rel="icon" href="haines-tales-favicon.svg?v=0.22.0" type="image/svg+xml">
+<link rel="icon" href="haines-tales-favicon.ico?v=0.22.0" sizes="any">
+<link rel="apple-touch-icon" href="haines-tales-touch-icon.png?v=0.22.0">
 <!-- Share card. Meta only: scrapers fetch these, the page never does. -->
 <meta property="og:type" content="website">
 <meta property="og:title" content="HAINES TALES">
-<meta property="og:description" content="A mail carrier against the whole neighbourhood: dogs, a drone, a gnome, a trash panda, a mailbox that bites, and the Postmaster. Demo, level 1-1.">
+<meta property="og:description" content="One mail carrier, ten worlds, thirty levels, and a letter that has to arrive. Dogs, a night train, an avalanche and the Postmaster are in the way. Free, in your browser.">
 <meta property="og:url" content="https://reimertek.com/arcade/haines-tales/">
-<meta property="og:image" content="https://reimertek.com/arcade/haines-tales/og-haines-tales.png">
+<meta property="og:image" content="https://reimertek.com/arcade/haines-tales/og-haines-tales.png?v=0.22.0">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="css/game.css?v=0.10.1">
+<link rel="stylesheet" href="css/game.css?v=0.22.0">
 </head>
 <body>
+
+<!-- What is there while the rest is still on its way (the single-file build is 7 MB): a letter hopping on the spot. Nothing shows in
+     the first moment, and js/main.js takes it away when the game begins. -->
+<div id="soon" aria-hidden="true"></div>
 
 <!-- A zero-sized element wearing the safe-area insets as padding. Reading them
      back with getComputedStyle is the only way JS can see the notch. -->
@@ -38,7 +42,7 @@
 
 <!-- The game canvas IS the pixel backbuffer, upscaled by the GPU. Its height is
      a tuning slider (248 by default), so these attributes are only a first frame. -->
-<canvas id="game" width="384" height="216" aria-label="Control sandbox"></canvas>
+<canvas id="game" width="384" height="216" aria-label="The game"></canvas>
 
 <!-- The controller and labels, at device resolution so they stay crisp. -->
 <canvas id="ui"></canvas>
@@ -47,25 +51,64 @@
 
 <!-- Classic scripts, not modules: ES module imports are blocked from a file://
      URL, and every Arcade cabinet has to run straight off disk. -->
-<script src="js/version.js?v=0.10.1"></script>
-<script src="js/audio.js?v=0.10.1"></script>
-<script src="js/tune.js?v=0.10.1"></script>
-<script src="js/input.js?v=0.10.1"></script>
-<script src="js/sprites.js?v=0.10.1"></script>
-<script src="js/touchui.js?v=0.10.1"></script>
-<script src="js/world.js?v=0.10.1"></script>
-<script src="js/levels.js?v=0.10.1"></script>
-<script src="js/enemy.js?v=0.10.1"></script>
+<script data-sim="editor" src="js/version.js?v=0.22.0"></script>
+<script src="js/audio.js?v=0.22.0"></script>
+<script src="js/songs.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/tune.js?v=0.22.0"></script>
+<script data-sim src="js/input.js?v=0.22.0"></script>
+<script src="js/pad.js?v=0.22.0"></script>
+<script data-sim src="js/feel.js?v=0.22.0"></script>
+<script>var ART_INLINE = {}, ART_PACKS = { v: '0.22.0', names: ['start','w01','w02','w03','w04','w05','w06','w07','w08','w09','w10'], first: {"w06-snowman.png":1,"w10-foreman.png":1,"w03-inspector.png":1,"w03-signal.png":1,"w07-umbrella.png":1,"w04-stack.png":1,"w10-mirrorclerk.png":1,"w02-winder.png":1,"w08-cabinet.png":1,"w08-paperghost.png":1,"w10-backdater.png":1,"w02-trolley.png":1,"w05-crab.png":1,"w02-snatcher.png":1,"w07-hedge.png":1,"w03-suitcase.png":1,"w07-sheep.png":1,"w01-st-house_a.png":1,"w01-nroof.png":1,"w01-st-tree_b.png":1,"w01-st-tree_a.png":1,"w01-st-hedge.png":1,"w01-st-picket.png":1,"w01-st-bins.png":1,"w01-st-hydrant.png":1,"w01-st-car_b.png":1,"w01-st-car_a.png":1,"w03-back-sky.png":1,"w03-back-station.png":1,"w02-boss-opening.png":1,"w07-boss-weathercock.png":1} };</script>
+<script data-sim="editor" src="js/sprites.js?v=0.22.0"></script>
+<script src="js/touchui.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/world.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/looks.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/sheets.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/props.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/things.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/levels.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/enemy.js?v=0.22.0"></script>
 <!-- Levels are DATA. One classic script per level, each a single registerLevel()
      call around pure JSON, because fetch() of a .json fails from a file:// URL
      and every Arcade cabinet has to run off disk. Add a level by adding a line.
 
-     THE DEMO SHIPS ONE (Evrtek, 2026-10-17: "only the one level. Just to let
-     people test it out"): his HAINES AVENUE, made in the editor. It is the
-     level the game boots into (BOOT_LEVEL, js/main.js), and tools/bundle.js
-     inlines exactly the levels named here, so the single-file build carries
-     this one and no other. levels/level1.js and the rest stay in the repo. -->
-<script src="levels/level-1-1.js?v=0.10.1"></script>
+     The first is his own HAINES AVENUE, made in the editor: the level the game
+     boots into behind the title (BOOT_LEVEL, js/main.js), and ORIGINAL on the
+     map. tools/bundle.js and tools/arcade.js ship exactly the levels named
+     here; levels/level1.js and the rest stay in the repo. -->
+<script src="levels/level-1-1.js?v=0.22.0"></script>
+<script src="levels/w01-1.js?v=0.22.0"></script>
+<!-- The full game: ten worlds of three. js/campaign.js is the order of play. -->
+<script src="levels/w01-2.js?v=0.22.0"></script>
+<script src="levels/w01-3.js?v=0.22.0"></script>
+<script src="levels/w02-1.js?v=0.22.0"></script>
+<script src="levels/w02-2.js?v=0.22.0"></script>
+<script src="levels/w02-3.js?v=0.22.0"></script>
+<script src="levels/w03-1.js?v=0.22.0"></script>
+<script src="levels/w03-2.js?v=0.22.0"></script>
+<script src="levels/w03-3.js?v=0.22.0"></script>
+<script src="levels/w04-1.js?v=0.22.0"></script>
+<script src="levels/w04-2.js?v=0.22.0"></script>
+<script src="levels/w04-3.js?v=0.22.0"></script>
+<script src="levels/w05-1.js?v=0.22.0"></script>
+<script src="levels/w05-2.js?v=0.22.0"></script>
+<script src="levels/w05-3.js?v=0.22.0"></script>
+<script src="levels/w06-1.js?v=0.22.0"></script>
+<script src="levels/w06-2.js?v=0.22.0"></script>
+<script src="levels/w06-3.js?v=0.22.0"></script>
+<script src="levels/w07-1.js?v=0.22.0"></script>
+<script src="levels/w07-2.js?v=0.22.0"></script>
+<script src="levels/w07-3.js?v=0.22.0"></script>
+<script src="levels/w08-1.js?v=0.22.0"></script>
+<script src="levels/w08-2.js?v=0.22.0"></script>
+<script src="levels/w08-3.js?v=0.22.0"></script>
+<script src="levels/w09-1.js?v=0.22.0"></script>
+<script src="levels/w09-2.js?v=0.22.0"></script>
+<script src="levels/w09-3.js?v=0.22.0"></script>
+<script src="levels/w10-1.js?v=0.22.0"></script>
+<script src="levels/w10-2.js?v=0.22.0"></script>
+<script src="levels/w10-3.js?v=0.22.0"></script>
+<script src="js/campaign.js?v=0.22.0"></script>
 <!-- ?level=<id> also loads levels/<id>.js, so a level the editor has just saved
      plays without anyone adding a line here. Same id rule as the dev server's:
      lower-case letters, digits, hyphens. Cache-busted, so a fresh save is read. -->
@@ -76,15 +119,71 @@
     document.write("<script src='levels/" + m[1] + ".js?t=" + (+new Date()) + "'><\/script>");
 })();
 </script>
-<script src="js/items.js?v=0.10.1"></script>
-<script src="js/player.js?v=0.10.1"></script>
-<script src="js/stage.js?v=0.10.1"></script>
-<script src="js/render.js?v=0.10.1"></script>
-<script src="js/letterforms.js?v=0.10.1"></script>
-<script src="js/title.js?v=0.10.1"></script>
-<script src="js/tally.js?v=0.10.1"></script>
-<script src="js/hud.js?v=0.10.1"></script>
-<script src="js/menu.js?v=0.10.1"></script>
-<script src="js/main.js?v=0.10.1"></script>
+<script data-sim="editor" src="js/items.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/powers.js?v=0.22.0"></script>
+<!-- One set of files per world: how it looks, what moves, who lives there, who runs it. -->
+<script data-sim="editor" src="js/worlds/w01-look.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w01-street-look.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w01-garden-look.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w01-night-look.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w01-things.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w01-street.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w01-skater.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w01-garden.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w01-night.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w02-look.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w02-things.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w02-foes.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w02-boss.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w03-look.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w03-things.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w03-foes.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w03-boss.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w04-look.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w04-things.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w04-foes.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w04-boss.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w05-look.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w05-things.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w05-foes.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w05-boss.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w06-look.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w06-things.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w06-foes.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w06-boss.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w07-look.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w07-things.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w07-foes.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w07-boss.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w08-look.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w08-things.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w08-foes.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w08-boss.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w09-look.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w09-things.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w09-foes.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w09-boss.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w10-look.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w10-things.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w10-foes.js?v=0.22.0"></script>
+<script data-sim="editor" src="js/worlds/w10-boss.js?v=0.22.0"></script>
+<script data-sim src="js/player.js?v=0.22.0"></script>
+<script data-sim src="js/stage.js?v=0.22.0"></script>
+<script src="js/render.js?v=0.22.0"></script>
+<script src="js/letterforms.js?v=0.22.0"></script>
+<script src="js/title.js?v=0.22.0"></script>
+<script src="js/title-haines.js?v=0.22.0"></script>
+<script src="js/title-night.js?v=0.22.0"></script>
+<script data-sim src="js/tally.js?v=0.22.0"></script>
+<script src="js/hud.js?v=0.22.0"></script>
+<script src="js/menu.js?v=0.22.0"></script>
+<script src="js/save.js?v=0.22.0"></script>
+<script src="js/ui.js?v=0.22.0"></script>
+<script src="js/map-marks.js?v=0.22.0"></script>
+<script src="js/mapart.js?v=0.22.0"></script>
+<script src="js/screens.js?v=0.22.0"></script>
+<script src="js/letters.js?v=0.22.0"></script>
+<script src="js/flow.js?v=0.22.0"></script>
+<script src="js/main.js?v=0.22.0"></script>
 </body>
 </html>
