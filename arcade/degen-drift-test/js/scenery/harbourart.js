@@ -1,25 +1,12 @@
-// DEGEN DRIFT: the harbour's materials (12-01, ruling 54: the port, the first world a new player sees). Everything a
-// working port is painted with, in the shader, from each thing's own shape: nothing here is a picture or a download.
-//   boxMesh       containers, reefers and sheds: one instanced draw. Corrugated sides (the ribs fade to their mean as they
-//                 near a pixel), frames and corner posts, door ends with lock rods, a reefer's machinery end with its
-//                 little lit display, abstract markings (bars, diamonds, discs, ticks: no words), rust that runs down
-//                 from the top rail, grime at the foot; sheds with a row of roll-up doors, some open on a lit bay.
-//   deckMaterial  the quay's concrete: slabs and joints, stains, puddles that hold the sky, painted bays in the yards,
-//                 planks on the pier, wet setts in the market; the quay wall under it, its tide line.
-//   seaMaterial   the harbour's water: swell and chop, the sky in it, the sun's road, foam where it laps a wall, and on
-//                 high and up the port itself mirrored (planar.js at the water's level), smeared down by the ripples.
-// Every edge is the exact share of the pixel it covers (city.js FILTER_GLSL), so nothing shimmers far off.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.2-garage1';
-import { SAFE } from '../glsafe.js?v=1.3.2-garage1';
-import { PAL } from '../look.js?v=1.3.2-garage1';
-import { FILTER_GLSL } from './city.js?v=1.3.2-garage1';
 
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep1';
+import { SAFE } from '../glsafe.js?v=1.3.3-sweep1';
+import { PAL } from '../look.js?v=1.3.3-sweep1';
+import { FILTER_GLSL } from './city.js?v=1.3.3-sweep1';
 const g3 = (c) => `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
 const f = (n, d = 4) => Number(n).toFixed(d);
 const fogU = () => THREE.UniformsUtils.clone(THREE.UniformsLib.fog);
 export function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-
-// the baked light's sky and sun on a normal, in the shader (look.js ambient(), Full): for things that turn
 export const AMB_GLSL = (ctx) => { const s = ctx.sun, kS = ctx.look.sunK ?? 1.25, kA = ctx.look.ambK ?? 0.62; return `
 const vec3 HSUN = normalize(vec3(${f(s.x)}, ${f(s.y)}, ${f(s.z)}));
 vec3 hbrAmb(vec3 n) {
@@ -28,7 +15,6 @@ vec3 hbrAmb(vec3 n) {
   c += ${g3(PAL.horizonSun)} * max(side, 0.0) * up * ${f(0.16 * kS)} + (${g3(PAL.skyAmb)} * vec3(0.55, 0.6, 0.85) + ${g3(PAL.zenith)} * vec3(0.2, 0.2, 0.3)) * max(-side, 0.0) * up * ${f(0.2 * kA)};
   return c;
 }`; };
-// the sky's colour by direction (world.js's, for the water and the puddles)
 export const SKY_GLSL = (ctx) => `
 vec3 hbrSky(vec3 d) {
   float h = d.y, sa = max(dot(d, HSUN), 0.0);
@@ -37,18 +23,14 @@ vec3 hbrSky(vec3 d) {
   c = mix(c, ${g3(PAL.horizonSun)}, clamp(pow(sa, 5.0) * (1.0 - smoothstep(-0.05, 0.5, h)) * 1.1, 0.0, 1.0));
   return c + ${g3(PAL.sunLight)} * pow(sa, 60.0) * 0.8;
 }`;
-
-// ---------------------------------------------------------------- containers, reefers, sheds: one instanced draw
-// items: { x, y, z, ry, l, h, w, col (THREE.Color), kind (0 dry van, 1 reefer, 2 shed), seed 0..1, wear 0..1, base (the ground's y under it) }
-// A box's own x is its length (the doors at +x, a reefer's machinery at -x), z its width.
 export function boxMesh(ctx, items, { name = 'hbr-boxes' } = {}) {
-  if (!items.length) return null;
-  const g = new THREE.BoxGeometry(1, 1, 1); g.translate(0, 0.5, 0);
-  const n = items.length, aK = new Float32Array(n * 4), aLamp = new Float32Array(n * 3);
-  const mat = new THREE.ShaderMaterial({
-    defines: ctx.tier < 2 ? { HBR_LITE: 1 } : {}, // (the medium tier: one grain read, the reefers' and the sheds' fine print left out)
-    uniforms: Object.assign(fogU(), { grain: { value: ctx.grain } }), fog: true,
-    vertexShader: `attribute vec4 aK; attribute vec3 aLamp;
+if (!items.length) return null;
+const g = new THREE.BoxGeometry(1, 1, 1); g.translate(0, 0.5, 0);
+const n = items.length, aK = new Float32Array(n * 4), aLamp = new Float32Array(n * 3);
+const mat = new THREE.ShaderMaterial({
+defines: ctx.tier < 2 ? { HBR_LITE: 1 } : {},
+uniforms: Object.assign(fogU(), { grain: { value: ctx.grain } }), fog: true,
+vertexShader: `attribute vec4 aK; attribute vec3 aLamp;
       flat varying vec3 vCol; flat varying vec3 vLamp; flat varying vec4 vK; flat varying vec3 vS; flat varying vec3 vNl; flat varying vec3 vAmb;
       varying vec3 vL; varying float vWy;
       #include <fog_pars_vertex>
@@ -61,7 +43,7 @@ export function boxMesh(ctx, items, { name = 'hbr-boxes' } = {}) {
         vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
       }`,
-    fragmentShader: `uniform sampler2D grain;
+fragmentShader: `uniform sampler2D grain;
       flat varying vec3 vCol; flat varying vec3 vLamp; flat varying vec4 vK; flat varying vec3 vS; flat varying vec3 vNl; flat varying vec3 vAmb;
       varying vec3 vL; varying float vWy;${SAFE}${FILTER_GLSL}
       #include <fog_pars_fragment>
@@ -176,47 +158,38 @@ export function boxMesh(ctx, items, { name = 'hbr-boxes' } = {}) {
         #include <fog_fragment>
         #include <colorspace_fragment>
       }`,
-  });
-  const im = new THREE.InstancedMesh(g, mat, n), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3(), Lp = [0, 0, 0];
-  items.forEach((t, k) => {
-    e.set(0, t.ry || 0, 0); q.setFromEuler(e); m4.compose(v.set(t.x, t.y, t.z), q, s.set(t.l, t.h, t.w)); im.setMatrixAt(k, m4); im.setColorAt(k, t.col);
-    ctx.lampsAt(t.x, t.y + t.h * 0.5, t.z, 0, 0.3, 0, Lp); aLamp.set(Lp, k * 3);
-    aK.set([t.seed ?? 0.5, t.kind || 0, t.wear ?? 0.3, t.base ?? t.y], k * 4);
-  });
-  g.setAttribute('aK', new THREE.InstancedBufferAttribute(aK, 4)); g.setAttribute('aLamp', new THREE.InstancedBufferAttribute(aLamp, 3));
-  im.name = name; im.userData.mirror = 2; ctx.root.add(im);
-  return im;
+});
+const im = new THREE.InstancedMesh(g, mat, n), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3(), Lp = [0, 0, 0];
+items.forEach((t, k) => {
+e.set(0, t.ry || 0, 0); q.setFromEuler(e); m4.compose(v.set(t.x, t.y, t.z), q, s.set(t.l, t.h, t.w)); im.setMatrixAt(k, m4); im.setColorAt(k, t.col);
+ctx.lampsAt(t.x, t.y + t.h * 0.5, t.z, 0, 0.3, 0, Lp); aLamp.set(Lp, k * 3);
+aK.set([t.seed ?? 0.5, t.kind || 0, t.wear ?? 0.3, t.base ?? t.y], k * 4);
+});
+g.setAttribute('aK', new THREE.InstancedBufferAttribute(aK, 4)); g.setAttribute('aLamp', new THREE.InstancedBufferAttribute(aLamp, 3));
+im.name = name; im.userData.mirror = 2; ctx.root.add(im);
+return im;
 }
-
-// ---------------------------------------------------------------- the zones' map: what the deck and the water read
-// One small texture over the land box, painted from the plan: r the shore (0.5 at the quay line, land above; 24 m each
-// way), g the container yards (painted bays), b the pier's planks, a the market's wet setts.
 export function zoneMap(ctx, plan, size = ctx.tier >= 2 ? 384 : 192) {
-  const { x0, z0, ext } = ctx.terrainBox, data = new Uint8Array(size * size * 4);
-  for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
-    const x = x0 + (i + 0.5) / size * ext, z = z0 + (j + 0.5) / size * ext, o = (j * size + i) * 4, zn = plan.zone(x, z);
-    data[o] = Math.max(0, Math.min(255, Math.round((plan.sdf(x, z) / 48 + 0.5) * 255)));
-    data[o + 1] = zn === 1 ? 255 : 0; data[o + 2] = zn === 2 ? 255 : 0; data[o + 3] = zn === 3 ? 255 : 0;
-  }
-  const t = new THREE.DataTexture(data, size, size, THREE.RGBAFormat); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; ctx.disposables.push(t);
-  return { tex: t, box: new THREE.Vector4(x0, z0, 1 / ext, size) };
+const { x0, z0, ext } = ctx.terrainBox, data = new Uint8Array(size * size * 4);
+for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
+const x = x0 + (i + 0.5) / size * ext, z = z0 + (j + 0.5) / size * ext, o = (j * size + i) * 4, zn = plan.zone(x, z);
+data[o] = Math.max(0, Math.min(255, Math.round((plan.sdf(x, z) / 48 + 0.5) * 255)));
+data[o + 1] = zn === 1 ? 255 : 0; data[o + 2] = zn === 2 ? 255 : 0; data[o + 3] = zn === 3 ? 255 : 0;
 }
-
-// ---------------------------------------------------------------- the deck: the quay's concrete, the land round it
-// For the land's own mesh (the vertex colour is the baked light; albedo white on the deck, the land's colour elsewhere)
-// and for the quay's apron and walls (edge: the vertex's distance in from the quay line, in uv.x; uv.y its kind: 0 a
-// quay, 1 a pier). deck: the deck's height; sea: the water's.
+const t = new THREE.DataTexture(data, size, size, THREE.RGBAFormat); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; ctx.disposables.push(t);
+return { tex: t, box: new THREE.Vector4(x0, z0, 1 / ext, size) };
+}
 export function deckMaterial(ctx, Z, { deck = -0.5, sea = -1.6, edge = false, rect = null } = {}) {
-  return new THREE.ShaderMaterial({
-    defines: Object.assign(edge ? { HBR_EDGE: 1 } : {}, ctx.tier < 2 ? { HBR_LITE: 1 } : {}), // (the medium tier: three reads, no sky in the puddles; a zone's paving is worked only where the zone is)
-    uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, tZone: { value: Z.tex }, uBox: { value: Z.box }, time: ctx.uTime }), fog: true,
-    polygonOffset: edge, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
-    vertexShader: `attribute vec3 color; varying vec3 vLight; varying vec3 vW; varying vec2 vE;
+return new THREE.ShaderMaterial({
+defines: Object.assign(edge ? { HBR_EDGE: 1 } : {}, ctx.tier < 2 ? { HBR_LITE: 1 } : {}),
+uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, tZone: { value: Z.tex }, uBox: { value: Z.box }, time: ctx.uTime }), fog: true,
+polygonOffset: edge, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
+vertexShader: `attribute vec3 color; varying vec3 vLight; varying vec3 vW; varying vec2 vE;
       #include <fog_pars_vertex>
       void main() { vLight = color; vE = uv; vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz; vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
       }`,
-    fragmentShader: `uniform sampler2D grain; uniform sampler2D tZone; uniform vec4 uBox; uniform float time; varying vec3 vLight; varying vec3 vW; varying vec2 vE;${SAFE}${FILTER_GLSL}
+fragmentShader: `uniform sampler2D grain; uniform sampler2D tZone; uniform vec4 uBox; uniform float time; varying vec3 vLight; varying vec3 vW; varying vec2 vE;${SAFE}${FILTER_GLSL}
       #include <fog_pars_fragment>
       ${AMB_GLSL(ctx)}
       ${SKY_GLSL(ctx)}
@@ -285,36 +258,30 @@ export function deckMaterial(ctx, Z, { deck = -0.5, sea = -1.6, edge = false, re
         #include <fog_fragment>
         #include <colorspace_fragment>
       }`,
-  });
+});
 }
-
-// ---------------------------------------------------------------- ripples: a small tiling map of the chop's slope
 export function rippleTex(ctx, size = 128, seed = 41) {
-  const R = rng(seed), W = []; for (let k = 0; k < 14; k++) { const kx = Math.round((R() - 0.5) * 14), ky = Math.round((R() - 0.5) * 14); if (kx || ky) W.push([kx, ky, R() * 6.283, 1 / Math.hypot(kx, ky)]); }
-  const data = new Uint8Array(size * size * 4);
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    let dx = 0, dy = 0, h = 0;
-    for (const [kx, ky, ph, a] of W) { const t = 6.283185 * (kx * x + ky * y) / size + ph; h += a * Math.cos(t); dx -= a * kx * Math.sin(t); dy -= a * ky * Math.sin(t); }
-    const o = (y * size + x) * 4; data[o] = Math.max(0, Math.min(255, 128 + dx * 14)); data[o + 1] = Math.max(0, Math.min(255, 128 + dy * 14)); data[o + 2] = Math.max(0, Math.min(255, 128 + h * 40)); data[o + 3] = 255;
-  }
-  const t = new THREE.DataTexture(data, size, size, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; ctx.disposables.push(t);
-  return t;
+const R = rng(seed), W = []; for (let k = 0; k < 14; k++) { const kx = Math.round((R() - 0.5) * 14), ky = Math.round((R() - 0.5) * 14); if (kx || ky) W.push([kx, ky, R() * 6.283, 1 / Math.hypot(kx, ky)]); }
+const data = new Uint8Array(size * size * 4);
+for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+let dx = 0, dy = 0, h = 0;
+for (const [kx, ky, ph, a] of W) { const t = 6.283185 * (kx * x + ky * y) / size + ph; h += a * Math.cos(t); dx -= a * kx * Math.sin(t); dy -= a * ky * Math.sin(t); }
+const o = (y * size + x) * 4; data[o] = Math.max(0, Math.min(255, 128 + dx * 14)); data[o + 1] = Math.max(0, Math.min(255, 128 + dy * 14)); data[o + 2] = Math.max(0, Math.min(255, 128 + h * 40)); data[o + 3] = 255;
 }
-
-// ---------------------------------------------------------------- the sea
-// U: { tRefl, uReflM, uRefl (x: the mirror is on for this camera, y: how much softer to read it) } when the tier has the
-// mirror; dry: a rectangle with no water in it (the dry dock: x0, z0, x1, z1).
+const t = new THREE.DataTexture(data, size, size, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; ctx.disposables.push(t);
+return t;
+}
 export function seaMaterial(ctx, Z, { level = -1.6, mirror = null, dry = null } = {}) {
-  const M = !!mirror, rip = rippleTex(ctx, ctx.tier >= 2 ? 128 : 64);
-  return new THREE.ShaderMaterial({
-    defines: ctx.tier < 2 ? { HBR_LITE: 1 } : {},
-    uniforms: Object.assign(fogU(), { time: ctx.uTime, tRip: { value: rip }, grain: { value: ctx.grain }, tZone: { value: Z.tex }, uBox: { value: Z.box }, uDry: { value: new THREE.Vector4(...(dry || [1e6, 1e6, 1e6, 1e6])) } }, M ? mirror : {}), fog: true,
-    vertexShader: `varying vec3 vW;
+const M = !!mirror, rip = rippleTex(ctx, ctx.tier >= 2 ? 128 : 64);
+return new THREE.ShaderMaterial({
+defines: ctx.tier < 2 ? { HBR_LITE: 1 } : {},
+uniforms: Object.assign(fogU(), { time: ctx.uTime, tRip: { value: rip }, grain: { value: ctx.grain }, tZone: { value: Z.tex }, uBox: { value: Z.box }, uDry: { value: new THREE.Vector4(...(dry || [1e6, 1e6, 1e6, 1e6])) } }, M ? mirror : {}), fog: true,
+vertexShader: `varying vec3 vW;
       #include <fog_pars_vertex>
       void main() { vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz; vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
       }`,
-    fragmentShader: `uniform float time; uniform sampler2D tRip; uniform sampler2D grain; uniform sampler2D tZone; uniform vec4 uBox; uniform vec4 uDry; varying vec3 vW;${M ? ' uniform sampler2D tRefl; uniform mat4 uReflM; uniform vec2 uRefl;' : ''}${SAFE}
+fragmentShader: `uniform float time; uniform sampler2D tRip; uniform sampler2D grain; uniform sampler2D tZone; uniform vec4 uBox; uniform vec4 uDry; varying vec3 vW;${M ? ' uniform sampler2D tRefl; uniform mat4 uReflM; uniform vec2 uRefl;' : ''}${SAFE}
       #include <fog_pars_fragment>
       ${AMB_GLSL(ctx)}
       ${SKY_GLSL(ctx)}
@@ -360,28 +327,25 @@ ${M ? `        // the port in the water: the mirror, pushed about by the ripples
         #include <fog_fragment>
         #include <colorspace_fragment>
       }`,
-  });
+});
 }
-
-// ---------------------------------------------------------------- rails: a ribbon with two rails and its sleepers drawn on
-// runs: [[ax, az, bx, bz], ...] straight tracks on the deck at y; one draw
 export function rails(ctx, runs, y, { name = 'hbr-rails' } = {}) {
-  if (!runs.length) return null;
-  const pos = [], uv = [], col = [], idx = [], L = [0, 0, 0];
-  for (const [ax, az, bx, bz] of runs) {
-    const len = Math.hypot(bx - ax, bz - az), tx = (bx - ax) / len, tz = (bz - az) / len, n = Math.max(1, Math.ceil(len / 6)), base = pos.length / 3;
-    for (let k = 0; k <= n; k++) for (const sd of [-1, 1]) { const x = ax + tx * len * k / n + tz * sd * 1.3, z = az + tz * len * k / n - tx * sd * 1.3; pos.push(x, y, z); uv.push(sd * 1.3, len * k / n); ctx.light(x, y, z, 0, 1, 0, L); col.push(L[0], L[1], L[2]); }
-    for (let k = 0; k < n; k++) { const q = base + k * 2; idx.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); }
-  }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
-  const mat = new THREE.ShaderMaterial({
-    uniforms: Object.assign(fogU(), { grain: { value: ctx.grain } }), fog: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, side: THREE.DoubleSide,
-    vertexShader: `attribute vec3 color; varying vec3 vLight; varying vec2 vUv;
+if (!runs.length) return null;
+const pos = [], uv = [], col = [], idx = [], L = [0, 0, 0];
+for (const [ax, az, bx, bz] of runs) {
+const len = Math.hypot(bx - ax, bz - az), tx = (bx - ax) / len, tz = (bz - az) / len, n = Math.max(1, Math.ceil(len / 6)), base = pos.length / 3;
+for (let k = 0; k <= n; k++) for (const sd of [-1, 1]) { const x = ax + tx * len * k / n + tz * sd * 1.3, z = az + tz * len * k / n - tx * sd * 1.3; pos.push(x, y, z); uv.push(sd * 1.3, len * k / n); ctx.light(x, y, z, 0, 1, 0, L); col.push(L[0], L[1], L[2]); }
+for (let k = 0; k < n; k++) { const q = base + k * 2; idx.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); }
+}
+const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
+const mat = new THREE.ShaderMaterial({
+uniforms: Object.assign(fogU(), { grain: { value: ctx.grain } }), fog: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, side: THREE.DoubleSide,
+vertexShader: `attribute vec3 color; varying vec3 vLight; varying vec2 vUv;
       #include <fog_pars_vertex>
       void main() { vLight = color; vUv = uv; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
       }`,
-    fragmentShader: `uniform sampler2D grain; varying vec3 vLight; varying vec2 vUv;${SAFE}${FILTER_GLSL}
+fragmentShader: `uniform sampler2D grain; varying vec3 vLight; varying vec2 vUv;${SAFE}${FILTER_GLSL}
       #include <fog_pars_fragment>
       void main() {
         float fx = max(fwidth(vUv.x), 1e-4), fy = max(fwidth(vUv.y), 1e-4), gr = texture2D(grain, vUv * 0.3).g;
@@ -391,26 +355,24 @@ export function rails(ctx, runs, y, { name = 'hbr-rails' } = {}) {
         #include <fog_fragment>
         #include <colorspace_fragment>
       }`,
-  });
-  const m = new THREE.Mesh(g, mat); m.name = name; m.renderOrder = 1; m.userData.mirror = 0; ctx.root.add(m); (ctx.layers.kit ||= []).push(m); ctx.noReflect.push(m);
-  return m;
+});
+const m = new THREE.Mesh(g, mat); m.name = name; m.renderOrder = 1; m.userData.mirror = 0; ctx.root.add(m); (ctx.layers.kit ||= []).push(m); ctx.noReflect.push(m);
+return m;
+}
+export function signAtlas(ctx) {
+const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');
+g.fillStyle = '#000'; g.fillRect(0, 0, 512, 256); g.lineCap = 'round'; g.lineJoin = 'round';
+const tube = (draw) => { for (const [w, a] of [[14, 0.25], [7, 0.6], [3, 1]]) { g.lineWidth = w; g.strokeStyle = `rgba(255,255,255,${a})`; draw(); } };
+const at = (k) => [(k % 4) * 128 + 64, Math.floor(k / 4) * 128 + 64];
+{ const [x, y] = at(0); tube(() => { g.beginPath(); g.moveTo(x + 38, y); g.quadraticCurveTo(x, y - 34, x - 24, y); g.quadraticCurveTo(x, y + 34, x + 38, y); g.moveTo(x - 24, y); g.lineTo(x - 44, y - 20); g.lineTo(x - 44, y + 20); g.closePath(); g.stroke(); g.beginPath(); g.arc(x + 20, y - 5, 2, 0, 7); g.stroke(); }); }
+{ const [x, y] = at(1); tube(() => { g.beginPath(); g.arc(x, y - 34, 8, 0, 7); g.moveTo(x, y - 26); g.lineTo(x, y + 38); g.moveTo(x - 20, y - 12); g.lineTo(x + 20, y - 12); g.moveTo(x - 36, y + 8); g.quadraticCurveTo(x - 30, y + 40, x, y + 38); g.quadraticCurveTo(x + 30, y + 40, x + 36, y + 8); g.stroke(); }); }
+{ const [x, y] = at(2); tube(() => { g.beginPath(); g.ellipse(x, y + 6, 26, 17, 0, 0, 7); g.stroke(); for (const s of [-1, 1]) { g.beginPath(); g.moveTo(x + s * 20, y - 6); g.quadraticCurveTo(x + s * 44, y - 20, x + s * 34, y - 40); g.moveTo(x + s * 34, y - 40); g.lineTo(x + s * 24, y - 30); g.moveTo(x + s * 26, y + 12); g.lineTo(x + s * 44, y + 22); g.moveTo(x + s * 20, y + 20); g.lineTo(x + s * 34, y + 36); g.stroke(); } }); }
+{ const [x, y] = at(3); tube(() => { for (let r = 0; r < 3; r++) { g.beginPath(); for (let i = 0; i <= 20; i++) { const px = x - 46 + i * 4.6, py = y - 22 + r * 22 + Math.sin(i * 0.7) * 8; if (i) g.lineTo(px, py); else g.moveTo(px, py); } g.stroke(); } }); }
+{ const [x, y] = at(4); tube(() => { g.beginPath(); g.arc(x, y, 28, 0, 7); g.stroke(); g.beginPath(); g.arc(x, y, 8, 0, 7); g.stroke(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; g.beginPath(); g.moveTo(x + Math.cos(a) * 8, y + Math.sin(a) * 8); g.lineTo(x + Math.cos(a) * 44, y + Math.sin(a) * 44); g.stroke(); } }); }
+{ const [x, y] = at(5); tube(() => { g.beginPath(); g.moveTo(x - 16, y + 44); g.lineTo(x - 9, y - 14); g.lineTo(x + 9, y - 14); g.lineTo(x + 16, y + 44); g.closePath(); g.moveTo(x - 13, y - 14); g.lineTo(x - 13, y - 30); g.lineTo(x + 13, y - 30); g.lineTo(x + 13, y - 14); g.moveTo(x - 16, y - 30); g.lineTo(x, y - 44); g.lineTo(x + 16, y - 30); g.moveTo(x + 18, y - 24); g.lineTo(x + 46, y - 34); g.moveTo(x + 18, y - 20); g.lineTo(x + 46, y - 12); g.moveTo(x - 12, y + 10); g.lineTo(x + 12, y + 10); g.stroke(); }); }
+{ const [x, y] = at(6); tube(() => { g.beginPath(); g.arc(x, y, 30, -0.4, Math.PI * 1.25); g.stroke(); g.beginPath(); g.arc(x, y, 16, -0.2, Math.PI * 1.1); g.stroke(); g.beginPath(); g.moveTo(x + 27, y - 12); g.lineTo(x + 44, y - 36); g.moveTo(x + 27, y - 12); g.lineTo(x + 46, y - 20); g.moveTo(x - 21, y - 21); g.lineTo(x - 34, y - 40); g.lineTo(x - 22, y - 44); g.stroke(); }); }
+{ const [x, y] = at(7); tube(() => { g.beginPath(); g.arc(x, y - 36, 7, 0, 7); g.moveTo(x, y - 29); g.lineTo(x, y + 14); g.arc(x - 16, y + 14, 16, 0, Math.PI); g.lineTo(x - 32, y + 2); g.moveTo(x - 32, y + 2); g.lineTo(x - 40, y + 12); g.moveTo(x - 32, y + 2); g.lineTo(x - 24, y + 12); g.stroke(); }); }
+const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; ctx.disposables.push(t);
+ctx._signAtlas = t; return t;
 }
 
-// ---------------------------------------------------------------- the harbour's pictograms (kit.js signs reads ctx._signAtlas)
-// eight in neon tubes, no words: a fish, an anchor, a crab, waves, a ship's wheel, a lighthouse, a prawn, a hook
-export function signAtlas(ctx) {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');
-  g.fillStyle = '#000'; g.fillRect(0, 0, 512, 256); g.lineCap = 'round'; g.lineJoin = 'round';
-  const tube = (draw) => { for (const [w, a] of [[14, 0.25], [7, 0.6], [3, 1]]) { g.lineWidth = w; g.strokeStyle = `rgba(255,255,255,${a})`; draw(); } };
-  const at = (k) => [(k % 4) * 128 + 64, Math.floor(k / 4) * 128 + 64];
-  { const [x, y] = at(0); tube(() => { g.beginPath(); g.moveTo(x + 38, y); g.quadraticCurveTo(x, y - 34, x - 24, y); g.quadraticCurveTo(x, y + 34, x + 38, y); g.moveTo(x - 24, y); g.lineTo(x - 44, y - 20); g.lineTo(x - 44, y + 20); g.closePath(); g.stroke(); g.beginPath(); g.arc(x + 20, y - 5, 2, 0, 7); g.stroke(); }); }
-  { const [x, y] = at(1); tube(() => { g.beginPath(); g.arc(x, y - 34, 8, 0, 7); g.moveTo(x, y - 26); g.lineTo(x, y + 38); g.moveTo(x - 20, y - 12); g.lineTo(x + 20, y - 12); g.moveTo(x - 36, y + 8); g.quadraticCurveTo(x - 30, y + 40, x, y + 38); g.quadraticCurveTo(x + 30, y + 40, x + 36, y + 8); g.stroke(); }); }
-  { const [x, y] = at(2); tube(() => { g.beginPath(); g.ellipse(x, y + 6, 26, 17, 0, 0, 7); g.stroke(); for (const s of [-1, 1]) { g.beginPath(); g.moveTo(x + s * 20, y - 6); g.quadraticCurveTo(x + s * 44, y - 20, x + s * 34, y - 40); g.moveTo(x + s * 34, y - 40); g.lineTo(x + s * 24, y - 30); g.moveTo(x + s * 26, y + 12); g.lineTo(x + s * 44, y + 22); g.moveTo(x + s * 20, y + 20); g.lineTo(x + s * 34, y + 36); g.stroke(); } }); }
-  { const [x, y] = at(3); tube(() => { for (let r = 0; r < 3; r++) { g.beginPath(); for (let i = 0; i <= 20; i++) { const px = x - 46 + i * 4.6, py = y - 22 + r * 22 + Math.sin(i * 0.7) * 8; if (i) g.lineTo(px, py); else g.moveTo(px, py); } g.stroke(); } }); }
-  { const [x, y] = at(4); tube(() => { g.beginPath(); g.arc(x, y, 28, 0, 7); g.stroke(); g.beginPath(); g.arc(x, y, 8, 0, 7); g.stroke(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; g.beginPath(); g.moveTo(x + Math.cos(a) * 8, y + Math.sin(a) * 8); g.lineTo(x + Math.cos(a) * 44, y + Math.sin(a) * 44); g.stroke(); } }); }
-  { const [x, y] = at(5); tube(() => { g.beginPath(); g.moveTo(x - 16, y + 44); g.lineTo(x - 9, y - 14); g.lineTo(x + 9, y - 14); g.lineTo(x + 16, y + 44); g.closePath(); g.moveTo(x - 13, y - 14); g.lineTo(x - 13, y - 30); g.lineTo(x + 13, y - 30); g.lineTo(x + 13, y - 14); g.moveTo(x - 16, y - 30); g.lineTo(x, y - 44); g.lineTo(x + 16, y - 30); g.moveTo(x + 18, y - 24); g.lineTo(x + 46, y - 34); g.moveTo(x + 18, y - 20); g.lineTo(x + 46, y - 12); g.moveTo(x - 12, y + 10); g.lineTo(x + 12, y + 10); g.stroke(); }); }
-  { const [x, y] = at(6); tube(() => { g.beginPath(); g.arc(x, y, 30, -0.4, Math.PI * 1.25); g.stroke(); g.beginPath(); g.arc(x, y, 16, -0.2, Math.PI * 1.1); g.stroke(); g.beginPath(); g.moveTo(x + 27, y - 12); g.lineTo(x + 44, y - 36); g.moveTo(x + 27, y - 12); g.lineTo(x + 46, y - 20); g.moveTo(x - 21, y - 21); g.lineTo(x - 34, y - 40); g.lineTo(x - 22, y - 44); g.stroke(); }); }
-  { const [x, y] = at(7); tube(() => { g.beginPath(); g.arc(x, y - 36, 7, 0, 7); g.moveTo(x, y - 29); g.lineTo(x, y + 14); g.arc(x - 16, y + 14, 16, 0, Math.PI); g.lineTo(x - 32, y + 2); g.moveTo(x - 32, y + 2); g.lineTo(x - 40, y + 12); g.moveTo(x - 32, y + 2); g.lineTo(x - 24, y + 12); g.stroke(); }); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; ctx.disposables.push(t);
-  ctx._signAtlas = t; return t;
-}

@@ -1,52 +1,26 @@
-// DEGEN DRIFT: the cars' finish under a reflection of the world (11-26; Evrtek 11-25: "can we incorporate realtime
-// reflections off the cars? The paint on these cars and the glass windows would likely be quite reflective").
-// One unlit shader, five finishes. The diffuse part of each is the matcap's own sum (textures.js matcap(): the same
-// view-space light, the same numbers), so a car keeps the colour it had. What the matcap painted in (a fixed sunset
-// that rode with the camera) becomes a real reflection: a cube map of the world (reflect.js) looked up along the view
-// ray mirrored in the surface, so lamps, neon, the sky and the walls slide across the car as it moves.
-//   paint: the base coat (with its metal flake) under a clear coat: a mirror weighted by the viewing angle (8% face-on,
-//          80% at a grazing angle: a show car's coat, past a real one's 4%, short of a full mirror at the silhouette),
-//          the sun's highlight on top. Damage (carmesh.js setDamage) dulls and roughens the clear coat where it hits,
-//          through a per-vertex 'coat' attribute.
-//   glass: mostly reflection, over the dark tint the matcap gave it; 11-28 (9): seen through, the cabin behind it.
-// The world in a reflection is lifted (hot()): it is lit for the screen while the car is lit like a showroom, and its
-// small lights (lamps, neon, lit windows, the sun) far more than its wide bright fields, so they ride over the paint.
-//   trim:  chrome where the vertex shade says metal, gloss black elsewhere (a clear mirror only at grazing angles).
-//   rim:   a near mirror in the rim's own metal colour.
-//   rubber: a dull, blurred sheen.
-// High tier only (groundK): the paint's downward reflections meet the road under the car, where the car's own
-// underglow and headlight pool are (a fake planar reflection, worked out in the shader), so a neon underglow shows in
-// the sills. Fog: the look's fog chunks, as every material (look.js bumps the program key on a new look).
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.2-garage1';
-import { SAFE } from './glsafe.js?v=1.3.2-garage1';
 
-// shared by every car: the sun's highlight and the five-tap panel's sliders (TUNING.reflect)
+import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep1';
+import { SAFE } from './glsafe.js?v=1.3.3-sweep1';
 export const SHARED = {
-  sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color(1, 1, 1) }, sunRef: { value: 1 }, sunOn: { value: 1 },
-  coatK: { value: 1 }, roughK: { value: 0 },
+sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color(1, 1, 1) }, sunRef: { value: 1 }, sunOn: { value: 1 },
+coatK: { value: 1 }, roughK: { value: 0 },
 };
 const lumOf = (c) => 0.3 * c.r + 0.55 * c.g + 0.15 * c.b;
-// the course's light, at a new look: where the sun is, its colour, and how bright its disc is in the sky shader (the
-// highlight shows only where the cube map sees that disc, so a wall or a ridge between the car and the sun hides it)
 export function setWorldLight(sun, pal, look) {
-  SHARED.sunDir.value.copy(sun).normalize();
-  const k = Math.max(0.3, Math.min(1.2, (look.sunK ?? 1.25) / 1.25));
-  SHARED.sunCol.value.copy(pal.sunCore).multiplyScalar(k);
-  // the disc's middle in world.js: mix(pink, sunCore, ~0.5) * 1.45, its lower half cut by bands
-  const disc = new THREE.Color(1.0, 0.24, 0.42).lerp(pal.sunCore, 0.5).multiplyScalar(1.45 * 0.6);
-  SHARED.sunRef.value = Math.max(0.05, lumOf(disc));
-  SHARED.sunOn.value = look.sky && look.sky.disc === 0 ? 0 : 1;
+SHARED.sunDir.value.copy(sun).normalize();
+const k = Math.max(0.3, Math.min(1.2, (look.sunK ?? 1.25) / 1.25));
+SHARED.sunCol.value.copy(pal.sunCore).multiplyScalar(k);
+const disc = new THREE.Color(1.0, 0.24, 0.42).lerp(pal.sunCore, 0.5).multiplyScalar(1.45 * 0.6);
+SHARED.sunRef.value = Math.max(0.05, lumOf(disc));
+SHARED.sunOn.value = look.sky && look.sky.disc === 0 ? 0 : 1;
 }
-
-// per car (shared by that car's finishes): which cube map, the lamp light under it, where it is, its own pools
 export function carUniforms() {
-  return {
-    envMap: { value: null }, envBias: { value: 0 }, tint: { value: new THREE.Color(1, 1, 1) },
-    groundK: { value: 0 }, carPos: { value: new THREE.Vector3() }, carDir: { value: new THREE.Vector2(0, 1) },
-    poolCol: { value: new THREE.Color(0.2, 0.22, 0.27) }, glowCol: { value: new THREE.Color(0, 0, 0) },
-  };
+return {
+envMap: { value: null }, envBias: { value: 0 }, tint: { value: new THREE.Color(1, 1, 1) },
+groundK: { value: 0 }, carPos: { value: new THREE.Vector3() }, carDir: { value: new THREE.Vector2(0, 1) },
+poolCol: { value: new THREE.Color(0.2, 0.22, 0.27) }, glowCol: { value: new THREE.Color(0, 0, 0) },
+};
 }
-
 const VS = `
 varying vec3 vW; varying vec3 vN; varying vec3 vV; varying vec3 vVN; varying vec3 vCol; varying vec2 vCoat; varying vec3 vObj; varying float vA;
 #ifdef USE_COAT
@@ -77,7 +51,6 @@ void main() {
   gl_Position = projectionMatrix * mvPosition;
   #include <fog_vertex>
 }`;
-
 const FS = `
 uniform samplerCube envMap; uniform float envBias;
 uniform vec3 base; uniform vec3 tint; uniform float rough0;
@@ -198,17 +171,16 @@ void main() {
   #include <fog_fragment>
   #include <colorspace_fragment>
 }`;
-
-// kind: paint | glass | trim | rim | rubber. o: { base (hex), rough, coatAttr, vertexColors, side, polygonOffset... }
 export function finish(kind, car, o = {}) {
-  const u = THREE.UniformsUtils.clone(THREE.UniformsLib.fog);
-  Object.assign(u, SHARED, car, { base: { value: new THREE.Color(o.base || '#ffffff') }, rough0: { value: o.rough ?? 0.05 } });
-  const defines = { ['KIND_' + kind.toUpperCase()]: 1 };
-  if (o.coatAttr) defines.USE_COAT = 1;
-  const m = new THREE.ShaderMaterial({
-    uniforms: u, defines, vertexShader: VS, fragmentShader: FS, fog: true,
-    vertexColors: !!o.vertexColors, side: o.side ?? THREE.FrontSide,
-    transparent: !!o.transparent, polygonOffset: !!o.polygonOffset, polygonOffsetFactor: o.polygonOffsetFactor || 0, polygonOffsetUnits: o.polygonOffsetUnits || 0,
-  });
-  return m;
+const u = THREE.UniformsUtils.clone(THREE.UniformsLib.fog);
+Object.assign(u, SHARED, car, { base: { value: new THREE.Color(o.base || '#ffffff') }, rough0: { value: o.rough ?? 0.05 } });
+const defines = { ['KIND_' + kind.toUpperCase()]: 1 };
+if (o.coatAttr) defines.USE_COAT = 1;
+const m = new THREE.ShaderMaterial({
+uniforms: u, defines, vertexShader: VS, fragmentShader: FS, fog: true,
+vertexColors: !!o.vertexColors, side: o.side ?? THREE.FrontSide,
+transparent: !!o.transparent, polygonOffset: !!o.polygonOffset, polygonOffsetFactor: o.polygonOffsetFactor || 0, polygonOffsetUnits: o.polygonOffsetUnits || 0,
+});
+return m;
 }
+

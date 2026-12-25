@@ -1,24 +1,8 @@
-// DEGEN DRIFT: the starway's materials (12-02, ruling 61; starwayplan.js says what each course asks for). Everything
-// here is painted in the shader from each thing's own shape: no picture, no download, except the one photo set the
-// deck's concrete soffit reads on HIGH (phototex.js, already in art/tex).
-//   lightning  the storm's flashes: four slots on the CPU from the clock (deterministic), shared by every shader here.
-//              Gentle by rule (Evrtek: nothing that blinds, no strobing): one flash starts at most every 1.6 s, it
-//              rises over 0.18 s and dies away over about a second, and it only ever lights clouds from inside.
-//   deck       the storm's top seen from above: an upper deck of billows with holes, the eye's ray carried on through
-//              them to a lower, darker deck (true parallax: it is where that ray meets the lower level), flashes in both
-//   towers     far cumulonimbus: one quad each turned to the eye, shaped in the shader (a stem, a crown or an anvil,
-//              cauliflower lumps), lit from the light's side, silver-lined against it, lit from inside by the flashes
-//   puffs      near cumulus: soft lobes turned to the eye, each lit as a ball; many make a turret or the storm's column
-//   anvil      the underside of an anvil overhead (mammatus pouches) and its ragged edge; rain hanging under it
-//   sky        the galaxy's band, a meteor now and then, the dawn's band; the aurora; the planet; moons with phases
-//   hull       the deck's underside: painted steel box girder (stiffeners, splices, grime), concrete wings, the catwalk,
-//              pools of light from the keel lamps, the storm's light from below
-// Every painted line is the exact share of the pixel it covers (city.js FILTER_GLSL), and fades to its mean far off.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.2-garage1';
-import { SAFE } from '../glsafe.js?v=1.3.2-garage1';
-import { FILTER_GLSL } from './city.js?v=1.3.2-garage1';
-import { photoSet } from './phototex.js?v=1.3.2-garage1';
 
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep1';
+import { SAFE } from '../glsafe.js?v=1.3.3-sweep1';
+import { FILTER_GLSL } from './city.js?v=1.3.3-sweep1';
+import { photoSet } from './phototex.js?v=1.3.3-sweep1';
 const g3 = (c) => `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
 const v3 = (v) => `vec3(${v.x.toFixed(4)}, ${v.y.toFixed(4)}, ${v.z.toFixed(4)})`;
 const f = (n, d = 4) => Number(n).toFixed(d);
@@ -29,8 +13,7 @@ uniform vec4 uF[4]; uniform vec4 uFR;
 float swFlash(vec3 p, float spread) { float g = 0.0; for (int k = 0; k < 4; k++) { vec3 d = p - uF[k].xyz; float r = uFR[k] * spread; g += uF[k].w * exp(-dot(d, d) / (r * r)); } return g; }
 `;
 const FLASH_C = new THREE.Color(0.78, 0.82, 1.0);
-const flashC = (S) => (S && S.P.flash.col ? new THREE.Color(S.P.flash.col) : FLASH_C); // (a course may tint its lightning: THUNDERHEAD's is violet inside the cloud)
-// the world sky's colour just under the horizon by azimuth (world.js skyCol at h = -0.03): what shows past the deck's far edge
+const flashC = (S) => (S && S.P.flash.col ? new THREE.Color(S.P.flash.col) : FLASH_C);
 const HZ_GLSL = (ctx) => { const P = ctx.PAL, s = ctx.sun.clone().normalize(); return `
 vec3 swHz(vec3 V) { vec3 d = normalize(vec3(V.x, -0.03, V.z)); float sa = max(dot(d, ${v3(s)}), 0.0);
   return mix(${g3(P.horizonAway)}, ${g3(P.horizonSun)}, clamp(pow(sa, 5.0) * 1.1, 0.0, 1.0)) + ${g3(P.sunLight)} * pow(sa, 60.0) * 0.8; }
@@ -53,9 +36,6 @@ vec3 swAir(vec3 c, vec3 V, float dist, float fd) {
   return c;
 #endif
 }`; };
-
-// the sky's own colour in a direction (world.js skyCol) and the air between: what a far thing in the sky turns into, so it
-// melts into the sky behind it instead of turning into the fog's darker colour (a far skyway was a black line across the sky)
 const SKY_GLSL = (ctx) => { const P = ctx.PAL, s = ctx.sun.clone().normalize(); return `
 vec3 swSky(vec3 d) {
   float h = d.y, sa = max(dot(d, ${v3(s)}), 0.0);
@@ -85,13 +65,10 @@ vec3 swAerial(vec3 c, vec3 V, float fd) {
 // its 25 m are a line of a few pixels across the sky, and a player would take it for a wire), and its ends fade out the
 // same way (m, from the builder): an arc that fades in and out of the air, no end ever seen. Its lamps and pods stay lit.
 float swFade(vec3 P, float m) { return (1.0 - m) * (1.0 - smoothstep(500.0, 1100.0, length(P - cameraPosition))); }`; };
-
-// a lit band (a far skyway's neon): world.js stripMaterial's way (its top edge lifted so it is never under a pixel and a
-// half tall, and dimmed by as much), turning into the sky's colour far off, and fading out far off and at its ends (swFade)
 export function bandMaterial(ctx, h) {
-  return new THREE.ShaderMaterial({
-    uniforms: Object.assign(fogU(), { uPx: ctx.uPx }), fog: true, side: THREE.DoubleSide, transparent: true, forceSinglePass: true,
-    vertexShader: `attribute float aSide; attribute vec3 color; attribute float aMelt; uniform float uPx; varying vec3 vC; varying vec3 vW; varying float vMelt;
+return new THREE.ShaderMaterial({
+uniforms: Object.assign(fogU(), { uPx: ctx.uPx }), fog: true, side: THREE.DoubleSide, transparent: true, forceSinglePass: true,
+vertexShader: `attribute float aSide; attribute vec3 color; attribute float aMelt; uniform float uPx; varying vec3 vC; varying vec3 vW; varying float vMelt;
       #include <fog_pars_vertex>
       void main() {
         vec4 mv0 = modelViewMatrix * vec4(position, 1.0); float need = 1.6 * uPx * max(-mv0.z, 0.1), hh = ${f(h, 3)};
@@ -100,53 +77,48 @@ export function bandMaterial(ctx, h) {
         vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
       }`,
-    fragmentShader: `varying vec3 vC; varying vec3 vW; varying float vMelt;
+fragmentShader: `varying vec3 vC; varying vec3 vW; varying float vMelt;
       #include <fog_pars_fragment>
       ${SKY_GLSL(ctx)}
       void main() { float al = swFade(vW, vMelt); if (al < 0.01) discard; gl_FragColor = vec4(swAerial(vC, normalize(vW - cameraPosition), SW_FDA * 1.25), al);
         #include <colorspace_fragment>
       }`,
-  });
+});
 }
-
-// ---------------------------------------------------------------- lightning
-// spots: [[x, y, z, radius, weight]] where a flash may sit (inside a cell, a tower, the deck). Returns the uniforms.
 export function lightning(ctx, S, spots) {
-  const F = S.P.flash, every = Math.max(2, F.every), U = flashU(ctx); // (the same uniforms every material made before or after shares)
-  if (!spots.length || !F.k) return U;
-  const W = spots.reduce((a, s) => a + s[4], 0);
-  const pick = (h) => { let a = h * W; for (const s of spots) { a -= s[4]; if (a <= 0) return s; } return spots[spots.length - 1]; };
-  ctx.onFrame.push((t) => {
-    const e0 = Math.floor(t / every);
-    for (let q = 0; q < 4; q++) {
-      const e = e0 - q, t0 = e * every + hash(e, 1) * (every - 1.6), tau = t - t0, sp = pick(hash(e, 2)), j = (hash(e, 5) - 0.5) * sp[3] * 0.8, j2 = (hash(e, 6) - 0.5) * sp[3] * 0.8;
-      const rise = Math.min(1, Math.max(0, tau / 0.18)), env = tau < 0 ? 0 : rise * rise * (3 - 2 * rise) * Math.exp(-Math.max(0, tau - 0.18) / 0.55);
-      U.uF.value[q].set(sp[0] + j, sp[1] + (hash(e, 7) - 0.5) * sp[3] * 0.3, sp[2] + j2, env * F.k * (0.55 + 0.45 * hash(e, 3)));
-      U.uFR.value.setComponent(q, sp[3]);
-    }
-  });
-  return U;
+const F = S.P.flash, every = Math.max(2, F.every), U = flashU(ctx);
+if (!spots.length || !F.k) return U;
+const W = spots.reduce((a, s) => a + s[4], 0);
+const pick = (h) => { let a = h * W; for (const s of spots) { a -= s[4]; if (a <= 0) return s; } return spots[spots.length - 1]; };
+ctx.onFrame.push((t) => {
+const e0 = Math.floor(t / every);
+for (let q = 0; q < 4; q++) {
+const e = e0 - q, t0 = e * every + hash(e, 1) * (every - 1.6), tau = t - t0, sp = pick(hash(e, 2)), j = (hash(e, 5) - 0.5) * sp[3] * 0.8, j2 = (hash(e, 6) - 0.5) * sp[3] * 0.8;
+const rise = Math.min(1, Math.max(0, tau / 0.18)), env = tau < 0 ? 0 : rise * rise * (3 - 2 * rise) * Math.exp(-Math.max(0, tau - 0.18) / 0.55);
+U.uF.value[q].set(sp[0] + j, sp[1] + (hash(e, 7) - 0.5) * sp[3] * 0.3, sp[2] + j2, env * F.k * (0.55 + 0.45 * hash(e, 3)));
+U.uFR.value.setComponent(q, sp[3]);
+}
+});
+return U;
 }
 function flashU(ctx) { return (ctx.swF ||= { uF: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -1e5, 0, 0)) }, uFR: { value: new THREE.Vector4(100, 100, 100, 100) } }); }
-
-// ---------------------------------------------------------------- the deck: two layers of the storm's top
 export function deck(ctx, S) {
-  const PAL = ctx.PAL, A = S.P.air, L = S.L, lh = new THREE.Vector2(L.x, L.z).normalize(), hi = S.hi, sky = S.P.sky;
-  const shade = PAL.fog.clone().lerp(PAL.zenith, 0.4).multiplyScalar(0.55), crest = PAL.skyAmb.clone().multiplyScalar(0.3).lerp(S.LC, 0.16), rim = S.LC.clone().multiplyScalar(0.42);
-  const deep = PAL.zenith.clone().lerp(PAL.fog, 0.35).multiplyScalar(0.45), lowc = PAL.fog.clone().lerp(PAL.skyAmb, 0.2).multiplyScalar(0.55);
-  const aur = sky.aurora ? new THREE.Color(0.08, 0.5, 0.32).multiplyScalar(0.16 * sky.aurora.k) : new THREE.Color(0, 0, 0), aaz = sky.aurora ? sky.aurora.az : 0;
-  const dawn = PAL.horizonSun.clone().multiplyScalar(0.5 * (sky.sunrise || 0)), sun = ctx.sun.clone().normalize(), sh = new THREE.Vector2(sun.x, sun.z).normalize();
-  const uWater = { value: 1 }; (ctx.switches.water ||= []).push(uWater);
-  const cl = (q) => `(texture2D(grain, ${q}).g * 0.55 + texture2D(grain, (${q}) * 3.1 + 0.31).g * 0.3 + texture2D(grain, (${q}) * 9.7 + 0.7).g * 0.15)`;
-  const c0 = 0.5 - A.cover * 0.32, c1 = c0 + 0.2;
-  const mat = new THREE.ShaderMaterial({
-    uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, time: ctx.uTime, uWater }, flashU(ctx)), fog: true,
-    vertexShader: `varying vec3 vW;
+const PAL = ctx.PAL, A = S.P.air, L = S.L, lh = new THREE.Vector2(L.x, L.z).normalize(), hi = S.hi, sky = S.P.sky;
+const shade = PAL.fog.clone().lerp(PAL.zenith, 0.4).multiplyScalar(0.55), crest = PAL.skyAmb.clone().multiplyScalar(0.3).lerp(S.LC, 0.16), rim = S.LC.clone().multiplyScalar(0.42);
+const deep = PAL.zenith.clone().lerp(PAL.fog, 0.35).multiplyScalar(0.45), lowc = PAL.fog.clone().lerp(PAL.skyAmb, 0.2).multiplyScalar(0.55);
+const aur = sky.aurora ? new THREE.Color(0.08, 0.5, 0.32).multiplyScalar(0.16 * sky.aurora.k) : new THREE.Color(0, 0, 0), aaz = sky.aurora ? sky.aurora.az : 0;
+const dawn = PAL.horizonSun.clone().multiplyScalar(0.5 * (sky.sunrise || 0)), sun = ctx.sun.clone().normalize(), sh = new THREE.Vector2(sun.x, sun.z).normalize();
+const uWater = { value: 1 }; (ctx.switches.water ||= []).push(uWater);
+const cl = (q) => `(texture2D(grain, ${q}).g * 0.55 + texture2D(grain, (${q}) * 3.1 + 0.31).g * 0.3 + texture2D(grain, (${q}) * 9.7 + 0.7).g * 0.15)`;
+const c0 = 0.5 - A.cover * 0.32, c1 = c0 + 0.2;
+const mat = new THREE.ShaderMaterial({
+uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, time: ctx.uTime, uWater }, flashU(ctx)), fog: true,
+vertexShader: `varying vec3 vW;
       #include <fog_pars_vertex>
       void main() { vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz; vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
       }`,
-    fragmentShader: `uniform sampler2D grain; uniform float time; uniform float uWater; varying vec3 vW;${SAFE}${FLASH_GLSL}
+fragmentShader: `uniform sampler2D grain; uniform float time; uniform float uWater; varying vec3 vW;${SAFE}${FLASH_GLSL}
       #include <fog_pars_fragment>
       ${HZ_GLSL(ctx)}
       ${CLOUD_GLSL(ctx, S)}
@@ -183,19 +155,16 @@ ${hi ? `        q = (p - slide * b) * 0.00055; b = ${cl('q')};
         gl_FragColor = vec4(ddSafe(c), 1.0);
         #include <colorspace_fragment>
       }`,
-  });
-  const g = new THREE.PlaneGeometry(9000, 9000, 1, 1); g.rotateX(-Math.PI / 2);
-  const m = new THREE.Mesh(g, mat); m.position.set(ctx.bbox.cx, S.top, ctx.bbox.cz); m.name = 'sw-deck'; m.frustumCulled = false; m.userData.mirror = 0;
-  ctx.root.add(m); ctx.noReflect.push(m);
-  return m;
+});
+const g = new THREE.PlaneGeometry(9000, 9000, 1, 1); g.rotateX(-Math.PI / 2);
+const m = new THREE.Mesh(g, mat); m.position.set(ctx.bbox.cx, S.top, ctx.bbox.cz); m.name = 'sw-deck'; m.frustumCulled = false; m.userData.mirror = 0;
+ctx.root.add(m); ctx.noReflect.push(m);
+return m;
 }
-
-// the shared lighting of a cloud's body (towers, puffs, the anvil): N the normal, h how high in the cloud (0..1),
-// thin how near its edge, back how much the light stands behind it, P where the light falls (for the flashes)
 const CLOUD_GLSL = (ctx, S) => {
-  const PAL = ctx.PAL, amb = PAL.skyAmb.clone().multiplyScalar(0.26), base = PAL.zenith.clone().lerp(PAL.fog, 0.5).multiplyScalar(0.55), sky = S.P.sky;
-  const aur = sky.aurora ? new THREE.Color(0.1, 0.6, 0.38).multiplyScalar((sky.aurora.lit ?? 0.12) * sky.aurora.k) : new THREE.Color(0, 0, 0), az = sky.aurora ? sky.aurora.az : 0;
-  return `
+const PAL = ctx.PAL, amb = PAL.skyAmb.clone().multiplyScalar(0.26), base = PAL.zenith.clone().lerp(PAL.fog, 0.5).multiplyScalar(0.55), sky = S.P.sky;
+const aur = sky.aurora ? new THREE.Color(0.1, 0.6, 0.38).multiplyScalar((sky.aurora.lit ?? 0.12) * sky.aurora.k) : new THREE.Color(0, 0, 0), az = sky.aurora ? sky.aurora.az : 0;
+return `
 const vec3 CL_L = ${v3(S.L)}; const vec3 CL_AZ = normalize(vec3(${f(Math.sin(az))}, 0.6, ${f(Math.cos(az))}));
 vec3 cloudLit(vec3 N, float h, float thin, float back, float detail, vec3 P) {
   float d = clamp(dot(N, CL_L) * 0.55 + 0.45, 0.0, 1.0) * (0.55 + 0.45 * detail);
@@ -207,26 +176,23 @@ vec3 cloudLit(vec3 N, float h, float thin, float back, float detail, vec3 P) {
   return c;
 }`;
 };
-
-// ---------------------------------------------------------------- far towers: cumulonimbus, one quad each
-// list: [[x, z, height, stem half-width, anvil 0..1, seed]] (their feet sink 40 m into the deck)
 export function towers(ctx, S, list) {
-  if (!list.length) return null;
-  const n = list.length, aT = new Float32Array(n * 4), aS = new Float32Array(n * 4);
-  list.forEach(([x, z, H, W, anv, seed], i) => { const Wq = Math.max(W * 1.5, anv ? H * 0.55 + W : W * 1.5); aT.set([x, S.top - 40, z, H], i * 4); aS.set([W, Wq, anv, seed], i * 4); });
-  const g = new THREE.PlaneGeometry(2, 1, 1, 1); g.translate(0, 0.5, 0);
-  const ig = new THREE.InstancedBufferGeometry(); ig.index = g.index; ig.setAttribute('position', g.attributes.position); ig.setAttribute('aT', new THREE.InstancedBufferAttribute(aT, 4)); ig.setAttribute('aS', new THREE.InstancedBufferAttribute(aS, 4)); ig.instanceCount = n;
-  const haze = ctx.PAL.fog.clone().lerp(ctx.PAL.horizonAway, 0.55), hs = ctx.PAL.fogSun.clone().lerp(ctx.PAL.horizonSun, 0.3), sun = ctx.sun.clone().normalize();
-  const mat = new THREE.ShaderMaterial({
-    uniforms: Object.assign({ grain: { value: ctx.grain }, time: ctx.uTime }, flashU(ctx)), alphaToCoverage: true, fog: false,
-    vertexShader: `attribute vec4 aT; attribute vec4 aS; varying vec2 vQ; varying vec3 vW; varying vec4 vS; varying vec3 vR; varying vec3 vC; varying float vH;
+if (!list.length) return null;
+const n = list.length, aT = new Float32Array(n * 4), aS = new Float32Array(n * 4);
+list.forEach(([x, z, H, W, anv, seed], i) => { const Wq = Math.max(W * 1.5, anv ? H * 0.55 + W : W * 1.5); aT.set([x, S.top - 40, z, H], i * 4); aS.set([W, Wq, anv, seed], i * 4); });
+const g = new THREE.PlaneGeometry(2, 1, 1, 1); g.translate(0, 0.5, 0);
+const ig = new THREE.InstancedBufferGeometry(); ig.index = g.index; ig.setAttribute('position', g.attributes.position); ig.setAttribute('aT', new THREE.InstancedBufferAttribute(aT, 4)); ig.setAttribute('aS', new THREE.InstancedBufferAttribute(aS, 4)); ig.instanceCount = n;
+const haze = ctx.PAL.fog.clone().lerp(ctx.PAL.horizonAway, 0.55), hs = ctx.PAL.fogSun.clone().lerp(ctx.PAL.horizonSun, 0.3), sun = ctx.sun.clone().normalize();
+const mat = new THREE.ShaderMaterial({
+uniforms: Object.assign({ grain: { value: ctx.grain }, time: ctx.uTime }, flashU(ctx)), alphaToCoverage: true, fog: false,
+vertexShader: `attribute vec4 aT; attribute vec4 aS; varying vec2 vQ; varying vec3 vW; varying vec4 vS; varying vec3 vR; varying vec3 vC; varying float vH;
       void main() {
         vec2 to = normalize(cameraPosition.xz - aT.xz + vec2(1e-3)); vec3 R = vec3(-to.y, 0.0, to.x);
         vec3 wp = vec3(aT.x, aT.y, aT.z) + R * position.x * aS.y + vec3(0.0, position.y * aT.w * 1.15, 0.0);
         vQ = vec2(position.x, position.y * 1.15); vW = wp; vS = aS; vR = R; vC = vec3(to.x, 0.0, to.y); vH = aT.w;
         gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
       }`,
-    fragmentShader: `uniform sampler2D grain; uniform float time; varying vec2 vQ; varying vec3 vW; varying vec4 vS; varying vec3 vR; varying vec3 vC; varying float vH;${SAFE}${FLASH_GLSL}
+fragmentShader: `uniform sampler2D grain; uniform float time; varying vec2 vQ; varying vec3 vW; varying vec4 vS; varying vec3 vR; varying vec3 vC; varying float vH;${SAFE}${FLASH_GLSL}
       ${CLOUD_GLSL(ctx, S)}
       const vec3 SUNV = ${v3(sun)};
       float lumps(vec2 m, float seed) { return (texture2D(grain, m / 300.0 + vec2(seed * 7.1, seed * 3.3 - time * 0.0004)).g - 0.5) * 0.55 + (texture2D(grain, m / 85.0 + vec2(seed * 2.7, seed * 5.9)).g - 0.5) * 0.3 + (texture2D(grain, m / 26.0 + seed).g - 0.5) * 0.12; }
@@ -262,23 +228,20 @@ export function towers(ctx, S, list) {
         gl_FragColor = vec4(ddSafe(c), a);
         #include <colorspace_fragment>
       }`,
-  });
-  const mesh = new THREE.Mesh(ig, mat); mesh.name = 'sw-towers'; mesh.frustumCulled = false; mesh.renderOrder = -0.5;
-  ctx.root.add(mesh); ctx.noReflect.push(mesh); (ctx.layers.sky ||= []).push(mesh);
-  return mesh;
+});
+const mesh = new THREE.Mesh(ig, mat); mesh.name = 'sw-towers'; mesh.frustumCulled = false; mesh.renderOrder = -0.5;
+ctx.root.add(mesh); ctx.noReflect.push(mesh); (ctx.layers.sky ||= []).push(mesh);
+return mesh;
 }
-
-// ---------------------------------------------------------------- near cumulus: soft lobes turned to the eye
-// items: [x, y, z, r, axisX, axisZ, baseY, topY, seed]
 export function puffs(ctx, S, items, { name = 'sw-puffs' } = {}) {
-  if (!items.length) return null;
-  const n = items.length, aP = new Float32Array(n * 4), aT = new Float32Array(n * 4), aK = new Float32Array(n);
-  items.forEach(([x, y, z, r, ax, az, b0, b1, sd], i) => { aP.set([x, y, z, r], i * 4); aT.set([ax, az, b0, b1], i * 4); aK[i] = sd; });
-  const g = new THREE.PlaneGeometry(2, 2, 1, 1);
-  const ig = new THREE.InstancedBufferGeometry(); ig.index = g.index; ig.setAttribute('position', g.attributes.position); ig.setAttribute('aP', new THREE.InstancedBufferAttribute(aP, 4)); ig.setAttribute('aT', new THREE.InstancedBufferAttribute(aT, 4)); ig.setAttribute('aK', new THREE.InstancedBufferAttribute(aK, 1)); ig.instanceCount = n;
-  const mat = new THREE.ShaderMaterial({
-    uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, time: ctx.uTime }, flashU(ctx)), alphaToCoverage: true, fog: true,
-    vertexShader: `attribute vec4 aP; attribute vec4 aT; attribute float aK; varying vec2 vQ; varying vec3 vW; varying vec3 vCtr; varying vec4 vT; varying float vK; varying float vR;
+if (!items.length) return null;
+const n = items.length, aP = new Float32Array(n * 4), aT = new Float32Array(n * 4), aK = new Float32Array(n);
+items.forEach(([x, y, z, r, ax, az, b0, b1, sd], i) => { aP.set([x, y, z, r], i * 4); aT.set([ax, az, b0, b1], i * 4); aK[i] = sd; });
+const g = new THREE.PlaneGeometry(2, 2, 1, 1);
+const ig = new THREE.InstancedBufferGeometry(); ig.index = g.index; ig.setAttribute('position', g.attributes.position); ig.setAttribute('aP', new THREE.InstancedBufferAttribute(aP, 4)); ig.setAttribute('aT', new THREE.InstancedBufferAttribute(aT, 4)); ig.setAttribute('aK', new THREE.InstancedBufferAttribute(aK, 1)); ig.instanceCount = n;
+const mat = new THREE.ShaderMaterial({
+uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, time: ctx.uTime }, flashU(ctx)), alphaToCoverage: true, fog: true,
+vertexShader: `attribute vec4 aP; attribute vec4 aT; attribute float aK; varying vec2 vQ; varying vec3 vW; varying vec3 vCtr; varying vec4 vT; varying float vK; varying float vR;
       #include <fog_pars_vertex>
       void main() {
         vec3 rt = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
@@ -287,7 +250,7 @@ export function puffs(ctx, S, items, { name = 'sw-puffs' } = {}) {
         vec4 mvPosition = viewMatrix * vec4(wp, 1.0); mvPosition.z += min(aP.w * 0.45, max(0.0, -mvPosition.z - aP.w * 1.2) * 0.5); gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
       }`,
-    fragmentShader: `uniform sampler2D grain; uniform float time; varying vec2 vQ; varying vec3 vW; varying vec3 vCtr; varying vec4 vT; varying float vK; varying float vR;${SAFE}${FLASH_GLSL}
+fragmentShader: `uniform sampler2D grain; uniform float time; varying vec2 vQ; varying vec3 vW; varying vec3 vCtr; varying vec4 vT; varying float vK; varying float vR;${SAFE}${FLASH_GLSL}
       #include <fog_pars_fragment>
       ${HZ_GLSL(ctx)}
       ${CLOUD_GLSL(ctx, S)}
@@ -325,34 +288,28 @@ export function puffs(ctx, S, items, { name = 'sw-puffs' } = {}) {
         gl_FragColor = vec4(ddSafe(c), a);
         #include <colorspace_fragment>
       }`,
-  });
-  const mesh = new THREE.Mesh(ig, mat); mesh.name = name; mesh.frustumCulled = false;
-  ctx.root.add(mesh); ctx.noReflect.push(mesh); (ctx.layers.sky ||= []).push(mesh);
-  return mesh;
+});
+const mesh = new THREE.Mesh(ig, mat); mesh.name = name; mesh.frustumCulled = false;
+ctx.root.add(mesh); ctx.noReflect.push(mesh); (ctx.layers.sky ||= []).push(mesh);
+return mesh;
 }
-// a cumulus turret: lobes in rings up a column, wider at the foot, a rounded crown (puff items). 12-02 round 2: fewer,
-// larger lobes (many small ones read as cauliflower)
 export function turret(R, x, z, baseY, topY, rad, out, { lean = [0, 0], crown = 1, foot = baseY } = {}) {
-  const H = topY - baseY, rings = Math.max(2, Math.round(H / (rad * 1.0)));
-  for (let k = 0; k <= rings; k++) {
-    const t = k / rings, y = baseY + H * t, w = rad * (1.05 - 0.45 * t * t) * (0.85 + R() * 0.3), m = Math.max(3, Math.round(w * 6.28 / (rad * 1.15)));
-    for (let j = 0; j < m; j++) {
-      const a = (j + R() * 0.6) / m * 6.283, rr = w * (0.55 + R() * 0.35), pr = rad * (0.75 + 0.3 * R()) * (1 - 0.25 * t);
-      out.push([x + Math.cos(a) * rr + lean[0] * t * H, y + R() * rad * 0.3, z + Math.sin(a) * rr + lean[1] * t * H, pr, x, z, foot, topY, R()]);
-    }
-  }
-  for (let j = 0; j < 3 + crown * 3; j++) { const a = R() * 6.283, rr = rad * 0.35 * R(); out.push([x + Math.cos(a) * rr + lean[0] * H, topY + rad * (0.0 + R() * 0.25), z + Math.sin(a) * rr + lean[1] * H, rad * (0.6 + R() * 0.3), x, z, foot, topY, R()]); }
-  return out;
+const H = topY - baseY, rings = Math.max(2, Math.round(H / (rad * 1.0)));
+for (let k = 0; k <= rings; k++) {
+const t = k / rings, y = baseY + H * t, w = rad * (1.05 - 0.45 * t * t) * (0.85 + R() * 0.3), m = Math.max(3, Math.round(w * 6.28 / (rad * 1.15)));
+for (let j = 0; j < m; j++) {
+const a = (j + R() * 0.6) / m * 6.283, rr = w * (0.55 + R() * 0.35), pr = rad * (0.75 + 0.3 * R()) * (1 - 0.25 * t);
+out.push([x + Math.cos(a) * rr + lean[0] * t * H, y + R() * rad * 0.3, z + Math.sin(a) * rr + lean[1] * t * H, pr, x, z, foot, topY, R()]);
 }
-
-// ---------------------------------------------------------------- the cell's column: one body of rising cloud
-// THUNDERHEAD's storm cell, the road wound round it: a column of cloud (lumpy, turning slowly, its billows rising up it),
-// fraying into the deck at its foot; lit as every cloud here is, and lit from inside by the flashes
+}
+for (let j = 0; j < 3 + crown * 3; j++) { const a = R() * 6.283, rr = rad * 0.35 * R(); out.push([x + Math.cos(a) * rr + lean[0] * H, topY + rad * (0.0 + R() * 0.25), z + Math.sin(a) * rr + lean[1] * H, rad * (0.6 + R() * 0.3), x, z, foot, topY, R()]); }
+return out;
+}
 export function pillar(ctx, S, { x, z, r, y0, y1 }) {
-  const g = new THREE.CylinderGeometry(1, 1, 1, 48, 36, true); g.translate(0, 0.5, 0);
-  const mat = new THREE.ShaderMaterial({
-    uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, time: ctx.uTime }, flashU(ctx)), alphaToCoverage: true, fog: true, side: THREE.DoubleSide,
-    vertexShader: `uniform float time; varying vec3 vW; varying vec3 vN; varying vec2 vA;
+const g = new THREE.CylinderGeometry(1, 1, 1, 48, 36, true); g.translate(0, 0.5, 0);
+const mat = new THREE.ShaderMaterial({
+uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, time: ctx.uTime }, flashU(ctx)), alphaToCoverage: true, fog: true, side: THREE.DoubleSide,
+vertexShader: `uniform float time; varying vec3 vW; varying vec3 vN; varying vec2 vA;
       #include <fog_pars_vertex>
       float lump(float a, float h) { return sin(a * 3.0 + h * 9.0 - time * 0.21) * 0.5 + sin(a * 5.0 - h * 14.0 + time * 0.13 + 1.7) * 0.3 + sin(a * 8.0 + h * 23.0 - time * 0.34) * 0.2; }
       void main() {
@@ -365,7 +322,7 @@ export function pillar(ctx, S, { x, z, r, y0, y1 }) {
         vec4 mvPosition = viewMatrix * vec4(wp, 1.0); gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
       }`,
-    fragmentShader: `uniform sampler2D grain; uniform float time; varying vec3 vW; varying vec3 vN; varying vec2 vA;${SAFE}${FLASH_GLSL}
+fragmentShader: `uniform sampler2D grain; uniform float time; varying vec3 vW; varying vec3 vN; varying vec2 vA;${SAFE}${FLASH_GLSL}
       #include <fog_pars_fragment>
       ${HZ_GLSL(ctx)}
       ${CLOUD_GLSL(ctx, S)}
@@ -393,21 +350,19 @@ export function pillar(ctx, S, { x, z, r, y0, y1 }) {
         gl_FragColor = vec4(ddSafe(c), a);
         #include <colorspace_fragment>
       }`,
-  });
-  const m = new THREE.Mesh(g, mat); m.name = 'sw-cell'; m.frustumCulled = false;
-  ctx.root.add(m); ctx.noReflect.push(m); (ctx.layers.sky ||= []).push(m);
-  return m;
+});
+const m = new THREE.Mesh(g, mat); m.name = 'sw-cell'; m.frustumCulled = false;
+ctx.root.add(m); ctx.noReflect.push(m); (ctx.layers.sky ||= []).push(m);
+return m;
 }
-
-// ---------------------------------------------------------------- the anvil overhead: its underside and its edge
 export function anvil(ctx, S, { x, z, y, r }) {
-  const PAL = ctx.PAL, base = PAL.zenith.clone().lerp(PAL.fog, 0.55).multiplyScalar(0.85), lit = PAL.skyAmb.clone().multiplyScalar(0.3), edgeL = S.LC.clone().multiplyScalar(0.4), haze = ctx.PAL.fog.clone().lerp(ctx.PAL.horizonAway, 0.5);
-  const parts = [];
-  const disc = new THREE.CircleGeometry(r, 72); disc.rotateX(Math.PI / 2); parts.push(disc); // (faces down)
-  const mat = new THREE.ShaderMaterial({
-    uniforms: Object.assign({ grain: { value: ctx.grain }, time: ctx.uTime }, flashU(ctx)), alphaToCoverage: true, fog: false, side: THREE.DoubleSide,
-    vertexShader: 'varying vec3 vW; void main() { vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }',
-    fragmentShader: `uniform sampler2D grain; uniform float time; varying vec3 vW;${SAFE}${FLASH_GLSL}
+const PAL = ctx.PAL, base = PAL.zenith.clone().lerp(PAL.fog, 0.55).multiplyScalar(0.85), lit = PAL.skyAmb.clone().multiplyScalar(0.3), edgeL = S.LC.clone().multiplyScalar(0.4), haze = ctx.PAL.fog.clone().lerp(ctx.PAL.horizonAway, 0.5);
+const parts = [];
+const disc = new THREE.CircleGeometry(r, 72); disc.rotateX(Math.PI / 2); parts.push(disc);
+const mat = new THREE.ShaderMaterial({
+uniforms: Object.assign({ grain: { value: ctx.grain }, time: ctx.uTime }, flashU(ctx)), alphaToCoverage: true, fog: false, side: THREE.DoubleSide,
+vertexShader: 'varying vec3 vW; void main() { vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }',
+fragmentShader: `uniform sampler2D grain; uniform float time; varying vec3 vW;${SAFE}${FLASH_GLSL}
       const vec2 C0 = vec2(${f(x, 1)}, ${f(z, 1)});
       void main() {
         vec2 p = vW.xz - C0; float rr = length(p) / ${f(r, 1)};
@@ -426,29 +381,27 @@ export function anvil(ctx, S, { x, z, y, r }) {
         gl_FragColor = vec4(ddSafe(c), a);
         #include <colorspace_fragment>
       }`,
-  });
-  const m = new THREE.Mesh(parts[0], mat); m.position.set(x, y, z); m.name = 'sw-anvil'; m.frustumCulled = false; m.renderOrder = -0.45;
-  ctx.root.add(m); ctx.noReflect.push(m); (ctx.layers.sky ||= []).push(m);
-  return m;
+});
+const m = new THREE.Mesh(parts[0], mat); m.position.set(x, y, z); m.name = 'sw-anvil'; m.frustumCulled = false; m.renderOrder = -0.45;
+ctx.root.add(m); ctx.noReflect.push(m); (ctx.layers.sky ||= []).push(m);
+return m;
 }
-
-// rain hanging in curtains: [[x, z, width, top, bottom, seed]], each turned to the eye about the vertical
 export function rain(ctx, S, list) {
-  if (!list.length) return null;
-  const n = list.length, aR = new Float32Array(n * 4), aB = new Float32Array(n * 4);
-  list.forEach(([x, z, w, y1, y0, sd], i) => { aR.set([x, y0, z, y1 - y0], i * 4); aB.set([w, sd, 0, 0], i * 4); });
-  const g = new THREE.PlaneGeometry(2, 1, 1, 1); g.translate(0, 0.5, 0);
-  const ig = new THREE.InstancedBufferGeometry(); ig.index = g.index; ig.setAttribute('position', g.attributes.position); ig.setAttribute('aR', new THREE.InstancedBufferAttribute(aR, 4)); ig.setAttribute('aB', new THREE.InstancedBufferAttribute(aB, 4)); ig.instanceCount = n;
-  const col = ctx.PAL.fog.clone().lerp(ctx.PAL.skyAmb, 0.35).multiplyScalar(0.55);
-  const mat = new THREE.ShaderMaterial({
-    uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, time: ctx.uTime }, flashU(ctx)), transparent: true, depthWrite: false, fog: true,
-    vertexShader: `attribute vec4 aR; attribute vec4 aB; varying vec2 vQ; varying vec3 vW; varying vec4 vB; varying float vH;
+if (!list.length) return null;
+const n = list.length, aR = new Float32Array(n * 4), aB = new Float32Array(n * 4);
+list.forEach(([x, z, w, y1, y0, sd], i) => { aR.set([x, y0, z, y1 - y0], i * 4); aB.set([w, sd, 0, 0], i * 4); });
+const g = new THREE.PlaneGeometry(2, 1, 1, 1); g.translate(0, 0.5, 0);
+const ig = new THREE.InstancedBufferGeometry(); ig.index = g.index; ig.setAttribute('position', g.attributes.position); ig.setAttribute('aR', new THREE.InstancedBufferAttribute(aR, 4)); ig.setAttribute('aB', new THREE.InstancedBufferAttribute(aB, 4)); ig.instanceCount = n;
+const col = ctx.PAL.fog.clone().lerp(ctx.PAL.skyAmb, 0.35).multiplyScalar(0.55);
+const mat = new THREE.ShaderMaterial({
+uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, time: ctx.uTime }, flashU(ctx)), transparent: true, depthWrite: false, fog: true,
+vertexShader: `attribute vec4 aR; attribute vec4 aB; varying vec2 vQ; varying vec3 vW; varying vec4 vB; varying float vH;
       #include <fog_pars_vertex>
       void main() { vec2 to = normalize(cameraPosition.xz - aR.xz + vec2(1e-3)); vec3 R = vec3(-to.y, 0.0, to.x); vec3 wp = aR.xyz + R * position.x * aB.x + vec3(0.0, position.y * aR.w, 0.0);
         vQ = position.xy; vW = wp; vB = aB; vH = aR.w; vec4 mvPosition = viewMatrix * vec4(wp, 1.0); gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
       }`,
-    fragmentShader: `uniform sampler2D grain; uniform float time; varying vec2 vQ; varying vec3 vW; varying vec4 vB; varying float vH;${SAFE}${FLASH_GLSL}
+fragmentShader: `uniform sampler2D grain; uniform float time; varying vec2 vQ; varying vec3 vW; varying vec4 vB; varying float vH;${SAFE}${FLASH_GLSL}
       #include <fog_pars_fragment>
       void main() {
         float sx = vQ.x * vB.x, sy = vQ.y * vH;
@@ -458,20 +411,18 @@ export function rain(ctx, S, list) {
         gl_FragColor = vec4(ddSafe(c), a);
         #include <fog_fragment>
       }`,
-  });
-  const mesh = new THREE.Mesh(ig, mat); mesh.name = 'sw-rain'; mesh.frustumCulled = false; mesh.renderOrder = -0.3;
-  ctx.root.add(mesh); ctx.noReflect.push(mesh); (ctx.layers.sky ||= []).push(mesh);
-  return mesh;
+});
+const mesh = new THREE.Mesh(ig, mat); mesh.name = 'sw-rain'; mesh.frustumCulled = false; mesh.renderOrder = -0.3;
+ctx.root.add(mesh); ctx.noReflect.push(mesh); (ctx.layers.sky ||= []).push(mesh);
+return mesh;
 }
-
-// ---------------------------------------------------------------- the sky: the galaxy, meteors, the dawn's band
 export function skyLayer(ctx, S) {
-  const sk = S.P.sky, sun = ctx.sun.clone().normalize(), GN = new THREE.Vector3(0.42, 0.55, -0.72).normalize(), GA = new THREE.Vector3(0, 1, 0).cross(GN).normalize(), GB = GN.clone().cross(GA);
-  const dawn = ctx.PAL.horizonSun.clone(), rose = ctx.PAL.horizonSun.clone().lerp(new THREE.Color('#ff5a8a'), 0.5);
-  const mat = new THREE.ShaderMaterial({
-    uniforms: { grain: { value: ctx.grain }, time: ctx.uTime, stars: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.BackSide, fog: false,
-    vertexShader: 'varying vec3 vDir; void main() { vec4 wp = modelMatrix * vec4(position, 1.0); vDir = wp.xyz - cameraPosition; vec4 p = projectionMatrix * viewMatrix * wp; gl_Position = p.xyww; }', // (on the far plane, as the world's sky is; its directions taken from the eye)
-    fragmentShader: `uniform sampler2D grain; uniform float time; uniform float stars; varying vec3 vDir;${SAFE}
+const sk = S.P.sky, sun = ctx.sun.clone().normalize(), GN = new THREE.Vector3(0.42, 0.55, -0.72).normalize(), GA = new THREE.Vector3(0, 1, 0).cross(GN).normalize(), GB = GN.clone().cross(GA);
+const dawn = ctx.PAL.horizonSun.clone(), rose = ctx.PAL.horizonSun.clone().lerp(new THREE.Color('#ff5a8a'), 0.5);
+const mat = new THREE.ShaderMaterial({
+uniforms: { grain: { value: ctx.grain }, time: ctx.uTime, stars: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.BackSide, fog: false,
+vertexShader: 'varying vec3 vDir; void main() { vec4 wp = modelMatrix * vec4(position, 1.0); vDir = wp.xyz - cameraPosition; vec4 p = projectionMatrix * viewMatrix * wp; gl_Position = p.xyww; }',
+fragmentShader: `uniform sampler2D grain; uniform float time; uniform float stars; varying vec3 vDir;${SAFE}
       const vec3 GN = ${v3(GN)}; const vec3 GA = ${v3(GA)}; const vec3 GB = ${v3(GB)}; const vec3 SUN = ${v3(sun)};
       float h1(float n) { return fract(sin(n * 127.1) * 43758.5453); }
       void main() {
@@ -500,28 +451,26 @@ ${sk.milky ? `        // the galaxy edge on: a band of light with star clouds an
         }
 ` : ''}        gl_FragColor = vec4(ddSafe(c * stars * mix(1.0, up, 0.85)), 1.0);
       }`,
-  });
-  const m = new THREE.Mesh(new THREE.SphereGeometry(2900, 48, 24), mat); m.position.set(ctx.bbox.cx, 0, ctx.bbox.cz); m.name = 'sw-sky'; m.renderOrder = -1.8; m.frustumCulled = false;
-  ctx.root.add(m); ctx.noReflect.push(m); (ctx.layers.sky ||= []).push(m);
-  return m;
+});
+const m = new THREE.Mesh(new THREE.SphereGeometry(2900, 48, 24), mat); m.position.set(ctx.bbox.cx, 0, ctx.bbox.cz); m.name = 'sw-sky'; m.renderOrder = -1.8; m.frustumCulled = false;
+ctx.root.add(m); ctx.noReflect.push(m); (ctx.layers.sky ||= []).push(m);
+return m;
 }
-
-// the aurora: curtains hung round the sky at az, rays standing in them, a crisp lower border, green to violet
 export function aurora(ctx, S) {
-  const A = S.P.sky.aurora; if (!A || !A.k) return null;
-  const { cx, cz } = ctx.bbox, B = ctx.bbox, pos = [], uv = [], ae = [], idx = [], N = 110;
-  const CUR = [[0, A.az - 1.0, 2.0, B.maxY + 160, 700, 2050], [1, A.az - 0.4, 1.4, B.maxY + 280, 620, 1850], [2, A.az + 0.3, 1.2, B.maxY + 120, 520, 2250]];
-  if (A.wide) CUR.push([3, A.az + 1.6, 1.9, B.maxY + 220, 640, 2150], [4, A.az - 3.0, 1.8, B.maxY + 180, 580, 1950]); // (a great display: it fills the sky all round)
-  for (const [c, a0, span, y0, hgt, rr] of CUR) {
-    const b0 = pos.length / 3;
-    for (let i = 0; i <= N; i++) { const t = i / N, a = a0 + span * t, fold = Math.sin(t * 9 + c * 2.1) * 0.04 + Math.sin(t * 23 + c) * 0.014, x = cx + Math.sin(a + fold) * rr, z = cz + Math.cos(a + fold) * rr, yy = y0 + Math.sin(t * 5 + c * 1.3) * 70; pos.push(x, yy, z, x, yy + hgt, z); uv.push(t * span * 9 + c * 3.7, 0, t * span * 9 + c * 3.7, 1); ae.push(t, t); }
-    for (let i = 0; i < N; i++) { const a = b0 + i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
-  }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aE', new THREE.Float32BufferAttribute(ae, 1)); g.setIndex(idx);
-  const mat = new THREE.ShaderMaterial({
-    uniforms: { grain: { value: ctx.grain }, time: ctx.uTime }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide,
-    vertexShader: 'attribute float aE; varying vec2 vUv; varying float vE; void main() { vUv = uv; vE = aE; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform sampler2D grain; uniform float time; varying vec2 vUv; varying float vE;${SAFE}
+const A = S.P.sky.aurora; if (!A || !A.k) return null;
+const { cx, cz } = ctx.bbox, B = ctx.bbox, pos = [], uv = [], ae = [], idx = [], N = 110;
+const CUR = [[0, A.az - 1.0, 2.0, B.maxY + 160, 700, 2050], [1, A.az - 0.4, 1.4, B.maxY + 280, 620, 1850], [2, A.az + 0.3, 1.2, B.maxY + 120, 520, 2250]];
+if (A.wide) CUR.push([3, A.az + 1.6, 1.9, B.maxY + 220, 640, 2150], [4, A.az - 3.0, 1.8, B.maxY + 180, 580, 1950]);
+for (const [c, a0, span, y0, hgt, rr] of CUR) {
+const b0 = pos.length / 3;
+for (let i = 0; i <= N; i++) { const t = i / N, a = a0 + span * t, fold = Math.sin(t * 9 + c * 2.1) * 0.04 + Math.sin(t * 23 + c) * 0.014, x = cx + Math.sin(a + fold) * rr, z = cz + Math.cos(a + fold) * rr, yy = y0 + Math.sin(t * 5 + c * 1.3) * 70; pos.push(x, yy, z, x, yy + hgt, z); uv.push(t * span * 9 + c * 3.7, 0, t * span * 9 + c * 3.7, 1); ae.push(t, t); }
+for (let i = 0; i < N; i++) { const a = b0 + i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+}
+const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aE', new THREE.Float32BufferAttribute(ae, 1)); g.setIndex(idx);
+const mat = new THREE.ShaderMaterial({
+uniforms: { grain: { value: ctx.grain }, time: ctx.uTime }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide,
+vertexShader: 'attribute float aE; varying vec2 vUv; varying float vE; void main() { vUv = uv; vE = aE; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+fragmentShader: `uniform sampler2D grain; uniform float time; varying vec2 vUv; varying float vE;${SAFE}
       void main() {
         float u = vUv.x, v = vUv.y;
         float ray = texture2D(grain, vec2(u * 0.85 + time * 0.0026, 0.37)).g * 0.6 + texture2D(grain, vec2(u * 0.23 - time * 0.0015, 0.71)).g * 0.7;
@@ -533,19 +482,17 @@ export function aurora(ctx, S) {
         vec3 c = mix(vec3(0.2, 1.0, 0.6), vec3(0.4, 0.55, 1.0), smoothstep(0.12, 0.5, v)); c = mix(c, vec3(0.75, 0.3, 1.0), smoothstep(0.45, 0.95, v));
         gl_FragColor = vec4(ddSafe(c * a * ${f(0.5 * A.k, 3)}), 1.0);
       }`,
-  });
-  const m = new THREE.Mesh(g, mat); m.name = 'sw-aurora'; m.renderOrder = -1; m.frustumCulled = false;
-  ctx.root.add(m); ctx.noReflect.push(m); (ctx.layers.sky ||= []).push(m);
-  return m;
+});
+const m = new THREE.Mesh(g, mat); m.name = 'sw-aurora'; m.renderOrder = -1; m.frustumCulled = false;
+ctx.root.add(m); ctx.noReflect.push(m); (ctx.layers.sky ||= []).push(m);
+return m;
 }
-
-// the planet: a great ringed one low in the sky, banded, lit from the side (12-01's, placed and sized by the plan)
 export function planet(ctx, S) {
-  const P = S.P.sky.planet; if (!P) return null;
-  const B = ctx.bbox, dir = new THREE.Vector3(...P.dir).normalize(), g = new THREE.PlaneGeometry(P.size, P.size);
-  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false,
-    vertexShader: 'varying vec2 vU; void main() { vU = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `varying vec2 vU;${SAFE}
+const P = S.P.sky.planet; if (!P) return null;
+const B = ctx.bbox, dir = new THREE.Vector3(...P.dir).normalize(), g = new THREE.PlaneGeometry(P.size, P.size);
+const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false,
+vertexShader: 'varying vec2 vU; void main() { vU = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+fragmentShader: `varying vec2 vU;${SAFE}
       void main() {
         float R = 0.46, d = length(vU); vec3 col = vec3(0.0); float a = 0.0;
         vec2 q = vec2(vU.x * 0.94 + vU.y * 0.34, -vU.x * 0.34 + vU.y * 0.94);
@@ -564,19 +511,18 @@ export function planet(ctx, S) {
         gl_FragColor = vec4(ddSafe(col), clamp(a, 0.0, 1.0));
         #include <colorspace_fragment>
       }` });
-  const mesh = new THREE.Mesh(g, mat); mesh.position.set(B.cx, B.maxY, B.cz).addScaledVector(dir, 2350); mesh.lookAt(B.cx, B.maxY + 40, B.cz); mesh.name = 'sky-planet'; mesh.renderOrder = -1.5; mesh.frustumCulled = false;
-  ctx.root.add(mesh); ctx.noReflect.push(mesh);
-  return mesh;
+const mesh = new THREE.Mesh(g, mat); mesh.position.set(B.cx, B.maxY, B.cz).addScaledVector(dir, 2350); mesh.lookAt(B.cx, B.maxY + 40, B.cz); mesh.name = 'sky-planet'; mesh.renderOrder = -1.5; mesh.frustumCulled = false;
+ctx.root.add(mesh); ctx.noReflect.push(mesh);
+return mesh;
 }
-// moons: [[dir x, y, z, size (m at 2300 m), phase (-1..1: where the lit limb is)]]
 export function moons(ctx, S) {
-  const list = S.P.sky.moons || []; if (!list.length) return null;
-  const B = ctx.bbox, out = [];
-  list.forEach(([x, y, z, size, ph], k) => {
-    const dir = new THREE.Vector3(x, y, z).normalize(), g = new THREE.PlaneGeometry(size * 2.4, size * 2.4);
-    const mat = new THREE.ShaderMaterial({ uniforms: { grain: { value: ctx.grain } }, transparent: true, depthWrite: false, fog: false,
-      vertexShader: 'varying vec2 vU; void main() { vU = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform sampler2D grain; varying vec2 vU;${SAFE}
+const list = S.P.sky.moons || []; if (!list.length) return null;
+const B = ctx.bbox, out = [];
+list.forEach(([x, y, z, size, ph], k) => {
+const dir = new THREE.Vector3(x, y, z).normalize(), g = new THREE.PlaneGeometry(size * 2.4, size * 2.4);
+const mat = new THREE.ShaderMaterial({ uniforms: { grain: { value: ctx.grain } }, transparent: true, depthWrite: false, fog: false,
+vertexShader: 'varying vec2 vU; void main() { vU = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+fragmentShader: `uniform sampler2D grain; varying vec2 vU;${SAFE}
         void main() {
           float R = 0.42, d = length(vU), fw = fwidth(d) * 1.2, body = 1.0 - smoothstep(R - fw, R + fw, d);
           vec3 n = vec3(vU / R, sqrt(max(0.0, 1.0 - min(d * d / (R * R), 1.0))));
@@ -587,25 +533,21 @@ export function moons(ctx, S) {
           gl_FragColor = vec4(ddSafe(c * body + vec3(0.5, 0.55, 0.8) * glow), clamp(body + glow, 0.0, 1.0));
           #include <colorspace_fragment>
         }` });
-    const m = new THREE.Mesh(g, mat); m.position.set(B.cx, B.maxY, B.cz).addScaledVector(dir, 2300); m.lookAt(B.cx, B.maxY, B.cz); m.name = 'sw-moon'; m.renderOrder = -1.6; m.frustumCulled = false;
-    ctx.root.add(m); ctx.noReflect.push(m); out.push(m);
-  });
-  return out;
+const m = new THREE.Mesh(g, mat); m.position.set(B.cx, B.maxY, B.cz).addScaledVector(dir, 2300); m.lookAt(B.cx, B.maxY, B.cz); m.name = 'sw-moon'; m.renderOrder = -1.6; m.frustumCulled = false;
+ctx.root.add(m); ctx.noReflect.push(m); out.push(m);
+});
+return out;
 }
-
-// ---------------------------------------------------------------- the deck's underside (starwaymarks.js builds it)
-// attributes: aU (metres along the road, metres across the part), aPart (0 fascia, 1 concrete wing, 2 steel web, 3 the
-// box's bottom flange, 4 the catwalk's grating, 5 a nacelle's body), aL (the baked light: sky and lamps)
 export function hullMaterial(ctx, S, { keel = new THREE.Color('#ffd2a0') } = {}) {
-  const hi = S.hi, conc = hi ? photoSet('concrete_wall_003', { tier: 2 }) : null;
-  const mat = new THREE.ShaderMaterial({
-    uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, uPhoto: { value: conc ? conc.diff : null }, uPon: conc ? conc.on : { value: 0 }, uMean: conc ? conc.mean : { value: new THREE.Vector3(0.3, 0.3, 0.3) } }, flashU(ctx)), fog: true,
-    vertexShader: `attribute vec2 aU; attribute float aPart; attribute vec3 aL; varying vec2 vU; varying float vPart; varying vec3 vL; varying vec3 vN; varying vec3 vW;
+const hi = S.hi, conc = hi ? photoSet('concrete_wall_003', { tier: 2 }) : null;
+const mat = new THREE.ShaderMaterial({
+uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, uPhoto: { value: conc ? conc.diff : null }, uPon: conc ? conc.on : { value: 0 }, uMean: conc ? conc.mean : { value: new THREE.Vector3(0.3, 0.3, 0.3) } }, flashU(ctx)), fog: true,
+vertexShader: `attribute vec2 aU; attribute float aPart; attribute vec3 aL; varying vec2 vU; varying float vPart; varying vec3 vL; varying vec3 vN; varying vec3 vW;
       #include <fog_pars_vertex>
       void main() { vU = aU; vPart = aPart; vL = aL; vN = normal; vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz; vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
       }`,
-    fragmentShader: `uniform sampler2D grain; uniform sampler2D uPhoto; uniform float uPon; uniform vec3 uMean; varying vec2 vU; varying float vPart; varying vec3 vL; varying vec3 vN; varying vec3 vW;${SAFE}${FILTER_GLSL}${FLASH_GLSL}
+fragmentShader: `uniform sampler2D grain; uniform sampler2D uPhoto; uniform float uPon; uniform vec3 uMean; varying vec2 vU; varying float vPart; varying vec3 vL; varying vec3 vN; varying vec3 vW;${SAFE}${FILTER_GLSL}${FLASH_GLSL}
       #include <fog_pars_fragment>
       void main() {
         float s = vU.x, l = vU.y, part = floor(vPart + 0.5), dist = length(vW - cameraPosition);
@@ -647,23 +589,19 @@ ${hi ? `          cc = mix(cc, cc * texture2D(uPhoto, vec2(s, l) * 0.22).rgb / m
         #include <fog_fragment>
         #include <colorspace_fragment>
       }`,
-  });
-  mat.name = 'sw-hull';
-  return mat;
+});
+mat.name = 'sw-hull';
+return mat;
 }
-
-// what stands (stamped kit): its baked colour, plus the storm's flashes on what looks down, and the fog (air: the far
-// skyways', turning into the sky's own colour behind them far off, not into the fog's darker one, and fading out far off
-// and at their ends: swFade)
 export function kitMaterial(ctx, { air = false } = {}) {
-  return new THREE.ShaderMaterial({
-    uniforms: Object.assign(fogU(), flashU(ctx)), fog: true, transparent: air, forceSinglePass: true,
-    vertexShader: `attribute vec3 color; attribute float aNy; varying vec3 vC; varying float vNy; varying vec3 vW;${air ? ' attribute float aMelt; varying float vMelt;' : ''}
+return new THREE.ShaderMaterial({
+uniforms: Object.assign(fogU(), flashU(ctx)), fog: true, transparent: air, forceSinglePass: true,
+vertexShader: `attribute vec3 color; attribute float aNy; varying vec3 vC; varying float vNy; varying vec3 vW;${air ? ' attribute float aMelt; varying float vMelt;' : ''}
       #include <fog_pars_vertex>
       void main() { vC = color; vNy = aNy;${air ? ' vMelt = aMelt;' : ''} vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz; vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
       }`,
-    fragmentShader: `varying vec3 vC; varying float vNy; varying vec3 vW;${air ? ' varying float vMelt;' : ''}${SAFE}${FLASH_GLSL}
+fragmentShader: `varying vec3 vC; varying float vNy; varying vec3 vW;${air ? ' varying float vMelt;' : ''}${SAFE}${FLASH_GLSL}
       #include <fog_pars_fragment>
       ${air ? SKY_GLSL(ctx) : ''}
       void main() { vec3 c = vC + vC * ${g3(flashC(ctx.sw))} * swFlash(vW, 2.2) * max(-vNy, 0.0) * 1.4 + vec3(0.02, 0.02, 0.05) * swFlash(vW, 2.2) * max(-vNy, 0.0);
@@ -671,5 +609,6 @@ export function kitMaterial(ctx, { air = false } = {}) {
         ${air ? 'float al = swFade(vW, vMelt); if (al < 0.01) discard; gl_FragColor = vec4(swAerial(gl_FragColor.rgb, normalize(vW - cameraPosition), SW_FDA * 1.25), al);' : '#include <fog_fragment>'}
         #include <colorspace_fragment>
       }`,
-  });
+});
 }
+

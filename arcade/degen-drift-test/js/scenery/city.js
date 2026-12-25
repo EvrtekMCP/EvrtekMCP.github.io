@@ -1,46 +1,25 @@
-// DEGEN DRIFT: the city kit (11-30, ruling 54: "the windows of the buildings suffer from some flickering... can we
-// uplift the graphics again on all the scenery?"). Shared pieces any region can build with:
-//   facadeMaterial  the buildings' shader. Windows are drawn from the building's own shape, filtered analytically: every
-//                   edge is a box-filtered pulse (the exact share of a pixel a window covers), each window's own light
-//                   (an integer hash of its cell, so it cannot change from pixel to pixel) fades to the facade's
-//                   average as a window nears a pixel, so nothing is left to shimmer. With detail 1 the windows are
-//                   set back in the wall (the reveal shows at an angle), each lit one has a room behind it that moves
-//                   with the eye (a box the view ray is cast into), the glass mirrors the sky at a grazing look, and a
-//                   face can carry a shopfront along the street with a lit fascia over it.
-// Nothing here is a texture or a download.
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.2-garage1';
-import { SAFE } from '../glsafe.js?v=1.3.2-garage1';
-import { PAL } from '../look.js?v=1.3.2-garage1';
 
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep1';
+import { SAFE } from '../glsafe.js?v=1.3.3-sweep1';
+import { PAL } from '../look.js?v=1.3.3-sweep1';
 const g3 = (c) => `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
 const f = (n, d = 3) => Number(n).toFixed(d);
-
-// GLSL both the facades and the road use: the share of the span w round x that lies inside [a, b], for a pulse that
-// repeats every 1 (pulse) and for one alone (span). Exact for a box filter, so it never aliases, and it settles to the
-// pulse's own share (b - a) as the span grows past a period.
 export const FILTER_GLSL = `
 float ddPulse(float x, float a, float b, float w) { b = max(b, a); float x0 = fract(x) - 0.5 * w, x1 = x0 + w; return ((floor(x1) - floor(x0)) * (b - a) + clamp(fract(x1), a, b) - clamp(fract(x0), a, b)) / w; }
 float ddSpan(float x, float a, float b, float w) { return clamp((min(x + 0.5 * w, b) - max(x - 0.5 * w, a)) / w, 0.0, 1.0); }
 `;
-
-// opts: floor, bay (metres, the defaults for a building that names none), dark (an unlit window), the three window
-// lights, detail (0 flat windows, 1 recessed with rooms), fit (whole bays between corner piers and whole floors between
-// the plinth and the parapet; false keeps 0.1.21's grid, anchored on the face's middle), sun (the world's)
 export function facadeMaterial({ photo = null, grain = null, hues = [0.03, 0.1], dark = 0.08, warm = '#ffc27a', cool = '#8ff0ff', pink = '#ff5fb0', detail = 0, fit = false, sun, uDetail = { value: 1 } } = {}) {
-  const wc = new THREE.Color(warm), cc = new THREE.Color(cool), pc = new THREE.Color(pink), D = detail > 0;
-  const sky = PAL.horizonSun.clone().multiplyScalar(0.5), zen = PAL.sky.clone().multiplyScalar(0.55), street = PAL.fog.clone().multiplyScalar(0.5);
-  // 12-01: photo textures (phototex.js), six wall materials by slot: 0 brick, 1 render, 2 concrete, 3 old stone, 4 factory
-  // wall, 5 layered concrete. Each is off (uPon 0, nothing sampled) until its set has loaded; then the photo is detail
-  // on the building's own colour (divided by its mean, so the night's palette holds) and its normals give the wall relief.
-  const PU = {};
-  if (photo) {
-    const on = { value: [0, 0, 0, 0, 0, 0] }, mean = { value: photo.map(() => new THREE.Vector3(0.22, 0.22, 0.22)) }; PU.uPon = on; PU.uPmean = mean;
-    photo.forEach((s, i) => { PU['tPd' + i] = { value: s.diff }; PU['tPn' + i] = { value: s.nor }; s.ready.then((ok) => { if (ok) { on.value[i] = 1; mean.value[i].copy(s.mean.value); } }); });
-  }
-  return new THREE.ShaderMaterial({
-    defines: photo ? { DD_PHOTO: 1 } : {},
-    uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog), { uDetail, tGrain: { value: grain } }, PU), fog: true,
-    vertexShader: `attribute float aLit; attribute float aSeed; attribute vec4 aWin; attribute vec4 aShop;
+const wc = new THREE.Color(warm), cc = new THREE.Color(cool), pc = new THREE.Color(pink), D = detail > 0;
+const sky = PAL.horizonSun.clone().multiplyScalar(0.5), zen = PAL.sky.clone().multiplyScalar(0.55), street = PAL.fog.clone().multiplyScalar(0.5);
+const PU = {};
+if (photo) {
+const on = { value: [0, 0, 0, 0, 0, 0] }, mean = { value: photo.map(() => new THREE.Vector3(0.22, 0.22, 0.22)) }; PU.uPon = on; PU.uPmean = mean;
+photo.forEach((s, i) => { PU['tPd' + i] = { value: s.diff }; PU['tPn' + i] = { value: s.nor }; s.ready.then((ok) => { if (ok) { on.value[i] = 1; mean.value[i].copy(s.mean.value); } }); });
+}
+return new THREE.ShaderMaterial({
+defines: photo ? { DD_PHOTO: 1 } : {},
+uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog), { uDetail, tGrain: { value: grain } }, PU), fog: true,
+vertexShader: `attribute float aLit; attribute float aSeed; attribute vec4 aWin; attribute vec4 aShop;
       flat varying vec3 vScale; flat varying vec3 vN; flat varying vec2 vPar; flat varying vec4 vWin; flat varying vec4 vShop; flat varying vec3 vCol;
       varying vec3 vLocal; varying vec3 vView;
       #include <fog_pars_vertex>
@@ -52,7 +31,7 @@ export function facadeMaterial({ photo = null, grain = null, hues = [0.03, 0.1],
         vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
       }`,
-    fragmentShader: `uniform float uDetail; uniform sampler2D tGrain;
+fragmentShader: `uniform float uDetail; uniform sampler2D tGrain;
 #ifdef DD_PHOTO
       uniform sampler2D tPd0; uniform sampler2D tPd1; uniform sampler2D tPd2; uniform sampler2D tPd3; uniform sampler2D tPd4; uniform sampler2D tPd5;
       uniform sampler2D tPn0; uniform sampler2D tPn1; uniform sampler2D tPn2; uniform sampler2D tPn3; uniform sampler2D tPn4; uniform sampler2D tPn5;
@@ -187,5 +166,6 @@ ${fit ? `          if (shop > 0.5) {
         #include <fog_fragment>
         #include <colorspace_fragment>
       }`,
-  });
+});
 }
+

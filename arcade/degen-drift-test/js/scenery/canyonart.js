@@ -1,99 +1,72 @@
-// DEGEN DRIFT: the canyon's materials (ruling 54, the desert after the city and the mountain; Evrtek: "The scenery
-// needs more realism. Not just in the design and look but in the variety that a true world would have in it").
-// The idea that carries the region: ONE geological column lies under the whole desert (COLUMN: shale, a buff ledge,
-// siltstone slopes, the great orange cliff, chocolate mudstone, a pale cap rock, purple badland shale, the upper red
-// wall, cream slickrock). It is painted once into a small texture, bed by bed, and every rock surface reads it by its
-// own height: the land, the mesas and buttes, the road cuts, the far tablelands. So the same pale ledge runs through a
-// cut beside the road, round a butte a kilometre off and along the horizon, as it does in the real Southwest.
-//   column           the column as a texture (rgb the bed's colour, a how hard it is) and as numbers for the builders
-//   terrainMaterial  the land: sand, wind-swept gravel pavement, ripples, washes of cracked mud, rubble slopes under
-//                    the cliffs, the beds wherever it is steep, varnish, a low warm haze of dust, heat over the flats
-//   rockMaterial     every built rock (canyonrock.js): beds, a line of shade under each hard lip, varnish, joints,
-//                    sand on the ledges, the low sun along its edges; photographed stone as its detail
-//   cactusMaterial   the saguaros built in three dimensions on the high tier: ribs, the sun's side, a rim
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.2-garage1';
-import { SAFE } from '../glsafe.js?v=1.3.2-garage1';
-import { FILTER_GLSL } from './city.js?v=1.3.2-garage1';
-import { photoSet } from './phototex.js?v=1.3.2-garage1';
-import { MIST, rng } from './alpineart.js?v=1.3.2-garage1';
 
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep1';
+import { SAFE } from '../glsafe.js?v=1.3.3-sweep1';
+import { FILTER_GLSL } from './city.js?v=1.3.3-sweep1';
+import { photoSet } from './phototex.js?v=1.3.3-sweep1';
+import { MIST, rng } from './alpineart.js?v=1.3.3-sweep1';
 const g3 = (c) => `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
 const C = (h) => new THREE.Color(h);
 const f = (n, d = 4) => Number(n).toFixed(d);
 const fogU = () => THREE.UniformsUtils.clone(THREE.UniformsLib.fog);
 export { rng, g3, f, fogU };
-
-// the desert's own colours under an even light (the world's baked dusk multiplies them)
 export const COL = { sand: C('#d6a06c'), pave: C('#70443a'), mud: C('#dcb890'), gravel: C('#80605a'), brush: C('#3c3a24'), top: C('#c48a5c') };
-
-// ---------------------------------------------------------------- the column
-// [top of the unit (metres, the world's own height), colour, hardness (1 stands as a cliff, 0 weathers to a slope),
-//  thickness of a bed (metres), how much one bed differs from the next]
 export const COLUMN = [
-  [-20, '#6b2f2a', 0.2, 0.7, 0.3],   // dark red shale under everything
-  [4, '#9a4630', 0.25, 0.6, 0.35],   // red-brown siltstone in thin beds: the floor's own low mounds
-  [9, '#d08a5c', 0.85, 1.6, 0.2],    // a buff ledge
-  [22, '#8e3a2c', 0.3, 0.5, 0.35],   // siltstone again: the slopes under the cliffs
-  [66, '#c2552b', 1.0, 7.0, 0.14],   // the great orange-red cliff, massive
-  [74, '#6e2c30', 0.15, 0.35, 0.4],  // chocolate mudstone: a ledgy slope
-  [81, '#dcae7e', 0.95, 2.2, 0.18],  // the pale cap rock
-  [104, '#8a4a5e', 0.2, 0.5, 0.45],  // purple and grey shale in bands (badlands)
-  [146, '#a83a24', 1.0, 9.0, 0.12],  // the upper red wall
-  [160, '#b66a48', 0.5, 1.2, 0.3],
-  [208, '#e6c49a', 0.9, 5.0, 0.16],  // cream slickrock on the highest tablelands
+[-20, '#6b2f2a', 0.2, 0.7, 0.3],
+[4, '#9a4630', 0.25, 0.6, 0.35],
+[9, '#d08a5c', 0.85, 1.6, 0.2],
+[22, '#8e3a2c', 0.3, 0.5, 0.35],
+[66, '#c2552b', 1.0, 7.0, 0.14],
+[74, '#6e2c30', 0.15, 0.35, 0.4],
+[81, '#dcae7e', 0.95, 2.2, 0.18],
+[104, '#8a4a5e', 0.2, 0.5, 0.45],
+[146, '#a83a24', 1.0, 9.0, 0.12],
+[160, '#b66a48', 0.5, 1.2, 0.3],
+[208, '#e6c49a', 0.9, 5.0, 0.16],
 ];
 export const Y0 = -48, Y1 = 208, ROWS = 1024, DIP = [0.011, -0.006];
 let _col = null;
-// { tex, hard(y), rgb(y) }: made once (the same desert under all four courses); the texture is kept for the session
 export function column() {
-  if (_col) return _col;
-  const R = rng(1869), data = new Uint8Array(4 * ROWS * 4), hard = new Float32Array(ROWS), rgb = new Float32Array(ROWS * 3), c = new THREE.Color(), dy = (Y1 - Y0) / ROWS;
-  let row = 0;
-  for (let u = 0; u < COLUMN.length; u++) {
-    const [top, hex, hd, bed, vr] = COLUMN[u], end = Math.min(ROWS, Math.round((top - Y0) / dy));
-    while (row < end) {
-      const n = Math.max(1, Math.round(bed * (0.45 + R() * 1.3) / dy)), odd = R(), lite = 1 + (R() - 0.5) * 2 * vr;
-      // now and then a hard ledge in a soft unit (paler), or a soft parting in a hard one (darker, set back)
-      const h = odd < 0.12 && hd < 0.5 ? 0.9 : odd > 0.9 && hd > 0.7 ? 0.3 : Math.min(1, Math.max(0, hd + (R() - 0.5) * 0.3));
-      c.set(hex).convertLinearToSRGB(); const k = lite * (h > hd + 0.3 ? 1.22 : h < hd - 0.3 ? 0.72 : 1), warm = (R() - 0.5) * 0.08;
-      for (let q = 0; q < n && row < end; q++, row++) {
-        const part = q === 0 ? 0.7 : 1; // the parting under each bed: a dark line
-        hard[row] = h; rgb.set([c.r * k * part * (1 + warm), c.g * k * part, c.b * k * part * (1 - warm)].map((v) => Math.min(1, Math.max(0, v))), row * 3);
-      }
-    }
-  }
-  for (let y = 0; y < ROWS; y++) for (let x = 0; x < 4; x++) { const o = (y * 4 + x) * 4; data[o] = rgb[y * 3] * 255; data[o + 1] = rgb[y * 3 + 1] * 255; data[o + 2] = rgb[y * 3 + 2] * 255; data[o + 3] = hard[y] * 255; }
-  const tex = new THREE.DataTexture(data, 4, ROWS, THREE.RGBAFormat); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.ClampToEdgeWrapping;
-  tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.needsUpdate = true;
-  const at = (y) => Math.min(ROWS - 1, Math.max(0, Math.floor((y - Y0) / dy)));
-  _col = { tex, hard: (y) => hard[at(y)], rgb: (y) => { const k = at(y) * 3; return c.setRGB(rgb[k], rgb[k + 1], rgb[k + 2]).convertSRGBToLinear().clone(); }, dy };
-  return _col;
+if (_col) return _col;
+const R = rng(1869), data = new Uint8Array(4 * ROWS * 4), hard = new Float32Array(ROWS), rgb = new Float32Array(ROWS * 3), c = new THREE.Color(), dy = (Y1 - Y0) / ROWS;
+let row = 0;
+for (let u = 0; u < COLUMN.length; u++) {
+const [top, hex, hd, bed, vr] = COLUMN[u], end = Math.min(ROWS, Math.round((top - Y0) / dy));
+while (row < end) {
+const n = Math.max(1, Math.round(bed * (0.45 + R() * 1.3) / dy)), odd = R(), lite = 1 + (R() - 0.5) * 2 * vr;
+const h = odd < 0.12 && hd < 0.5 ? 0.9 : odd > 0.9 && hd > 0.7 ? 0.3 : Math.min(1, Math.max(0, hd + (R() - 0.5) * 0.3));
+c.set(hex).convertLinearToSRGB(); const k = lite * (h > hd + 0.3 ? 1.22 : h < hd - 0.3 ? 0.72 : 1), warm = (R() - 0.5) * 0.08;
+for (let q = 0; q < n && row < end; q++, row++) {
+const part = q === 0 ? 0.7 : 1;
+hard[row] = h; rgb.set([c.r * k * part * (1 + warm), c.g * k * part, c.b * k * part * (1 - warm)].map((v) => Math.min(1, Math.max(0, v))), row * 3);
 }
-// the bed a point lies in: its height with the beds' gentle dip (the shaders add a wander of a few metres)
+}
+}
+for (let y = 0; y < ROWS; y++) for (let x = 0; x < 4; x++) { const o = (y * 4 + x) * 4; data[o] = rgb[y * 3] * 255; data[o + 1] = rgb[y * 3 + 1] * 255; data[o + 2] = rgb[y * 3 + 2] * 255; data[o + 3] = hard[y] * 255; }
+const tex = new THREE.DataTexture(data, 4, ROWS, THREE.RGBAFormat); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.ClampToEdgeWrapping;
+tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.needsUpdate = true;
+const at = (y) => Math.min(ROWS - 1, Math.max(0, Math.floor((y - Y0) / dy)));
+_col = { tex, hard: (y) => hard[at(y)], rgb: (y) => { const k = at(y) * 3; return c.setRGB(rgb[k], rgb[k + 1], rgb[k + 2]).convertSRGBToLinear().clone(); }, dy };
+return _col;
+}
 export const bedY = (x, y, z) => y + x * DIP[0] + z * DIP[1];
 const STRATA = `
 uniform sampler2D tStrata;
 float strataY(vec3 w, float n) { return w.y + (n - 0.5) * 5.0 + dot(w.xz, vec2(${f(DIP[0])}, ${f(DIP[1])})); }
 vec4 strata(float y) { return texture2D(tStrata, vec2(0.5, (y - (${f(Y0, 1)})) / ${f(Y1 - Y0, 1)})); }
 `;
-
-// ---------------------------------------------------------------- the land
-// attributes: color (the baked light alone: the region paints the land white), normal, aG (height over the road's
-// membrane, distance from the road's wall, how much a wash's bed 0..1), aB (how much grows 0..1, rubble under a cliff 0..1)
-// A: the dust's air (alpineart.js MIST: its level, depth, thickness, colour) and far: where the plant cards stop
 export function terrainMaterial(ctx, A, { hi = true } = {}) {
-  const sun = ctx.sun, sh = new THREE.Vector2(sun.x, sun.z).normalize(), sz = { tier: ctx.tier }, S = column();
-  const PC = photoSet('cliff_side', sz), PG = hi ? photoSet('gravel_floor_02', sz) : PC, PR = hi ? photoSet('aerial_rocks_02', sz) : PC; // (medium asks for the cliff's photograph only: nothing it does not draw is fetched)
-  const uPA = { value: new THREE.Vector3() }; ctx.onFrame.push(() => uPA.value.set(hi ? PG.on.value : 0, hi ? PR.on.value : 0, PC.on.value));
-  const rim = ctx.PAL.horizonSun.clone().multiplyScalar(0.55);
-  return new THREE.ShaderMaterial({
-    uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, time: ctx.uTime, tStrata: { value: S.tex }, uFloor: ctx.uFloor, tG: { value: PG.diff }, tGN: { value: PG.nor }, tR: { value: PR.diff }, tC: { value: PC.diff }, tCN: { value: PC.nor }, uMG: PG.mean, uMR: PR.mean, uMC: PC.mean, uPA }), fog: true,
-    vertexShader: `attribute vec3 color; attribute vec3 aG; attribute vec2 aB; varying vec3 vLight; varying vec3 vN; varying vec3 vW; varying vec3 vG; varying vec2 vB;
+const sun = ctx.sun, sh = new THREE.Vector2(sun.x, sun.z).normalize(), sz = { tier: ctx.tier }, S = column();
+const PC = photoSet('cliff_side', sz), PG = hi ? photoSet('gravel_floor_02', sz) : PC, PR = hi ? photoSet('aerial_rocks_02', sz) : PC;
+const uPA = { value: new THREE.Vector3() }; ctx.onFrame.push(() => uPA.value.set(hi ? PG.on.value : 0, hi ? PR.on.value : 0, PC.on.value));
+const rim = ctx.PAL.horizonSun.clone().multiplyScalar(0.55);
+return new THREE.ShaderMaterial({
+uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, time: ctx.uTime, tStrata: { value: S.tex }, uFloor: ctx.uFloor, tG: { value: PG.diff }, tGN: { value: PG.nor }, tR: { value: PR.diff }, tC: { value: PC.diff }, tCN: { value: PC.nor }, uMG: PG.mean, uMR: PR.mean, uMC: PC.mean, uPA }), fog: true,
+vertexShader: `attribute vec3 color; attribute vec3 aG; attribute vec2 aB; varying vec3 vLight; varying vec3 vN; varying vec3 vW; varying vec3 vG; varying vec2 vB;
       #include <fog_pars_vertex>
       void main() { vLight = color; vN = normal; vG = aG; vB = aB; vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz; vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
       }`,
-    fragmentShader: `uniform sampler2D grain; uniform sampler2D tG; uniform sampler2D tGN; uniform sampler2D tR; uniform sampler2D tC; uniform sampler2D tCN; uniform vec3 uMG; uniform vec3 uMR; uniform vec3 uMC; uniform vec3 uPA; uniform float time; uniform float uFloor;
+fragmentShader: `uniform sampler2D grain; uniform sampler2D tG; uniform sampler2D tGN; uniform sampler2D tR; uniform sampler2D tC; uniform sampler2D tCN; uniform vec3 uMG; uniform vec3 uMR; uniform vec3 uMC; uniform vec3 uPA; uniform float time; uniform float uFloor;
       varying vec3 vLight; varying vec3 vN; varying vec3 vW; varying vec3 vG; varying vec2 vB;${SAFE}${STRATA}
       #include <fog_pars_fragment>
       ${MIST(A, hi)}
@@ -155,18 +128,13 @@ ${hi ? `        float b2 = texture2D(grain, (p + LH * 1.5) * 0.061 + 0.37).g, bf
         #include <fog_fragment>
         #include <colorspace_fragment>
       }`,
-  });
+});
 }
-
-// ---------------------------------------------------------------- rock
-// One material for every built rock (canyonrock.js; alpinerock.js's Faces, masses, arch and boulders feed it too).
-// Vertex colour (or the instance's): the baked light, per face. aRock: x the kind (0 natural, 1 a road cut: drill
-// marks low down), y the rock's own number. A boulder (instanced) is one block fallen from the column: one colour.
 export function rockMaterial(ctx, A, { hi = true, photo = 'rock_face_03' } = {}) {
-  const PS = photoSet(photo, { tier: ctx.tier }), S = column(), sunH = new THREE.Vector2(ctx.sun.x, ctx.sun.z).normalize(), rim = ctx.PAL.horizonSun.clone().multiplyScalar(0.5);
-  return new THREE.ShaderMaterial({
-    uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, time: ctx.uTime, tStrata: { value: S.tex }, tP: { value: PS.diff }, tPN: { value: PS.nor }, uPhoto: PS.on, uMP: PS.mean }), fog: true,
-    vertexShader: `attribute vec2 aRock; varying vec3 vC; varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying vec2 vR;
+const PS = photoSet(photo, { tier: ctx.tier }), S = column(), sunH = new THREE.Vector2(ctx.sun.x, ctx.sun.z).normalize(), rim = ctx.PAL.horizonSun.clone().multiplyScalar(0.5);
+return new THREE.ShaderMaterial({
+uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, time: ctx.uTime, tStrata: { value: S.tex }, tP: { value: PS.diff }, tPN: { value: PS.nor }, uPhoto: PS.on, uMP: PS.mean }), fog: true,
+vertexShader: `attribute vec2 aRock; varying vec3 vC; varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying vec2 vR;
       #ifndef USE_INSTANCING
       attribute vec3 color;
       #endif
@@ -181,7 +149,7 @@ export function rockMaterial(ctx, A, { hi = true, photo = 'rock_face_03' } = {})
         vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
       }`,
-    fragmentShader: `uniform sampler2D grain; uniform sampler2D tP; uniform sampler2D tPN; uniform float uPhoto; uniform vec3 uMP; uniform float time; varying vec3 vC; varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying vec2 vR;${SAFE}${FILTER_GLSL}${STRATA}
+fragmentShader: `uniform sampler2D grain; uniform sampler2D tP; uniform sampler2D tPN; uniform float uPhoto; uniform vec3 uMP; uniform float time; varying vec3 vC; varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying vec2 vR;${SAFE}${FILTER_GLSL}${STRATA}
       #include <fog_pars_fragment>
       ${MIST(A, hi)}
       void main() {
@@ -222,22 +190,19 @@ ${hi ? `          vec3 pn = texture2D(tPN, ux).rgb * w3.x + texture2D(tPN, uy).r
         #include <fog_fragment>
         #include <colorspace_fragment>
       }`,
-  });
+});
 }
-
-// ---------------------------------------------------------------- built cactus (the high tier's nearest saguaros)
-// position, normal, uv (x: round the stem 0..1, y: unused); instanceColor: the baked light where it stands
 export function cactusMaterial(ctx, A) {
-  const sun = ctx.sun.clone().normalize(), rim = ctx.PAL.horizonSun.clone().multiplyScalar(0.34);
-  return new THREE.ShaderMaterial({
-    uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, time: ctx.uTime }), fog: true,
-    vertexShader: `varying vec3 vC; varying vec3 vW; varying vec3 vN; varying vec2 vUv;
+const sun = ctx.sun.clone().normalize(), rim = ctx.PAL.horizonSun.clone().multiplyScalar(0.34);
+return new THREE.ShaderMaterial({
+uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, time: ctx.uTime }), fog: true,
+vertexShader: `varying vec3 vC; varying vec3 vW; varying vec3 vN; varying vec2 vUv;
       #include <fog_pars_vertex>
       void main() { vC = instanceColor; vUv = uv; vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.0); vW = wp.xyz; vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
         vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
       }`,
-    fragmentShader: `uniform sampler2D grain; uniform float time; varying vec3 vC; varying vec3 vW; varying vec3 vN; varying vec2 vUv;${SAFE}
+fragmentShader: `uniform sampler2D grain; uniform float time; varying vec3 vC; varying vec3 vW; varying vec3 vN; varying vec2 vUv;${SAFE}
       #include <fog_pars_fragment>
       ${MIST(A, false)}
       void main() {
@@ -256,5 +221,6 @@ export function cactusMaterial(ctx, A) {
         #include <fog_fragment>
         #include <colorspace_fragment>
       }`,
-  });
+});
 }
+
