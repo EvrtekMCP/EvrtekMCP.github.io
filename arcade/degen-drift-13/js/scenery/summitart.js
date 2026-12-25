@@ -1,59 +1,37 @@
-// DEGEN DRIFT: the summit's materials (ruling 54 carried to the high alpine; Evrtek: "can we uplift the graphics again
-// on all the scenery?", "a real mountain range has more unique elements within it"). The mountain pass's kit
-// (alpineart.js: the rock, the plant atlas, the mist every alpine shader shares) with a high-alpine table and what the
-// snow line adds. Everything here is painted per pixel from the land's own shape; the photographs are the CC0 sets
-// already in art/tex (snow_02, aerial_rocks_02, cliff_side, rock_face_03): nothing new is downloaded.
-//   terrainMaterial  snow by slope and by altitude over each course's snow line (never on the steep, lying on the
-//                    ledges of the rock), wind crust in long ripples lit from the low sun's side, blue ice and
-//                    crevasses where a glacier lies, tundra at the tree line, ploughed grit by the road, the land
-//                    sinking into the sea of cloud
-//   snowMaterial     built snow: the ploughed banks along the road, cornices, drifts and caps on roofs
-//   iceMaterial      seracs, icicles, frozen waterfalls, a frozen lake: blue ice that takes the dawn from behind
-//   cloudSea         the sea of cloud under the summit: billows with depth (the eye's ray is walked to their tops),
-//                    cool crests, the dawn coming up through the thin places from beneath, the low sun's road
-//   aurora           curtains of light over SKYLINE RIDGE
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3';
-import { SAFE } from '../glsafe.js?v=1.3.3';
-import { MIST } from './alpineart.js?v=1.3.3';
-import { FILTER_GLSL } from './city.js?v=1.3.3';
-import { photoSet } from './phototex.js?v=1.3.3';
 
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.0';
+import { SAFE } from '../glsafe.js?v=1.4.0';
+import { MIST } from './alpineart.js?v=1.4.0';
+import { FILTER_GLSL } from './city.js?v=1.4.0';
+import { photoSet } from './phototex.js?v=1.4.0';
+import { sweep } from '../sweep.js?v=1.4.0';
+const CLIFF = sweep('cliffs');
 const g3 = (c) => `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
 const C = (h) => new THREE.Color(h);
 const f = (n, d = 4) => Number(n).toFixed(d);
 const fogU = () => THREE.UniformsUtils.clone(THREE.UniformsLib.fog);
-
-// the summit's colours under its own light (albedo; the world's baked light multiplies them)
 export const COL = {
-  snow: C('#dfe6f8'), snowBlue: C('#9fb6ee'), rockD: C('#2e3044'), rockL: C('#8a8898'), rockW: C('#a8968e'), grit: C('#5e5c68'),
-  tundra: C('#6a5a3c'), iceDeep: C('#0a3352'), ice: C('#6fa8d0'), iceLight: C('#c2deF2'), iceGlow: C('#2fb8ff'),
+snow: C('#dfe6f8'), snowBlue: C('#9fb6ee'), rockD: C('#2e3044'), rockL: C('#8a8898'), rockW: C('#a8968e'), grit: C('#5e5c68'),
+tundra: C('#6a5a3c'), iceDeep: C('#0a3352'), ice: C('#6fa8d0'), iceLight: C('#c2deF2'), iceGlow: C('#2fb8ff'),
 };
-// the wind (the same that carries the drifting snow): across the road's world, a little from behind the sun
 export const WIND = [0.94, 0.34];
-// lit snow keeps under white: by a lamp or a flood it goes pale and no further (it washed the picture, and the bloom with it)
 export const CAP = `
 vec3 snowCap(vec3 c) { float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); return l > 0.3 ? c * ((0.3 + (l - 0.3) / (1.0 + (l - 0.3) * 5.5)) / l) : c; }
 `;
-
-// ---------------------------------------------------------------- the land
-// attributes: color (the baked light alone: the region paints white), normal, aG (height over the road's membrane,
-// distance from the road's wall, glacier 0..1), aB (snow held here -1..1 from the altitude over the snow line, tundra 0..1)
-// hi: the high tier's extra reads (two scales of photograph and their relief, the cliff's own photograph, the wind
-// crust lit from the sun's side, the drifting cloud). flow: the way the glacier runs (x, z), for its crevasses.
 export function terrainMaterial(ctx, A, { hi = true, flow = [1, 0] } = {}) {
-  const sun = ctx.sun, sh = new THREE.Vector2(sun.x, sun.z).normalize(), sz = { tier: ctx.tier };
-  const PR = photoSet('aerial_rocks_02', sz), PS = hi ? photoSet('snow_02', sz) : PR, PC = hi ? photoSet('cliff_side', sz) : PR; // (medium: the rock's photograph alone; its snow is painted, one read fewer on most of the picture, and a set it need not fetch)
-  const uP = { value: new THREE.Vector3() };
-  ctx.onFrame.push(() => { uP.value.set(hi ? PS.on.value : 0, PR.on.value, hi ? PC.on.value : 0); });
-  const fl = new THREE.Vector2(flow[0], flow[1]).normalize(), warm = ctx.PAL.horizonSun.clone().multiplyScalar(0.16);
-  return new THREE.ShaderMaterial({
-    uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, time: ctx.uTime, tS: { value: PS.diff }, tSN: { value: PS.nor }, tR: { value: PR.diff }, tRN: { value: PR.nor }, tC: { value: PC.diff }, uP }), fog: true,
-    vertexShader: `attribute vec3 color; attribute vec3 aG; attribute vec2 aB; varying vec3 vLight; varying vec3 vN; varying vec3 vW; varying vec3 vG; varying vec2 vB;
+const sun = ctx.sun, sh = new THREE.Vector2(sun.x, sun.z).normalize(), sz = { tier: ctx.tier };
+const PR = photoSet('aerial_rocks_02', sz), PS = hi ? photoSet('snow_02', sz) : PR, PC = hi ? photoSet('cliff_side', sz) : PR;
+const uP = { value: new THREE.Vector3() };
+ctx.onFrame.push(() => { uP.value.set(hi ? PS.on.value : 0, PR.on.value, hi ? PC.on.value : 0); });
+const fl = new THREE.Vector2(flow[0], flow[1]).normalize(), warm = ctx.PAL.horizonSun.clone().multiplyScalar(0.16);
+return new THREE.ShaderMaterial({
+uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, time: ctx.uTime, tS: { value: PS.diff }, tSN: { value: PS.nor }, tR: { value: PR.diff }, tRN: { value: PR.nor }, tC: { value: PC.diff }, uP }), fog: true,
+vertexShader: `attribute vec3 color; attribute vec3 aG; attribute vec2 aB; varying vec3 vLight; varying vec3 vN; varying vec3 vW; varying vec3 vG; varying vec2 vB;
       #include <fog_pars_vertex>
       void main() { vLight = color; vN = normal; vG = aG; vB = aB; vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz; vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
       }`,
-    fragmentShader: `uniform sampler2D grain; uniform sampler2D tS; uniform sampler2D tSN; uniform sampler2D tR; uniform sampler2D tRN; uniform sampler2D tC; uniform vec3 uP; uniform float time; varying vec3 vLight; varying vec3 vN; varying vec3 vW; varying vec3 vG; varying vec2 vB;${SAFE}
+fragmentShader: `uniform sampler2D grain; uniform sampler2D tS; uniform sampler2D tSN; uniform sampler2D tR; uniform sampler2D tRN; uniform sampler2D tC; uniform vec3 uP; uniform float time; varying vec3 vLight; varying vec3 vN; varying vec3 vW; varying vec3 vG; varying vec2 vB;${SAFE}
       #include <fog_pars_fragment>
       ${MIST(A, hi)}${CAP}
       const vec2 LH = vec2(${f(sh.x)}, ${f(sh.y)}); const vec2 WD = vec2(${f(WIND[0])}, ${f(WIND[1])}); const vec2 FLOW = vec2(${f(fl.x)}, ${f(fl.y)});
@@ -67,16 +45,20 @@ export function terrainMaterial(ctx, A, { hi = true, flow = [1, 0] } = {}) {
         float ledge = (1.0 - smoothstep(0.0, 0.07 + lw, abs(fr - 0.5))) * clamp(0.06 / lw, 0.0, 1.0);
 ${hi ? `        float band = texture2D(grain, vec2(n1 * 0.21 + 0.13, sy * 0.137)).g;` : `        float band = n2;`}
         vec3 rock = mix(${g3(COL.rockD)}, ${g3(COL.rockL)}, smoothstep(0.3, 0.75, band)) * (0.62 + 0.7 * fg.r) * (1.0 - 0.42 * ledge);
-        if (uP.y > 0.5) { vec2 rq = p * 0.16; vec3 rk = ${hi ? 'mix(texture2D(tR, rq).rgb, texture2D(tR, rq * 0.21 + 0.6).rgb, 0.4)' : 'texture2D(tR, rq).rgb'} * (0.7 + 0.5 * n1); rk = mix(rk, vec3(dot(rk, vec3(0.333))), 0.7) * vec3(0.7, 0.74, 0.92); vec3 rn = ${hi ? 'texture2D(tRN, rq).rgb' : 'vec3(0.5)'}; rock = mix(rock, rk * (0.7 + 0.5 * band) * (1.0 - 0.3 * ledge) * clamp(1.0 + ((rn.x - 0.5) * LH.x + (rn.y - 0.5) * LH.y) * 2.2 * nk2, 0.4, 1.7), 0.8); }
-${hi ? `        if (uP.z > 0.5) { vec3 cs = mix(texture2D(tC, vW.xy * 0.11).rgb, texture2D(tC, vW.zy * 0.11).rgb, smoothstep(0.3, 0.7, abs(N.x) / (abs(N.x) + abs(N.z) + 1e-4))); // (from the two upright sides: one projection turned with the normal swam)
-          cs = mix(cs, vec3(dot(cs, vec3(0.333))), 0.68) * vec3(0.68, 0.72, 0.9); rock = mix(rock, cs * (0.75 + 0.45 * band) * (1.0 - 0.25 * ledge), 0.8 * smoothstep(0.4, 0.58, slope)); }
+${CLIFF ? `        // on a wall: across and up it, whichever way it faces; a shelf every dozen metres or so, here and there along it, the rock dark under its lip
+        vec2 wl = abs(N.x) > abs(N.z) * 1.07 ? vW.zy : vW.xy; float sf = wl.y * 0.068 + 0.8 * sin(wl.x * 0.027 + wl.y * 0.013) + n1 * 0.9, fs = fract(sf), sw = max(fwidth(sf), 0.004), sb = floor(sf), on = smoothstep(0.35, 0.8, sin(wl.x * 0.047 + sb * 2.7) + 0.6 * sin(wl.x * 0.113 + sb * 5.1)) * smoothstep(0.42, 0.54, slope) * clamp(0.07 / sw, 0.0, 1.0);
+        float shelf = on * smoothstep(0.5, 0.505 + sw, fs) * (1.0 - smoothstep(0.52 + 0.1 * n2 * on, 0.54 + 0.1 * n2 * on + sw, fs));
+        rock *= 1.0 - 0.4 * on * smoothstep(0.34, 0.5, fs) * step(fs, 0.5);
+` : ''}        if (uP.y > 0.5) { vec2 rq = ${CLIFF ? `slope > 0.45 ? ${'mat2(0.857, 0.515, -0.515, 0.857)'} * wl * 0.043 : p * 0.16` : 'p * 0.16'}; vec3 rk = ${hi ? 'mix(texture2D(tR, rq).rgb, texture2D(tR, rq * 0.21 + 0.6).rgb, 0.4)' : 'texture2D(tR, rq).rgb'} * (0.7 + 0.5 * n1); rk = mix(rk, vec3(dot(rk, vec3(0.333))), 0.7) * vec3(0.7, 0.74, 0.92); vec3 rn = ${hi ? 'texture2D(tRN, rq).rgb' : 'vec3(0.5)'}; rock = mix(rock, rk * (0.7 + 0.5 * band) * (1.0 - 0.3 * ledge) * clamp(1.0 + ((rn.x - 0.5) * LH.x + (rn.y - 0.5) * LH.y) * 2.2 * nk2, 0.4, 1.7), 0.8); }
+${hi ? `        if (uP.z > 0.5) { vec2 cw = ${CLIFF ? 'vec2(sin(vW.y * 0.13 + wl.x * 0.06) + n1, sin(wl.x * 0.17 + vW.y * 0.05)) * 0.16' : 'vec2(0.0)'}; vec3 cs = mix(texture2D(tC, vW.xy * 0.11 + cw).rgb, texture2D(tC, vW.zy * 0.11 + cw).rgb, smoothstep(0.3, 0.7, abs(N.x) / (abs(N.x) + abs(N.z) + 1e-4))); // (from the two upright sides: one projection turned with the normal swam)
+          cs = mix(cs, vec3(dot(cs, vec3(0.333))), 0.68) * vec3(0.68, 0.72, 0.9); rock = mix(rock, cs * (0.75 + 0.45 * band) * (1.0 - 0.25 * ledge), 0.8 * smoothstep(0.4, 0.58, slope)${CLIFF ? ' * (1.0 - 0.6 * smoothstep(50.0, 200.0, dist))' : ''}); }
 ` : ''}        // below the snow line and on gentle ground: scree, and the ochre grass of the tree line
         vec3 bare = mix(rock, ${g3(COL.tundra)} * (0.55 + 0.8 * fg.r) * (0.7 + 0.6 * n2), vB.y * (1.0 - smoothstep(0.16, 0.3, slope)) * smoothstep(0.3, 0.55, n1 * 0.6 + fg.g * 0.5));
         // snow: it lies on what is gentle enough for the altitude, in patches near its line, and on the rock's ledges
         float thr = 0.31 + 0.11 * hold, lie = smoothstep(thr + 0.07, thr - 0.07, slope + (n1 - 0.5) * 0.14 + (fg.g - 0.5) * 0.07);
         float snowK = lie * smoothstep(-0.62, -0.18, hold + (n1 - 0.5) * 0.95 + (n2 - 0.5) * 0.45);
         float onLedge = smoothstep(0.5, 0.53, fr) * (1.0 - smoothstep(0.6, 0.7 + lw, fr)) * clamp(0.1 / lw, 0.0, 1.0) * smoothstep(0.5, 0.62, n2 + 0.3 * sin(floor(sy) * 2.3)) * smoothstep(0.45, 0.6, n1 + 0.2 * hold) * smoothstep(-0.4, 0.0, hold) * clamp(0.05 / lw, 0.0, 1.0);
-        snowK = max(snowK, onLedge * (1.0 - smoothstep(0.62, 0.8, slope)));
+        snowK = max(snowK, onLedge * (1.0 - smoothstep(0.62, 0.8, slope)));${CLIFF ? ' snowK = max(snowK, shelf * smoothstep(-0.5, -0.1, hold));' : ''}
         // the snow itself: the wind's crust in long ripples, lit from the low sun's side, blue where it turns away
         vec2 wq = vec2(dot(p, WD), dot(p, vec2(-WD.y, WD.x)));
         float sasK = (1.0 - 0.85 * smoothstep(40.0, 300.0, dist)) * clamp(0.014 / max(fwidth(wq.y) * 0.15, 1e-4), 0.0, 1.0), sas = mix(0.5, texture2D(grain, wq * vec2(0.019, 0.15) + vec2(n1 * 2.3, n2 * 0.7)).g, sasK); // (the ripples settle with distance: their tile showed from above)
@@ -105,22 +87,18 @@ ${hi ? `        float sas2 = mix(0.5, texture2D(grain, (wq + vec2(dot(LH, WD), d
         #include <fog_fragment>
         #include <colorspace_fragment>
       }`,
-  });
+});
 }
-
-// ---------------------------------------------------------------- built snow
-// attributes: position, normal, color (the baked light where it lies). One material for the banks the plough leaves,
-// the cornices, the drifts on roofs. dirt: how grey the foot of a bank is (uv.y: 0 its foot by the road, 1 its crest).
 export function snowMaterial(ctx, A, { hi = true } = {}) {
-  const sun = ctx.sun, sh = new THREE.Vector2(sun.x, sun.z).normalize(), warm = ctx.PAL.horizonSun.clone().multiplyScalar(0.3);
-  return new THREE.ShaderMaterial({
-    uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, time: ctx.uTime }), fog: true,
-    vertexShader: `attribute vec3 color; varying vec3 vC; varying vec3 vW; varying vec3 vN; varying vec2 vUv;
+const sun = ctx.sun, sh = new THREE.Vector2(sun.x, sun.z).normalize(), warm = ctx.PAL.horizonSun.clone().multiplyScalar(0.3);
+return new THREE.ShaderMaterial({
+uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, time: ctx.uTime }), fog: true,
+vertexShader: `attribute vec3 color; varying vec3 vC; varying vec3 vW; varying vec3 vN; varying vec2 vUv;
       #include <fog_pars_vertex>
       void main() { vC = color; vUv = uv; vN = normal; vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz; vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
       }`,
-    fragmentShader: `uniform sampler2D grain; uniform float time; varying vec3 vC; varying vec3 vW; varying vec3 vN; varying vec2 vUv;${SAFE}
+fragmentShader: `uniform sampler2D grain; uniform float time; varying vec3 vC; varying vec3 vW; varying vec3 vN; varying vec2 vUv;${SAFE}
       #include <fog_pars_fragment>
       ${MIST(A, false)}${CAP}
       void main() {
@@ -139,22 +117,18 @@ export function snowMaterial(ctx, A, { hi = true } = {}) {
         #include <fog_fragment>
         #include <colorspace_fragment>
       }`,
-  });
+});
 }
-
-// ---------------------------------------------------------------- ice
-// For alpinerock.js Faces meshes (position, normal, color the baked light, uv, aRock: x 0 a block of glacier ice,
-// 1 an icicle or a frozen fall (fluted, glassier), 2 a lake's sheet (cracks, snow blown over it); y its own number).
 export function iceMaterial(ctx, A, { hi = true } = {}) {
-  const sun = ctx.sun.clone().normalize(), glow = ctx.PAL.horizonSun.clone().multiplyScalar(0.55), sky = ctx.PAL.skyAmb.clone().multiplyScalar(0.55);
-  return new THREE.ShaderMaterial({
-    uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, time: ctx.uTime }), fog: true, side: THREE.DoubleSide,
-    vertexShader: `attribute vec3 color; attribute vec2 aRock; varying vec3 vC; varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying vec2 vR;
+const sun = ctx.sun.clone().normalize(), glow = ctx.PAL.horizonSun.clone().multiplyScalar(0.55), sky = ctx.PAL.skyAmb.clone().multiplyScalar(0.55);
+return new THREE.ShaderMaterial({
+uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, time: ctx.uTime }), fog: true, side: THREE.DoubleSide,
+vertexShader: `attribute vec3 color; attribute vec2 aRock; varying vec3 vC; varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying vec2 vR;
       #include <fog_pars_vertex>
       void main() { vC = color; vR = aRock; vUv = uv; vN = normal; vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz; vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
       }`,
-    fragmentShader: `uniform sampler2D grain; uniform float time; varying vec3 vC; varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying vec2 vR;${SAFE}
+fragmentShader: `uniform sampler2D grain; uniform float time; varying vec3 vC; varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying vec2 vR;${SAFE}
       #include <fog_pars_fragment>
       ${MIST(A, false)}${CAP}
       const vec3 SUN = vec3(${f(sun.x)}, ${f(sun.y)}, ${f(sun.z)});
@@ -187,28 +161,22 @@ export function iceMaterial(ctx, A, { hi = true } = {}) {
         #include <fog_fragment>
         #include <colorspace_fragment>
       }`,
-  });
+});
 }
-
-// ---------------------------------------------------------------- the sea of cloud
-// A sheet at the cloud's level, far wider than the land. The eye's ray is walked up to the billows' tops (once on the
-// medium tier, twice above), so the deck has depth and its near billows slide over its far ones as the road turns.
-// Crests take the cool sky and, on the side that faces the low sun, its rose; the thin places between them let the
-// dawn up through from beneath, most toward the sun. o: level, lit (0..1 how strongly it is lit from beneath)
 export function cloudSea(ctx, { level, lit = 1, hi = true } = {}) {
-  const PAL = ctx.PAL, sun = ctx.sun.clone().normalize(), sh = new THREE.Vector2(sun.x, sun.z).normalize();
-  const shade = PAL.fog.clone().lerp(PAL.zenith, 0.35).multiplyScalar(0.9), crest = PAL.skyAmb.clone().lerp(new THREE.Color('#ffffff'), 0.18).multiplyScalar(0.95), rose = PAL.horizonSun.clone().lerp(PAL.sunLight, 0.4);
-  const under = PAL.horizonSun.clone().lerp(new THREE.Color('#ff5a3c'), 0.35), uWater = { value: 1 }; (ctx.switches.water ||= []).push(uWater);
-  const g = new THREE.PlaneGeometry(9000, 9000, 1, 1); g.rotateX(-Math.PI / 2);
-  const cl = (q) => `(texture2D(grain, ${q}).g * 0.55 + texture2D(grain, (${q}) * 3.1 + 0.31).g * 0.3 + texture2D(grain, (${q}) * 9.7 + 0.7).g * 0.15)`;
-  const mat = new THREE.ShaderMaterial({
-    uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, time: ctx.uTime, uWater }), fog: true,
-    vertexShader: `varying vec3 vWorld;
+const PAL = ctx.PAL, sun = ctx.sun.clone().normalize(), sh = new THREE.Vector2(sun.x, sun.z).normalize();
+const shade = PAL.fog.clone().lerp(PAL.zenith, 0.35).multiplyScalar(0.9), crest = PAL.skyAmb.clone().lerp(new THREE.Color('#ffffff'), 0.18).multiplyScalar(0.95), rose = PAL.horizonSun.clone().lerp(PAL.sunLight, 0.4);
+const under = PAL.horizonSun.clone().lerp(new THREE.Color('#ff5a3c'), 0.35), uWater = { value: 1 }; (ctx.switches.water ||= []).push(uWater);
+const g = new THREE.PlaneGeometry(9000, 9000, 1, 1); g.rotateX(-Math.PI / 2);
+const cl = (q) => `(texture2D(grain, ${q}).g * 0.55 + texture2D(grain, (${q}) * 3.1 + 0.31).g * 0.3 + texture2D(grain, (${q}) * 9.7 + 0.7).g * 0.15)`;
+const mat = new THREE.ShaderMaterial({
+uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, time: ctx.uTime, uWater }), fog: true,
+vertexShader: `varying vec3 vWorld;
       #include <fog_pars_vertex>
       void main() { vec4 wp = modelMatrix * vec4(position, 1.0); vWorld = wp.xyz; vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
       }`,
-    fragmentShader: `uniform sampler2D grain; uniform float time; uniform float uWater; varying vec3 vWorld;${SAFE}
+fragmentShader: `uniform sampler2D grain; uniform float time; uniform float uWater; varying vec3 vWorld;${SAFE}
       #include <fog_pars_fragment>
       const vec3 SUN = vec3(${f(sun.x)}, ${f(sun.y)}, ${f(sun.z)}); const vec2 LH = vec2(${f(sh.x)}, ${f(sh.y)});
       void main() {
@@ -233,27 +201,23 @@ ${hi ? `        q = (p - slide * b) * 0.00042; b = ${cl('q')};
         #include <fog_fragment>
         #include <colorspace_fragment>
       }`,
-  });
-  const m = new THREE.Mesh(g, mat); m.position.set(ctx.bbox.cx, level, ctx.bbox.cz); m.name = 'water'; m.frustumCulled = false; m.userData.mirror = 1;
-  ctx.root.add(m);
-  return m;
+});
+const m = new THREE.Mesh(g, mat); m.position.set(ctx.bbox.cx, level, ctx.bbox.cz); m.name = 'water'; m.frustumCulled = false; m.userData.mirror = 1;
+ctx.root.add(m);
+return m;
 }
-
-// ---------------------------------------------------------------- the aurora
-// Curtains hung beyond the farthest range (so the peaks stand before them), away from the sun: rays that stand and
-// shift, green at the foot going to violet, each curtain folding slowly along its length. az: where it stands, k: its strength
 export function aurora(ctx, { az = 0, k = 1, r = 2900 } = {}) {
-  const { cx, cz } = ctx.bbox, pos = [], uv = [], idx = [], N = 96;
-  for (const [c, a0, span, y0, hgt, rr] of [[0, az - 0.75, 1.5, 420, 980, r], [1, az - 0.35, 1.1, 620, 820, r - 30], [2, az + 0.1, 0.9, 380, 700, r - 60]]) {
-    const b0 = pos.length / 3;
-    for (let i = 0; i <= N; i++) { const t = i / N, a = a0 + span * t, fold = Math.sin(t * 9 + c * 2.1) * 0.03 + Math.sin(t * 23 + c) * 0.012, x = cx + Math.sin(a + fold) * rr, z = cz + Math.cos(a + fold) * rr, yy = y0 + Math.sin(t * 5 + c * 1.3) * 90; pos.push(x, yy, z, x, yy + hgt, z); uv.push(t * span * 8 + c * 3.7, 0, t * span * 8 + c * 3.7, 1); }
-    for (let i = 0; i < N; i++) { const a = b0 + i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
-  }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-  const mat = new THREE.ShaderMaterial({
-    uniforms: { grain: { value: ctx.grain }, time: ctx.uTime }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide,
-    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform sampler2D grain; uniform float time; varying vec2 vUv;${SAFE}
+const { cx, cz } = ctx.bbox, pos = [], uv = [], idx = [], N = 96;
+for (const [c, a0, span, y0, hgt, rr] of [[0, az - 0.75, 1.5, 420, 980, r], [1, az - 0.35, 1.1, 620, 820, r - 30], [2, az + 0.1, 0.9, 380, 700, r - 60]]) {
+const b0 = pos.length / 3;
+for (let i = 0; i <= N; i++) { const t = i / N, a = a0 + span * t, fold = Math.sin(t * 9 + c * 2.1) * 0.03 + Math.sin(t * 23 + c) * 0.012, x = cx + Math.sin(a + fold) * rr, z = cz + Math.cos(a + fold) * rr, yy = y0 + Math.sin(t * 5 + c * 1.3) * 90; pos.push(x, yy, z, x, yy + hgt, z); uv.push(t * span * 8 + c * 3.7, 0, t * span * 8 + c * 3.7, 1); }
+for (let i = 0; i < N; i++) { const a = b0 + i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+}
+const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+const mat = new THREE.ShaderMaterial({
+uniforms: { grain: { value: ctx.grain }, time: ctx.uTime }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide,
+vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+fragmentShader: `uniform sampler2D grain; uniform float time; varying vec2 vUv;${SAFE}
       void main() {
         float u = vUv.x, v = vUv.y;
         // rays: fine ones that stand, wide ones that wander along the curtain; brightest low down, fading up
@@ -264,22 +228,17 @@ export function aurora(ctx, { az = 0, k = 1, r = 2900 } = {}) {
         gl_FragColor = vec4(ddSafe(c * a * ${f(0.55 * k, 3)}), 1.0);
         #include <colorspace_fragment>
       }`,
-  });
-  const m = new THREE.Mesh(g, mat); m.name = 'smt-aurora'; m.renderOrder = -0.4; m.frustumCulled = false;
-  ctx.root.add(m); (ctx.layers.sky ||= []).push(m); ctx.noReflect.push(m);
-  return m;
+});
+const m = new THREE.Mesh(g, mat); m.name = 'smt-aurora'; m.renderOrder = -0.4; m.frustumCulled = false;
+ctx.root.add(m); (ctx.layers.sky ||= []).push(m); ctx.noReflect.push(m);
+return m;
 }
-
-// ---------------------------------------------------------------- rock
-// alpineart.js's rock with the summit's table: one material for every rock mesh here (the cut faces, the crags, the
-// boulders; the same attributes, so alpinerock.js builds for it unchanged). Grey, cold stone (the photograph drained
-// of its warmth), no moss or lichen; snow on whatever looks up, rime plastered on what faces the wind, a little snow
-// lying on some ledges. aRock: x the kind (0 natural, 1 a cut face: drill marks and bolted mesh, 2 masonry), y its number.
 export function rockMaterial(ctx, A, { hi = true, photo = 'rock_face_03' } = {}) {
-  const PS = photoSet(photo, { tier: ctx.tier }), uPhoto = PS.on, sunH = new THREE.Vector2(ctx.sun.x, ctx.sun.z).normalize();
-  return new THREE.ShaderMaterial({
-    uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, time: ctx.uTime, tP: { value: PS.diff }, tPN: { value: PS.nor }, uPhoto }), fog: true,
-    vertexShader: `attribute vec2 aRock; varying vec3 vC; varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying vec2 vR;
+const TURN = 'mat2(0.857, 0.515, -0.515, 0.857)';
+const PS = photoSet(photo, { tier: ctx.tier }), uPhoto = PS.on, sunH = new THREE.Vector2(ctx.sun.x, ctx.sun.z).normalize();
+return new THREE.ShaderMaterial({
+uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, time: ctx.uTime, tP: { value: PS.diff }, tPN: { value: PS.nor }, uPhoto }), fog: true,
+vertexShader: `attribute vec2 aRock; varying vec3 vC; varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying vec2 vR;
       #ifndef USE_INSTANCING
       attribute vec3 color;
       #endif
@@ -294,12 +253,12 @@ export function rockMaterial(ctx, A, { hi = true, photo = 'rock_face_03' } = {})
         vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
       }`,
-    fragmentShader: `uniform sampler2D grain; uniform sampler2D tP; uniform sampler2D tPN; uniform float uPhoto; uniform float time; varying vec3 vC; varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying vec2 vR;${SAFE}${FILTER_GLSL}
+fragmentShader: `uniform sampler2D grain; uniform sampler2D tP; uniform sampler2D tPN; uniform float uPhoto; uniform float time; varying vec3 vC; varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying vec2 vR;${SAFE}${FILTER_GLSL}
       #include <fog_pars_fragment>
       ${MIST(A, hi)}${CAP}
       void main() {
         vec3 N = normalize(vN); vec2 tg = normalize(vec2(-N.z, N.x) + vec2(1e-4, 0.0));
-        float hx = dot(vW.xz, tg) + vR.y * 3.0; vec2 q = vec2(hx, vW.y);
+        float hx = ${CLIFF ? '(abs(N.x) > abs(N.z) * 1.07 ? vW.z : vW.x)' : 'dot(vW.xz, tg)'} + vR.y * 3.0; vec2 q = vec2(hx, vW.y);
         float n1 = texture2D(grain, q * 0.031).g; vec4 fg = texture2D(grain, q * 0.83);
         // the beds: blocks that dip their own ways, a dark line under some ledges
         float blk = floor(hx / 19.0 + n1 * 1.4 + vR.y), dip = (fract(sin(blk * 12.9898) * 43758.5453) - 0.5) * 0.55;
@@ -309,13 +268,14 @@ export function rockMaterial(ctx, A, { hi = true, photo = 'rock_face_03' } = {})
         { float bk = clamp(0.1 / lw, 0.0, 1.0); bed = mix(0.45, bed, bk); bed2 = mix(0.45, bed2, bk); } // (a bed thinner than a few pixels gives its own shade up: its edge is a hard step, and it crawled)
         vec3 rock = mix(${g3(COL.rockD)}, ${g3(COL.rockL)}, clamp(0.3 + 0.55 * (bed - 0.3) + 0.6 * (n1 - 0.5), 0.0, 1.0));
         rock = mix(rock, ${g3(COL.rockW)} * 0.7, smoothstep(0.6, 0.85, bed2) * 0.3) * (0.6 + 0.75 * fg.r) * (1.0 - 0.22 * ledge * step(0.5, bed2));
-${hi ? `        { vec2 q2 = vec2(q.x * 0.8 + q.y * 0.6, q.y * 0.8 - q.x * 0.6); float cn = texture2D(grain, q2 * vec2(0.085, 0.045) + 0.5 + n1 * 0.12).g, cw = fwidth(cn) * 1.1 + 0.003; rock *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, cw, abs(cn - 0.5))) * step(N.y, 0.6); }
+${hi ? `        { vec2 q2 = vec2(q.x * 0.8 + q.y * 0.6, q.y * 0.8 - q.x * 0.6); float cn = texture2D(grain, ${CLIFF ? 'q2 * vec2(0.047, 0.0131) + 0.5 + n1 * 0.23' : 'q2 * vec2(0.085, 0.045) + 0.5 + n1 * 0.12'}).g, cw = fwidth(cn) * 1.1 + 0.003; rock *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, cw, abs(cn - 0.5))) * step(N.y, 0.6); }
 ` : ''}        if (uPhoto > 0.5) { // the photographed stone from the three sides, drained of its warmth
-          vec3 w3 = pow(abs(N), vec3(4.0)); w3 /= w3.x + w3.y + w3.z; vec2 ux = vW.zy * 0.2 + vR.y, uy = vW.xz * 0.2, uz = vW.xy * 0.2 + vR.y;
+          vec3 w3 = pow(abs(N), vec3(4.0)); w3 /= w3.x + w3.y + w3.z; vec2 ux = vW.zy * 0.2 + vR.y, uy = vW.xz * 0.2, uz = vW.xy * 0.2 + vR.y;${CLIFF ? ` vec2 cw = vec2(n1 - 0.5, fract(n1 * 3.7) - 0.5) * vec2(0.45, 0.12); ux += cw; uz += cw;${hi ? '' : ` if (n1 > 0.48) { ux = ${TURN} * ux * 0.31; uz = ${TURN} * uz * 0.31; }`}` : ''}
           vec3 pd = ${hi ? 'texture2D(tP, ux).rgb * w3.x + texture2D(tP, uy).rgb * w3.y + texture2D(tP, uz).rgb * w3.z' : 'texture2D(tP, w3.y > 0.5 ? uy : (w3.x > w3.z ? ux : uz)).rgb'};
           vec3 pn = ${hi ? 'texture2D(tPN, ux).rgb * w3.x + texture2D(tPN, uy).rgb * w3.y + texture2D(tPN, uz).rgb * w3.z' : 'vec3(0.5)'};
-          vec3 pm = ${hi ? 'texture2D(tP, ux * 0.27 + 0.31).rgb * w3.x + texture2D(tP, uy * 0.27 + 0.31).rgb * w3.y + texture2D(tP, uz * 0.27 + 0.31).rgb * w3.z' : 'pd'};
-          pd = mix(pd, pm, 0.4); pd = mix(pd, vec3(dot(pd, vec3(0.333))), 0.72) * vec3(0.66, 0.7, 0.88) * (0.72 + 0.4 * n1);
+${CLIFF && hi ? `          ux = ${TURN} * ux; uz = ${TURN} * uz;
+` : ''}          vec3 pm = ${hi ? 'texture2D(tP, ux * 0.27 + 0.31).rgb * w3.x + texture2D(tP, uy * 0.27 + 0.31).rgb * w3.y + texture2D(tP, uz * 0.27 + 0.31).rgb * w3.z' : 'pd'};
+          pd = mix(pd, pm, ${CLIFF ? 'mix(0.4, 0.8, smoothstep(40.0, 150.0, length(vW - cameraPosition)))' : '0.4'}); pd = mix(pd, vec3(dot(pd, vec3(0.333))), 0.72) * vec3(0.66, 0.7, 0.88) * (0.72 + 0.4 * n1);
           rock = mix(rock, pd * (0.8 + 0.45 * bed) * (1.0 - 0.3 * ledge) * clamp(1.0 + ((pn.x - 0.5) * ${f(sunH.x)} + (pn.y - 0.5) * 0.7) * 1.8, 0.4, 1.7), 0.82);
         }
         float kind = vR.x;
@@ -345,6 +305,7 @@ ${hi ? `        { vec2 q2 = vec2(q.x * 0.8 + q.y * 0.6, q.y * 0.8 - q.x * 0.6); 
         #include <fog_fragment>
         #include <colorspace_fragment>
       }`,
-  });
+});
 }
 export { g3, f, fogU, C };
+

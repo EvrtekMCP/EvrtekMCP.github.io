@@ -1,55 +1,35 @@
-// DEGEN DRIFT: the caldera's materials (ruling 61, the scenery uplift; Evrtek: "The scenery needs more realism. Not
-// just in the design and look but in the variety that a true world would have in it"). A volcanic island is not one
-// black: it is old weathered basalt gone grey-brown with lichen, young a'a (a field of sharp black clinker), young
-// pahoehoe (smooth, ropy, with a glassy skin that catches the fire), red and black cinders on the cones, grey ash where
-// the forest burnt, black sand on the beaches, sulphur crusts round the vents, cliffs of stacked flows with a red baked
-// layer between each, and the lava itself. Which of them lies where is the plan's (calderaland.js): the ZONE MAP, one
-// small picture over the whole land (red: lava, green: young flow, its shade the kind, blue: sulphur), plus three
-// shares per vertex (cinders, ash, the cones' red). The same map, read blurred, is the lava's light on everything near it.
-//   terrainMaterial  the land
-//   rockMaterial     every built rock (calderarock.js, the road cuts): basalt, columns, obsidian, spatter
-//   lavaMaterial     the lakes and rivers of it: plates of crust drifting over the glow, the seams between them bright
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3';
-import { SAFE } from '../glsafe.js?v=1.3.3';
-import { FILTER_GLSL } from './city.js?v=1.3.3';
-import { photoSet } from './phototex.js?v=1.3.3';
-import { MIST, rng } from './alpineart.js?v=1.3.3';
 
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.0';
+import { SAFE } from '../glsafe.js?v=1.4.0';
+import { FILTER_GLSL } from './city.js?v=1.4.0';
+import { photoSet } from './phototex.js?v=1.4.0';
+import { MIST, rng } from './alpineart.js?v=1.4.0';
 const g3 = (c) => `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
 const C = (h) => new THREE.Color(h);
 const f = (n, d = 4) => Number(n).toFixed(d);
 const fogU = () => THREE.UniformsUtils.clone(THREE.UniformsLib.fog);
 export { rng, g3, f, fogU, C };
-
-// the island's own colours under an even light (the world's baked night multiplies them)
 export const COL = {
-  old: C('#463e3c'), old2: C('#3a3436'), lichen: C('#6a6a5c'), rust: C('#5a3022'),
-  aa: C('#2a2426'), pah: C('#3a3a44'), cinB: C('#2e2628'), cinR: C('#7a3826'), ash: C('#6e6864'),
-  sand: C('#242024'), sul: C('#d0b03a'), alt: C('#9a8c74'), bas: C('#3a3436'), clink: C('#4a3028'), bole: C('#7a3018'),
-  gravel: C('#4a4446'), obs: C('#0c0a10'), moss: C('#3e4632'),
+old: C('#463e3c'), old2: C('#3a3436'), lichen: C('#6a6a5c'), rust: C('#5a3022'),
+aa: C('#2a2426'), pah: C('#3a3a44'), cinB: C('#2e2628'), cinR: C('#7a3826'), ash: C('#6e6864'),
+sand: C('#242024'), sul: C('#d0b03a'), alt: C('#9a8c74'), bas: C('#3a3436'), clink: C('#4a3028'), bole: C('#7a3018'),
+gravel: C('#4a4446'), obs: C('#0c0a10'), moss: C('#3e4632'),
 };
-// the light of lava on what is near it
 export const LAVA_L = C('#ff5a18');
-
-// ---------------------------------------------------------------- the land
-// attributes: color (the baked light alone: the region paints the land white), normal, aC (distance from the road's
-// wall, cinders 0..1, ash 0..1, the cones' red 0..1). Z: the zone map { tex, x0, z0, ext }; A: the low haze (MIST)
 export function terrainMaterial(ctx, Z, A, { hi = true, sea = -6 } = {}) {
-  const sun = ctx.sun, sh = new THREE.Vector2(sun.x, sun.z).normalize(), sz = { tier: ctx.tier };
-  // medium asks for ONE photograph (the aerial rubble, the a'a and the old ground's detail); high adds the gravel (the
-  // cinders) and the cliff (the steep)
-  const PA = photoSet('aerial_rocks_02', sz), PG = hi ? photoSet('gravel_floor_02', sz) : PA, PC = hi ? photoSet('cliff_side', sz) : PA;
-  const uPA = { value: new THREE.Vector3() }; ctx.onFrame.push(() => uPA.value.set(PA.on.value, hi ? PG.on.value : 0, hi ? PC.on.value : 0));
-  const rim = ctx.PAL.horizonSun.clone().multiplyScalar(0.5), sky = ctx.PAL.horizonSun.clone().lerp(ctx.PAL.sky, 0.5).multiplyScalar(0.6), fire = ctx.PAL.horizonSun.clone().multiplyScalar(0.42);
-  return new THREE.ShaderMaterial({
-    uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, time: ctx.uTime, tZone: { value: Z.tex }, uZ: { value: new THREE.Vector3(Z.x0, Z.z0, 1 / Z.ext) },
-      tA: { value: PA.diff }, tAN: { value: PA.nor }, tG: { value: PG.diff }, tC: { value: PC.diff }, tCN: { value: PC.nor }, uMA: PA.mean, uMG: PG.mean, uMC: PC.mean, uPA, uLand: (ctx.cal && ctx.cal.uLand) || { value: 0 } }), fog: true,
-    vertexShader: `attribute vec3 color; attribute vec4 aC; varying vec3 vLight; varying vec3 vN; varying vec3 vW; varying vec4 vC;
+const sun = ctx.sun, sh = new THREE.Vector2(sun.x, sun.z).normalize(), sz = { tier: ctx.tier };
+const PA = photoSet('aerial_rocks_02', sz), PG = hi ? photoSet('gravel_floor_02', sz) : PA, PC = hi ? photoSet('cliff_side', sz) : PA;
+const uPA = { value: new THREE.Vector3() }; ctx.onFrame.push(() => uPA.value.set(PA.on.value, hi ? PG.on.value : 0, hi ? PC.on.value : 0));
+const rim = ctx.PAL.horizonSun.clone().multiplyScalar(0.5), sky = ctx.PAL.horizonSun.clone().lerp(ctx.PAL.sky, 0.5).multiplyScalar(0.6), fire = ctx.PAL.horizonSun.clone().multiplyScalar(0.42);
+return new THREE.ShaderMaterial({
+uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, time: ctx.uTime, tZone: { value: Z.tex }, uZ: { value: new THREE.Vector3(Z.x0, Z.z0, 1 / Z.ext) },
+tA: { value: PA.diff }, tAN: { value: PA.nor }, tG: { value: PG.diff }, tC: { value: PC.diff }, tCN: { value: PC.nor }, uMA: PA.mean, uMG: PG.mean, uMC: PC.mean, uPA, uLand: (ctx.cal && ctx.cal.uLand) || { value: 0 } }), fog: true,
+vertexShader: `attribute vec3 color; attribute vec4 aC; varying vec3 vLight; varying vec3 vN; varying vec3 vW; varying vec4 vC;
       #include <fog_pars_vertex>
       void main() { vLight = color; vN = normal; vC = aC; vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz; vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
       }`,
-    fragmentShader: `uniform sampler2D grain; uniform sampler2D tZone; uniform vec3 uZ; uniform sampler2D tA; uniform sampler2D tAN; uniform sampler2D tG; uniform sampler2D tC; uniform sampler2D tCN;
+fragmentShader: `uniform sampler2D grain; uniform sampler2D tZone; uniform vec3 uZ; uniform sampler2D tA; uniform sampler2D tAN; uniform sampler2D tG; uniform sampler2D tC; uniform sampler2D tCN;
       uniform vec3 uMA; uniform vec3 uMG; uniform vec3 uMC; uniform vec3 uPA; uniform float time; uniform float uLand;
       varying vec3 vLight; varying vec3 vN; varying vec3 vW; varying vec4 vC;${SAFE}${FILTER_GLSL}
       #include <fog_pars_fragment>
@@ -145,21 +125,14 @@ ${hi ? `        float b2 = texture2D(grain, (p + LH * 1.5) * 0.061 + 0.37).g, bf
         #include <fog_fragment>
         #include <colorspace_fragment>
       }`,
-  });
+});
 }
-
-// ---------------------------------------------------------------- rock
-// Every built rock (alpinerock.js Faces and boulders; calderarock.js). Vertex colour (or the instance's): the baked
-// light, per face. aRock: x the kind, y the rock's own number. Kinds: 0 basalt, 1 a road cut (columns in it, the
-// red layer between flows), 3 obsidian (glass: black, banded, its fractures catching the fire), 4 spatter and scoria
-// (red-black, frothy), 5 a column's faces (cross-joints, a paler weathered top). The zone map's halo lights any of it
-// that stands near lava.
 export function rockMaterial(ctx, Z, A, { hi = true, photo = 'rock_face_03' } = {}) {
-  const PS = photoSet(photo, { tier: ctx.tier }), sunH = new THREE.Vector2(ctx.sun.x, ctx.sun.z).normalize(), rim = ctx.PAL.horizonSun.clone().multiplyScalar(0.5);
-  const fv = new THREE.Vector3(ctx.sun.x, 0.3, ctx.sun.z).normalize(), fire = { r: fv.x, g: fv.y, b: fv.z }, sky =ctx.PAL.horizonSun.clone().lerp(ctx.PAL.sky, 0.4);
-  return new THREE.ShaderMaterial({
-    uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, time: ctx.uTime, tZone: { value: Z.tex }, uZ: { value: new THREE.Vector3(Z.x0, Z.z0, 1 / Z.ext) }, tP: { value: PS.diff }, tPN: { value: PS.nor }, uPhoto: PS.on, uMP: PS.mean, uLand: (ctx.cal && ctx.cal.uLand) || { value: 0 } }), fog: true,
-    vertexShader: `attribute vec2 aRock; varying vec3 vC; varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying vec2 vR;
+const PS = photoSet(photo, { tier: ctx.tier }), sunH = new THREE.Vector2(ctx.sun.x, ctx.sun.z).normalize(), rim = ctx.PAL.horizonSun.clone().multiplyScalar(0.5);
+const fv = new THREE.Vector3(ctx.sun.x, 0.3, ctx.sun.z).normalize(), fire = { r: fv.x, g: fv.y, b: fv.z }, sky =ctx.PAL.horizonSun.clone().lerp(ctx.PAL.sky, 0.4);
+return new THREE.ShaderMaterial({
+uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, time: ctx.uTime, tZone: { value: Z.tex }, uZ: { value: new THREE.Vector3(Z.x0, Z.z0, 1 / Z.ext) }, tP: { value: PS.diff }, tPN: { value: PS.nor }, uPhoto: PS.on, uMP: PS.mean, uLand: (ctx.cal && ctx.cal.uLand) || { value: 0 } }), fog: true,
+vertexShader: `attribute vec2 aRock; varying vec3 vC; varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying vec2 vR;
       #ifndef USE_INSTANCING
       attribute vec3 color;
       #endif
@@ -174,7 +147,7 @@ export function rockMaterial(ctx, Z, A, { hi = true, photo = 'rock_face_03' } = 
         vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
       }`,
-    fragmentShader: `uniform sampler2D grain; uniform sampler2D tZone; uniform vec3 uZ; uniform sampler2D tP; uniform sampler2D tPN; uniform float uPhoto; uniform vec3 uMP; uniform float time; uniform float uLand;
+fragmentShader: `uniform sampler2D grain; uniform sampler2D tZone; uniform vec3 uZ; uniform sampler2D tP; uniform sampler2D tPN; uniform float uPhoto; uniform vec3 uMP; uniform float time; uniform float uLand;
       varying vec3 vC; varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying vec2 vR;${SAFE}${FILTER_GLSL}
       #include <fog_pars_fragment>
       ${MIST(A, hi)}
@@ -225,22 +198,17 @@ ${hi ? `          vec3 pn = texture2D(tPN, ux).rgb * w3.x + texture2D(tPN, uy).r
         #include <fog_fragment>
         #include <colorspace_fragment>
       }`,
-  });
+});
 }
-
-// ---------------------------------------------------------------- lava (a flat sheet: lakes and rivers)
-// Plates of black crust drifting apart over the glow, the seams between them bright, the hottest where the crust is
-// thinnest. hi: the plates are real cells (their edges sharp, filtered as they near a pixel); medium: the grain's own
-// field. flow: the drift (metres a second, x z); scale: the plates' size (1 / metres).
 export function lavaMaterial(ctx, { hi = true, scale = 0.06, flow = [0.4, 0.15], heat = 1, fog = true } = {}) {
-  return new THREE.ShaderMaterial({
-    uniforms: Object.assign(fogU(), { time: ctx.uTime, grain: { value: ctx.grain } }), fog, side: THREE.DoubleSide,
-    vertexShader: `varying vec3 vW;
+return new THREE.ShaderMaterial({
+uniforms: Object.assign(fogU(), { time: ctx.uTime, grain: { value: ctx.grain } }), fog, side: THREE.DoubleSide,
+vertexShader: `varying vec3 vW;
       #include <fog_pars_vertex>
       void main() { vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz; vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
       }`,
-    fragmentShader: `uniform float time; uniform sampler2D grain; varying vec3 vW;${SAFE}
+fragmentShader: `uniform float time; uniform sampler2D grain; varying vec3 vW;${SAFE}
       #include <fog_pars_fragment>
 ${hi ? `      // the plates: cells, the distance to the nearest edge (0 on a seam)
       vec2 plates(vec2 q) { vec2 i = floor(q), fr = fract(q); float d1 = 8.0, d2 = 8.0;
@@ -258,5 +226,6 @@ ${hi ? `        vec2 pl = plates(p + (a - 0.5) * 0.6); float fw = fwidth(pl.x) +
         #include <fog_fragment>
         #include <colorspace_fragment>
       }`,
-  });
+});
 }
+
