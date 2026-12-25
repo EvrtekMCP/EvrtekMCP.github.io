@@ -1,5 +1,5 @@
 
-import { sweep } from './sweep.js?v=1.3.3-sweep3';
+import { sweep } from './sweep.js?v=1.3.3-sweep4';
 const page = typeof window !== 'undefined' && typeof document !== 'undefined', root = page ? document.documentElement : null;
 let S = {};
 const RM = /prefers-reduced-motion\s*:\s*reduce/, CALM = page && sweep('calm'), real = page && window.matchMedia ? window.matchMedia.bind(window) : null, sys = CALM && real ? real('(prefers-reduced-motion: reduce)') : null;

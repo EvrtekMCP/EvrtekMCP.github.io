@@ -1,47 +1,47 @@
 
-import { VERSION, TEST_BUILD, cityMapOn } from './config.js?v=1.3.3-sweep3';
-import { SWEEP, sweep, sweepSet, sweepTry } from './sweep.js?v=1.3.3-sweep3';
-import { STORE, canSave } from './store.js?v=1.3.3-sweep3';
-import { CARS, PRIZES, CLASSES, STARTERS, carById, bodyOf } from './data/cars.js?v=1.3.3-sweep3';
-import { foeById, foeOn } from './data/foes.js?v=1.3.3-sweep3';
-import { CATEGORIES, COSMETICS, SETUP, SETUP_TABS, category } from './data/upgrades.js?v=1.3.3-sweep3';
-import { BODIES } from './carbodies.js?v=1.3.3-sweep3';
-import { REGIONS, COURSES, DIFF_MAX } from './courses/index.js?v=1.3.3-sweep3';
-import { REGION_TINT, courseList, worldList, pick, mapSvg, courseCard } from './courses/select.js?v=1.3.3-sweep3';
-import * as G from './garage.js?v=1.3.3-sweep3';
-import { ACTIONS, keyName, NOT, fixedElsewhere } from './input.js?v=1.3.3-sweep3';
-import { viewIcon } from './hud.js?v=1.3.3-sweep3';
-import * as ART from './art.js?v=1.3.3-sweep3';
-import { Tips } from './tips.js?v=1.3.3-sweep3';
-import { Ghost } from './ghost.js?v=1.3.3-sweep3';
-import { Duel } from './duel/duelui.js?v=1.3.3-sweep3';
-import { DUELS, RULES } from './duel/duel.js?v=1.3.3-sweep3';
-import * as S from './duel/slips.js?v=1.3.3-sweep3';
-import { SlipsUI, SLIP, HBAR } from './duel/slipsui.js?v=1.3.3-sweep3';
-import { portraitHtml } from './duel/foeart.js?v=1.3.3-sweep3';
-import { emit, tally } from './career.js?v=1.3.3-sweep3';
-import { taps } from './loader.js?v=1.3.3-sweep3';
-import { fsOK, isFs, toggleFs, iphoneHint } from './fit.js?v=1.3.3-sweep3';
-import * as EM from './emblems.js?v=1.3.3-sweep3';
-import { levelRow, verdictHtml, starLock, levelLock, xpBlock, reveal, Moments, levelUpHtml, stampsHtml, slamStamps, carBadge, rivalTag, stamped, rank, tierOf, lvHex, crest, regionName } from './levelui.js?v=1.3.3-sweep3';
-import { Share } from './share.js?v=1.3.3-sweep3';
-import * as CB from './classbadges.js?v=1.3.3-sweep3';
-import { barsHtml } from './statbars.js?v=1.3.3-sweep3';
-import { BARS } from './stats.js?v=1.3.3-sweep3';
-import * as AX from './access.js?v=1.3.3-sweep3';
-import * as TF from './tunefigs.js?v=1.3.3-sweep3';
-import { complete } from './ach/engine.js?v=1.3.3-sweep3';
-import { TROPHY } from './ach/live.js?v=1.3.3-sweep3';
-import { activeSlot, SLOT_COUNT } from './slots.js?v=1.3.3-sweep3';
-import { check as checkName, owner, NAME_MAX } from './playername.js?v=1.3.3-sweep3';
-import * as ONB from './onboard.js?v=1.3.3-sweep3';
+import { VERSION, TEST_BUILD, cityMapOn } from './config.js?v=1.3.3-sweep4';
+import { SWEEP, sweep, sweepSet, sweepTry } from './sweep.js?v=1.3.3-sweep4';
+import { STORE, canSave } from './store.js?v=1.3.3-sweep4';
+import { CARS, PRIZES, CLASSES, STARTERS, carById, bodyOf } from './data/cars.js?v=1.3.3-sweep4';
+import { foeById, foeOn } from './data/foes.js?v=1.3.3-sweep4';
+import { CATEGORIES, COSMETICS, SETUP, SETUP_TABS, category } from './data/upgrades.js?v=1.3.3-sweep4';
+import { BODIES } from './carbodies.js?v=1.3.3-sweep4';
+import { REGIONS, COURSES, DIFF_MAX } from './courses/index.js?v=1.3.3-sweep4';
+import { REGION_TINT, courseList, worldList, pick, mapSvg, courseCard } from './courses/select.js?v=1.3.3-sweep4';
+import * as G from './garage.js?v=1.3.3-sweep4';
+import { ACTIONS, keyName, NOT, fixedElsewhere } from './input.js?v=1.3.3-sweep4';
+import { viewIcon } from './hud.js?v=1.3.3-sweep4';
+import * as ART from './art.js?v=1.3.3-sweep4';
+import { Tips } from './tips.js?v=1.3.3-sweep4';
+import { Ghost } from './ghost.js?v=1.3.3-sweep4';
+import { Duel } from './duel/duelui.js?v=1.3.3-sweep4';
+import { DUELS, RULES } from './duel/duel.js?v=1.3.3-sweep4';
+import * as S from './duel/slips.js?v=1.3.3-sweep4';
+import { SlipsUI, SLIP, HBAR } from './duel/slipsui.js?v=1.3.3-sweep4';
+import { portraitHtml } from './duel/foeart.js?v=1.3.3-sweep4';
+import { emit, tally } from './career.js?v=1.3.3-sweep4';
+import { taps } from './loader.js?v=1.3.3-sweep4';
+import { fsOK, isFs, toggleFs, iphoneHint } from './fit.js?v=1.3.3-sweep4';
+import * as EM from './emblems.js?v=1.3.3-sweep4';
+import { levelRow, verdictHtml, starLock, levelLock, xpBlock, reveal, Moments, levelUpHtml, stampsHtml, slamStamps, carBadge, rivalTag, stamped, rank, tierOf, lvHex, crest, regionName } from './levelui.js?v=1.3.3-sweep4';
+import { Share } from './share.js?v=1.3.3-sweep4';
+import * as CB from './classbadges.js?v=1.3.3-sweep4';
+import { barsHtml } from './statbars.js?v=1.3.3-sweep4';
+import { BARS } from './stats.js?v=1.3.3-sweep4';
+import * as AX from './access.js?v=1.3.3-sweep4';
+import * as TF from './tunefigs.js?v=1.3.3-sweep4';
+import { complete } from './ach/engine.js?v=1.3.3-sweep4';
+import { TROPHY } from './ach/live.js?v=1.3.3-sweep4';
+import { activeSlot, SLOT_COUNT } from './slots.js?v=1.3.3-sweep4';
+import { check as checkName, owner, NAME_MAX } from './playername.js?v=1.3.3-sweep4';
+import * as ONB from './onboard.js?v=1.3.3-sweep4';
 export let M2 = null;
-export const MENUS2 = ['upright', 'settabs', 'slots2', 'pausecard'].some(sweep) ? import('./menus2.js?v=1.3.3-sweep3').then((m) => { M2 = m; }) : null;
+export const MENUS2 = ['upright', 'settabs', 'slots2', 'pausecard'].some(sweep) ? import('./menus2.js?v=1.3.3-sweep4').then((m) => { M2 = m; }) : null;
 const FS_ICON = ['<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>'];
 const fsLabel = () => (isFs() ? 'Leave full screen' : 'Full screen');
 const fsButton = () => (fsOK() ? `<button class="icon-btn fsbtn" data-act="fs" aria-label="${fsLabel()}" title="${fsLabel()}">${FS_ICON[isFs() ? 1 : 0]}</button>` : '');
 const HINT_KEY = 'driftline.fshint';
-const WB = sweep('worldback') ? import('./worldback.js?v=1.3.3-sweep3').catch(() => null) : null;
+const WB = sweep('worldback') ? import('./worldback.js?v=1.3.3-sweep4').catch(() => null) : null;
 const GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3h3.4l.5 2.6 1.9.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.9 2.6.5v3.4l-2.6.5-.8 1.9 1.5 2.2-2.4 2.4-2.2-1.5-1.9.8-.5 2.6h-3.4l-.5-2.6-1.9-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.9-2.6-.5v-3.4l2.6-.5.8-1.9-1.5-2.2 2.4-2.4 2.2 1.5 1.9-.8z" transform="translate(12 12) scale(0.86) translate(-12 -13.1)" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5.5L4.5 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const twoLines = (s) => { const w = s.split(' '); if (s.length < 13 || w.length < 2) return [s]; const cuts = w.slice(1).map((_, i) => [w.slice(0, i + 1).join(' '), w.slice(i + 1).join(' ')]), len = (c) => Math.max(c[0].length, c[1].length); return cuts.sort((a, b) => len(a) - len(b))[0]; };
@@ -49,7 +49,7 @@ const COIN = '<svg class="ico rcoin" viewBox="0 0 24 24" aria-hidden="true"><cir
 const HOME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5L12 4l8.5 7.5M6 10v9.5h4.5v-5h3v5H18V10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const hintGone = () => { try { return STORE.getItem(HINT_KEY) === '1'; } catch (e) { return false; } };
 let PZ = null;
-export const prizes = () => import('./prizes.js?v=1.3.3-sweep3').then((m) => (PZ = m)).catch(() => (PZ = 0));
+export const prizes = () => import('./prizes.js?v=1.3.3-sweep4').then((m) => (PZ = m)).catch(() => (PZ = 0));
 const GOARR = '<svg class="spgoar" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3l9 9-9 9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="square"/></svg>';
 const ROOMS = ['garage', 'shop', 'tuning'];
 const SHOW = ['shopcars', 'shopdrive', 'carclear', 'tunecards', 'swatches'].some(sweep);
@@ -71,7 +71,7 @@ const d = new Date(t); return MONTHS[d.getMonth()] + ' ' + d.getDate();
 }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let cityP = null, CITY = null;
-const cityMap = () => (cityP ||= Promise.all([import('./city/map.js?v=1.3.3-sweep3'), new Promise((ok, no) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `css/citymap.css?v=${VERSION}`; l.onload = ok; l.onerror = (e) => { l.remove(); no(e); }; document.head.appendChild(l); })])
+const cityMap = () => (cityP ||= Promise.all([import('./city/map.js?v=1.3.3-sweep4'), new Promise((ok, no) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `css/citymap.css?v=${VERSION}`; l.onload = ok; l.onerror = (e) => { l.remove(); no(e); }; document.head.appendChild(l); })])
 .then(([m]) => (CITY = m), (e) => { cityP = null; throw e; }));
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 const carName = (id) => { const c = carById(id); return c ? c.name : ''; };
@@ -628,7 +628,7 @@ if (todo.length) setTimeout(step, quiet() ? 40 : 200);
 };
 setTimeout(step, 650);
 }
-showroom() { return (this.srP ||= import('./showroom.js?v=1.3.3-sweep3').then((M) => { this.sr = M.make(this); if (ROOMS.includes(this.name) && !this.busy) this[this.name](); }).catch(() => { this.srP = null; })); }
+showroom() { return (this.srP ||= import('./showroom.js?v=1.3.3-sweep4').then((M) => { this.sr = M.make(this); if (ROOMS.includes(this.name) && !this.busy) this[this.name](); }).catch(() => { this.srP = null; })); }
 room(kind, car, chips, bars, foot, head, under, list, again) {
 const lv = G.levelOf(this.g.progress), wing = sweep('headfit') && lv >= 40 ? ` style="--wing:${Math.round(10 + Math.min(6, (lv - 40) / 10))}px"` : '';
 this.el.innerHTML = `<div class="garage${again ? ' again' : ''}" data-room="${kind}">

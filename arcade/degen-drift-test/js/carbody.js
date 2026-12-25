@@ -1,5 +1,5 @@
 
-import { clamp, lerp, sub, dot, cross, facetNormals } from './cargeo.js?v=1.3.3-sweep3';
+import { clamp, lerp, sub, dot, cross, facetNormals } from './cargeo.js?v=1.3.3-sweep4';
 export const STATION = { near: 0.02, bonnet: 0.055, body: 0.12 };
 const ENDZ = [0.002, 0.006, 0.012, 0.02, 0.032, 0.046, 0.062, 0.08, 0.1, 0.125, 0.15];
 export function stations(S) {

@@ -1,12 +1,12 @@
 
-import { EMBER_BAY } from './ember-bay.js?v=1.3.3-sweep3';
-import { DRYDOCK, SALT_PIER, BLACKTIDE } from './harbour.js?v=1.3.3-sweep3';
-import { RED_MESA, DUST_DEVIL, SCORPION, SNAKEBITE } from './canyon.js?v=1.3.3-sweep3';
-import { PINE_HOLLOW, CEDAR, WIDOWMAKER, SAWBLADE } from './mountain.js?v=1.3.3-sweep3';
-import { AFTERGLOW, CHROME, MIDNIGHT, FEEDBACK } from './neon.js?v=1.3.3-sweep3';
-import { FROSTLINE, SKYLINE, KNIVES, CLOUDBREAK } from './summit.js?v=1.3.3-sweep3';
-import { CINDER, OBSIDIAN, FURNACE, RIM } from './caldera.js?v=1.3.3-sweep3';
-import { AURORA, THUNDERHEAD, GRAVITY, LAST_EXIT } from './starway.js?v=1.3.3-sweep3';
+import { EMBER_BAY } from './ember-bay.js?v=1.3.3-sweep4';
+import { DRYDOCK, SALT_PIER, BLACKTIDE } from './harbour.js?v=1.3.3-sweep4';
+import { RED_MESA, DUST_DEVIL, SCORPION, SNAKEBITE } from './canyon.js?v=1.3.3-sweep4';
+import { PINE_HOLLOW, CEDAR, WIDOWMAKER, SAWBLADE } from './mountain.js?v=1.3.3-sweep4';
+import { AFTERGLOW, CHROME, MIDNIGHT, FEEDBACK } from './neon.js?v=1.3.3-sweep4';
+import { FROSTLINE, SKYLINE, KNIVES, CLOUDBREAK } from './summit.js?v=1.3.3-sweep4';
+import { CINDER, OBSIDIAN, FURNACE, RIM } from './caldera.js?v=1.3.3-sweep4';
+import { AURORA, THUNDERHEAD, GRAVITY, LAST_EXIT } from './starway.js?v=1.3.3-sweep4';
 export const REGIONS = [
 { id: 'harbour', name: 'Harbour', blurb: 'Dockside loops, after the forklifts go home.' },
 { id: 'canyon', name: 'Canyon', blurb: 'Cutbacks in red rock. Nobody can hear you out here.' },

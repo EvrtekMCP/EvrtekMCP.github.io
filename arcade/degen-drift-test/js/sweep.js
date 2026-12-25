@@ -1,11 +1,12 @@
 
-import { TEST_BUILD } from './config.js?v=1.3.3-sweep3';
+import { TEST_BUILD } from './config.js?v=1.3.3-sweep4';
 export const SWEEP = {
 padkeys: { on: 1, t: 'Arrow keys and a gamepad work every menu' },
 hover: { on: 1, t: 'Buttons light up under the mouse' },
 worldback: { on: 1, t: 'Each world drawn behind its own courses' },
 bigcards: { on: 1, t: 'Course cards big enough to read' },
 coursecard: { on: 1, t: 'Course card: big track, star targets, one START' },
+roadclear: { on: 1, t: 'The course map on a plate of its own' },
 bigscreen: { on: 1, t: 'Menus grow on big monitors' },
 holdbtn: { on: 1, t: 'HOLD TO RACE keeps its slanted shape' },
 clearpick: { on: 1, t: 'The violet film is off the cars' },
@@ -33,6 +34,7 @@ camview: { on: 1, t: 'Pick your camera: Close, Chase, Far' },
 tiltkeeps: { on: 1, t: 'Tilt still steers after a reload' },
 thumbguard: { on: 1, t: 'A steering thumb cannot throw away your result' },
 pads: { on: 1, t: 'Pedals that look like pedals' },
+handnear: { on: 1, t: 'The handbrake right beside the gas' },
 tiltwheel: { on: 1, t: 'Tilt shows a live wheel' },
 phonetype: { on: 1, t: 'Nothing on a phone is tiny' },
 bigcontinue: { on: 1, t: 'One big CONTINUE' },

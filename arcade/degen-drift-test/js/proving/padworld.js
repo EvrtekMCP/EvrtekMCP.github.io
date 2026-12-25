@@ -1,15 +1,15 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep3';
-import { PAL, sunDir, lampGrid, lampsAt, ambient, setLook, setDetail } from '../look.js?v=1.3.3-sweep3';
-import { glowMaterial, stripMaterial } from '../world.js?v=1.3.3-sweep3';
-import { FILTER_GLSL } from '../scenery/city.js?v=1.3.3-sweep3';
-import * as D from '../scenery/detail.js?v=1.3.3-sweep3';
-import * as K from '../scenery/props.js?v=1.3.3-sweep3';
-import * as TX from '../textures.js?v=1.3.3-sweep3';
-import { PRE } from '../post.js?v=1.3.3-sweep3';
-import { sweep } from '../sweep.js?v=1.3.3-sweep3';
-import { sweetStrip } from '../sweetglow.js?v=1.3.3-sweep3';
-import { LOT, SPAWN, RUNUP, SKIDPAD, EIGHT, CANOPY, GATES, ZONE_DEFS, ZONE_HALF, SWEET_HALF, TESTS, LEGS, KERBS, TYRE_WALL_PTS, WORKLIGHTS, LAMPPOSTS, lineSamples, legSamples, gateAt, lotDist, underCanopy, featureAt } from './pad.js?v=1.3.3-sweep3';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep4';
+import { PAL, sunDir, lampGrid, lampsAt, ambient, setLook, setDetail } from '../look.js?v=1.3.3-sweep4';
+import { glowMaterial, stripMaterial } from '../world.js?v=1.3.3-sweep4';
+import { FILTER_GLSL } from '../scenery/city.js?v=1.3.3-sweep4';
+import * as D from '../scenery/detail.js?v=1.3.3-sweep4';
+import * as K from '../scenery/props.js?v=1.3.3-sweep4';
+import * as TX from '../textures.js?v=1.3.3-sweep4';
+import { PRE } from '../post.js?v=1.3.3-sweep4';
+import { sweep } from '../sweep.js?v=1.3.3-sweep4';
+import { sweetStrip } from '../sweetglow.js?v=1.3.3-sweep4';
+import { LOT, SPAWN, RUNUP, SKIDPAD, EIGHT, CANOPY, GATES, ZONE_DEFS, ZONE_HALF, SWEET_HALF, TESTS, LEGS, KERBS, TYRE_WALL_PTS, WORKLIGHTS, LAMPPOSTS, lineSamples, legSamples, gateAt, lotDist, underCanopy, featureAt } from './pad.js?v=1.3.3-sweep4';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const g3 = (c) => `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
 export const LOOK = {

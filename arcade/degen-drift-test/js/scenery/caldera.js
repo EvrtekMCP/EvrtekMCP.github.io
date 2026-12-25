@@ -1,13 +1,13 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep3';
-import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.3.3-sweep3';
-import { SAFE } from '../glsafe.js?v=1.3.3-sweep3';
-import * as K from './kit.js?v=1.3.3-sweep3';
-import * as D from './detail.js?v=1.3.3-sweep3';
-import * as P from './props.js?v=1.3.3-sweep3';
-import { sweep } from '../sweep.js?v=1.3.3-sweep3';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep4';
+import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.3.3-sweep4';
+import { SAFE } from '../glsafe.js?v=1.3.3-sweep4';
+import * as K from './kit.js?v=1.3.3-sweep4';
+import * as D from './detail.js?v=1.3.3-sweep4';
+import * as P from './props.js?v=1.3.3-sweep4';
+import { sweep } from '../sweep.js?v=1.3.3-sweep4';
 let A = null;
-export async function prepare(course, o = {}) { if (!A && o.detail !== 'classic' && o.tier >= 1) A = await import('./calderaland.js?v=1.3.3-sweep3'); }
+export async function prepare(course, o = {}) { if (!A && o.detail !== 'classic' && o.tier >= 1) A = await import('./calderaland.js?v=1.3.3-sweep4'); }
 const art = (ctx) => !!A && A.on(ctx);
 const C = (h) => new THREE.Color(h);
 const EMBER = C('#ff6a1e'), HOT = C('#ffb04a');

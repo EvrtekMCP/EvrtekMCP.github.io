@@ -1,9 +1,9 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep3';
-import { BODIES, outlineOf } from './carbodies.js?v=1.3.3-sweep3';
-import { bodyOf } from './data/cars.js?v=1.3.3-sweep3';
-import { slotKey } from './slots.js?v=1.3.3-sweep3';
-import { STORE } from './store.js?v=1.3.3-sweep3';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep4';
+import { BODIES, outlineOf } from './carbodies.js?v=1.3.3-sweep4';
+import { bodyOf } from './data/cars.js?v=1.3.3-sweep4';
+import { slotKey } from './slots.js?v=1.3.3-sweep4';
+import { STORE } from './store.js?v=1.3.3-sweep4';
 const KEY = (id) => slotKey('ghost.' + id);
 const DT = 0.1, TAU = Math.PI * 2;
 function encode(arr) { const b = new Uint8Array(new Int16Array(arr).buffer); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); }

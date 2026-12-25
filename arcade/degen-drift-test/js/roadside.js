@@ -1,10 +1,10 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep3';
-import { stripMaterial } from './world.js?v=1.3.3-sweep3';
-import { FILTER_GLSL } from './scenery/city.js?v=1.3.3-sweep3';
-import { SAFE } from './glsafe.js?v=1.3.3-sweep3';
-import { QSTATE } from './quality.js?v=1.3.3-sweep3';
-import { BAND } from './carpaint.js?v=1.3.3-sweep3';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep4';
+import { stripMaterial } from './world.js?v=1.3.3-sweep4';
+import { FILTER_GLSL } from './scenery/city.js?v=1.3.3-sweep4';
+import { SAFE } from './glsafe.js?v=1.3.3-sweep4';
+import { QSTATE } from './quality.js?v=1.3.3-sweep4';
+import { BAND } from './carpaint.js?v=1.3.3-sweep4';
 const sst = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const F3 = (n) => n.toFixed(3), G3 = (c) => `vec3(${F3(c.r)}, ${F3(c.g)}, ${F3(c.b)})`;
 const calm = typeof matchMedia !== 'undefined' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };

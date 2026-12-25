@@ -1,11 +1,11 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep3';
-import { colorGeom } from '../world.js?v=1.3.3-sweep3';
-import * as D from './detail.js?v=1.3.3-sweep3';
-import * as ART from './starwayart.js?v=1.3.3-sweep3';
-import * as KIT from './starwaykit.js?v=1.3.3-sweep3';
-import { air } from './starwayplan.js?v=1.3.3-sweep3';
-import { RAYS } from '../post.js?v=1.3.3-sweep3';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep4';
+import { colorGeom } from '../world.js?v=1.3.3-sweep4';
+import * as D from './detail.js?v=1.3.3-sweep4';
+import * as ART from './starwayart.js?v=1.3.3-sweep4';
+import * as KIT from './starwaykit.js?v=1.3.3-sweep4';
+import { air } from './starwayplan.js?v=1.3.3-sweep4';
+import { RAYS } from '../post.js?v=1.3.3-sweep4';
 const C = (h) => new THREE.Color(h);
 const CYAN = C('#4af4ff'), PINK = C('#ff4ab0'), MINT = C('#5affc8'), GOLD = C('#ffd36a'), RED = C('#ff2a2a');
 const idx = (T, s) => Math.floor(T.wrapS(s) / T.step) % T.n;

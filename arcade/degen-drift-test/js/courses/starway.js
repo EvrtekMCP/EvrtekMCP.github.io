@@ -1,5 +1,5 @@
 
-import { course } from './route.js?v=1.3.3-sweep3';
+import { course } from './route.js?v=1.3.3-sweep4';
 export const AURORA = course({
 id: 'aurora-ramp', name: 'AURORA RAMP', region: 'starway', difficulty: 110, scenery: 'starway', startOffset: -85,
 blurb: 'One long ramp curling up over its own on-ramp, then the esses in the dark. Nothing below you but weather.',

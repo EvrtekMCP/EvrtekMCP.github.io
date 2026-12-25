@@ -1,5 +1,5 @@
 
-export const VERSION = '1.3.3-sweep3';
+export const VERSION = '1.3.3-sweep4';
 export const TEST_BUILD = true;
 export const GAME_URL = 'https://reimertek.com/arcade/degen-drift-13/';
 export const UI_FLAGS = { cityMap: 1, santaHat: 1, xmasTrees: 1 };

@@ -1,5 +1,5 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep3';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep4';
 export const COURSE_SIZE = 256, LIVE_SIZE = 128, ROOM_SIZE = 256, BUDGET_MS = 1.5;
 export class Reflections {
 constructor(renderer) {

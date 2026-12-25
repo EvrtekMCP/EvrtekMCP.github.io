@@ -1,10 +1,10 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep3';
-import * as ART from './canyonart.js?v=1.3.3-sweep3';
-import * as AT from './canyonatlas.js?v=1.3.3-sweep3';
-import { foliageMaterial } from './alpineart.js?v=1.3.3-sweep3';
-import { BIOME } from './canyonland.js?v=1.3.3-sweep3';
-import { fbm, sstep } from '../world.js?v=1.3.3-sweep3';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep4';
+import * as ART from './canyonart.js?v=1.3.3-sweep4';
+import * as AT from './canyonatlas.js?v=1.3.3-sweep4';
+import { foliageMaterial } from './alpineart.js?v=1.3.3-sweep4';
+import { BIOME } from './canyonland.js?v=1.3.3-sweep4';
+import { fbm, sstep } from '../world.js?v=1.3.3-sweep4';
 const PLANT = {
 sagA: [1.6, 6, 1 / 3, 0, 0.09], sagB: [5, 10, 1 / 3, 0, 0.09], sagC: [7, 12.5, 1 / 3, 0, 0.09], sagD: [9.5, 15, 1 / 3, 0, 0.09], sagE: [8, 13, 1 / 3, 0, 0.09],
 ocotillo: [2.6, 6, 0.5, 0.03, 0.06], joshua: [3.5, 8.5, 0.5, 0.006, 0.08], mesquite: [3, 6.5, 1, 0.01, 0.05], paloverde: [3, 7, 1, 0.025, 0.05],

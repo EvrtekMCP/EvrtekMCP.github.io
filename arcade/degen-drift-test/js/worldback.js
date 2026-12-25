@@ -1,5 +1,5 @@
 
-import { VERSION } from './config.js?v=1.3.3-sweep3';
+import { VERSION } from './config.js?v=1.3.3-sweep4';
 const NIGHT = { harbour: '#1a0f3e', canyon: '#2b0d42', mountain: '#0a0d30', neon: '#160a34', summit: '#2a1454', caldera: '#1a0814', starway: '#0b0830' };
 const got = new Map();
 const picture = (id) => { if (!got.has(id)) got.set(id, fetch(`art/regions/back-${id}.svg?v=${VERSION}`).then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status))))).catch((e) => { got.delete(id); throw e; })); return got.get(id); };

@@ -1,5 +1,5 @@
 
-import { keyName } from './input.js?v=1.3.3-sweep3';
+import { keyName } from './input.js?v=1.3.3-sweep4';
 export const RESET = '<svg class="unsi" viewBox="0 0 48 48" aria-hidden="true"><path d="M10.6 31.4A15.5 15.5 0 1 1 24 39.5" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"/><path d="M4.6 32.6l6.2-3.1 3.4 6.2" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/><rect x="19.4" y="15.4" width="9.2" height="17.2" rx="3.2" fill="currentColor"/><path d="M21 20.8h6l-.8 3h-4.4z" fill="#140a26"/></svg>';
 const STILL = 7 / 3.6, ROLLING = 14 / 3.6, HELD_S = 2, WRONG_S = 2.5;
 export class Unstick {

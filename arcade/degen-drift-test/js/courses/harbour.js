@@ -1,5 +1,5 @@
 
-import { course } from './route.js?v=1.3.3-sweep3';
+import { course } from './route.js?v=1.3.3-sweep4';
 export const DRYDOCK = course({
 id: 'drydock-run', name: 'DRYDOCK RUN', region: 'harbour', difficulty: 10, scenery: 'harbour', startOffset: 75,
 blurb: 'Wide lanes between the container stacks and room to run wide. Learn to link here, before anyone is watching.',

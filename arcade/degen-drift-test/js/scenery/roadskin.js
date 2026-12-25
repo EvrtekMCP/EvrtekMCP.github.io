@@ -1,5 +1,5 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep3';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep4';
 let made = null;
 export function stones(size = 512) {
 if (made && made.image.width >= size) return made; if (made) made.dispose();

@@ -1,7 +1,7 @@
 
-import { letters } from './art.js?v=1.3.3-sweep3';
-import { sweep } from './sweep.js?v=1.3.3-sweep3';
-import { lefty, otherHand, side } from './access.js?v=1.3.3-sweep3';
+import { letters } from './art.js?v=1.3.3-sweep4';
+import { sweep } from './sweep.js?v=1.3.3-sweep4';
+import { lefty, otherHand, side } from './access.js?v=1.3.3-sweep4';
 const f = (v) => +v.toFixed(2), CY = '#36f2ff';
 const glass = () => { const t = document.getElementById('touch'), c = t && sweep('pads') ? getComputedStyle(t) : null, v = (k, d) => (c && c.getPropertyValue(k).trim() ? `rgb(${c.getPropertyValue(k).trim()})` : d); return { on: !!c, GR: v('--gas', '#5dffb0'), WH: v('--brk', '#f4efff'), AM: v('--hnd', '#ffb347') }; };
 const real = (id, col, x, y, w, h) => { const e = document.querySelector('#tc-' + id + ' svg'); return e ? `<svg class="ftp" style="--p:${col.slice(4, -1)}" x="${f(x - w / 2)}" y="${f(y - h / 2)}" width="${f(w)}" height="${f(h)}" viewBox="${e.getAttribute('viewBox')}">${e.innerHTML}</svg>` : ''; };
@@ -14,7 +14,8 @@ const sliding = '<g><ellipse cx="6" cy="16" rx="34" ry="4" fill="#05020c" opacit
 export function picture(id, s, W, H, still = false) {
 const G = glass(), { GR, WH, AM } = G, drift = id === 'pdrift', tilt = s.steer === 'tilt', slide = s.throttle === 'slider', K = Math.min(288 / W, 146 / H), sw = W * K, sh = H * K, k = Math.max(K, 0.3), sx = 160 - sw / 2, sy = 20, R = sx + sw, B = sy + sh;
 const st = { x: sx + 96 * k, y: B - 92 * k, r: 60 * k }, gas = slide ? { x: R - 59 * k, y: B - 124 * k, w: 74 * k, h: 220 * k, r: 37 * k } : { x: R - 64 * k, y: B - 98 * k, w: 100 * k, h: 168 * k, r: 22 * k };
-const hand = { x: R - (slide ? 190 : 208) * k, y: B - 170 * k, r: 44 * k }, brake = { x: R - (slide ? 150 : 168) * k, y: B - 56 * k, r: 42 * k }, D = 2.4, u = k / 0.336;
+const near = sweep('handnear'), hand = { x: R - ((slide ? 190 : 208) - (near ? 38 : 0)) * k, y: B - (near ? 154 : 170) * k, r: 44 * k },
+brake = { x: R - (slide ? 150 : 168) * k, y: B - 56 * k, r: 42 * k }, D = 2.4, u = k / 0.336;
 const L = lefty() ? -1 : 1; if (L < 0) for (const c of [st, gas, hand, brake]) c.x = 320 - c.x;
 const hz = sy + sh * 0.42, cx = sx + sw / 2, pulse = (lo, hi) => anim(still, `<animate attributeName="opacity" values="${lo};${hi};${lo}" dur="1.2s" ${LOOP}/>`);
 const disc = (c, col, ic, on, id) => `<g opacity="${on ? 1 : 0.4}">${on ? `<circle cx="${f(c.x)}" cy="${f(c.y)}" r="${f(c.r + 5)}" fill="${col}" opacity="0.4">${pulse(0.2, 0.55)}</circle>` : ''}<circle cx="${f(c.x)}" cy="${f(c.y)}" r="${f(c.r)}" fill="#150a2c" stroke="${col}" stroke-width="2.2"/>${G.on ? real(id, col, c.x, c.y, c.r * 1.42, c.r * 1.42) : `<g transform="translate(${f(c.x)} ${f(c.y)}) scale(${f(0.52 * u)})" stroke="${col}" fill="none" stroke-width="3.6" stroke-linecap="round">${ic}</g>`}</g>`;

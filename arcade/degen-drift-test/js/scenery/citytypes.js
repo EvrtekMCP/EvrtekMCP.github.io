@@ -1,9 +1,9 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep3';
-import { colorGeom, mergeGeoms } from '../world.js?v=1.3.3-sweep3';
-import * as K from './kit.js?v=1.3.3-sweep3';
-import * as D from './detail.js?v=1.3.3-sweep3';
-import * as P from './props.js?v=1.3.3-sweep3';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep4';
+import { colorGeom, mergeGeoms } from '../world.js?v=1.3.3-sweep4';
+import * as K from './kit.js?v=1.3.3-sweep4';
+import * as D from './detail.js?v=1.3.3-sweep4';
+import * as P from './props.js?v=1.3.3-sweep4';
 const C = (h) => new THREE.Color(h), pick = (R, a) => a[Math.floor(R() * a.length)];
 export const WIN = { office: [2.6, 3.6, 0.64, 0.5], ribbon: [3.6, 3.6, 0.9, 0.44], glass: [1.9, 3.5, 0.86, 0.78], flat: [3.0, 3.1, 0.46, 0.52], pane: [1.5, 3.4, 0.7, 0.6], loft: [3.2, 4.4, 0.8, 0.7], slit: [3.4, 3.4, 0.5, 0.34], hotel: [2.2, 3.0, 0.5, 0.55], blank: [3, 3, 0.02, 0.02] };
 const BRICK = ['#6a3830', '#74483a', '#5a3036', '#7a5040'].map(C), STONE = ['#6a6070', '#5c5868', '#70646a'].map(C), CONC = ['#56545e', '#4c4a56'].map(C), GLASS = ['#1c2c44', '#22263e', '#18303c'].map(C);

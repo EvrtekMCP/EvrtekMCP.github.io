@@ -1,5 +1,5 @@
 
-import { course } from './route.js?v=1.3.3-sweep3';
+import { course } from './route.js?v=1.3.3-sweep4';
 export const PINE_HOLLOW = course({
 id: 'pine-hollow', name: 'PINE HOLLOW', region: 'mountain', difficulty: 45, scenery: 'mountain',
 blurb: 'Pines, a tunnel, then two hairpins dropping into the hollow. Keep it sideways in the dark.',

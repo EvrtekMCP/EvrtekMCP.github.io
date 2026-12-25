@@ -1,8 +1,8 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep3';
-import { fbm, vnoise } from '../world.js?v=1.3.3-sweep3';
-import * as ART from './alpineart.js?v=1.3.3-sweep3';
-import { BIOME, handOf } from './alpine.js?v=1.3.3-sweep3';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep4';
+import { fbm, vnoise } from '../world.js?v=1.3.3-sweep4';
+import * as ART from './alpineart.js?v=1.3.3-sweep4';
+import { BIOME, handOf } from './alpine.js?v=1.3.3-sweep4';
 export class Faces {
 constructor(ctx) { this.ctx = ctx; this.pos = []; this.nrm = []; this.col = []; this.uv = []; this.rk = []; this.L = [0, 0, 0]; this.out = null; }
 tri(a, b, c, kind = 0, seed = 0, uv = null, tint = 1, vis = 1) {

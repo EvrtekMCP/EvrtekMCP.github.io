@@ -1,5 +1,5 @@
 
-import { title as lettering } from './art.js?v=1.3.3-sweep3';
+import { title as lettering } from './art.js?v=1.3.3-sweep4';
 export const painted = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 export const noLine = (e) => navigator.onLine === false || /fetch|import|network|load failed|error loading/i.test(String((e && e.message) || e));
 document.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.classList.add('gone'); }, true);
@@ -25,13 +25,15 @@ stuck(title = '', why) { this.el.classList.toggle('stuck', title !== null); if (
 export function taps(root, fire, selector = '[data-act]') {
 let down = null, quietUntil = 0, at = 0;
 const hit = (el) => { const b = el && el.closest ? el.closest(selector) : null; return b && root.contains(b) && !b.disabled ? b : null; };
-const release = () => { if (down) { down.el.classList.remove('pressed'); down = null; } };
+const away = (e) => { if (down && e.pointerId === down.id) release(); };
+const release = () => { if (!down) return; down.el.classList.remove('pressed'); down = null; removeEventListener('pointerup', away); removeEventListener('pointercancel', away); };
 root.addEventListener('pointerdown', (e) => {
 if (e.button > 0) return;
 const b = hit(e.target); if (!b) return;
 release();
 down = { el: b, id: e.pointerId, type: e.pointerType }; at = performance.now();
 b.classList.add('pressed');
+addEventListener('pointerup', away); addEventListener('pointercancel', away);
 });
 root.addEventListener('pointerup', (e) => {
 if (!down || e.pointerId !== down.id) return;
@@ -42,8 +44,6 @@ quietUntil = performance.now() + 800;
 fire(d.el, at);
 });
 root.addEventListener('pointercancel', release);
-const away = (e) => { if (down && e.pointerId === down.id) release(); };
-addEventListener('pointerup', away); addEventListener('pointercancel', away);
 root.addEventListener('click', (e) => {
 if (performance.now() < quietUntil) { e.preventDefault(); e.stopPropagation(); return; }
 const b = hit(e.target); if (b) fire(b, e.detail ? at : undefined);

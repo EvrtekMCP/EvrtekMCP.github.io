@@ -1,5 +1,5 @@
 
-import { VERSION } from './config.js?v=1.3.3-sweep3';
+import { VERSION } from './config.js?v=1.3.3-sweep4';
 const check = () => {
 if (typeof location === 'undefined' || location.protocol === 'file:') return;
 fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
