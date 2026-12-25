@@ -1,22 +1,22 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep1';
-import { TUNING } from '../config.js?v=1.3.3-sweep1';
-import { Car } from '../car.js?v=1.3.3-sweep1';
-import { CarMesh } from '../carmesh.js?v=1.3.3-sweep1';
-import { Surface } from '../carsurface.js?v=1.3.3-sweep1';
-import { carById, bodyOf } from '../data/cars.js?v=1.3.3-sweep1';
-import { foeById } from '../data/foes.js?v=1.3.3-sweep1';
-import * as G from '../garage.js?v=1.3.3-sweep1';
-import * as S from './slips.js?v=1.3.3-sweep1';
-import { countDuel, emit, tally, most } from '../career.js?v=1.3.3-sweep1';
-import { DUELS, RULES, Leg, verdict, suddenDeath, playerLeads, duelPay, carTune, carProgress, duelCfg } from './duel.js?v=1.3.3-sweep1';
-import { Rival } from './rival.js?v=1.3.3-sweep1';
-import { RivalVoice } from './voice.js?v=1.3.3-sweep1';
-import { view } from '../fit.js?v=1.3.3-sweep1';
-import { sweep } from '../sweep.js?v=1.3.3-sweep1';
-import { stamped } from '../levelui.js?v=1.3.3-sweep1';
-import { slotKey } from '../slots.js?v=1.3.3-sweep1';
-import { STORE } from '../store.js?v=1.3.3-sweep1';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep2';
+import { TUNING } from '../config.js?v=1.3.3-sweep2';
+import { Car } from '../car.js?v=1.3.3-sweep2';
+import { CarMesh } from '../carmesh.js?v=1.3.3-sweep2';
+import { Surface } from '../carsurface.js?v=1.3.3-sweep2';
+import { carById, bodyOf } from '../data/cars.js?v=1.3.3-sweep2';
+import { foeById } from '../data/foes.js?v=1.3.3-sweep2';
+import * as G from '../garage.js?v=1.3.3-sweep2';
+import * as S from './slips.js?v=1.3.3-sweep2';
+import { countDuel, emit, tally, most } from '../career.js?v=1.3.3-sweep2';
+import { DUELS, RULES, Leg, verdict, suddenDeath, playerLeads, duelPay, carTune, carProgress, duelCfg } from './duel.js?v=1.3.3-sweep2';
+import { Rival } from './rival.js?v=1.3.3-sweep2';
+import { RivalVoice } from './voice.js?v=1.3.3-sweep2';
+import { view } from '../fit.js?v=1.3.3-sweep2';
+import { sweep } from '../sweep.js?v=1.3.3-sweep2';
+import { stamped } from '../levelui.js?v=1.3.3-sweep2';
+import { slotKey } from '../slots.js?v=1.3.3-sweep2';
+import { STORE } from '../store.js?v=1.3.3-sweep2';
 const H = 1 / 120;
 export const record = () => { try { const k = slotKey('duels'); return (k && JSON.parse(STORE.getItem(k) || '{}')) || {}; } catch (e) { return {}; } };
 const keep = (r) => { try { const k = slotKey('duels'); if (k) STORE.setItem(k, JSON.stringify(r)); } catch (e) { } };
@@ -45,6 +45,7 @@ const c = this.g.course; if (!c.duel || !DUELS[c.id]) return false;
 const foe = DUELS[c.id].foe; this.slips = this.ui.slips ? this.ui.slips.lights(foe) : null;
 if (!this.slips && !S.beaten(this.g.progress, foe)) return false;
 if (this.slips && this.g.carMesh.bodyId !== bodyOf(this.g.progress.car)) this.g.refreshCar();
+if (sweep('duelbars') || sweep('takekeys')) this.ui.readyPrizes();
 this.dc = null; this.active = true; this.legs = []; this.legNo = 1; this.seed = (Math.random() * 1e9) | 0;
 this.g.duel = this;
 this.startLeg();
@@ -72,7 +73,8 @@ this.hearRival();
 g.hud.root.classList.add('duel');
 this.e['h-duel'].hidden = false;
 this.e['h-duel'].classList.toggle('slips', !!this.slips);
-this.e['d-leg'].textContent = (this.slips ? 'SLIPS · ' : '') + (this.legNo === 3 ? `ONE MORE TIME · ${lead ? 'YOU LEAD' : 'YOU CHASE'}` : `LEG ${this.legNo} OF 2 · ${lead ? 'YOU LEAD' : 'YOU CHASE'}`);
+const role = this.calls ? (lead ? 'LEAD RUN' : 'CHASE RUN') : lead ? 'YOU LEAD' : 'YOU CHASE';
+this.e['d-leg'].textContent = (this.slips ? 'SLIPS · ' : '') + (this.legNo === 3 ? `ONE MORE TIME · ${role}` : `LEG ${this.legNo} OF 2 · ${role}`);
 this.e['d-tagname'].textContent = cfg.who;
 const crew = stamped('art/rivals/tag-' + cfg.foe + '.svg'); if (this.e['d-crew'].getAttribute('src') !== crew) this.e['d-crew'].src = crew;
 if (this.calls) { const F = foeById(cfg.foe) || {}; g.hud.root.style.setProperty('--foe', F.c1 || '#ff3fa4'); this.face = stamped('art/foes/' + cfg.foe + '-portrait.webp'); g.hud.root.style.setProperty('--fx', (FACE[cfg.foe] || 45) + '%'); this.back.querySelector('img').src = this.face; this.sideWas = 0; this.flipAt = -9; this.back.style.opacity = 0; }
@@ -83,7 +85,7 @@ prepare() {
 if (!this.needsPrep()) return;
 const g = this.g, cfg = this.cfg();
 this.rival = new Car(g.track, carTune(cfg.rival, cfg.parts)); this.rivalId = cfg.rival;
-if (this.mesh) { g.scene.remove(this.mesh.group); }
+if (this.mesh) { g.scene.remove(this.mesh.group); this.mesh.dispose(); }
 this.mesh = new CarMesh(G.looksOf(g.progress, cfg.rival), bodyOf(cfg.rival));
 if (G.ownsCar(g.progress, cfg.rival)) this.mesh.setLook(G.looksOf({ cars: {}, garage: [], car: '' }, cfg.rival));
 g.scene.add(this.mesh.group);
@@ -112,8 +114,9 @@ g.state = 'results'; g.hud.show(false); g.showTouch(false); g.hud.root.classList
 this.e['d-tag'].style.opacity = 0;
 this.coast();
 if (L.outright || this.legNo === 3 || (this.legNo === 2 && !suddenDeath(this.legs))) this.finish();
-else { g.sound.music('results'); this.ui.duelLeg(L, this); }
+else { g.sound.music('results'); const go = () => this.ui.duelLeg(L, this); if (g.fin) g.fin.start(this.word(L.score >= 0, 'LEG WON', 'LEG LOST', L.score), go); else go(); }
 }
+word(won, a, b, n) { const F = foeById(this.cfg().foe); return { word: won ? a : b, tone: won ? 'gold2' : 'chrome', glow: won ? '#ff7a3c' : (F && F.c1) || '#ff3fa4', num: (n >= 0 ? '+' : '−') + Math.round(Math.abs(n)).toLocaleString('en-US'), best: won }; }
 next() { this.legNo++; this.startLeg(); }
 restartLeg() { if (this.active && !this.slips) this.startLeg(); }
 cancel() { this.slips = null; this.active = false; this.leg = null; this.g.duel = null; this.g.hud.root.classList.remove('duel'); this.hideRival(); this.zones(true); }
@@ -126,7 +129,7 @@ const v = verdict(this.legs), rec = record(), mine = (rec[c.id] ||= { won: 0, lo
 const firstWin = v.won && !mine.won;
 const pay = duelPay(G.payout, p, c, v, firstWin);
 const open0 = G.openIds(p), L0 = G.levelOf(p), S0 = G.starsOf(p), xp0 = p.xp || 0, xp = G.runXp(p, null, c, { won: v.won, firstWin });
-if (v.won) mine.won++; else mine.lost++;
+if (v.won) mine.won++; else mine.lost++; const cr0 = p.credits;
 p.credits += pay.total; p.earned += pay.total; p.runs++; xp.apply();
 const car0 = carById(p.car), floor = foeById(cfg.foe).floor, worth = G.carValue(p, p.car), mine0 = G.rating(p, p.car, false), theirs = G.rating({ cars: {}, garage: [], car: cfg.rival }, cfg.rival, false);
 const drove = p.car, slips = this.slips ? (v.won ? S.settleWin(p) : S.settleLoss(p, 'race')) : null, value = slips && (slips.value ?? null);
@@ -141,19 +144,23 @@ const X = { from: xp0, total: xp.total, base: xp.base, steps: xp.steps, L0, L1, 
 if (X.opened.length) emit('opened', { p, list: X.opened });
 this.active = false; this.leg = null; g.duel = null; this.slips = null; this.zones(true);
 g.sound.music('results');
-const show = () => this.ui.duelResult({ verdict: v, legs: this.legs, pay, xp: X, cfg, car: carById(cfg.rival), record: mine, firstWin, slips });
+const show = () => this.ui.duelResult({ verdict: v, legs: this.legs, pay, xp: X, cfg, car: carById(cfg.rival), record: mine, firstWin, slips, cr0 });
+const go = () => {
 if (!slips || (v.won && !slips.car)) { show(); return; }
 this.ui.clear(); this.ui.name = 'slips-out';
 if (!v.won) g.refreshCar();
 this.ui.slips.outro(v.won ? 'won' : 'lost', slips, () => { if (slips.champ) this.ui.slips.ending(show); else show(); });
+};
+if (g.fin) g.fin.start(this.word(v.won, 'YOU WIN', 'THEY WIN', v.total), go); else go();
 }
 coast() {
-this.coasting = true; let last = performance.now();
+this.coasting = true; let last = performance.now(), acc = 0, away = sweep('finish') && this.leg && this.leg.rDist > this.leg.pDist ? 3.5 : 0;
 const tick = (now) => {
 if (!this.coasting) return;
-if (this.g.state !== 'results') { this.coasting = false; this.silence(); return; }
-const dt = Math.min(0.05, (now - last) / 1000); last = now;
-for (let k = 0; k < Math.round(dt / H); k++) { this.rival.step(H, { steer: 0, throttle: 0, brake: 0.35, handbrake: 0 }); this.rival.events.length = 0; }
+if (this.g.state !== 'results') { this.coasting = false; this.mesh.group.visible = true; this.silence(); return; }
+const dt = Math.min(0.05, (now - last) / 1000) * (this.g.fin && this.g.fin.on ? 0.5 : 1); last = now;
+const go = this.g.fin && sweep('finish') ? this.g.fin.drive(this.rival, (away -= dt) > 0) : { steer: 0, throttle: 0, brake: 0.35, handbrake: 0 };
+for (acc += dt; acc >= H; acc -= H) { this.rival.step(H, go); this.rival.events.length = 0; }
 this.g.world.lightAt(this.rival.trackI, this.light); this.mesh.update(this.rival, this.light, dt);
 if (this.voice) this.voice.frame(this.rival, this.g.camera, 'asphalt');
 requestAnimationFrame(tick);

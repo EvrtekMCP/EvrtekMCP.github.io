@@ -1,9 +1,9 @@
 
-import * as ART from './art.js?v=1.3.3-sweep1';
-import * as G from './garage.js?v=1.3.3-sweep1';
-import { COURSES } from './courses/index.js?v=1.3.3-sweep1';
-import { BODIES } from './carbodies.js?v=1.3.3-sweep1';
-import { bodyOf } from './data/cars.js?v=1.3.3-sweep1';
+import * as ART from './art.js?v=1.3.3-sweep2';
+import * as G from './garage.js?v=1.3.3-sweep2';
+import { COURSES } from './courses/index.js?v=1.3.3-sweep2';
+import { BODIES } from './carbodies.js?v=1.3.3-sweep2';
+import { bodyOf } from './data/cars.js?v=1.3.3-sweep2';
 const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
 export const ON = !Q.has('test') || Q.has('onboard');
 let asked = false;
@@ -100,6 +100,8 @@ const CSS = `
   padding: 0.55rem 0.7rem 0.55rem 0.6rem; border-radius: 0.9rem; background: rgba(12,6,28,0.92); border: 1px solid rgba(54,242,255,0.55);
   box-shadow: 0 0 18px rgba(54,242,255,0.28), 0 6px 18px rgba(0,0,0,0.5); animation: pginv-in 0.45s cubic-bezier(.2,1.4,.4,1) both; }
 .pginv.worlds { top: auto; bottom: calc(1.1rem + var(--sb, 0px)); } /* (the worlds: in the free corner beside Back) */
+html.sw-bigcontinue.short .pginv:not(.worlds) { top: 38%; right: calc(12px + var(--sr, 0px)); } /* 12-25 (the sweep): a phone's title keeps its three small buttons, and the game's name, in the top corner: the card stands under them, over the sky */
+@media (max-width: 1700px) { html.sw-bigcontinue:not(.short) .pginv:not(.worlds) { top: 33%; } } /* (a tablet, a laptop: it lay over DRIFT) */
 .pginv svg.pgi-ic { width: 2.1rem; height: 2.1rem; flex: none; }
 .pginv .pgit { font-size: 1.05rem; }
 .pginv .pgi-b { display: flex; gap: 0.4rem; }

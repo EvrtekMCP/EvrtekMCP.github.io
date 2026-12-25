@@ -1,7 +1,7 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep1';
-import { NEAR } from './post.js?v=1.3.3-sweep1';
-import { U, GAP, V3, PREMUL, clamp } from './near.js?v=1.3.3-sweep1';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep2';
+import { NEAR } from './post.js?v=1.3.3-sweep2';
+import { U, GAP, V3, PREMUL, clamp } from './near.js?v=1.3.3-sweep2';
 const TN = 40;
 class Trails {
 constructor(near) {
@@ -18,7 +18,7 @@ vertexShader: `attribute vec3 aTan; attribute vec2 aK; uniform float uPix; varyi
           p += s * aK.y * w; vU = aK.y; vK = aK.x * smoothstep(1.2, 4.0, -p.z); vZ = -p.z; gl_Position = projectionMatrix * vec4(p, 1.0); }`,
 fragmentShader: `uniform vec3 uC; varying float vU; varying float vK; varying float vZ;
         ${GAP}
-        void main() { float u = vU * vU; float k = vK * sqrt(vK); vec3 c = uC * (exp(-u * 4.0) * 0.38 * k) + mix(uC, vec3(1.6, 0.4, 0.3), 0.3) * exp(-u * 26.0) * vK * vK * vK * 0.5; gl_FragColor = vec4(c * (1.0 - u) * smoothstep(0.0, 0.2, gap(vZ)), 0.0); }`,
+        void main() { float u = vU * vU; float k = vK * sqrt(max(vK, 0.0)); vec3 c = uC * (exp(-u * 4.0) * 0.38 * k) + mix(uC, vec3(1.6, 0.4, 0.3), 0.3) * exp(-u * 26.0) * vK * vK * vK * 0.5; gl_FragColor = vec4(c * (1.0 - u) * smoothstep(0.0, 0.2, gap(vZ)), 0.0); }`,
 }, PREMUL));
 this.air = near.mesh(g, m, 5);
 }

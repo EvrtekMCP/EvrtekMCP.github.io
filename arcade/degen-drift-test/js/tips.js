@@ -1,13 +1,14 @@
 
-import * as ART from './art.js?v=1.3.3-sweep1';
-import { keyName } from './input.js?v=1.3.3-sweep1';
-import { VERSION } from './config.js?v=1.3.3-sweep1';
-import { slotKey } from './slots.js?v=1.3.3-sweep1';
-import { STORE } from './store.js?v=1.3.3-sweep1';
-import { sweep } from './sweep.js?v=1.3.3-sweep1';
-import { view } from './fit.js?v=1.3.3-sweep1';
+import * as ART from './art.js?v=1.3.3-sweep2';
+import { keyName } from './input.js?v=1.3.3-sweep2';
+import { VERSION } from './config.js?v=1.3.3-sweep2';
+import { slotKey } from './slots.js?v=1.3.3-sweep2';
+import { STORE } from './store.js?v=1.3.3-sweep2';
+import { sweep } from './sweep.js?v=1.3.3-sweep2';
+import { flip, KMH, lefty, mph, otherHand } from './access.js?v=1.3.3-sweep2';
+import { view } from './fit.js?v=1.3.3-sweep2';
 const ART_CACHE = new Map();
-const DRAWN = { pthumbs: 'pthumbs', start: 'pdrift' }, phoneArt = (id, g) => import('./firsttips.js?v=1.3.3-sweep1').then((M) => M.picture(DRAWN[id], g.settings, view.w, view.h, still())).catch(() => null);
+const DRAWN = { pthumbs: 'pthumbs', start: 'pdrift' }, phoneArt = (id, g) => import('./firsttips.js?v=1.3.3-sweep2').then((M) => M.picture(DRAWN[id], g.settings, view.w, view.h, still())).catch(() => null);
 function tipArt(id) {
 if (!ART_CACHE.has(id)) ART_CACHE.set(id, fetch('art/tips/' + id + '.svg?v=' + VERSION).then((r) => (r.ok ? r.text() : null)).catch(() => null));
 return ART_CACHE.get(id);
@@ -100,7 +101,7 @@ const dashes = [0, 1, 2, 3, 4].map((i) => `<rect x="${x - 3}" y="${52 + i * 8}" 
 const gantry = `<path d="M${x} 46 V98" stroke="#3b3160" stroke-width="4"/><path d="M${x - 2.6} 47 V97" stroke="${cyan}" stroke-width="1.4"/><path d="M${x + 2.6} 47 V97" stroke="#ff3fa4" stroke-width="1.4"/><rect x="${x - 5}" y="42" width="10" height="7" rx="1.6" fill="#d8b02c"/><rect x="${x - 5}" y="93" width="10" height="7" rx="1.6" fill="#d8b02c"/>`;
 const flash = seen(D, at, at + 0.07, `<circle cx="${x}" cy="45" r="11" fill="#fff" opacity="0.85"/><circle cx="${x}" cy="97" r="11" fill="#fff" opacity="0.85"/><rect width="160" height="100" fill="#fff" opacity="0.18"/>`);
 return road('M-12 72 H172', 40) + dashes + car('M-24 72 H 200', D, { slip: 0, smoke: '', at: [x, 72, 0] }) + gantry + flash
-+ seen(D, at, 1, txt(10, 26, '167', 22, '#fff') + txt(51, 26, 'KM/H', 8, cyan) + txt(84, 26, '+4,200', 15, '#5dffb0'), true);
++ seen(D, at, 1, txt(10, 26, mph() ? '104' : '167', 22, '#fff') + txt(51, 26, KMH(), 8, cyan) + txt(84, 26, '+4,200', 15, '#5dffb0'), true);
 },
 duel() {
 const body = (x, y, col) => `<rect x="${x}" y="${y}" width="26" height="13" rx="4" fill="${col}"/><rect x="${x + 15}" y="${y + 2.5}" width="7" height="8" rx="2" fill="#140a24" opacity="0.7"/>`;
@@ -230,6 +231,7 @@ pthumbs: (c) => (c.tilt ? '' : 'LEFT THUMB: ANYWHERE'),
 pstick: () => 'LEFT THUMB STEERS', ppedals: () => 'RIGHT THUMB: GAS',
 };
 const DUEL_OK = new Set(['duel', 'start', 'damage', 'garage', 'pstick', 'ppedals', 'pways', 'pthumbs']);
+const HANDS = new Set(['pstick', 'ppedals', 'pways', 'pthumbs']);
 const FOLDED = ['pstick', 'ppedals'];
 export class Tips {
 constructor(game) {
@@ -256,9 +258,9 @@ again() { this.s = { seq: 0, recent: [], done: [] }; write(this.s); }
 get fresh() { return this.s.done.length === 0; }
 ctx() { const g = this.g, safe = g.settings && g.settings.palette === 'safe'; return { touch: g.input.touch, tilt: g.settings.steer === 'tilt', pink: safe ? 'amber' : 'pink', handKey: keyName(g.input.keysFor('hand')[0]).toUpperCase(), keys: Object.fromEntries(['hand', 'left', 'right'].map((a) => [a, keyName(g.input.keysFor(a)[0]).toUpperCase()])) }; }
 html({ tip, n }) {
-const c = this.ctx(), k = n >= 0 ? `THE BASICS &middot; ${n + 1} OF ${this.basics().length}` : 'TIP', lab = LABEL[tip.id] && LABEL[tip.id](c), [title, text] = c.tilt && tip.tilt ? tip.tilt : [tip.title, tip.text(c)];
-return `<div class="ltip" data-tip="${tip.id}" role="group" aria-label="Tip"><svg class="ldemo" viewBox="0 0 160 100" aria-hidden="true">${DEMO[tip.id](c)}${still() ? '' : KEEP}</svg>
-      <div class="ltext"><div class="kicker">${k}</div>${ART.title(title, 'ltitle')}<p>${text}</p>${lab ? `<div class="lkeys">${lab}</div>` : ''}</div></div>`;
+const c = this.ctx(), k = n >= 0 ? `THE BASICS &middot; ${n + 1} OF ${this.basics().length}` : 'TIP', lab = LABEL[tip.id] && LABEL[tip.id](c), [title, text] = c.tilt && tip.tilt ? tip.tilt : [tip.title, HANDS.has(tip.id) ? otherHand(tip.text(c)) : tip.text(c)];
+return `<div class="ltip" data-tip="${tip.id}" role="group" aria-label="Tip"><svg class="ldemo" viewBox="0 0 160 100" aria-hidden="true">${HANDS.has(tip.id) && DEMO[tip.id] ? flip(DEMO[tip.id](c), 160) : DEMO[tip.id](c)}${still() ? '' : KEEP}</svg>
+      <div class="ltext"><div class="kicker">${k}</div>${ART.title(title, 'ltitle')}<p>${text}</p>${lab ? `<div class="lkeys">${HANDS.has(tip.id) ? otherHand(lab) : lab}</div>` : ''}</div></div>`;
 }
 }
 export class TipScreen {
@@ -267,7 +269,7 @@ this.g = game; this.tips = tips; this.L = game.loader;
 this.boot = document.getElementById('boot'); this.el = document.getElementById('boot-tip');
 this.up = false; this.ready = false; this.shown = null;
 this.boot.addEventListener('pointerdown', (e) => { if (this.up && e.button <= 0) this.skip(); });
-if (sweep('firsttips') && game.input.touch && tips.fresh) import('./firsttips.js?v=1.3.3-sweep1').catch(() => null);
+if (sweep('firsttips') && game.input.touch && tips.fresh) import('./firsttips.js?v=1.3.3-sweep2').catch(() => null);
 }
 async show(label, boss = null, duel = false) {
 this.upAt = performance.now(); this.doneAt = this.goneAt = 0;
@@ -279,7 +281,7 @@ this.el.innerHTML = this.tips.html(this.shown);
 const mine = first && DRAWN[id]; if (mine) el.firstElementChild.classList.add('big');
 (this.shown.tip.drawn ? Promise.resolve(null) : mine ? phoneArt(id, this.g) : tipArt(id)).then((svg) => { const slot = el.querySelector('.ldemo'); if (!svg || !slot || !el.contains(slot)) return;
 const t = document.createElement('template'); t.innerHTML = still() ? svg.replace(/<animate[^>]*\/>/g, '') : svg;
-const art = t.content.querySelector('svg'); if (!art) return; art.setAttribute('class', 'ldemo art'); art.setAttribute('aria-hidden', 'true'); slot.replaceWith(art); });
+const art = t.content.querySelector('svg'); if (!art) return; art.setAttribute('class', 'ldemo art'); art.setAttribute('aria-hidden', 'true'); if (!mine && HANDS.has(id) && lefty()) { const B = art.viewBox.baseVal; art.innerHTML = `<g transform="translate(${2 * B.x + B.width} 0) scale(-1 1)">${art.innerHTML}</g>`; } slot.replaceWith(art); });
 const nx = this.tips.peek && this.tips.peek(); if (nx && !(first && DRAWN[nx])) tipArt(nx); }
 clearTimeout(this.outT); this.boot.classList.remove('tipout', 'ready'); this.boot.classList.add('tipping');
 await this.L.show(label);

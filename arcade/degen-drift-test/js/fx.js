@@ -1,8 +1,8 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep1';
-import { QSTATE } from './quality.js?v=1.3.3-sweep1';
-import { PAL } from './look.js?v=1.3.3-sweep1';
-import { sweep } from './sweep.js?v=1.3.3-sweep1';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep2';
+import { QSTATE } from './quality.js?v=1.3.3-sweep2';
+import { PAL } from './look.js?v=1.3.3-sweep2';
+import { sweep } from './sweep.js?v=1.3.3-sweep2';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export class Smoke {
 constructor(count) {
@@ -85,6 +85,7 @@ this.mat.uniforms.density.value += (d - this.mat.uniforms.density.value) * 0.1;
 return Math.max(0.2, Math.min(1, 24 / Math.max(24, near)));
 }
 }
+const RUBBER = sweep('skids'), MARK = { neon: [0.012, 0.013, 0.02, 0.62], summit: [0.012, 0.02, 0.055, 0.8] };
 export class Skids {
 constructor(quads, cap = quads) {
 this.n = quads; this.head = 0; this.cap = cap = Math.max(cap, quads); quads = cap;
@@ -108,12 +109,26 @@ fragmentShader: `varying float vA;
         #include <fog_fragment>
         }`,
 });
+if (RUBBER) {
+const m = this.mat; m.uniforms.uMark = this.uMark = { value: new THREE.Vector4(0.012, 0.01, 0.016, 1) };
+m.vertexShader = m.vertexShader.replace('varying float vA;', 'varying float vA; varying float vU; varying vec2 vP;').replace('void main() {', 'void main() { vU = float(gl_VertexID % 2) * 2.0 - 1.0; vP = (modelMatrix * vec4(position, 1.0)).xz;');
+m.fragmentShader = `uniform vec4 uMark; varying float vA; varying float vU; varying vec2 vP;
+        #include <fog_pars_fragment>
+        float h1(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+        float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1.0, 0.0)), f.x), mix(h1(i + vec2(0.0, 1.0)), h1(i + 1.0), f.x), f.y); }
+        void main() { if (vA < 0.004) discard; float u = abs(vU), px = fwidth(vU), f = smoothstep(0.1, 0.5, px), n = mix(vn(vP * 5.0) * 0.6 + vn(vP * 31.0) * 0.4, 0.5, f);
+          float edge = 1.0 - smoothstep(0.66 + 0.16 * n - px * 0.5, 1.0, u), groove = 1.0 - 0.5 * (1.0 - smoothstep(0.05, 0.12 + px, abs(u - 0.36))) * (1.0 - smoothstep(0.1, 0.35, px));
+          gl_FragColor = vec4(uMark.rgb, vA * uMark.a * edge * groove * (0.6 + 0.3 * n + 0.12 * u));
+        #include <fog_fragment>
+        }`;
+}
 this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 1;
 this.last = [null, null, null, null]; this.lo = Infinity; this.hi = -1;
 g.setDrawRange(0, this.n * 6);
 }
 setLength(n) { n = Math.max(1, Math.min(this.cap, n)); if (n === this.n) return; this.n = n; this.mat.uniforms.total.value = n; this.mesh.geometry.setDrawRange(0, n * 6); this.head = 0; this.aA.array.fill(0); this.aA.clearUpdateRanges(); this.aA.needsUpdate = true; this.lift(); }
 mark(w, p, dx, dz, a) {
+if (RUBBER) return this.rub(w, p, dx, dz, a);
 const half = 0.12, L = [p[0] + dx * half, p[1] + 0.03, p[2] + dz * half], Rr = [p[0] - dx * half, p[1] + 0.03, p[2] - dz * half];
 const prev = this.last[w];
 if (a <= 0.02) { this.last[w] = null; return; }
@@ -126,6 +141,19 @@ A.set([prev.a, prev.a, a, a], q * 4);
 this.lo = Math.min(this.lo, q); this.hi = Math.max(this.hi, q);
 this.last[w] = { L, R: Rr, a };
 }
+rub(w, p, dx, dz, a) {
+let o = this.last[w]; const on = a > 0.02, d = o ? Math.hypot(p[0] - o.p[0], p[2] - o.p[2]) : 0;
+if (!o || d > 3) { this.last[w] = on ? { p: [...p], a: 0, L: null, run: 0 } : null; return; }
+if (d < (on ? 0.3 : 0.6)) return;
+if (!on && !o.L) { this.last[w] = null; return; }
+const k = (on ? 1 : Math.min(1, 0.5 / d)), q = [0, 1, 2].map((i) => o.p[i] + (p[i] - o.p[i]) * k), nx = (p[2] - o.p[2]) / d, nz = -(p[0] - o.p[0]) / d;
+if (o.L && nx * o.nx + nz * o.nz < 0.2) { o.L = null; o.a = o.run = 0; }
+const c = Math.min(1, Math.abs(nx * dx + nz * dz)), half = 0.12 * c + 0.175 * Math.sqrt(1 - c * c), at = (r, h, s) => [r[0] + nx * h * s, r[1] + 0.03, r[2] + nz * h * s], L = at(q, half, 1), R = at(q, half, -1);
+if (!o.L) { o.L = at(o.p, half * 0.7, 1); o.R = at(o.p, half * 0.7, -1); }
+const run = o.run + d, e = on ? a * Math.min(1, run / 0.6) : 0, i = this.head; this.head = (this.head + 1) % this.n;
+this.aP.array.set([...o.L, ...o.R, ...L, ...R], i * 12); this.aA.array.set([o.a, o.a, e, e], i * 4); this.lo = Math.min(this.lo, i); this.hi = Math.max(this.hi, i);
+this.last[w] = on ? { p: q, a: e, L, R, nx, nz, run } : null;
+}
 lift() { this.last = [null, null, null, null]; }
 flush() {
 this.uHead.value = this.head;
@@ -135,7 +163,7 @@ this.aP.clearUpdateRanges(); this.aP.addUpdateRange(lo * 12, (hi - lo + 1) * 12)
 this.aA.clearUpdateRanges(); this.aA.addUpdateRange(lo * 4, (hi - lo + 1) * 4); this.aA.needsUpdate = true;
 this.lo = Infinity; this.hi = -1;
 }
-clear() { this.aA.array.fill(0); this.aA.clearUpdateRanges(); this.aA.needsUpdate = true; this.lift(); }
+clear(where) { if (RUBBER) this.uMark.value.fromArray(MARK[where] || [0.012, 0.01, 0.016, 1]); this.aA.array.fill(0); this.aA.clearUpdateRanges(); this.aA.needsUpdate = true; this.lift(); }
 }
 export class Sparks {
 constructor(count = 96) {

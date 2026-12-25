@@ -1,6 +1,7 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep1';
-import { colorGeom, mergeGeoms } from './world.js?v=1.3.3-sweep1';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep2';
+import { colorGeom, mergeGeoms } from './world.js?v=1.3.3-sweep2';
+import { spd } from './access.js?v=1.3.3-sweep2';
 const CYAN = new THREE.Color('#36f2ff'), PINK = new THREE.Color('#ff3fa4');
 const STEEL = new THREE.Color(0.13, 0.12, 0.17), HEAD = new THREE.Color(0.62, 0.5, 0.1);
 const BOARD = { w: 5.4, wTunnel: 3.5, px: 420, py: 136 };
@@ -20,7 +21,7 @@ g.strokeStyle = hot ? '#ffd36a' : '#36f2ff'; g.lineWidth = 5; g.strokeRect(6, 6,
 const c = hot ? '#ffd36a' : '#ff3fa4'; g.fillStyle = c; g.shadowColor = c; g.shadowBlur = 12;
 g.beginPath(); if (g.roundRect) g.roundRect(34, 46, 92, 60, 10); else g.rect(34, 46, 92, 60); g.fill(); g.fillRect(58, 32, 36, 18);
 g.shadowBlur = 0; g.fillStyle = '#07040f'; g.beginPath(); g.arc(80, 76, 21, 0, 7); g.fill(); g.fillStyle = c; g.beginPath(); g.arc(80, 76, 11, 0, 7); g.fill();
-const s = kmh > 0 ? String(Math.round(kmh)).padStart(3, ' ') : '---', on = kmh > 0 ? (hot ? '#fff0b8' : '#bdfbff') : '#5a4a7a', off = '#150d24';
+const s = kmh > 0 ? String(Math.round(spd(kmh))).padStart(3, ' ') : '---', on = kmh > 0 ? (hot ? '#fff0b8' : '#bdfbff') : '#5a4a7a', off = '#150d24';
 g.shadowColor = hot ? '#ffd36a' : '#36f2ff'; g.shadowBlur = kmh > 0 ? 10 : 0;
 for (let k = 0; k < 3; k++) if (s[k] !== ' ') digit(g, s[k], 166 + k * 82, 32, 50, 72, on, off);
 g.restore();
@@ -100,6 +101,7 @@ group, list, feet,
 setBests(arr) { list.forEach((_, k) => { const v = Math.round((arr && arr[k]) || 0); if (v !== bests[k] || hots[k]) { bests[k] = v; hots[k] = false; draw(k); } }); },
 best(k, kmh) { bests[k] = Math.round(kmh); hots[k] = true; draw(k); },
 flash(k, strength = 1) { fm.uniforms.which.value = k; amt = strength; t0 = now; burst.visible = true; },
+redraw() { list.forEach((_, k) => draw(k)); },
 show(on) { group.visible = !!on; },
 update(t) { now = t; if (!burst.visible) return; const f = 1 - (t - t0) / FLASH_S; if (t0 < 0 || f <= 0 || f > 1.01) { burst.visible = false; return; } fm.uniforms.k.value = f * f * amt; },
 };

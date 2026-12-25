@@ -1,12 +1,13 @@
 
-import { VERSION } from './config.js?v=1.3.3-sweep1';
-import * as G from './garage.js?v=1.3.3-sweep1';
-import * as EM from './emblems.js?v=1.3.3-sweep1';
-import * as ART from './art.js?v=1.3.3-sweep1';
-import { rank, tierOf, toneOf } from './ranks.js?v=1.3.3-sweep1';
-import { REGIONS } from './courses/index.js?v=1.3.3-sweep1';
-import { carById, bodyOf } from './data/cars.js?v=1.3.3-sweep1';
-import * as CB from './classbadges.js?v=1.3.3-sweep1';
+import { VERSION } from './config.js?v=1.3.3-sweep2';
+import * as G from './garage.js?v=1.3.3-sweep2';
+import * as EM from './emblems.js?v=1.3.3-sweep2';
+import * as ART from './art.js?v=1.3.3-sweep2';
+import { rank, tierOf, toneOf } from './ranks.js?v=1.3.3-sweep2';
+import { REGIONS } from './courses/index.js?v=1.3.3-sweep2';
+import { carById, bodyOf } from './data/cars.js?v=1.3.3-sweep2';
+import * as CB from './classbadges.js?v=1.3.3-sweep2';
+import { sweep } from './sweep.js?v=1.3.3-sweep2';
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 export const stamped = (p) => `${p}?v=${VERSION}`;
 const pct = (f) => (Math.max(0, Math.min(1, f)) * 100).toFixed(1) + '%';
@@ -16,7 +17,7 @@ export const carBadge = (id, locked = false, cls = '') => `<img class="carbadge 
 export const rivalTag = (who, px = 28, cls = '') => `<img class="rtag-art ${cls}" src="${stamped(`art/rivals/tag-${who.toLowerCase().replace(/ /g, '-')}.svg`)}" width="${px}" height="${px}" alt="" draggable="false">`;
 export const stampImg = (name, cls = '') => `<img class="stamp ${cls}" src="${stamped(`art/stamps/stamp-${name}.svg`)}" alt="" draggable="false">`;
 export function levelRow(p, { hex = 30, share = true, extra = '' } = {}) {
-const I = G.levelInfo(p.xp);
+const I = G.levelInfo(p.xp); if (I.level >= 70 && sweep('headfit')) hex = Math.round(hex * (I.level < 90 ? 0.9 : 0.77));
 return `<div class="lvrow">${rank(I.level, hex)}<div class="lvbar" aria-label="Level ${I.level}"><i style="width:${pct(I.frac)}"></i></div>${share ? `<button class="icon-btn lvshare" data-act="share" aria-label="Brag">${EM.share(22)}</button>` : ''}${extra}</div>`;
 }
 export function verdictHtml(p, c, cls = '') {
@@ -41,35 +42,47 @@ duellost: (s) => [EM.xp(22), `×${s.mult.toFixed(2).replace(/0$/, '')}`, 'grey',
 firstwin: (s) => [EM.firstClear(22), `+${fmt(s.add)}`, 'cyan', 'FIRST WIN'],
 };
 const chipHtml = (s) => { const c = (CHIP[s.k] || (() => [EM.xp(22), '+' + fmt(s.add || 0), 'cyan', '']))(s); return `<span class="chip ${c[2]}">${c[0]}${ART.title(c[1], 'ct', c[2])}${c[3] ? `<small>${c[3]}</small>` : ''}</span>`; };
+const chipsOf = (X) => (sweep('xpclimb') ? X.steps.filter((s) => !(s.k === 'stars' && s.mult < 1)) : X.steps);
+const badge = (L) => {
+if (!sweep('headfit') || L < 40) return `<span class="xprank">${rank(L, 34)}</span>`;
+const low = document.documentElement.classList.contains('short'), hex = low && L >= 90 ? 28 : 34, u = hex / 75, up = L < 70 ? 0 : (L < 90 ? 31 : 45) * u - (low ? 5 : 2), side = (38 + Math.min(6, Math.floor(L / 10) - 4) * 4) * u - (low ? 9 : 5);
+return `<span class="xprank" style="margin:${Math.max(0, Math.round(up))}px ${Math.max(0, Math.round(side))}px ${L < 90 ? 0 : Math.max(0, Math.round(up))}px">${rank(L, hex)}</span>`;
+};
 export function xpBlock(X) {
 const I = G.levelInfo(X.from);
-return `<div class="xpbox"><div class="xprow"><span class="xprank">${rank(I.level, 34)}</span>
-    <div class="xpmid"><div class="xpbar"><i style="width:${pct(I.frac)}"></i></div><div class="xpchips"></div></div>
+return `<div class="xpbox"><div class="xprow">${badge(I.level)}
+    <div class="xpmid"><div class="xpbar"><i style="width:${pct(I.frac)}"></i></div><div class="xpchips">${sweep('steady') ? chipsOf(X).map(chipHtml).join('').replace(/class="chip/g, 'class="wait chip') : ''}</div></div>
     <span class="xpgain">${EM.xp(26)}<span class="xpn">${ART.title('+0', 'xpnum', 'cyan')}</span></span>
     <button class="icon-btn lvshare" data-act="share" aria-label="Brag">${EM.share(22)}</button></div></div>`;
 }
 export function reveal(ui, root, X, delay = 0) {
 const box = root.querySelector('.xpbox'); if (!box) return;
-const bar = box.querySelector('.xpbar i'), num = box.querySelector('.xpn'), chips = box.querySelector('.xpchips'), badge = box.querySelector('.xprank');
-let L = G.levelInfo(X.from).level, upFired = false;
+const bar = box.querySelector('.xpbar i'), num = box.querySelector('.xpn'), chips = box.querySelector('.xpchips'); let bdg = box.querySelector('.xprank');
+let L = G.levelInfo(X.from).level, upFired = false, ended = false;
+const climb = sweep('xpclimb'), kept = chipsOf(X), wait = [...chips.children], seen = new Set();
+const chipIn = (s) => { let c = wait[kept.indexOf(s)]; seen.add(s); if (c) c.classList.remove('wait'); else { chips.insertAdjacentHTML('beforeend', chipHtml(s)); c = chips.lastElementChild; } return c; };
 const show = (gain) => {
 const I = G.levelInfo(X.from + gain);
 bar.style.width = pct(I.frac); num.innerHTML = ART.title('+' + fmt(gain), 'xpnum', 'cyan');
 if (I.level !== L) {
-L = I.level; badge.innerHTML = rank(L, 34); box.classList.remove('roll'); void box.offsetWidth; box.classList.add('roll');
-if (!upFired) { upFired = true; ui.levelUp(X, L); } else ui.levelUpMore(L);
+L = I.level; bdg.insertAdjacentHTML('afterend', badge(L)); bdg.remove(); bdg = box.querySelector('.xprank'); box.classList.remove('roll'); void box.offsetWidth; box.classList.add('roll');
+if (climb) { if (!upFired && X.L1 > X.L0 && L >= X.L1) { upFired = true; ui.levelUp(X, X.L1); } }
+else if (!upFired) { upFired = true; ui.levelUp(X, L); } else ui.levelUpMore(L);
 }
 };
-const segs = [{ to: X.base, ms: 650 }].concat(X.steps.map((s) => ({ to: s.total, ms: 450, step: s })));
-if (still()) { for (const s of X.steps) chips.insertAdjacentHTML('beforeend', chipHtml(s)); show(X.total); return; }
+let segs = [{ to: X.base, ms: 650 }].concat(X.steps.map((s) => ({ to: s.total, ms: 450, step: s })));
+if (climb) { const m = X.steps.filter((s) => s.mult != null), k = m.filter((s) => kept.includes(s)); segs = [{ to: m.length ? m[m.length - 1].total : X.base, ms: 650 + 200 * k.length, steps: k }].concat(X.steps.filter((s) => s.mult == null).map((s) => ({ to: s.total, ms: 450, step: s }))); }
+box.toEnd = () => { if (ended) return; ended = true; for (const s of kept) if (!seen.has(s)) chipIn(s); show(X.total); };
+if (still()) { box.toEnd(); return; }
 let i = 0, from = 0, t0 = 0;
 const run = (now) => {
-if (!box.isConnected) return;
-const sg = segs[i]; if (!t0) { t0 = now; if (sg.step) { chips.insertAdjacentHTML('beforeend', chipHtml(sg.step)); const c = chips.lastElementChild; c.classList.add('pop'); ui.g.sound.ui('tally', sg.step.mult != null && sg.step.mult < 1 ? -1 : i); } }
+if (!box.isConnected || ended) return;
+const sg = segs[i]; if (sg.steps && t0) sg.steps.forEach((s, j) => { if (!seen.has(s) && now - t0 > 180 + 200 * j) { chipIn(s).classList.add('pop'); ui.g.sound.ui('tally', s.mult < 1 ? -1 : j); } });
+if (!t0) { t0 = now; if (sg.step) { const c = chipIn(sg.step); c.classList.add('pop'); ui.g.sound.ui('tally', sg.step.mult != null && sg.step.mult < 1 ? -1 : i); } }
 const k = Math.min(1, (now - t0) / sg.ms), e = 1 - Math.pow(1 - k, 3);
 show(Math.round(from + (sg.to - from) * e));
 if (k < 1) { requestAnimationFrame(run); return; }
-from = sg.to; i++; t0 = 0;
+from = sg.to; i++; t0 = 0; if (i === segs.length) ended = true;
 if (i < segs.length) { const id = setTimeout(() => requestAnimationFrame(run), 120); (ui.resTs ||= []).push(id); }
 };
 const id = setTimeout(() => requestAnimationFrame(run), delay); (ui.resTs ||= []).push(id);

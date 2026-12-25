@@ -1,9 +1,11 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep1';
-import * as TX from './textures.js?v=1.3.3-sweep1';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep2';
+import * as TX from './textures.js?v=1.3.3-sweep2';
+import { sweep } from './sweep.js?v=1.3.3-sweep2';
+const OUT = sweep('hatout');
 let mats = null;
 const matsOf = () => mats || (mats = {
-red: new THREE.MeshMatcapMaterial({ matcap: TX.matcap('paint', '#d3172e') }),
+red: new THREE.MeshMatcapMaterial({ matcap: TX.matcap('paint', OUT ? '#b0122a' : '#d3172e') }),
 fur: new THREE.MeshMatcapMaterial({ matcap: TX.matcap('paint', '#f3efe9') }),
 });
 function crown(R, H) {
@@ -23,7 +25,7 @@ const B = new THREE.Vector3().crossVectors(T, prevN).normalize(), Nn = new THREE
 const r = rad(t);
 for (let j = 0; j <= M; j++) { const a = j / M * Math.PI * 2; pos.push(p.x + (Nn.x * Math.cos(a) + B.x * Math.sin(a)) * r, p.y + (Nn.y * Math.cos(a) + B.y * Math.sin(a)) * r, p.z + (Nn.z * Math.cos(a) + B.z * Math.sin(a)) * r); }
 }
-for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * (M + 1) + j, b = a + M + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * (M + 1) + j, b = a + M + 1; if (OUT) idx.push(a, a + 1, b, b, a + 1, b + 1); else idx.push(a, b, a + 1, b, b + 1, a + 1); }
 const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
 return { geo: g, tip: spine(1), tipR: rad(1) };
 }

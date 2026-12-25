@@ -1,14 +1,14 @@
 
-import { TUNING } from './config.js?v=1.3.3-sweep1';
-import { CARS, STARTERS, carById } from './data/cars.js?v=1.3.3-sweep1';
-import { tally } from './career.js?v=1.3.3-sweep1';
-import * as ST from './stats.js?v=1.3.3-sweep1';
-import { CATEGORIES, COSMETICS, SETUP, category, cosmetic } from './data/upgrades.js?v=1.3.3-sweep1';
-import { COURSES, REGIONS } from './courses/index.js?v=1.3.3-sweep1';
-import { FOES } from './data/foes.js?v=1.3.3-sweep1';
-import { SLOT_COUNT, META, activeSlot, slotKey, slotKeys, LEGACY } from './slots.js?v=1.3.3-sweep1';
-import { STORE } from './store.js?v=1.3.3-sweep1';
-import { valid as validName, check as checkName } from './playername.js?v=1.3.3-sweep1';
+import { TUNING } from './config.js?v=1.3.3-sweep2';
+import { CARS, STARTERS, carById } from './data/cars.js?v=1.3.3-sweep2';
+import { tally } from './career.js?v=1.3.3-sweep2';
+import * as ST from './stats.js?v=1.3.3-sweep2';
+import { CATEGORIES, COSMETICS, SETUP, category, cosmetic } from './data/upgrades.js?v=1.3.3-sweep2';
+import { COURSES, REGIONS } from './courses/index.js?v=1.3.3-sweep2';
+import { FOES } from './data/foes.js?v=1.3.3-sweep2';
+import { SLOT_COUNT, META, activeSlot, slotKey, slotKeys, LEGACY } from './slots.js?v=1.3.3-sweep2';
+import { STORE } from './store.js?v=1.3.3-sweep2';
+import { valid as validName, check as checkName } from './playername.js?v=1.3.3-sweep2';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const PARTS = ['engine', 'fl', 'fr', 'rl', 'rr', 'body'];
 export const PART_NAMES = { engine: 'Engine', fl: 'Front left', fr: 'Front right', rl: 'Rear left', rr: 'Rear right', body: 'Bodywork' };
@@ -392,7 +392,8 @@ return was;
 }
 export const slotKeyOf = () => slotKey('progress');
 export const loadProgress = (n = activeSlot()) => loadSlot(n) || newProgress();
-export function saveProgress(p) { const k = slotKey('progress'); if (!k) return; try { p.v = SAVE_VERSION; p.last = Date.now(); STORE.setItem(k, JSON.stringify(p)); } catch (e) { } }
+export const kept = { ok: true, told: false };
+export function saveProgress(p) { const k = slotKey('progress'); if (!k) return; try { p.v = SAVE_VERSION; p.last = Date.now(); STORE.setItem(k, JSON.stringify(p)); kept.ok = true; kept.told = false; } catch (e) { kept.ok = false; } }
 export function slotInfo(n) {
 const p = loadSlot(n);
 if (!p || !p.picked) return { n, filled: false };

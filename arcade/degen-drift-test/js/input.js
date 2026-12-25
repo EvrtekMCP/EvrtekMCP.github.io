@@ -1,8 +1,9 @@
 
-import { view } from './fit.js?v=1.3.3-sweep1';
-import { TUNING } from './config.js?v=1.3.3-sweep1';
-import { sweep } from './sweep.js?v=1.3.3-sweep1';
-import { shapeStick } from './stick.js?v=1.3.3-sweep1';
+import { view } from './fit.js?v=1.3.3-sweep2';
+import { TUNING } from './config.js?v=1.3.3-sweep2';
+import { sweep } from './sweep.js?v=1.3.3-sweep2';
+import { lefty, thumbs } from './access.js?v=1.3.3-sweep2';
+import { shapeStick } from './stick.js?v=1.3.3-sweep2';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const ACTIONS = [
 ['left', 'Steer left', 'KeyA'], ['right', 'Steer right', 'KeyD'], ['up', 'Throttle', 'KeyW'], ['down', 'Brake / reverse', 'KeyS'],
@@ -11,6 +12,9 @@ export const ACTIONS = [
 if (sweep('camview')) ACTIONS.splice(-1, 0, ['view', 'Camera', 'KeyC']);
 const ALT = { view: [], left: ['ArrowLeft'], right: ['ArrowRight'], up: ['ArrowUp'], down: ['ArrowDown'], hand: [], nos: ['KeyE'], reset: ['ShiftLeft', 'ShiftRight'], pause: ['KeyP'] };
 export const keyName = (code) => (!code ? 'None' : { Space: 'Space', Escape: 'Esc', ShiftLeft: 'Shift', ShiftRight: 'Right Shift', ControlLeft: 'Ctrl', ControlRight: 'Right Ctrl', AltLeft: 'Alt', Enter: 'Enter', Backspace: 'Backspace', Tab: 'Tab' }[code] || code.replace(/^Key/, '').replace(/^Digit/, '').replace(/^Arrow/, '').replace(/^Numpad/, 'Num '));
+export const NOT = /^(Tab|Enter|NumpadEnter|Backquote|F\d+|(Control|Alt|Meta|OS)(Left|Right)?|ContextMenu|CapsLock|NumLock|ScrollLock|PrintScreen)$/;
+const MOD = /^(Control|Alt|Meta|OS)(Left|Right)?$/;
+export const fixedElsewhere = (a, code) => Object.keys(ALT).some((x) => x !== a && ALT[x].includes(code));
 const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 const two = (d) => `<path class="pk" d="${d}"/><path class="pp" d="${d}"/>`;
 const PAD = {
@@ -26,12 +30,15 @@ constructor(settings) {
 this.settings = settings;
 this.keys = new Set(); this.edges = new Set();
 this.out = { steer: 0, throttle: 0, brake: 0, handbrake: 0, nos: false, analog: false };
-this.touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+this.touch = matchMedia('(pointer: coarse)').matches || ('ontouchstart' in window && !matchMedia('(any-pointer: fine)').matches);
+if (settings.keys) for (const [a, k] of Object.entries(settings.keys)) if (NOT.test(k) && !MOD.test(k)) delete settings.keys[a];
 this.pad = null; this.padPrev = [];
 this.t = { steer: 0, steerOn: false, throttle: 0, brake: 0, hand: 0, nos: false };
 this.press = { source: 'none', raw: 0, base: 0, value: 0, forceSeen: false, radiusSeen: false, rMin: Infinity, rMax: 0, fMin: 1, fMax: 0 };
 this.tilt = { on: false, angle: 0, neutral: null, ok: false };
 addEventListener('keydown', (e) => {
+const mod = (e.ctrlKey || e.metaKey || e.altKey) && !MOD.test(e.code);
+if (mod && !this.capturing && !(this.racing && this.racing() && Object.values(this.settings.keys || {}).some((k) => MOD.test(k)))) return;
 if (e.repeat || e.navTook) return;
 const k = e.code;
 if (e.target && e.target.closest && e.target.closest('input[type="text"], textarea')) { if (k === 'Escape') this.edges.add(k); return; }
@@ -40,6 +47,7 @@ if (this.capturing) { e.preventDefault(); const done = this.capturing; this.capt
 if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(k) || this.mapped().has(k)) e.preventDefault();
 this.keys.add(k); this.edges.add(k);
 });
+addEventListener('pointerdown', (e) => { if (this.capturing && !(e.target.closest && e.target.closest('[data-act="rebind"]'))) this.letGo(); }, true);
 addEventListener('keyup', (e) => this.keys.delete(e.code));
 addEventListener('blur', () => this.keys.clear());
 }
@@ -53,7 +61,8 @@ return [(ks && ks[a]) || def, ...ALT[a]];
 held(a) { for (const k of this.keysFor(a)) if (this.keys.has(k)) return true; return false; }
 pressed(a) { return this.edge(...this.keysFor(a)); }
 mapped() { const m = new Set(); for (const [a] of ACTIONS) for (const k of this.keysFor(a)) m.add(k); return m; }
-capture(done) { this.capturing = done; this.keys.clear(); }
+capture(done, undo = null) { this.capturing = done; this.undo = undo; this.keys.clear(); }
+letGo() { if (!this.capturing) return; this.capturing = null; const f = this.undo; this.undo = null; if (f) f(); }
 endFrame() { this.edges.clear(); }
 mountTouch(root) {
 this.root = root;
@@ -82,7 +91,7 @@ this.applyLayout();
 }
 applyLayout() {
 if (!this.el) return;
-const s = this.settings;
+const s = this.settings; thumbs(s);
 this.root.dataset.throttle = s.throttle; this.root.dataset.steer = s.steer;
 this.el.slider.hidden = s.throttle !== 'slider';
 this.el.gas.hidden = s.throttle === 'slider';
@@ -108,6 +117,7 @@ const d = away(el); if (d < bd) { bd = d; best = name; }
 }
 if (best) return best;
 if (this.wheel && !this.el.tiltEl.hidden && away(this.el.tiltEl) < 10) return 'wheel';
+if (lefty()) return x >= view.x + view.w * 0.5 && y > view.y + view.h * 0.3 && this.steerBy() === 'stick' && !document.elementsFromPoint(x, y).some((e) => e.dataset && e.dataset.tpass != null) ? 'stick' : null;
 if (x < view.x + view.w * 0.5 && this.steerBy() === 'stick') return 'stick';
 return null;
 }

@@ -1,10 +1,11 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep1';
-import { RAYS, PRE, COMBINE } from './post.js?v=1.3.3-sweep1';
-import { sweep } from './sweep.js?v=1.3.3-sweep1';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep2';
+import { RAYS, PRE, COMBINE } from './post.js?v=1.3.3-sweep2';
+import { sweep } from './sweep.js?v=1.3.3-sweep2';
+import { SAFE } from './glsafe.js?v=1.3.3-sweep2';
 const HASH = 'float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }';
-const MASK = `uniform sampler2D tex; uniform sampler2D tDepth; uniform vec2 texel; uniform vec2 uSun; uniform float uAsp; varying vec2 vUv;
-vec3 t(vec2 o) { vec2 q = vUv + texel * o; return min(texture2D(tex, q).rgb, vec3(1.6)) * step(0.99995, texture2D(tDepth, q).x); }
+const MASK = `uniform sampler2D tex; uniform sampler2D tDepth; uniform vec2 texel; uniform vec2 uSun; uniform float uAsp; varying vec2 vUv;${SAFE}
+vec3 t(vec2 o) { vec2 q = vUv + texel * o; return min(ddSafe(texture2D(tex, q).rgb), vec3(1.6)) * step(0.99995, texture2D(tDepth, q).x); }
 void main() {
   vec3 c = (t(vec2(-1.0, -1.0)) + t(vec2(1.0, -1.0)) + t(vec2(-1.0, 1.0)) + t(vec2(1.0, 1.0))) * 0.25; vec2 d = (vUv - uSun) * vec2(uAsp, 1.0);
   float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(0.1, 0.7, l) * exp(-dot(d, d) * 2.6), 1.0);
@@ -33,7 +34,7 @@ const BLUR = `
     v *= k * uBlur; float len = length(v * vec2(uWide, 1.0)), cap = 0.1; v *= min(1.0, cap / max(len, 1e-5));
     if (len > 0.0012) {
       float j = ign(gl_FragCoord.xy) - 0.5; vec3 a = c; float n = 1.0;
-      for (int i = 0; i < 14; i++) { vec2 q = vUv + v * ((float(i) + 0.5 + j) / 14.0 - 0.35); float w = 1.0 - onCar(q, lz(textureLod(tDepth, q, 0.0).x)); a += min(textureLod(scene, q, 0.0).rgb, vec3(4.0)) * w; n += w; }
+      for (int i = 0; i < 14; i++) { vec2 q = vUv + v * ((float(i) + 0.5 + j) / 14.0 - 0.35); float w = 1.0 - onCar(q, lz(textureLod(tDepth, q, 0.0).x)); a += min(ddSafe(textureLod(scene, q, 0.0).rgb), vec3(4.0)) * w; n += w; }
       c = a / n;
     }
   }

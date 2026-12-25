@@ -1,5 +1,5 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep1';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep2';
 const lin = (hex) => new THREE.Color(hex);
 const BASE = {
 zenith: '#130a33', sky: '#3b1a66', horizonAway: '#c03c7c', horizonSun: '#ff8a3c', sunCore: '#fff1b8',
@@ -20,7 +20,8 @@ export function sunDir() { return SUN; }
 const v3 = (c) => `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
 let EPOCH = 0;
 const baseKey = THREE.Material.prototype.customProgramCacheKey;
-THREE.Material.prototype.customProgramCacheKey = function () { return baseKey.call(this) + '|fog' + EPOCH; };
+THREE.Material.prototype.customProgramCacheKey = function () { return baseKey.call(this) + (this.fog ? '|fog' + EPOCH : ''); };
+export function refog(scene, ...not) { for (const o of scene.children) if (!not.includes(o)) o.traverse((x) => { for (const m of [].concat(x.material || [])) { if (m.fog) m.dispose(); m.needsUpdate = true; } }); }
 export function setLook(look = {}) {
 for (const [k, v] of Object.entries(BASE)) PAL[k].set((look.pal && look.pal[k]) || v);
 K = { sun: look.sunK ?? 1.25, amb: look.ambK ?? 0.62 };

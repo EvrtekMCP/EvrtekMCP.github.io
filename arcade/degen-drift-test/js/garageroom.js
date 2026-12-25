@@ -1,9 +1,9 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep1';
-import { grain } from './textures.js?v=1.3.3-sweep1';
-import { NameSign } from './garagesign.js?v=1.3.3-sweep1';
-import { FloorMirror } from './floormirror.js?v=1.3.3-sweep1';
-import { colour as classColour } from './classbadges.js?v=1.3.3-sweep1';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep2';
+import { grain } from './textures.js?v=1.3.3-sweep2';
+import { NameSign } from './garagesign.js?v=1.3.3-sweep2';
+import { FloorMirror } from './floormirror.js?v=1.3.3-sweep2';
+import { colour as classColour } from './classbadges.js?v=1.3.3-sweep2';
 export const ROOM_AT = new THREE.Vector3(0, -400, 0);
 export const ROOM = { xw: 10.5, zb: -5.4, zf: 19, h: 6.0 };
 export const DISC = { r: 2.55, h: 0.06 };

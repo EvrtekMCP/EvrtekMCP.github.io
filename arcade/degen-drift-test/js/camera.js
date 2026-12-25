@@ -1,7 +1,8 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep1';
-import { TUNING } from './config.js?v=1.3.3-sweep1';
-import { sweep } from './sweep.js?v=1.3.3-sweep1';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep2';
+import { TUNING } from './config.js?v=1.3.3-sweep2';
+import { sweep } from './sweep.js?v=1.3.3-sweep2';
+import { calm } from './access.js?v=1.3.3-sweep2';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 const VIEW = { close: [-1.5, -0.4], chase: [0, 0], far: [2.2, 0.75] };
@@ -33,12 +34,12 @@ const ahead = C.lookAhead * clamp(car.speed / 20, 0, 1);
 this.look.set(car.x + Math.sin(vYaw) * ahead, car.y + C.lookHeight, car.z + Math.cos(vYaw) * ahead);
 this.kick = Math.max(0, this.kick - dt * 2.2);
 const slide = clamp(Math.abs(car.beta) / 0.6, 0, 1) * clamp(car.speed / 30, 0, 1);
-const amp = C.shake * slide + C.hitShake * this.kick * this.kick;
+const soft = calm(), amp = soft ? 0 : C.shake * slide + C.hitShake * this.kick * this.kick;
 const n = (f, o) => Math.sin(time * f + o) * 0.6 + Math.sin(time * f * 2.3 + o * 1.7) * 0.4;
 this.cam.position.set(this.pos.x + n(21, 1) * amp, this.pos.y + n(27, 2) * amp * 0.7, this.pos.z + n(19, 3) * amp);
 if (inside) this.hold(tr, car, this.cam.position);
 this.cam.lookAt(this.look);
-const fov = C.fov + C.fovKick * clamp((car.speed * 3.6 - 40) / 170, 0, 1);
+const fov = C.fov + (soft ? Math.min(4, C.fovKick) : C.fovKick) * clamp((car.speed * 3.6 - 40) / 170, 0, 1);
 if (Math.abs(this.cam.fov - fov) > 0.05) { this.cam.fov += (fov - this.cam.fov) * Math.min(1, dt * 3); this.cam.updateProjectionMatrix(); }
 }
 lim(tr, q) { const j = tr.wrapI(q.i + 1), R = this.rocks(tr), at = (a) => a[q.i] + (a[j] - a[q.i]) * q.f, t = at(R[0]), b = at(R[q.lat < 0 ? 1 : 2]); this.k = Math.max(t, b); this.sky = 1 - t; return tr.halfAt(q.i, q.f) + 1.4 - Math.max(1.2 * t, 0.8 * b); }

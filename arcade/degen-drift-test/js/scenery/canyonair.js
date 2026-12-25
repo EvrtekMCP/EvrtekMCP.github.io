@@ -1,16 +1,18 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep1';
-import { SAFE } from '../glsafe.js?v=1.3.3-sweep1';
-import * as ART from './canyonart.js?v=1.3.3-sweep1';
-import * as AT from './canyonatlas.js?v=1.3.3-sweep1';
-import * as D from './detail.js?v=1.3.3-sweep1';
-import { sparks } from './alpineair.js?v=1.3.3-sweep1';
-import { BIOME } from './canyonland.js?v=1.3.3-sweep1';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep2';
+import { SAFE } from '../glsafe.js?v=1.3.3-sweep2';
+import { sweep } from '../sweep.js?v=1.3.3-sweep2';
+import * as ART from './canyonart.js?v=1.3.3-sweep2';
+import * as AT from './canyonatlas.js?v=1.3.3-sweep2';
+import * as D from './detail.js?v=1.3.3-sweep2';
+import { sparks } from './alpineair.js?v=1.3.3-sweep2';
+import { BIOME } from './canyonland.js?v=1.3.3-sweep2';
 export { sparks };
 const { g3, f, fogU } = ART;
 export function mesas(ctx, AL) {
 const { cx, cz } = ctx.bbox, sun = ctx.sun, sh = new THREE.Vector2(sun.x, sun.z).normalize(), PAL = ctx.PAL, s = AL.P.seed, hi = ctx.tier >= 2;
 const L = [{ r: 1500, H: 105, base: -30, k: 0.00042, haze: 0.34, seed: s * 0.13 + 0.11 }, { r: 2050, H: 170, base: -20, k: 0.00031, haze: 0.52, seed: s * 0.07 + 0.47 }, { r: 2650, H: 250, base: 0, k: 0.00023, haze: 0.7, seed: s * 0.05 + 0.83 }].filter((l, k) => hi || k !== 1);
+const JOIN = sweep('ridge'); if (JOIN) for (const l of L) l.k = Math.round(l.k * Math.PI * 2 * l.r) / (Math.PI * 2 * l.r);
 const pos = [], aR = [], aP = [], col = [], idx = [], seg = 96;
 const hazeAway = PAL.fog.clone().lerp(PAL.horizonAway, 0.55), hazeSun = PAL.horizonSun.clone().multiplyScalar(0.8);
 for (const l of [...L].sort((a, b) => b.r - a.r)) {
@@ -32,7 +34,7 @@ fragmentShader: `uniform sampler2D grain; uniform sampler2D tStrata; varying vec
       void main() {
         float u = vR.x * vP.x, sd = vP.y, H = vR.w;
         // where the tableland stands (a slow field), its second bench, the gaps cut through it, the buttes off its ends
-        float n = texture2D(grain, vec2(u + sd, sd * 0.37)).g, n2 = texture2D(grain, vec2(u * 3.7 + 0.3, sd * 0.71 + 0.2)).g, n3 = texture2D(grain, vec2(u * 19.0, sd + 0.6)).g;
+        float n = texture2D(grain, vec2(u + sd, sd * 0.37)).g, n2 = texture2D(grain, vec2(u * ${JOIN ? '3.75' : '3.7'} + 0.3, sd * 0.71 + 0.2)).g, n3 = texture2D(grain, vec2(u * 19.0, sd + 0.6)).g;
         float m = n + (n2 - 0.5) * 0.12, ew = max(fwidth(m) * 1.5, 0.004);
         float prof = smoothstep(0.34, 0.5, m) * 0.26 + smoothstep(0.5 - ew, 0.5 + ew, m) * 0.5 + smoothstep(0.6 - ew, 0.6 + ew, m) * 0.24 * step(0.5, sd); // rubble, the cliff, the upper bench
         float butte = smoothstep(0.74 - ew * 4.0, 0.74 + ew * 4.0, n2 + (n3 - 0.5) * 0.06) * (1.0 - smoothstep(0.4, 0.5, m)); // a butte where no tableland stands

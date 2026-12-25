@@ -1,12 +1,13 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep1';
-import { QSTATE } from './quality.js?v=1.3.3-sweep1';
-import { NEAR } from './post.js?v=1.3.3-sweep1';
-import { PAL, sunDir } from './look.js?v=1.3.3-sweep1';
-import { TUNING } from './config.js?v=1.3.3-sweep1';
-import { Smoke } from './fx.js?v=1.3.3-sweep1';
-import { sweep } from './sweep.js?v=1.3.3-sweep1';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep2';
+import { QSTATE } from './quality.js?v=1.3.3-sweep2';
+import { NEAR } from './post.js?v=1.3.3-sweep2';
+import { PAL, sunDir } from './look.js?v=1.3.3-sweep2';
+import { TUNING } from './config.js?v=1.3.3-sweep2';
+import { Smoke } from './fx.js?v=1.3.3-sweep2';
+import { sweep } from './sweep.js?v=1.3.3-sweep2';
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const REV = sweep('reverse');
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 export const V3 = () => new THREE.Vector3(), PREMUL = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
 const QUAD = [-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0];
@@ -200,7 +201,7 @@ fragmentShader: `uniform float time; varying vec2 vQ; varying vec4 vC; varying f
           vec3 c; float k = vC.w;
           if (k < 0.5) c = vC.rgb * exp(-vQ.y * vQ.y * 5.0) * (1.0 - vQ.x * vQ.x) * (0.55 + 0.45 * vQ.x);
           else if (k < 1.5) { float r = length(vQ), an = atan(vQ.y, vQ.x) + vSeed; c = vC.rgb * (exp(-r * r * 9.0) + 0.35 * exp(-r * r * 3.0) + 0.5 * pow(max(0.0, cos(an * 2.0) * cos(an * 3.0 + 1.0)), 6.0) * exp(-r * 4.0)) * (1.0 - smoothstep(0.6, 1.0, r)); }
-          else { float v = vQ.x * 0.5 + 0.5, wob = sin(v * 9.0 - time * 34.0 + vSeed) * 0.16 * v + sin(v * 17.0 - time * 51.0 + vSeed * 2.0) * 0.08 * v, w = smoothstep(-0.05, 0.22, v) * pow(1.0 - v, 0.65), d = abs(vQ.y + wob) / max(w, 0.02);
+          else { float v = vQ.x * 0.5 + 0.5, wob = sin(v * 9.0 - time * 34.0 + vSeed) * 0.16 * v + sin(v * 17.0 - time * 51.0 + vSeed * 2.0) * 0.08 * v, w = smoothstep(-0.05, 0.22, v) * pow(max(1.0 - v, 0.0), 0.65), d = abs(vQ.y + wob) / max(w, 0.02);
             float body = 1.0 - smoothstep(0.15, 1.0, d); vec3 hot = k < 2.5 ? mix(mix(vec3(0.35, 0.6, 2.2), vec3(1.0, 0.35, 1.0), smoothstep(0.12, 0.34, v)), vec3(2.4, 0.95, 0.2), smoothstep(0.28, 0.6, v)) : mix(vec3(0.7, 1.2, 2.6), vec3(0.45, 0.25, 1.7), smoothstep(0.2, 0.9, v));
             c = vC.rgb * (hot * body + vec3(0.9) * (1.0 - smoothstep(0.0, 0.5, d)) * (1.0 - smoothstep(0.25, 0.7, v))); }
           c *= k > 0.5 && k < 1.5 ? smoothstep(-1.3, 0.8, gap(vZ)) : smoothstep(-0.05, 0.12, gap(vZ)); gl_FragColor = vec4(c, 0.0); // (a flash is a ball of light, not a card: the wall it burst on cuts it softly)
@@ -253,7 +254,7 @@ this.pops = []; this.popWait = 0; this.wasThr = 0; this.nosT = 0; this.heat = 0;
 this._c = V3(); this._v = V3(); this._t = V3(); this._m = new THREE.Matrix4();
 NEAR.on = true; NEAR.fn = (post, scene, camera, stage) => this.pass(post, scene, camera, stage);
 }
-high() { return (this.asked ||= import('./nearhi.js?v=1.3.3-sweep1').then((m) => { this.hi = new m.Hi(this); this.warm = false; }).catch(() => null)); }
+high() { return (this.asked ||= import('./nearhi.js?v=1.3.3-sweep2').then((m) => { this.hi = new m.Hi(this); this.warm = false; }).catch(() => null)); }
 wipe() {
 this.dice(); const S = this.puffs; if (S) { S.n = S.last = S.hold = S.dusty = 0; for (const o of [S.mine, S.his]) o.k = o.n = 0; } if (this.B) this.B.length = 0; this.dustN = [0, 0, 0, 0]; this.scr = 0; if (this.streaks) { this.streaks.n = 0; this.streaks.sparks.length = 0; }
 if (this.hi && this.hi.trails) { this.hi.trails.H = [[], []]; this.hi.trails.k = 0; } for (const q of this.q) q.k = 0;
@@ -286,7 +287,7 @@ this.meet();
 if (this.smoke) { const S = g.score, on = this.live && S && Math.abs(car.beta) > 0.25 && car.speed > 8; this.smoke.hold = clamp(this.smoke.hold + (on ? dt / 2.5 : -dt), 0, 1); if (this.live && dt) { this.smoke.pour(car, this.smoke.mine, dt); const d = g.ui.duel; if (d && d.active && d.rival) this.smoke.pour(d.rival, this.smoke.his, dt); } }
 if (this.punch > 0.002) { const t = this.punch * Math.cos((this.punchT += dt) * 16); this.punch *= Math.exp(-dt * 9); if (this.live && st !== 'paused') { cam.position.x += this.punchX * t; cam.position.z += this.punchZ * t; cam.rotateZ(t * this.punchR); } }
 cam.updateMatrixWorld(); M.group.updateMatrix(); B.updateMatrix(); this._m.multiplyMatrices(M.group.matrix, B.matrix);
-if (this.built !== M.bodyId) { this.built = M.bodyId; const P = M.halo.geometry.attributes.position, end = (a, b) => { let L = [0.6, 0.65, 2], R = [-0.6, 0.65, 2]; for (let i = a, m = 0, q = 0; i < b; i++) { const p = [P.getX(i), P.getY(i), P.getZ(i)]; if (p[0] > m) { m = p[0]; L = p; } if (p[0] < q) { q = p[0]; R = p; } } return [L, R]; }; this.hl = end(0, M.tailIdx); this.tl = end(M.tailIdx, P.count); }
+if (this.built !== M.bodyId || this.lampsOf !== M.moved) { this.built = M.bodyId; this.lampsOf = M.moved; const P = M.halo.geometry.attributes.position, end = (a, b) => { let L = [0.6, 0.65, 2], R = [-0.6, 0.65, 2]; for (let i = a, m = 0, q = 0; i < b; i++) { const p = [P.getX(i), P.getY(i), P.getZ(i)]; if (p[0] > m) { m = p[0]; L = p; } if (p[0] < q) { q = p[0]; R = p; } } return [L, R]; }; this.hl = end(0, M.tailIdx); this.tl = end(M.tailIdx, P.count); if (M.out) for (let i = 0; i < 4; i++) if (M.out[i]) { const l = i < 2 ? this.hl : this.tl; l[i & 1] = l[1 - (i & 1)]; } }
 const at = (p, z = 0) => this._v.set(p[0], p[1], p[2] + z).applyMatrix4(this._m);
 for (let l = 0; l < 2; l++) { at(this.tl[l], -0.05).toArray(this.tails[l]); this.heads[l].copy(at(this.hl[l], 0.05)); }
 this.carZ = -this._c.set(car.x, car.y + 0.6, car.z).applyMatrix4(cam.matrixWorldInverse).z;
@@ -365,10 +366,10 @@ if (stage < 2) {
 this.meet();
 if (S) { S.scene.visible = !hi && !S.low; S.old.mesh.visible = S.low; }
 if (this.streaks) this.streaks.scene.visible = !hi;
-if (this.pool) { this.oldPool ||= M.pool.material; const room = g.inRoom; M.pool.visible = !hi; M.pool.material = room ? this.oldPool : this.pool; M.pool.scale.set(room ? 1 : 2.2, room ? 1 : 23 / 18, 1); M.pool.position.z = room ? 12 : 14.6; }
+if (this.pool) { this.oldPool ||= M.pool.material; const room = g.inRoom; M.pool.visible = !hi; M.litRoad = hi; M.pool.material = room ? this.oldPool : this.pool; M.pool.scale.set(room ? 1 : 2.2, room ? 1 : 23 / 18, 1); M.pool.position.z = room ? 12 : 14.6; }
 u.uNear.value.set(0, 0); u.uHeat.value.w = 0;
 const s = r.getDrawingBufferSize(this._s ||= new THREE.Vector2()), w = hi ? Math.max(1, s.x >> 1) : s.x, h = hi ? Math.max(1, s.y >> 1) : s.y; this.uPix.value = 2 * ty / h;
-const vw = (p, o) => o.copy(p).applyMatrix4(camera.matrixWorldInverse), car = g.car, live = this.live && !g.inRoom, br = car.brake > 0.1 || car.handbrake > 0.1 ? 1 : 0, back = car.reverse && live ? 1 : 0; this.br = (this.br ?? 0) + (br - (this.br ?? 0)) * 0.35;
+const vw = (p, o) => o.copy(p).applyMatrix4(camera.matrixWorldInverse), car = g.car, live = this.live && !g.inRoom, br = (car.brake > 0.1 && !(REV && car.reverse)) || car.handbrake > 0.1 ? 1 : 0, back = car.reverse && live ? 1 : 0; this.br = (this.br ?? 0) + (br - (this.br ?? 0)) * 0.35;
 const mid = this._t.set((this.tails[0][0] + this.tails[1][0]) / 2, (this.tails[0][1] + this.tails[1][1]) / 2, (this.tails[0][2] + this.tails[1][2]) / 2);
 vw(mid, this.uTail.value); const tk = live ? 0.4 + 1.6 * this.br : 0; this.uTailC.value.setRGB(1.25 * tk + 0.8 * back, 0.07 * tk + 0.8 * back, 0.16 * tk + 0.8 * back);
 vw(this._c.set(car.x, car.y + 0.1, car.z), this.uUnder.value); this.uUnderC.value.copy(M.glow.visible && live ? M.glow.material.uniforms.color.value : this._0 ||= new THREE.Color(0, 0, 0)).multiplyScalar(0.8);

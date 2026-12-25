@@ -1,6 +1,6 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep1';
-import { Geo, clamp, lerp } from './cargeo.js?v=1.3.3-sweep1';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep2';
+import { Geo, clamp, lerp } from './cargeo.js?v=1.3.3-sweep2';
 const TYRE = 36, RIM = 32, DISC = 24, HUB = 14;
 const rgb = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
 function lathe(g, prof, seg, col) {
@@ -48,6 +48,7 @@ const cols = slim ? [0.5, 1, 1, 0.5].map((q) => dim(SP, q)) : [0.4, 0.9, 1, 0.72
 const face = slim ? [[0, 1], [1, 3], [3, 4]] : [[0, 1], [1, 2], [2, 3], [3, 5], [5, 6], [6, 7], [7, 8]];
 for (const [m0, m1] of face) g.grid(rows.map((r) => r.slice(m0, m1 + 1)), true, () => cols[m0]);
 };
+const at = [g.i.length];
 const N = { five: 5, fived: 5, six: 6, multi: 15, turbine: 18, mesh: 14, dish: 6 }[st] || 5;
 for (let k = 0; k < N; k++) {
 const a = k / N * Math.PI * 2;
@@ -67,15 +68,41 @@ rows.push([[x - u[0] - 0.012, cy - u[1], cz - u[2]], [x - u[0], cy - u[1], cz - 
 g.grid(rows, true, (j, m) => (m === 0 ? dim(SP, 0.35) : m === 1 ? dim(SP, 0.7) : SP));
 }
 }
-lathe(g, [[0.084, hub - 0.012, dim(SP, 0.5)], [0.078, hub + 0.004, SP], [0.05, hub + 0.009, dim(SP, 0.85)], [0.046, hub + 0.024, CAP], [0.034, hub + 0.033, CAP], [0.0, hub + 0.036, CAP]], HUB);
+at.push(g.i.length);
+lathe(g, [[0.084, hub - 0.012, dim(SP, 0.5)], [0.078, hub + 0.004, SP], [0.05, hub + 0.009, dim(SP, 0.85)], [0.046, hub + 0.024, CAP], [0.034, hub + 0.033, CAP], [0.0, hub + 0.036, CAP]], HUB); at.push(g.i.length);
 if (st !== 'turbine' && st !== 'mesh') for (let k = 0; k < 5; k++) {
 const a = (k + 0.5) / 5 * Math.PI * 2, y = Math.cos(a) * 0.063, z = Math.sin(a) * 0.063, rows = [[], []];
 for (let j = 0; j <= 5; j++) { const b = j / 5 * Math.PI * 2; for (const [q, r] of [[0, 0.0085], [1, 0.007]]) rows[q].push([hub + (q ? 0.02 : 0.005), y + Math.cos(b) * r, z + Math.sin(b) * r]); }
 g.grid(rows, false, () => dim(SP, 0.55)); g.fan([hub + 0.021, y, z], rows[1].slice(0, 5), false, dim(SP, 0.4));
 }
-const xd = hub - 0.058, Rd = rr * 0.8;
+const xd = hub - 0.058, Rd = rr * 0.8; at.push(g.i.length, g.n);
 lathe(g, [[Rd, xd - 0.024], [Rd, xd], [rr * 0.44, xd], [rr * 0.42, xd + 0.02], [rr * 0.2, xd + 0.026]], DISC, (k, m) => [0.14, m % 4 === 0 ? 0.1 : 0.26, m % 4 === 0 ? 0.12 : 0.2, 0.12, 0.1][k]);
-return { geo: finish(g), col: top };
+return { geo: finish(g), col: top, at, rr };
+}
+export function spunGeo(rim) {
+const G = rim.geo, P = G.attributes.position.array, C = G.attributes.color.array, I = G.index.array, [s0, s1, n0, n1, v0] = rim.at, R = rim.rr, NA = 256, NR = 32, Q = 224, still = new THREE.BufferGeometry();
+still.setAttribute('position', G.attributes.position); still.setAttribute('normal', G.attributes.normal); const c2 = Float32Array.from(C);
+for (let v = v0, w = DISC + 1; v + w <= C.length / 3; v += w) for (let k = 0; k < 3; k++) { let s = 0; for (let m = 0; m < DISC; m++) s += C[(v + m) * 3 + k]; for (let m = 0; m < w; m++) c2[(v + m) * 3 + k] = s / DISC; }
+still.setAttribute('color', new THREE.BufferAttribute(c2, 3)); still.setIndex([...I.subarray(0, s0), ...I.subarray(s1, n0), ...I.subarray(n1)]);
+const X = new Float32Array(Q * Q).fill(-9), K = new Float32Array(Q * Q * 3), px = (v) => (v / R * 0.5 + 0.5) * Q;
+for (const [a, b] of [[s0, s1], [n0, n1]]) for (let t = a; t < b; t += 3) {
+const i = I[t] * 3, j = I[t + 1] * 3, k = I[t + 2] * 3, ay = px(P[i + 1]), az = px(P[i + 2]), by = px(P[j + 1]), bz = px(P[j + 2]), cy = px(P[k + 1]), cz = px(P[k + 2]), det = (by - ay) * (cz - az) - (bz - az) * (cy - ay); if (Math.abs(det) < 1e-6) continue;
+const ux = P[j] - P[i], vx = P[k] - P[i], ar = det * (2 * R / Q) ** 2, nn = Math.hypot(ar, (P[j + 1] - P[i + 1]) * vx - ux * (P[k + 1] - P[i + 1]), ux * (P[k + 2] - P[i + 2]) - (P[j + 2] - P[i + 2]) * vx), sh = 0.45 + 0.55 * Math.abs(ar) / nn;
+for (let y = Math.max(0, Math.floor(Math.min(ay, by, cy))); y <= Math.min(Q - 1, Math.max(ay, by, cy)); y++) for (let z = Math.max(0, Math.floor(Math.min(az, bz, cz))); z <= Math.min(Q - 1, Math.max(az, bz, cz)); z++) {
+const e = y + 0.5 - ay, f = z + 0.5 - az, w1 = (e * (cz - az) - f * (cy - ay)) / det, w2 = (f * (by - ay) - e * (bz - az)) / det; if (w1 < -0.01 || w2 < -0.01 || w1 + w2 > 1.01) continue;
+const x = P[i] + ux * w1 + vx * w2, q = y * Q + z; if (x <= X[q]) continue; X[q] = x; for (let c = 0; c < 3; c++) K[q * 3 + c] = (C[i + c] * (1 - w1 - w2) + C[j + c] * w1 + C[k + c] * w2) * sh;
+}
+}
+const D = new Uint8Array(NA * NR * 4), deep = new Float32Array(NR).fill(-9), r0 = 0.05, rOf = (j) => r0 + (R - r0) * j;
+for (let j = 0; j < NR; j++) for (let i = 0; i < NA; i++) { let n = 0; const s = [0, 0, 0]; for (let k = 0; k < 4; k++) { const a = (i + 0.25 + (k & 1) * 0.5) / NA * Math.PI * 2, r = rOf((j + 0.25 + (k >> 1) * 0.5) / NR), y = Math.floor(px(Math.cos(a) * r)), z = Math.floor(px(Math.sin(a) * r)), q = y * Q + z; if (y < 0 || z < 0 || y >= Q || z >= Q || X[q] < -8) continue; n++; deep[j] = Math.max(deep[j], X[q]); for (let c = 0; c < 3; c++) s[c] += K[q * 3 + c]; }
+const o = (j * NA + i) * 4; for (let c = 0; c < 3; c++) D[o + c] = Math.min(255, s[c] / 4 / 1.4 * 255); D[o + 3] = n / 4 * 255; }
+for (let j = 1; j < NR; j++) if (deep[j] < -8) deep[j] = deep[j - 1]; for (let j = NR - 2; j >= 0; j--) if (deep[j] < -8) deep[j] = deep[j + 1];
+const map = new THREE.DataTexture(D, NA, NR); map.wrapS = THREE.RepeatWrapping; map.magFilter = THREE.LinearFilter; map.minFilter = THREE.LinearMipmapLinearFilter; map.generateMipmaps = true; map.anisotropy = 4; map.needsUpdate = true;
+const g = new Geo(), rows = [], uv = [], M = 9; for (let k = 0; k < M; k++) { const f = k / (M - 1), j = Math.min(NR - 1, Math.round(f * (NR - 1))), row = []; for (let m = 0; m <= RIM; m++) { const a = m / RIM * Math.PI * 2; row.push([deep[j] + 0.002, Math.cos(a) * rOf(f), Math.sin(a) * rOf(f)]); uv.push(m / RIM, f); } rows.push(row); }
+g.gridTo(rows, [1, 0, 0]); const face = g.geometry(), N = face.attributes.normal;
+for (let k = 0; k < M; k++) { const a = rows[Math.max(0, k - 1)][0], b = rows[Math.min(M - 1, k + 1)][0], s = -(b[0] - a[0]) / (b[1] - a[1]) * 0.7, l = Math.hypot(1, s); for (let m = 0; m <= RIM; m++) { const t = m / RIM * Math.PI * 2; N.setXYZ(k * (RIM + 1) + m, 1 / l, s * Math.cos(t) / l, s * Math.sin(t) / l); } }
+face.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+return { still, face, map };
 }
 export function caliperGeo(B, style) {
 const rr = B.wheels.rim, { hub } = hubX(B, style), xo = hub - 0.044, xi = xo - 0.06, g = new Geo(), rows = [], a0 = -0.82, a1 = 0.3, seg = 7;

@@ -1,5 +1,5 @@
 
-import { TUNING } from './config.js?v=1.3.3-sweep1';
+import { TUNING } from './config.js?v=1.3.3-sweep2';
 const DEG = 180 / Math.PI;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));

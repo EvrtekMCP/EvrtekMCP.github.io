@@ -1,5 +1,5 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep1';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep2';
 function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
 function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function tex(c, { repeat = false, srgb = true, mips = true } = {}) {
@@ -59,7 +59,20 @@ const [c, g] = canvas(128, 256);
 for (let i = 0; i < 24; i++) { const k = i / 24; g.fillStyle = `rgba(0,0,0,${0.05 + k * 0.035})`; const ix = 6 + k * 34, iy = 10 + k * 58; g.beginPath(); if (g.roundRect) g.roundRect(ix, iy, 128 - 2 * ix, 256 - 2 * iy, 30 * (1 - k) + 6); else g.rect(ix, iy, 128 - 2 * ix, 256 - 2 * iy); g.fill(); }
 return tex(c, { srgb: false });
 }
-export function matcap(kind, hex = '#20d6c7') {
+export function groundBlob(C) {
+const w = 128, h = 256, [c, g] = canvas(w, h), img = g.createImageData(w, h), r = 0.38, half = (d, y) => 0.5 * (1 - d / Math.hypot(d, y));
+for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+const x = ((i + 0.5) / w - 0.5) * C.W, z = ((j + 0.5) / h - 0.5) * C.L, qx = Math.abs(x) - C.hw + r, qz = Math.abs(z) - C.hl + r;
+const d = Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - r;
+let lit = d > 0 ? 1 - 1.16 * half(d, 0.62) : 1.08 * half(-d, 0.2);
+for (const [tx, tz] of C.at) { const a = Math.max(Math.abs(x - tx) - C.tw * 0.46, 0), b = Math.max(Math.abs(z - tz) - 0.09, 0), t = Math.hypot(a, b); lit *= 1 - 0.95 * Math.exp(-t * t / 0.004) * 0.6 - 0.95 * Math.exp(-t / 0.09) * 0.4; }
+const e = Math.min((C.W / 2 - Math.abs(x)) / 0.3, (C.L / 2 - Math.abs(z)) / 0.3, 1), k = e * e * (3 - 2 * e);
+img.data[(j * w + i) * 4 + 3] = Math.round(255 * Math.min(0.97, (1 - Math.max(0, lit)) * k));
+}
+g.putImageData(img, 0, 0);
+return tex(c, { srgb: false });
+}
+export function matcap(kind, hex = '#20d6c7', keep = false) {
 const S = 256, [c, g] = canvas(S, S), img = g.createImageData(S, S);
 const base = new THREE.Color(hex);
 const P = { paint: [1.15, 0.55, 0.5], glass: [0.06, 0.72, 0.9], rubber: [0.06, 0.18, 0.12], chrome: [0.25, 1.1, 1.0], gold: [0.4, 1.0, 0.9], dark: [0.12, 0.35, 0.3], trim: [0.15, 0.16, 0.25], tint: [0.55, 0.3, 0.5] }[kind];
@@ -86,8 +99,9 @@ const flake = (Math.sin(x * 12.9898 + y * 78.233) * 43758.5453 % 1 + 1) % 1 > 0.
 const coat = Math.pow(1 - nz, 4) * 0.85 + 0.03;
 for (let k = 0; k < 3; k++) {
 const b = k === 0 ? base.r : k === 1 ? base.g : base.b;
-col[k] = b * (0.5 + 1.1 * lambert) + hue[k] * mx * (lumE * 1.6 + flake) * (0.6 + 0.4 * nz) + e[k] * coat;
+col[k] = b * (0.5 + 1.1 * lambert) + hue[k] * mx * (lumE * 1.6 + flake) * (0.6 + 0.4 * nz) + (keep ? 0 : e[k] * coat);
 }
+if (keep) { const mm = Math.max(...col), hi = 1 - 0.14 * Math.min(1, Math.max(0, (Math.min(base.r, base.g, base.b) - 0.3) / 0.4)) - 0.6, f = mm > 0.6 ? (0.6 + hi * (1 - Math.exp((0.6 - mm) / hi))) / mm : 1; col = col.map((v, k) => v * f + e[k] * coat); }
 } else for (let k = 0; k < 3; k++) {
 const b = k === 0 ? base.r : k === 1 ? base.g : base.b;
 col[k] = b * diff * lambert + e[k] * refl * (0.6 + 0.4 * fres) * (kind === 'gold' ? [1, 0.75, 0.35][k] : 1);

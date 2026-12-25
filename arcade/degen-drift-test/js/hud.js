@@ -1,6 +1,7 @@
 
-import * as ART from './art.js?v=1.3.3-sweep1';
-import { sweep } from './sweep.js?v=1.3.3-sweep1';
+import * as ART from './art.js?v=1.3.3-sweep2';
+import { sweep } from './sweep.js?v=1.3.3-sweep2';
+import { spd, KMH } from './access.js?v=1.3.3-sweep2';
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
 const RING = 2 * Math.PI * 27;
@@ -9,7 +10,8 @@ const CAM = '<svg class="cami" viewBox="0 0 24 18" aria-hidden="true"><path d="M
 const SIDE = '<svg class="sidei" viewBox="0 0 24 18" aria-hidden="true"><rect x="5" y="5.4" width="14" height="7.2" rx="2.4" fill="currentColor" transform="rotate(-32 12 9)"/><path d="M2 15.5c3.5 1.4 7 1 9.4-.6M3.4 12.2c1.6.5 3 .4 4.2-.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 const STAR = '<svg class="stari" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.6 5.7 21.2l1.5-7.1L1.8 9.2 9 8.4z" fill="currentColor"/></svg>';
 const GLOW = { pink: '#ff3fa4', hot: '#ff7a3c', gold: '#ffb347', gold2: '#ffb347', green: '#2dff9a', cyan: '#36f2ff', grey: '#8a96c0', red: '#ff2d55', chrome: '#ff3fa4', lilac: '#a99cc8' };
-const ltr = (text, tone) => { if (tone === 'pink' && document.documentElement.classList.contains('cb-safe')) tone = 'gold2'; return `<span class="cl">${ART.glow(text, GLOW[tone] || GLOW.pink, 'lg', 1.35)}${ART.title(text, '', tone, 1.35)}</span>`; };
+const SAFE = sweep('safecolour') ? { pink: 'gold2', green: 'cyan', red: 'hot' } : { pink: 'gold2' };
+const ltr = (text, tone) => { if (SAFE[tone] && document.documentElement.classList.contains('cb-safe')) tone = SAFE[tone]; return `<span class="cl">${ART.glow(text, GLOW[tone] || GLOW.pink, 'lg', 1.35)}${ART.title(text, '', tone, 1.35)}</span>`; };
 const PADS = '.tc-rest, .tc-tilt, .tc-gas, .tc-slider, .tc-brake, .tc-hand, .tc-nos';
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 export const viewIcon = (v) => { const k = { close: 1.5, chase: 1.05, far: 0.68 }[v] || 1; return `<svg class="viewi" viewBox="0 0 28 18" aria-hidden="true"><path d="M1.2 5V1.2H6M22 1.2h4.8V5M26.8 13v3.8H22M6 16.8H1.2V13" fill="none" stroke="currentColor" stroke-width="1.6" opacity="0.6"/><path transform="translate(14 ${(15.2 - 0.6 * k).toFixed(1)}) scale(${k})" d="M-6 0V-4.2L-4.6 -5L-3.2 -8.4H3.2L4.6 -5L6 -4.2V0H3.6V-1.2H-3.6V0Z" fill="currentColor"/></svg>`; };
@@ -22,7 +24,7 @@ const MARKUP = `
       <path id="h-angle-arc" d="M20 100" fill="none" stroke="url(#gAngle)" stroke-width="8" stroke-linecap="round"/>
       <defs><linearGradient id="gAngle" x1="0" x2="1"><stop offset="0" stop-color="#36f2ff"/><stop offset="1" stop-color="#ff3fa4"/></linearGradient></defs>
     </svg>
-    <div class="speed" id="h-speedbox"><span class="num" id="h-speed">0</span><small>KM/H</small><span class="camcue" id="h-cam" hidden>${CAM}<b id="h-cambest"></b></span></div>
+    <div class="speed" id="h-speedbox"><span class="num" id="h-speed">0</span><small>${KMH()}</small><span class="camcue" id="h-cam" hidden>${CAM}<b id="h-cambest"></b></span></div>
     <div class="gear"><span class="gbox num" id="h-gear">1</span><div class="rpm"><div id="h-rpm"></div></div></div>
   </div>
   <div class="hud-top"><div class="total-label">BANKED</div><div class="total num" id="h-total">0</div></div>
@@ -64,6 +66,7 @@ this.last = {}; this.condKey = ''; this.big = sweep('bigbank');
 this.extras = [];
 }
 attach(x) { this.extras.push(x); }
+units() { this.e.speedbox.querySelector('small').textContent = KMH(); this.last.speed = this.last.cam = null; }
 clear() {
 const e = this.e; for (const x of [e.co, e.stamp, e.pops]) x.replaceChildren();
 for (const x of [e.snap, e.vf]) x.classList.remove('go'); e.msg.classList.remove('show'); e.total.classList.remove('kick');
@@ -103,11 +106,11 @@ e.spd.style.setProperty('--ps', (0.86 + 0.3 * Math.min(1, Math.max(0, (q - 0.5) 
 e.spdn.setAttribute('transform', `rotate(${(-80 + 160 * Math.min(1, q / 2)).toFixed(0)} 12 13)`);
 }
 }
-this.set('speed', e.speed, String(Math.round(car.speed * 3.6)));
+this.set('speed', e.speed, String(Math.round(spd(car.speed * 3.6))));
 const cam = run.cam || null, heat = cam ? car.speed * 3.6 / (cam.best || cam.ref) : 0, ck = cam ? cam.best + ':' + (heat >= 1 ? 4 : heat >= 0.94 ? 3 : heat >= 0.86 ? 2 : 1) : '';
 if (this.last.cam !== ck) {
 this.last.cam = ck; e.cam.hidden = !cam; e.speedbox.dataset.cam = ck ? ck.split(':')[1] : '';
-if (cam) e.camBest.textContent = cam.best ? String(cam.best) : '';
+if (cam) e.camBest.textContent = cam.best ? String(Math.round(spd(cam.best))) : '';
 }
 this.set('gear', e.gear, car.gear < 0 ? 'R' : String(car.gear));
 const rp = Math.min(1, car.rpm / car.T.car.redline);
@@ -181,7 +184,7 @@ if (T && !T.hidden) for (const p of T.querySelectorAll(PADS)) {
 const r = p.getBoundingClientRect(); if (r.width < 1 || p.hidden || +getComputedStyle(p).opacity < 0.05) continue;
 if (r.bottom - R.top < top || r.top - R.top > foot) continue;
 const x0 = r.left - R.left, x1 = r.right - R.left;
-if ((x0 + x1) / 2 < W / 2) L = Math.max(L, x1 + (p.classList.contains('tc-rest') ? 26 : 0) + gap); else Rr = Math.min(Rr, x0 - gap);
+if ((x0 + x1) / 2 < W / 2) L = Math.max(L, x1 + (p.classList.contains('tc-rest') ? 26 : 0) + gap); else Rr = Math.min(Rr, x0 - (p.classList.contains('tc-rest') ? 26 : 0) - gap);
 }
 const cg = parseFloat(getComputedStyle(co).rowGap) || 0, sh = st ? st.offsetHeight : 0, sw = st ? st.offsetWidth : 0;
 const fit = (list) => { const h = list.reduce((a, x) => a + x.offsetHeight, 0) + Math.max(0, list.length - 1) * cg + (st ? sh + (list.length ? gap : 0) : 0), w = Math.max(sw, ...list.map((x) => x.offsetWidth)); return Math.min(1, (Rr - L) / w, (foot - top) / h); };
@@ -198,8 +201,8 @@ this.bandTop = top - gap; this.bandS = s; this.gap = gap;
 camera({ kmh, points, base, extra, slide, best }) {
 const d = document.createElement('div'), e = this.e; d.className = 'pop cam' + (best ? ' best' : '');
 const own = base ?? points, more = slide ? (extra ?? points - own) : 0;
-d.innerHTML = `${CAM}<span class="ck">${ltr(String(kmh), best ? 'gold' : 'chrome')}</span><span class="cu">${ltr('KM/H', 'cyan')}</span>${own > 0 ? `<span class="cn">${ltr('+' + fmt(own), 'gold2')}</span>` : ''}${more > 0 ? `<i>${SIDE}${ltr('+' + fmt(more), 'pink')}</i>` : ''}${best ? STAR : ''}`;
-d.setAttribute('aria-label', `${kmh} KM/H${own > 0 ? ' +' + fmt(own) : ''}${more > 0 ? ' +' + fmt(more) : ''}`);
+d.innerHTML = `${CAM}<span class="ck">${ltr(String(Math.round(spd(kmh))), best ? 'gold' : 'chrome')}</span><span class="cu">${ltr(KMH(), 'cyan')}</span>${own > 0 ? `<span class="cn">${ltr('+' + fmt(own), 'gold2')}</span>` : ''}${more > 0 ? `<i>${SIDE}${ltr('+' + fmt(more), 'pink')}</i>` : ''}${best ? STAR : ''}`;
+d.setAttribute('aria-label', `${Math.round(spd(kmh))} ${KMH()}${own > 0 ? ' +' + fmt(own) : ''}${more > 0 ? ' +' + fmt(more) : ''}`);
 d.addEventListener('animationend', (ev) => { if (ev.target === d) { d.remove(); this.band(); } }); setTimeout(() => { if (d.isConnected) { d.remove(); this.band(); } }, 8000);
 e.stamp.replaceChildren(d); e.vf.dataset.best = best ? '1' : '0';
 const T = this.e.total; if (points > 0) { T.classList.remove('kick'); void T.offsetWidth; T.classList.add('kick'); }

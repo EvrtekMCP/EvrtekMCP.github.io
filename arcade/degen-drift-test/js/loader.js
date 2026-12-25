@@ -1,5 +1,10 @@
 
+import { title as lettering } from './art.js?v=1.3.3-sweep2';
 export const painted = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+export const noLine = (e) => navigator.onLine === false || /fetch|import|network|load failed|error loading/i.test(String((e && e.message) || e));
+document.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.classList.add('gone'); }, true);
+document.addEventListener('load', (e) => { if (e.target.tagName === 'IMG') e.target.classList.remove('gone'); }, true);
+addEventListener('online', () => { for (const i of document.querySelectorAll('img.gone')) i.src = i.src; });
 export class Loader {
 constructor() {
 this.el = document.getElementById('boot'); this.fill = document.getElementById('boot-fill'); this.what = document.getElementById('boot-what');
@@ -15,6 +20,7 @@ await painted(); this.shown = performance.now();
 }
 async step(f) { this.set(f); if (performance.now() - this.shown > 30) { await painted(); this.shown = performance.now(); } }
 hide() { this.set(1); this.on = false; this.el.classList.remove('loading'); }
+stuck(title = '', why) { this.el.classList.toggle('stuck', title !== null); if (title) { const s = document.getElementById('stuck'); s.querySelector('.lt').outerHTML = lettering(title); s.querySelector('p').textContent = why; } }
 }
 export function taps(root, fire, selector = '[data-act]') {
 let down = null, quietUntil = 0, at = 0;

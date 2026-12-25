@@ -1,6 +1,8 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep1';
-import { SAFE } from '../glsafe.js?v=1.3.3-sweep1';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep2';
+import { SAFE } from '../glsafe.js?v=1.3.3-sweep2';
+import { sweep } from '../sweep.js?v=1.3.3-sweep2';
+import { conifer } from './alpineart.js?v=1.3.3-sweep2';
 const m4 = new THREE.Matrix4(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), eu = new THREE.Euler(), v3 = new THREE.Vector3(), sc = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), nv = new THREE.Vector3();
 export function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const FOG_F = `#ifdef USE_FOG
@@ -324,6 +326,7 @@ ctx.pools.push([hx, hz, s, s, 0, (mast ? 0.45 : 1) * k, [M.color.r, M.color.g, M
 }
 }
 export function pineArt2(ctx, { body = ['#1f4a44', '#123029', '#0a1c1a'], tip = '#3f7a64', rim = '#ff9a6a', cool = '#7a9ad8', snow = 0, seed = 3 } = {}) {
+if (sweep('firs')) return firArt(ctx, { body, tip, rim, cool, snow, seed });
 const c = document.createElement('canvas'); c.width = 128; c.height = 256; const g = c.getContext('2d'), R = rng(seed);
 g.fillStyle = '#1a1014'; g.fillRect(61, 200, 6, 56);
 const tiers = 13;
@@ -342,11 +345,22 @@ if (snow) { g.fillStyle = `rgba(236,242,255,${snow})`; g.beginPath(); g.ellipse(
 const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; ctx.disposables.push(tex);
 return tex;
 }
+function firArt(ctx, { body, tip, rim, cool, snow, seed }) {
+const k = ctx.tier >= 2 ? 2 : 1, W = 128 * k, H = 256 * k, mk = () => { const c = document.createElement('canvas'); c.width = 2 * W; c.height = H; return c; }, c = mk(), g = c.getContext('2d'), R = rng(seed), o = { cols: [body[2], body[1], body[0], tip], thin: 0, needle: 10, snow, trunk: '#1a1014', bark: '#2e2024', trunkW: 0.034 };
+conifer(g, 0, 0, W, H, R, Object.assign({ tiers: 17, boughs: 9, spread: 0.42, base: 0.07, shape: 0.84, droop: 0.42, lift: 7 }, o));
+conifer(g, W, 0, W, H, R, Object.assign({ tiers: 15, boughs: 8, spread: 0.36, base: 0.11, shape: 0.72, droop: 0.55, lift: 5 }, o));
+const src = mk(); src.getContext('2d').drawImage(c, 0, 0);
+for (const [dx, col, a] of [[-2.2, rim, 0.6], [2.2, cool, 0.28]]) {
+const e = mk(), q = e.getContext('2d'); q.drawImage(src, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, 2 * W, H); q.globalCompositeOperation = 'destination-out'; q.drawImage(src, dx * k, 0.8 * k); g.globalAlpha = a; g.drawImage(e, 0, 0); g.globalAlpha = 1;
+}
+const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.userData.two = 1; ctx.disposables.push(tex);
+return tex;
+}
 export function betterPines(ctx, names, art) {
 for (const o of ctx.root.children) {
 if (!o.isInstancedMesh || !names.includes(o.name)) continue;
 const old = o.geometry, pos = old.attributes.position; let maxY = 0; for (let i = 0; i < pos.count; i++) maxY = Math.max(maxY, pos.getY(i));
-const parts = [0, Math.PI / 3, 2 * Math.PI / 3].map((a) => { const p = new THREE.PlaneGeometry(1, maxY); p.translate(0, maxY / 2, 0); p.rotateY(a); return p.toNonIndexed(); });
+const parts = [0, Math.PI / 3, 2 * Math.PI / 3].map((a) => { const p = new THREE.PlaneGeometry(1, maxY); if (art.userData.two) { const U = p.attributes.uv; for (let i = 0; i < 4; i++) U.setX(i, a < 1 ? U.getX(i) / 2 : a < 2 ? 0.5 + U.getX(i) / 2 : 0.5 - U.getX(i) / 2); } p.translate(0, maxY / 2, 0); p.rotateY(a); return p.toNonIndexed(); });
 const g = new THREE.BufferGeometry(); for (const nm of ['position', 'uv', 'normal']) { const arr = new Float32Array(parts.reduce((a, p) => a + p.attributes[nm].array.length, 0)); let off = 0; for (const p of parts) { arr.set(p.attributes[nm].array, off); off += p.attributes[nm].array.length; } g.setAttribute(nm, new THREE.BufferAttribute(arr, p0size(nm))); }
 o.geometry = g; ctx.disposables.push(old);
 const m = o.material.clone(); m.map = art; o.material = m;

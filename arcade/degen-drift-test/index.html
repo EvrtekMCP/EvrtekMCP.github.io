@@ -14,9 +14,9 @@
 <!-- Every URL here is relative and stamped (orders/arcade-releases.md); every module import inside js/ carries the same
      stamp. ES modules, so it needs a server (tools/serve.mjs on 127.0.0.1), not a file://. No outside requests. -->
 <!-- Icons, key art and share image: painted by Portero (Exchange job 001), commissioned by Evrtek. -->
-<link rel="icon" href="icon-64.png?v=1.3.3-sweep1" type="image/png">
-<link rel="apple-touch-icon" href="icon-180.png?v=1.3.3-sweep1">
-<link rel="manifest" href="manifest.webmanifest?v=1.3.3-sweep1">
+<link rel="icon" href="icon-64.png?v=1.3.3-sweep2" type="image/png">
+<link rel="apple-touch-icon" href="icon-180.png?v=1.3.3-sweep2">
+<link rel="manifest" href="manifest.webmanifest?v=1.3.3-sweep2">
 <!-- Share card. Meta only: scrapers fetch these, the page never does. The address is the Arcade cabinet's expected
      home; Dirigent confirms it at go-live (every URL named here must answer 200 live). -->
 <meta property="og:type" content="website">
@@ -27,7 +27,7 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="css/driftline.css?v=1.3.3-sweep1">
+<link rel="stylesheet" href="css/driftline.css?v=1.3.3-sweep2">
 </head>
 <body>
 <canvas id="view" aria-label="DEGEN DRIFT"></canvas>
@@ -45,20 +45,27 @@
      WebP, 151 KB (85 KB for phones); the gradient underneath shows until it decodes, before any script runs. -->
 <div id="boot" class="boot">
   <div class="boot-art"></div>
-  <picture><source media="(max-width: 900px)" srcset="art/key-art-1280.webp?v=1.3.3-sweep1"><img class="boot-art boot-paint" src="art/key-art-1920.webp?v=1.3.3-sweep1" alt="" decoding="async" fetchpriority="high" onload="this.classList.add('in')"></picture>
-  <div class="boot-top"><img class="boot-wm" src="art/wordmark.svg?v=1.3.3-sweep1" alt="DEGEN DRIFT"><div class="boot-tag">GRIP IS FOR QUITTERS.</div></div>
+  <picture><source media="(max-width: 900px)" srcset="art/key-art-1280.webp?v=1.3.3-sweep2"><img class="boot-art boot-paint" src="art/key-art-1920.webp?v=1.3.3-sweep2" alt="" decoding="async" fetchpriority="high" onload="this.classList.add('in')"></picture>
+  <div class="boot-top"><img class="boot-wm" src="art/wordmark.svg?v=1.3.3-sweep2" alt="DEGEN DRIFT"><div class="boot-tag">GRIP IS FOR QUITTERS.</div></div>
   <!-- 11-18 (2): a race's tip, while it loads (js/tips.js) -->
   <div class="boot-tip" id="boot-tip"></div>
+  <!-- 12-24 (the soak test, G12): the line dropped before the game was here (the letters are ART.title('NO SIGNAL'), drawn in: nothing is left to fetch) -->
+  <div class="stuckbox" id="stuck" role="alert"><svg class="lt " viewBox="0 0 62.8 13.4" style="aspect-ratio:62.8/13.4" role="img" aria-label="NO SIGNAL"><defs><linearGradient id="gStuck" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.3" stop-color="#bff6ff"/><stop offset="0.37" stop-color="#2b3d8f"/><stop offset="0.4" stop-color="#ff7ad1"/><stop offset="1" stop-color="#ffd1ec"/></linearGradient><path id="pStuck" d="M0.00 10V0L5.00 10V0M8.90 0H11.10L12.50 1.4V8.6L11.10 10H8.90L7.50 8.6V1.4ZM24.70 0H20.70L19.70 1V4L20.70 5H23.70L24.70 6V9L23.70 10H19.70M27.20 0V10M34.70 2.2V0H29.70V10H34.70V5.4H31.90M37.20 10V0L42.20 10V0M44.70 10V2.2L46.90 0H47.50L49.70 2.2V10M44.70 6H49.70M52.20 0V10H57.20"/></defs><g transform="translate(3.6 1.7) skewX(-12)" fill="none" stroke-linejoin="miter" stroke-linecap="square"><use href="#pStuck" stroke="#14072a" stroke-width="2.35"/><use href="#pStuck" stroke="url(#gStuck)" stroke-width="1.5"/></g></svg>
+    <p>The line dropped on the way in.</p><button class="btn primary" onclick="again(this)">Try again</button></div>
   <div class="boot-low"><div class="boot-what" id="boot-what" role="status" aria-live="polite"></div><div class="boot-bar"><div id="boot-fill"></div></div><div class="boot-mark">REIMERTEK STUDIOS</div></div>
 </div>
 <div id="debug" class="debug" hidden></div>
 <noscript><p style="color:#fff;padding:2em">DEGEN DRIFT needs JavaScript.</p></noscript>
 <!-- the box first (js/fit.js, 11-16): the boot screen sits in the part of the frame that is on the screen before the
      game's modules have arrived; main.js imports the same module -->
-<script type="module" src="js/fresh.js?v=1.3.3-sweep1"></script>
-<script type="module" src="js/fit.js?v=1.3.3-sweep1"></script>
+<!-- 12-24 (G12): TRY AGAIN asks for the page first (a reload with no line would leave the browser's own page here); a game whose first
+     files never came says so -->
+<script>function again(b) { fetch(location.href, { cache: 'no-store' }).then((r) => { if (!r.ok) throw r; location.reload(); }).catch(() => { b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); }); }
+function noGame() { document.getElementById('boot').classList.add('stuck'); }</script>
+<script type="module" src="js/fresh.js?v=1.3.3-sweep2"></script>
+<script type="module" src="js/fit.js?v=1.3.3-sweep2"></script>
 <!-- 12-22 (the sweep, logoglow): the logo with room round it for its glow, once it is here (same letters, same place) -->
-<script type="module">import { sweep } from './js/sweep.js?v=1.3.3-sweep1'; if (sweep('logoglow')) { const w = document.querySelector('.boot-wm'), i = new Image(); i.src = 'art/wordmark-glow.svg?v=1.3.3-sweep1'; i.decode().then(() => { w.src = i.src; w.classList.add('pad'); }).catch(() => { /* the plain one stays */ }); }</script>
-<script type="module" src="js/main.js?v=1.3.3-sweep1"></script>
+<script type="module">import { sweep } from './js/sweep.js?v=1.3.3-sweep2'; if (sweep('logoglow')) { const w = document.querySelector('.boot-wm'), i = new Image(); i.src = 'art/wordmark-glow.svg?v=1.3.3-sweep2'; i.decode().then(() => { w.src = i.src; w.classList.add('pad'); }).catch(() => { /* the plain one stays */ }); }</script>
+<script type="module" src="js/main.js?v=1.3.3-sweep2" onerror="noGame()"></script>
 </body>
 </html>

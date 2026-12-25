@@ -14,7 +14,8 @@ this.on = false; this.dev = 'keys'; this.sel = null; this.host = null; this.key 
 addEventListener('keydown', (e) => this.keydown(e), true);
 addEventListener('keyup', (e) => { this.down.delete(e.code); if (e.code === 'Space' && this.on && this.ui.name && !text(e.target)) e.preventDefault(); }, true);
 addEventListener('blur', () => this.down.clear());
-addEventListener('focusin', (e) => { if (this.tabbed && this.list().some((c) => c.el === e.target)) { this.tabbed = false; this.on = true; this.select(e.target); } });
+addEventListener('focusin', (e) => { this.clicked = now() - this.ptrAt < 700 ? e.target : null; if (this.tabbed && this.list().some((c) => c.el === e.target)) { this.tabbed = false; this.on = true; this.select(e.target); } });
+this.ptrAt = -1e9; this.clicked = null; for (const t of ['pointerdown', 'pointerup']) addEventListener(t, () => { this.ptrAt = now(); }, true);
 addEventListener('pointerdown', () => this.off(), true);
 addEventListener('pointermove', (e) => { const m = this.mouse; if (!m || !this.on) { this.mouse = [e.screenX, e.screenY]; return; } if (Math.hypot(e.screenX - m[0], e.screenY - m[1]) > 5) { this.mouse = null; this.off(); } }, true);
 }
@@ -95,9 +96,10 @@ if (el && document.activeElement === el && !text(el)) el.blur();
 wake() { if (this.on && this.sel) return true; const was = this.root.querySelector('.achcell.sel'); this.on = true; this.sync(); if (was && this.sel === was) return true; return false; }
 still() { const t = now() - this.ui.shownAt; if (!/^(results|duel-)/.test(this.ui.name) || t > 2500 || (t > 1200 && now() - this.worked > 400)) return false; this.worked = now(); return true; }
 move(d, rep = false) {
+const f = document.activeElement; if (!this.on && (d === 'l' || d === 'r') && range(f) && this.root.contains(f)) { this.on = true; this.select(f, true); }
 if (!this.wake()) { if (this.on && !this.sel) { const c = this.list().filter((x) => !x.off)[0]; if (c) this.select(c.el); } return; }
 const el = this.sel, side = d === 'l' || d === 'r';
-if (range(el) && side) { const v = el.value; if (d === 'r') el.stepUp(); else el.stepDown(); if (el.value !== v) { el.dispatchEvent(new Event('input', { bubbles: true })); if (!rep) this.tick(); } return; }
+if (range(el) && side) { const v = el.value; if (d === 'r') el.stepUp(); else el.stepDown(); if (el.value !== v) { el.dispatchEvent(new Event('input', { bubbles: true })); clearTimeout(this.letGo); this.letGo = setTimeout(() => { if (el.isConnected) el.dispatchEvent(new Event('change', { bubbles: true })); }, 260); if (!rep) this.tick(); } return; }
 const all = this.list(), t = this.pickTo(all, el, d, rep);
 if (t) { this.select(t.el, rep); this.tick(); }
 }
@@ -125,8 +127,8 @@ const back = all.filter((x) => !x.off && x !== c && (v || aside(x) === 0));
 return best(back, (x) => (neg ? -1 : 1) * (v ? x.t : x.l) + (aside(x) ? aside(x) * 0.5 : 0) + skew(x) * 0.1);
 }
 press() {
-if (!this.wake()) return;
-if (this.still()) return;
+if (!this.wake()) { this.ui.skipCount(); return; }
+if (this.still()) { if (!this.ui.moments.up()) this.ui.skipCount(); return; }
 const el = this.sel; if (!el || !el.isConnected) return;
 if (text(el) || range(el)) return;
 el.classList.add('pressed'); setTimeout(() => el.classList.remove('pressed'), 110);
@@ -153,9 +155,11 @@ if (c === 'Tab') { this.tabbed = true; this.dev = 'keys'; setTimeout(() => { thi
 const box = text(e.target), d = DIR[c];
 if (box && c !== 'ArrowUp' && c !== 'ArrowDown') return;
 if (d) {
-take(); if (e.repeat) { if (!this.down.has(c) || now() - this.repT < 90) return; } else if (this.still()) return; else this.down.add(c);
+take(); if (!e.repeat) g.input.keys.add(c);
+if (e.repeat) { if (!this.down.has(c) || now() - this.repT < 90) return; } else if (this.still()) { this.wake(); return; } else this.down.add(c);
 this.repT = now(); this.sync(); this.move(d, e.repeat);
 } else if (go) {
+const f = document.activeElement; if (!this.on && f && f !== this.clicked && this.root.contains(f) && this.list().some((x) => x.el === f)) { this.on = true; this.select(f, true); }
 this.sync(); if (this.on && this.sel && this.sel.dataset.hold && this.sel === document.activeElement) { e.navTook = true; return; }
 take(); if (this.over()) e.stopImmediatePropagation(); if (e.repeat) return;
 if (ui.moments.up() && !this.sel) { this.on = true; ui.moments.next(); return; }
@@ -174,14 +178,14 @@ this.sync();
 const a = g.input.edge('PadA') || (/^(start|title)$/.test(ui.name) && g.input.edge('PadPause'));
 if (p && (dir || a || (L && !was[0]) || (R && !was[1])) && this.dev !== 'pad') { this.dev = 'pad'; if (this.sel && this.sel.matches('.fsbtn')) { this.drop(); this.sync(); return; } }
 if (this.holding) { if (A && this.holding.isConnected) return; this.synthKey(this.holding, 'keyup'); this.holding = null; }
-if (ui.slips.up()) { if (!this.foeT) this.foeT = now(); if (a && now() - this.foeT > 250) ui.slips.end(); return; } this.foeT = 0;
+if (ui.slips.up()) { if (!this.foeT) this.foeT = now(); if (a && now() - this.foeT > 250 && performance.now() > (ui.slips.deafTo || 0)) ui.slips.end(); return; } this.foeT = 0;
 if (a) {
 if (ui.moments.up() && !this.sel) { this.on = true; ui.moments.next(); return; }
 if (this.on && this.sel && this.sel.dataset.hold) { this.holding = this.sel; this.synthKey(this.sel, 'keydown'); return; }
 this.press(); return;
 }
 if (L && !was[0]) this.turn(-1); else if (R && !was[1]) this.turn(1);
-if (dir !== this.heldDir) { this.heldDir = dir; if (dir) { this.next = Infinity; if (!this.still()) { this.next = now() + 350; this.move(dir); } } }
+if (dir !== this.heldDir) { this.heldDir = dir; if (dir) { this.next = Infinity; if (this.still()) this.wake(); else { this.next = now() + 350; this.move(dir); } } }
 else if (dir && now() > this.next) { this.next = now() + 110; this.move(dir, true); }
 }
 synthKey(el, type) { this.synth = true; el.dispatchEvent(new KeyboardEvent(type, { key: 'Enter', code: 'Enter' })); this.synth = false; }

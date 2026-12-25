@@ -1,18 +1,18 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep1';
-import { TUNING } from '../config.js?v=1.3.3-sweep1';
-import { setLook, setDetail } from '../look.js?v=1.3.3-sweep1';
-import { PRE, RAYS } from '../post.js?v=1.3.3-sweep1';
-import { DriftScore } from '../scoring.js?v=1.3.3-sweep1';
-import * as G from '../garage.js?v=1.3.3-sweep1';
-import * as ART from '../art.js?v=1.3.3-sweep1';
-import { taps } from '../loader.js?v=1.3.3-sweep1';
-import * as K from '../scenery/props.js?v=1.3.3-sweep1';
-import { buildPad } from './padworld.js?v=1.3.3-sweep1';
-import { PadTrack, PadSurface, knockables, gapTo, sdf, TESTS } from './pad.js?v=1.3.3-sweep1';
-import { keyName } from '../input.js?v=1.3.3-sweep1';
-import * as ONB from '../onboard.js?v=1.3.3-sweep1';
-import { sweep } from '../sweep.js?v=1.3.3-sweep1';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep2';
+import { TUNING } from '../config.js?v=1.3.3-sweep2';
+import { setLook, setDetail, refog } from '../look.js?v=1.3.3-sweep2';
+import { PRE, RAYS } from '../post.js?v=1.3.3-sweep2';
+import { DriftScore } from '../scoring.js?v=1.3.3-sweep2';
+import * as G from '../garage.js?v=1.3.3-sweep2';
+import * as ART from '../art.js?v=1.3.3-sweep2';
+import { taps } from '../loader.js?v=1.3.3-sweep2';
+import * as K from '../scenery/props.js?v=1.3.3-sweep2';
+import { buildPad } from './padworld.js?v=1.3.3-sweep2';
+import { PadTrack, PadSurface, knockables, gapTo, sdf, TESTS } from './pad.js?v=1.3.3-sweep2';
+import { keyName } from '../input.js?v=1.3.3-sweep2';
+import * as ONB from '../onboard.js?v=1.3.3-sweep2';
+import { sweep } from '../sweep.js?v=1.3.3-sweep2';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const H = 1 / 120;
 export const COURSE = { id: 'proving', name: 'PROVING GROUNDS', region: 'proving', road: 1, stars: [Infinity, Infinity, Infinity], degenerate: Infinity, proving: true };
@@ -78,7 +78,7 @@ const { DEAL_ZONE, DEAL_WIN, DEAL_LINES } = ONB;
 export async function enter(g, step) {
 const saved = {
 world: g.world, track: g.track, course: g.course, score: g.score, surface: g.surface,
-fog: { color: g.scene.fog.color.clone(), density: g.scene.fog.density }, pre: PRE.fn,
+fog: { color: g.scene.fog.color.clone(), density: g.scene.fog.density }, pre: PRE.fn, lights: PRE.lights,
 rays: { on: RAYS.on, owner: RAYS.owner, dir: RAYS.dir.clone(), col: RAYS.col.clone(), k: RAYS.k },
 };
 let world;
@@ -90,11 +90,11 @@ g.world = world; g.track = track; g.course = COURSE; g.car.track = track;
 g.score = new DriftScore(track); g.score.straights = false;
 g.surface = new PadSurface();
 g.scene.fog.color.copy(world.fog.color); g.scene.fog.density = world.fog.density;
-PRE.fn = world.pre; RAYS.on = 0; RAYS.owner = null;
+PRE.fn = world.pre; PRE.lights = null; RAYS.on = 0; RAYS.owner = null;
 g.sound.setRegion('summit');
 world.setPixelRatio(g.renderer.getPixelRatio());
 g.skids.clear();
-for (const o of g.scene.children) if (o !== world.root && o !== g.room.root) o.traverse((x) => { for (const m of [].concat(x.material || [])) m.needsUpdate = true; });
+refog(g.scene, world.root, g.room.root);
 const pg = new Proving(g, saved, world, track);
 await step(0.8);
 return pg;
@@ -365,11 +365,11 @@ setLook(s.world.look); setDetail(s.world.detail !== 'classic');
 g.world = s.world; s.world.root.visible = true; g.scene.add(s.world.root);
 g.track = s.track; g.course = s.course; g.car.track = s.track; g.score = new DriftScore(s.track); g.surface = s.surface;
 g.scene.fog.color.copy(s.fog.color); g.scene.fog.density = s.fog.density;
-PRE.fn = s.pre; RAYS.on = s.rays.on; RAYS.owner = s.rays.owner; RAYS.k = s.rays.k; RAYS.dir.copy(s.rays.dir); RAYS.col.copy(s.rays.col);
+PRE.fn = s.pre; PRE.lights = s.lights; RAYS.on = s.rays.on; RAYS.owner = s.rays.owner; RAYS.k = s.rays.k; RAYS.dir.copy(s.rays.dir); RAYS.col.copy(s.rays.col);
 g.sound.setRegion(s.course.region); g.sound.nos(false); g.nosWas = false;
 g.world.setPixelRatio(g.renderer.getPixelRatio());
 g.skids.clear();
-for (const o of g.scene.children) if (o !== g.world.root && o !== g.room.root) o.traverse((x) => { for (const m of [].concat(x.material || [])) m.needsUpdate = true; });
+refog(g.scene, g.world.root, g.room.root);
 g.hud.root.classList.remove('proving'); if (this.label) this.label.textContent = this.labelWas || 'BANKED'; this.tag.remove(); this.lesson.remove(); if (this.skip) this.skip.remove();
 g.applyPalette(); g.applyReflect();
 g.parkAtStart(); g.cam.snap(g.car);
@@ -421,7 +421,7 @@ moving++;
 o.x += o.vx * dt; o.z += o.vz * dt; o.y += o.vy * dt; o.vy -= 9.81 * dt; o.yaw += o.yr * dt;
 if (o.y <= 0) { o.y = 0; o.vy = o.vy < -1.2 ? -o.vy * 0.3 : 0; }
 const v = Math.hypot(o.vx, o.vz), f = (o.y > 0 ? 0.5 : o.down ? 5.5 : 7) * dt;
-if (v <= f) { o.vx = 0; o.vz = 0; } else { o.vx -= o.vx / v * f; o.vz -= o.vz / v * f; }
+if (v <= f || !v) { o.vx = 0; o.vz = 0; } else { o.vx -= o.vx / v * f; o.vz -= o.vz / v * f; }
 o.yr *= Math.max(0, 1 - dt * 2.5);
 if (o.down && o.tilt < Math.PI / 2) o.tilt = Math.min(Math.PI / 2, o.tilt + dt * 7);
 const d = sdf(o.x, o.z, N); if (d < o.K.r) { o.x -= N.x * (o.K.r - d); o.z -= N.z * (o.K.r - d); const vn = o.vx * N.x + o.vz * N.z; if (vn > 0) { o.vx -= N.x * vn * 1.4; o.vz -= N.z * vn * 1.4; } }

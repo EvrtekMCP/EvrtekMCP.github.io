@@ -1,31 +1,38 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep1';
-import { PAL, sunDir, lampGrid, lampsAt, ambient, setLook, setDetail } from './look.js?v=1.3.3-sweep1';
-import { TUNING, UI_FLAGS } from './config.js?v=1.3.3-sweep1';
-import { xmasTrees } from './scenery/xmas.js?v=1.3.3-sweep1';
-import * as D from './scenery/detail.js?v=1.3.3-sweep1';
-import * as TX from './textures.js?v=1.3.3-sweep1';
-import { SAFE } from './glsafe.js?v=1.3.3-sweep1';
-import { speedCams } from './speedcams.js?v=1.3.3-sweep1';
-import { FILTER_GLSL } from './scenery/city.js?v=1.3.3-sweep1';
-import { QSTATE } from './quality.js?v=1.3.3-sweep1';
-import { PRE } from './post.js?v=1.3.3-sweep1';
-import { sweep } from './sweep.js?v=1.3.3-sweep1';
-import { Planar } from './planar.js?v=1.3.3-sweep1';
-import { sweetStrip } from './sweetglow.js?v=1.3.3-sweep1';
-import { photoSet } from './scenery/phototex.js?v=1.3.3-sweep1';
-import * as harbour from './scenery/harbour.js?v=1.3.3-sweep1';
-import * as canyon from './scenery/canyon.js?v=1.3.3-sweep1';
-import * as mountain from './scenery/mountain.js?v=1.3.3-sweep1';
-import * as neon from './scenery/neon.js?v=1.3.3-sweep1';
-import * as summit from './scenery/summit.js?v=1.3.3-sweep1';
-import * as caldera from './scenery/caldera.js?v=1.3.3-sweep1';
-import * as starway from './scenery/starway.js?v=1.3.3-sweep1';
-import * as ROADSKIN from './scenery/roadskin.js?v=1.3.3-sweep1';
-import * as AIRLIFE from './scenery/airlife.js?v=1.3.3-sweep1';
-import { startGate } from './startgate.js?v=1.3.3-sweep1';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep2';
+import { PAL, sunDir, lampGrid, lampsAt, ambient, setLook, setDetail } from './look.js?v=1.3.3-sweep2';
+import { TUNING, UI_FLAGS } from './config.js?v=1.3.3-sweep2';
+import { xmasTrees } from './scenery/xmas.js?v=1.3.3-sweep2';
+import * as D from './scenery/detail.js?v=1.3.3-sweep2';
+import * as TX from './textures.js?v=1.3.3-sweep2';
+import { SAFE } from './glsafe.js?v=1.3.3-sweep2';
+import { speedCams } from './speedcams.js?v=1.3.3-sweep2';
+import { FILTER_GLSL } from './scenery/city.js?v=1.3.3-sweep2';
+import { QSTATE } from './quality.js?v=1.3.3-sweep2';
+import { PRE } from './post.js?v=1.3.3-sweep2';
+import { sweep } from './sweep.js?v=1.3.3-sweep2';
+import { Planar } from './planar.js?v=1.3.3-sweep2';
+import { sweetStrip } from './sweetglow.js?v=1.3.3-sweep2';
+import { photoSet } from './scenery/phototex.js?v=1.3.3-sweep2';
+import * as harbour from './scenery/harbour.js?v=1.3.3-sweep2';
+import * as canyon from './scenery/canyon.js?v=1.3.3-sweep2';
+import * as mountain from './scenery/mountain.js?v=1.3.3-sweep2';
+import * as neon from './scenery/neon.js?v=1.3.3-sweep2';
+import * as summit from './scenery/summit.js?v=1.3.3-sweep2';
+import * as caldera from './scenery/caldera.js?v=1.3.3-sweep2';
+import * as starway from './scenery/starway.js?v=1.3.3-sweep2';
+import * as ROADSKIN from './scenery/roadskin.js?v=1.3.3-sweep2';
+import * as AIRLIFE from './scenery/airlife.js?v=1.3.3-sweep2';
+import { startGate } from './startgate.js?v=1.3.3-sweep2';
+import * as ROADSIDE from './roadside.js?v=1.3.3-sweep2';
 const SCENERY = { harbour, canyon, mountain, neon, summit, caldera, starway };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const CAST_GLSL = ` uniform vec4 uCars[2]; uniform vec4 uCarD[2]; uniform vec4 uLp[4]; uniform vec4 uLc[4]; uniform vec2 uSunV;
+float ddBox(vec2 q, vec2 d, vec2 lo, vec2 hi, float sl, float h) { vec2 v = 1.0 / (d + vec2(1e-4)), a = (lo - q) * v, b = (hi - q) * v, mn = min(a, b), mx = max(a, b); float n = max(max(mn.x, mn.y), 0.0), s = 0.07 + 0.09 * n;
+  return smoothstep(-s, s, (min(mx.x, mx.y) - n) * 0.5) * smoothstep(-s, s, h - n * sl) * (1.0 - smoothstep(0.8, 7.5, n)); }
+float ddCast(vec2 q, vec3 L, float cs, float sn, vec4 D, float up) { vec2 d = vec2(L.x * cs - L.z * sn, L.x * sn + L.z * cs); float l = max(length(d), 1e-3), sl = L.y / l; d /= l;
+  return max(ddBox(q, d, vec2(-D.x, -D.y), vec2(D.x, D.y), sl, D.w - up), ddBox(q, d, vec2(-D.x * 0.74, -D.y * 0.72), vec2(D.x * 0.74, D.y * 0.2), sl, D.z - up)); }
+`;
 export const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 export function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const hash2 = (x, y) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -79,6 +86,7 @@ return best < 0 ? null : { i: best, d: Math.sqrt(bd) };
 };
 const runsOf = (k) => { const out = []; let i0 = 0; while (i0 < n && track.kind[i0] === k) i0++; if (i0 === n) return [{ a: 0, b: n - 1 }]; let cur = null; for (let q = 0; q < n; q++) { const i = (i0 + q) % n; if (track.kind[i] === k) { if (!cur) cur = { a: i0 + q, b: i0 + q }; else cur.b = i0 + q; } else if (cur) { out.push(cur); cur = null; } } if (cur) out.push(cur); return out; };
 const tunnels = runsOf(2), bridges = runsOf(3);
+const LAMPS = sweep('lampglow');
 const ctx = {
 THREE, track, course, tier, dense, R, root, uTime, PAL, sun, TX, look,
 bbox: { minX, maxX, minZ, maxZ, minY, maxY, cx: (minX + maxX) / 2, cz: (minZ + maxZ) / 2 },
@@ -90,7 +98,7 @@ tunnels, bridges, nearRoad, disposables, moundSpots: [],
 uPx: { value: 0.001 }, uCityDetail: { value: tier >= 1 ? 1 : 0 },
 full: FULL, lite: tier === 0, pools: [], uFloor: { value: 0 }, R2: D.rng(D.idSeed(course.id || 'course') ^ 0x2545f491), layers: {}, switches: {}, noReflect: [], onFrame: [], scaled: [], grain: grainTex,
 ambientN: (nx, ny, nz, out) => ambient(nx, ny, nz, 1, out),
-glow(x, y, z, c, size, blink = 0) { this.glows.push(x, y, z, c.r ?? c[0], c.g ?? c[1], c.b ?? c[2], size, blink); },
+glow(x, y, z, c, size, blink = 0) { const M = LAMPS && this.mounts[this.mounts.length - 1]; if (M && Math.abs(y - M.y - (M.style === 'mast' ? 17.25 : 7.65)) < 1.2 && Math.hypot(x - M.x, z - M.z) < 3 && (M.gl ||= []).length < (M.style === 'mast' ? 3 : 1)) M.gl.push(this.glows.length); this.glows.push(x, y, z, c.r ?? c[0], c.g ?? c[1], c.b ?? c[2], size, blink); },
 edge(x, z) { const nr = nearRoad(x, z, 3); return nr ? nr.d - track.half[nr.i] - 0.6 : 1e4; },
 clear(x, z, r, margin = 1.2) {
 if (this.edge(x, z) < r + margin) return false;
@@ -102,7 +110,8 @@ const nearRun = (x, z, run, dist) => { for (let q = run.a; q <= run.b; q += 6) {
 S.lamps(ctx);
 { const p = track.point(1.5, 0); for (const l of [-4, 0, 4]) { const q = track.point(1.5, l); ctx.lamps.push({ x: q[0], y: p[1] + 7.5, z: q[2], r: 1, g: 0.9, b: 0.8, i: 1.0, range: 18 }); } }
 const inTunnel = new Uint8Array(n); for (let i = 0; i < n; i++) inTunnel[i] = track.kind[i] === 2 ? 1 : 0;
-for (const T of tunnels) for (let q = T.a + 6; q <= T.b - 4; q += 14) { const i = q % n, p = track.point(i * track.step, 0); const c = PAL.sodium; ctx.lamps.push({ x: p[0], y: p[1] + 5.6, z: p[2], r: c.r, g: c.g, b: c.b, i: 1.25, range: 13 }); ctx.glow(p[0], p[1] + 5.7, p[2], c, 2.6); }
+const TUN = FULL && tier >= 1 && S !== caldera && tunnels.length && sweep('tunnels') ? ROADSIDE.tunnelPlan(ctx) : null;
+if (!TUN) for (const T of tunnels) for (let q = T.a + 6; q <= T.b - 4; q += 14) { const i = q % n, p = track.point(i * track.step, 0); const c = PAL.sodium; ctx.lamps.push({ x: p[0], y: p[1] + 5.6, z: p[2], r: c.r, g: c.g, b: c.b, i: 1.25, range: 13 }); ctx.glow(p[0], p[1] + 5.7, p[2], c, 2.6); }
 if (FULL) {
 if (S.lampsFull) S.lampsFull(ctx);
 for (const L of ctx.lamps) { L.range *= 1.2; L.r *= 1.04; L.b *= 0.95; }
@@ -216,9 +225,11 @@ const ASPH = FULL && tier >= 1 && RS.photo ? photoSet(RS.photo, { tier }) : null
 const SKIN = FULL && tier >= 1 && sweep('asphalt') ? ROADSKIN.skin(course.scenery || course.region, tier, !!ASPH) : null;
 const MIRROR = FULL && tier >= 2 && RS.mirror > 0, uReflTex = { value: null }, uReflM = { value: new THREE.Matrix4() }, uRefl = { value: new THREE.Vector4(0, 0, 0, 0) };
 const uCar = { value: new THREE.Vector4(0, -1e4, 0, 0) }, uLampA = { value: new THREE.Vector4(0, 1e4, 0, 1) }, uLampB = { value: new THREE.Vector4(0, 1e4, 0, 1) }, uLampCA = { value: new THREE.Vector3() }, uLampCB = { value: new THREE.Vector3() };
+const CAST = FULL && tier >= 2 && sweep('grounded'), four = () => [0, 1, 2, 3].map(() => new THREE.Vector4()), uCast = { uCars: { value: four().slice(2) }, uCarD: { value: four().slice(2) }, uLp: { value: four() }, uLc: { value: four() }, uSunV: { value: new THREE.Vector2() } };
 if (MIRROR) { const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; uReflTex.value = t; disposables.push(t); }
 const FLOW = FULL && tier >= 2 && sweep('air') ? AIRLIFE.flow(course.scenery || course.region) : '';
 const ca = (h) => new THREE.Color(h);
+const DROPS = FULL && RS.puddles && sweep('drops');
 {
 const V = n + 1, pos = new Float32Array(V * ACROSS * 3), colr = new Float32Array(V * ACROSS * 3), uv = new Float32Array(V * ACROSS * 2), hw = new Float32Array(V * ACROSS), kerb = new Float32Array(V * ACROSS), runA = new Float32Array(V * ACROSS);
 const amb = [0, 0, 0], lmp = [0, 0, 0], p = [0, 0, 0];
@@ -253,16 +264,21 @@ g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('aHalf', 
 if (FULL) g.setAttribute('aWear', new THREE.BufferAttribute(wear, 2));
 g.setIndex(new THREE.BufferAttribute(idx, 1));
 const uRoad = { value: 1 }; (ctx.switches.road ||= []).push(uRoad);
+const sunUp = new THREE.Color(); if (CAST) { const a = ambient(0, 1, 0, 1, [0, 0, 0]), z = ambient(0, 1, 0, 0, [0, 0, 0]); sunUp.setRGB(a[0] - z[0], a[1] - z[1], a[2] - z[2]); }
 const F = FULL, seed = ((course.seed || 1234) % 997).toFixed(1);
 const m = new THREE.ShaderMaterial({
-uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog), { grain: { value: grainTex } }, F ? { time: uTime, uRoad } : {}, MIRROR ? { tRefl: uReflTex, uReflM, uRefl, uCar, uLampA, uLampB, uLampCA, uLampCB } : {}, ASPH ? { tAd: { value: ASPH.diff }, tAn: { value: ASPH.nor }, tAr: { value: ASPH.rough }, uAsph: ASPH.on, uAsphM: ASPH.mean } : {}, SKIN && SKIN.tex ? { tStone: { value: SKIN.tex } } : {}),
+uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog), { grain: { value: grainTex } }, F ? { time: uTime, uRoad } : {}, MIRROR ? { tRefl: uReflTex, uReflM, uRefl, uCar, uLampA, uLampB, uLampCA, uLampCB } : {}, CAST ? uCast : {}, ASPH ? { tAd: { value: ASPH.diff }, tAn: { value: ASPH.nor }, tAr: { value: ASPH.rough }, uAsph: ASPH.on, uAsphM: ASPH.mean } : {}, SKIN && SKIN.tex ? { tStone: { value: SKIN.tex } } : {}),
 fog: true,
 vertexShader: `attribute vec3 color; attribute float aHalf; attribute float aKerb; attribute float aRun; varying vec3 vLight; varying vec2 vUv; varying vec3 vWorld; varying float vHalf; varying float vKerb; varying float vRun;${F ? ' attribute vec2 aWear; varying vec2 vWear;' : ''}
         #include <fog_pars_vertex>
         void main() { vLight = color; vUv = uv; vHalf = aHalf; vKerb = aKerb; vRun = aRun;${F ? ' vWear = aWear;' : ''} vec4 wp = modelMatrix * vec4(position, 1.0); vWorld = wp.xyz; vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
         }`,
-fragmentShader: `uniform sampler2D grain; varying vec3 vLight; varying vec2 vUv; varying vec3 vWorld; varying float vHalf; varying float vKerb; varying float vRun;${F ? ' varying vec2 vWear; uniform float time; uniform float uRoad;' + SAFE : ''}${MIRROR ? ' uniform sampler2D tRefl; uniform mat4 uReflM; uniform vec4 uRefl; uniform vec4 uCar; uniform vec4 uLampA; uniform vec4 uLampB; uniform vec3 uLampCA; uniform vec3 uLampCB;' : ''}${ASPH ? ' uniform sampler2D tAd; uniform sampler2D tAn; uniform sampler2D tAr; uniform float uAsph; uniform vec3 uAsphM;' : ''}${SKIN ? SKIN.pars : ''}${FILTER_GLSL}
+fragmentShader: `uniform sampler2D grain; varying vec3 vLight; varying vec2 vUv; varying vec3 vWorld; varying float vHalf; varying float vKerb; varying float vRun;${F ? ' varying vec2 vWear; uniform float time; uniform float uRoad;' + SAFE : ''}${MIRROR ? ' uniform sampler2D tRefl; uniform mat4 uReflM; uniform vec4 uRefl; uniform vec4 uCar; uniform vec4 uLampA; uniform vec4 uLampB; uniform vec3 uLampCA; uniform vec3 uLampCB;' : ''}${ASPH ? ' uniform sampler2D tAd; uniform sampler2D tAn; uniform sampler2D tAr; uniform float uAsph; uniform vec3 uAsphM;' : ''}${SKIN ? SKIN.pars : ''}${CAST ? CAST_GLSL : ''}${FILTER_GLSL}${DROPS ? `
+        vec3 dropRing(vec2 p, float fw) { vec2 ci = floor(p); float h = fract(sin(dot(ci, vec2(12.9898, 78.233))) * 43758.5453), tt = time * 1.15 + h * 9.0, cy = floor(tt), t = tt - cy;
+          vec2 r = fract(sin(vec2(dot(ci, vec2(127.1, 311.7)), dot(ci, vec2(269.5, 183.3))) + cy * vec2(3.7, 5.3)) * 43758.5453), q = fract(p) - 0.5 - (r - 0.5) * 0.4; float l = length(q), R = 0.03 + t * 0.27, w = max(0.05, fw);
+          float a = (1.0 - smoothstep(0.0, w, abs(l - R))) + 0.55 * (1.0 - smoothstep(0.0, w, abs(l - R + 0.11))) * step(0.13, R);
+          return vec3(q / max(l, 1e-3), 1.0) * a * min(1.0, 0.0025 / (w * w)) * (1.0 - t) * step(0.3, fract(h * 7.7 + cy * 0.618)); }` : ''}
         #include <fog_pars_fragment>
         const vec3 SUNV = normalize(vec3(${sun.x.toFixed(4)}, ${sun.y.toFixed(4)}, ${sun.z.toFixed(4)}));
         void main() {
@@ -314,7 +330,14 @@ ${SKIN ? SKIN.top : ''}          // kerbs inside the corners
           { float sm = ddSpan(vUv.y, 0.0, 2.4, fwy) * ddSpan(ax, -1.0, vHalf - 0.4, fwx);
             if (sm > 0.0) { float cx = 2.0 * ddPulse(vUv.x / 1.2, 0.0, 0.5, fwx / 1.2) - 1.0, cy = 2.0 * ddPulse(vUv.y / 1.2, 0.0, 0.5, fwy / 1.2) - 1.0; alb = mix(alb, mix(vec3(0.03), vec3(0.85), 0.5 - 0.5 * cx * cy), sm); } }
           vec3 col = alb * vLight;
-${MIRROR ? `          // round 2: the two nearest street lamps each throw the car's shadow across the road (a ray from the road to the
+${CAST ? `          float sunK = 0.0; // 12-22 (grounded): what the cars keep off the road: the light baked there from those lamps, and the sun's
+          for (int c = 0; c < 2; c++) { vec4 C = uCars[c], D = uCarD[c]; vec2 dc = vWorld.xz - C.xz; if (C.y < -1e3 || dot(dc, dc) > 210.0) continue;
+            float cs = cos(C.w), sn = sin(C.w), up = vWorld.y - C.y - 0.02; vec2 q = vec2(dc.x * cs - dc.y * sn, dc.x * sn + dc.y * cs);
+            float sv = c == 0 ? uSunV.x : uSunV.y; if (sv > 0.0) sunK = max(sunK, sv * ddCast(q, SUNV, cs, sn, D, up));
+            for (int k = c * 2; k < c * 2 + 2; k++) { if (uLc[k].w <= 0.0) continue; vec3 ld = uLp[k].xyz - vWorld; float d2 = dot(ld, ld), f = max(0.0, 1.0 - d2 / (uLp[k].w * uLp[k].w)), f2 = f * f;
+              col -= alb * uLc[k].rgb * (f2 * 0.82 + f2 * f2 * 0.55) * (0.25 + 0.75 * ld.y / sqrt(d2)) * uLc[k].w * ddCast(q, ld, cs, sn, D, up) * uRoad; } }
+          col = max(col - alb * ${g3(sunUp)} * sunK * 0.92, alb * vLight * 0.2) * (1.0 - 0.18 * sunK);
+` : ''}${MIRROR && !CAST ? `          // round 2: the two nearest street lamps each throw the car's shadow across the road (a ray from the road to the
           // lamp, tested against the car's box): it swings round as a lamp goes by
           { vec2 dc = vWorld.xz - uCar.xz; float dd = dot(dc, dc);
             if (dd < 196.0 && uCar.y > -1e3) {
@@ -328,19 +351,21 @@ ${MIRROR ? `          // round 2: the two nearest street lamps each throw the ca
 ` : ''}
           // the sun's glare off the asphalt, and a sheen under the lamps (wet streets shine more)
           vec3 V = normalize(vWorld - cameraPosition); vec3 Rr = reflect(V, vec3(0.0, 1.0, 0.0));
-          float gl = pow(max(dot(Rr, SUNV), 0.0), 18.0);
+          float gl = pow(max(dot(Rr, SUNV), 0.0), 18.0)${CAST ? ' * (1.0 - 0.9 * sunK)' : ''};
           col += ${g3(PAL.sunLight)} * gl * ${RS.glare.toFixed(3)} * (0.55 + 0.6 * gr.r);
           col += vLight * pow(max(-V.y, 0.0), 0.5) * ${RS.sheen.toFixed(3)} * gr.r;
 ${SKIN ? SKIN.lit : ''}${F ? `          // 11-26 Full: a broad sheen toward the low sun, strongest looking along the road and on the polished line
           float fres = pow(clamp(1.0 + V.y, 0.0, 1.0), 4.0); // 11-26 (4): never pow() of a negative (V.y can round past -1)
-          float sl = pow(max(dot(normalize(vec3(Rr.x, Rr.y * 2.5, Rr.z)), normalize(vec3(SUNV.x, SUNV.y * 2.5, SUNV.z))), 0.0), 7.0);
+          float sl = pow(max(dot(normalize(vec3(Rr.x, Rr.y * 2.5, Rr.z)), normalize(vec3(SUNV.x, SUNV.y * 2.5, SUNV.z))), 0.0), 7.0)${CAST ? ' * (1.0 - 0.9 * sunK)' : ''};
           col += ${g3(PAL.sunLight)} * sl * fres * ${RS.sunSheen.toFixed(3)} * (0.4 + polish * 0.9) * uRoad;
 ${RS.puddles ? `          // rain-sheen puddles off the line: dark, mirror-wet, the street's light doubled in them, rain rings
           { float pm = smoothstep(0.585, 0.635, texture2D(grain, vUv * vec2(0.045, 0.03) + 0.13).g) * smoothstep(0.7, 1.5, abs(dw)) * step(ax, vHalf) * uRoad * ${RS.puddles.toFixed(2)};
-            vec2 rp = vWorld.xz * 0.8, ci = floor(rp), cf = fract(rp) - 0.5; float h = fract(sin(dot(ci, vec2(12.9898, 78.233))) * 43758.5453), t = fract(time * 0.9 + h);
+${DROPS ? `            vec2 rp = vWorld.xz * 2.3; float fwd = fwidth(rp.x) + fwidth(rp.y), nearD = 1.0 - smoothstep(10.0, 20.0, length(vWorld - cameraPosition));
+            vec3 rg = dropRing(rp, fwd)${tier >= 2 ? ' + 0.7 * dropRing(rp * 1.83 + 0.37, fwd * 1.83)' : ''}; float ring = rg.z * nearD;
+` : `            vec2 rp = vWorld.xz * 0.8, ci = floor(rp), cf = fract(rp) - 0.5; float h = fract(sin(dot(ci, vec2(12.9898, 78.233))) * 43758.5453), t = fract(time * 0.9 + h);
             float rw = max(0.04, fwidth(rp.x) + fwidth(rp.y)); // 11-30: a ring is never thinner than a pixel (it sparkled far off)
             float ring = (1.0 - smoothstep(0.0, rw, abs(length(cf) - t * 0.48))) * (0.04 / rw) * (1.0 - t) * step(0.4, h);
-            vec3 neonR = mix(${g3(PAL.neonPink)}, ${g3(PAL.neonCyan)}, smoothstep(0.35, 0.65, texture2D(grain, vec2(vWorld.x + vWorld.z, vWorld.z - vWorld.x) * 0.004).g)); // the signs and the sky glow, streaked in the water
+`}            vec3 neonR = mix(${g3(PAL.neonPink)}, ${g3(PAL.neonCyan)}, smoothstep(0.35, 0.65, texture2D(grain, vec2(vWorld.x + vWorld.z, vWorld.z - vWorld.x) * 0.004).g)); // the signs and the sky glow, streaked in the water
             vec3 vl = vLight / (1.0 + max(vLight.r, max(vLight.g, vLight.b))); // a floodlit puddle shines, but never as a white sheet
             vec3 inWater = neonR * (0.05 + 0.22 * fres) * (0.6 + 0.4 * sin(vUv.y * 0.9 + vUv.x * 3.0));
 ${MIRROR ? `            // 11-30: the street really mirrored (planar.js), where the road lies on the mirror's plane: sharp in the puddles,
@@ -355,9 +380,9 @@ ${MIRROR ? `            // 11-30: the street really mirrored (planar.js), where 
               col = col * (1.0 - 0.2 * film) + min(ddSafe(soft), vec3(1.35)) * fr5 * film * 1.25;
               // the car's own image, close under it, nearly sharp over the whole wet road (not only the puddles)
               col += min(ddSafe(textureLod(tRefl, ruv + wob * 0.5, 1.0).rgb), vec3(1.4)) * fr5 * film * 0.5 * (1.0 - smoothstep(4.0, 16.0, length(vWorld.xz - uCar.xz))); // (ddSafe: a bad texel in the mirror adds nothing)
-              inWater = mix(inWater, min(ddSafe(textureLod(tRefl, ruv + wob * 0.3, 0.5 + uRefl.z).rgb), vec3(1.5)) * (0.06 + 0.94 * fr5) * 0.9, wetK);
+              inWater = mix(inWater, min(ddSafe(textureLod(tRefl, ruv + wob * 0.3${DROPS ? ' + rg.xy * nearD * 0.014' : ''}, 0.5 + uRefl.z).rgb), vec3(1.5)) * (0.06 + 0.94 * fr5) * 0.9, wetK);
             }
-` : ''}            col = mix(col, col * 0.38 + vl * (0.22 + 0.6 * fres) + inWater + vl * ring * 0.9, pm); }
+` : ''}            col = mix(col, col * 0.38 + vl * (0.22 + 0.6 * fres) + inWater + vl * ring * ${DROPS ? '0.6' : '0.9'}, pm); }
 ` : ''}${RS.mirage ? `          // heat on the road ahead: far off, at a grazing look, it mirrors the hot sky and shimmers
           { float dist = length(vWorld - cameraPosition), mir = smoothstep(50.0, 130.0, dist) * (1.0 - smoothstep(0.004, 0.06, -V.y)) * uRoad;
             float wob = 0.55 + 0.45 * sin(vWorld.x * 0.23 + vWorld.z * 0.19 + time * 3.3) * sin(vWorld.z * 0.07 - vWorld.x * 0.05 - time * 1.7);
@@ -416,6 +441,7 @@ for (let v = 0; v < n; v++) { const a = sb + v * 2, b = a + 2; skI.push(a, b, a 
 const g = new THREE.BufferGeometry();
 g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3)); g.setIndex(idx);
 const walls = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); walls.name = 'walls'; root.add(walls); if (FULL && S.wallSkin) S.wallSkin(walls, ctx);
+if (FULL && tier >= 1 && sweep('walls') && !(S === caldera && sweep('calderalift'))) ROADSIDE.walls(walls, ctx, S);
 ctx.wallVerts = { count: pos.length / 3, expected: 2 * (n + 1) * P };
 const gs = new THREE.BufferGeometry(); gs.setAttribute('position', new THREE.Float32BufferAttribute(skP, 3)); gs.setAttribute('color', new THREE.Float32BufferAttribute(skC, 3)); gs.setIndex(skI);
 const skirt = new THREE.Mesh(gs, new THREE.MeshBasicMaterial({ vertexColors: true })); skirt.name = 'skirt'; root.add(skirt);
@@ -495,6 +521,7 @@ for (const e of [TU.a - 3, TU.b + 3]) { const i = ((e % n) + n) % n; track.point
 for (let v = 0; v <= steps; v += 3) { const i = ((a0 + v) % n + n) % n; ctx.placed.push({ x: track.x[i], z: track.z[i], r: 0, y0: track.y[i], what: 'tunnel', skip: true }); }
 }
 const mesh = new THREE.Mesh(mergeIndexed(parts), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); mesh.name = 'tunnels'; root.add(mesh);
+if (TUN) ROADSIDE.tunnels(ctx, TUN);
 }
 const uWater = { value: 1 }; if (FULL) (ctx.switches.water ||= []).push(uWater);
 if (bridges.length && !T.floats) {
@@ -540,6 +567,7 @@ list.forEach((M, k) => {
 M.y = Math.min(M.y, ctx.ground(M.x, M.z, style === 'mast' ? 0.4 : 0.15) - 0.05);
 e.set(0, Math.atan2(M.ax, M.az), 0); qq.setFromEuler(e); ps.set(M.x, M.y, M.z); m4.compose(ps, qq, sc);
 poles.setMatrixAt(k, m4); heads.setMatrixAt(k, m4);
+if (M.gl) { const G = ctx.glows, ca = Math.cos(e.y), sa = Math.sin(e.y); M.gl.forEach((g, q) => { const a = style === 'mast' ? (q - (M.gl.length - 1) / 2) * 1.2 : 0, b = style === 'mast' ? 0.2 : 2.3; G[g] = M.x + sa * b + ca * a; G[g + 1] = M.y + (style === 'mast' ? 17.4 : 7.66); G[g + 2] = M.z + ca * b - sa * a; }); }
 const c = M.color; heads.setColorAt(k, new THREE.Color(c.r * 3, c.g * 3, c.b * 3));
 ctx.placed.push({ x: M.x, z: M.z, r: style === 'mast' ? 0.4 : 0.15, y0: M.y, what: 'lamp ' + style });
 });
@@ -549,6 +577,7 @@ poles.name = 'poles-' + style; heads.name = 'heads-' + style; root.add(poles, he
 const zoneState = { value: new Float32Array(32) };
 const zoneCol = { value: PAL.zone.clone() }, sweetCol = { value: PAL.sweet.clone() };
 let sweetAt = null;
+const POSTS = FULL && sweep('zoneposts') ? ROADSIDE.zonePosts(ctx, S, { zoneCol, sweetCol }) : null;
 const zoneGlows = [ctx.glows.length / 8, 0];
 {
 const pos = [], aT = [], aU = [], aZ = [], aR = [], aM = [], idx = [];
@@ -561,7 +590,7 @@ const line = track.zoneLine(zn, t, track.half[i]);
 for (const u of [-1, 1]) { track.point(s, line + u * zn.zoneHalf, p); pos.push(p[0], p[1] + 0.045, p[2]); aT.push(t); aU.push(u); aZ.push(Math.min(31, zn.id)); aR.push(zn.sweetHalf / zn.zoneHalf); aM.push(d); }
 }
 for (let k = 0; k < steps; k++) { const a = base + k * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
-for (const side of [1, -1]) { const i0 = Math.floor(zn.s0 / track.step) % n; track.point(zn.s0, side * (track.half[i0] + 0.85), p); ctx.glow(p[0], p[1] + 1.2, p[2], PAL.zone, 3.2); ctx.glow(p[0], p[1] + 2.4, p[2], PAL.sweet, 2.4); }
+if (!POSTS) for (const side of [1, -1]) { const i0 = Math.floor(zn.s0 / track.step) % n; track.point(zn.s0, side * (track.half[i0] + 0.85), p); ctx.glow(p[0], p[1] + 1.2, p[2], PAL.zone, 3.2); ctx.glow(p[0], p[1] + 2.4, p[2], PAL.sweet, 2.4); }
 }
 const g = new THREE.BufferGeometry();
 g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -656,10 +685,10 @@ const layers = (S.far && S.far(ctx)) || [];
 if (FULL && S.farFull) layers.push(...S.farFull(ctx));
 const parts = [], hz = PAL.fog.clone().lerp(PAL.horizonAway, 0.45);
 for (const L of layers) {
-const pos = [], colr = [], idx = [], c0 = new THREE.Color(L.lo), c1 = new THREE.Color(L.hi), seg = L.seg || 220;
+const pos = [], colr = [], idx = [], c0 = new THREE.Color(L.lo), c1 = new THREE.Color(L.hi), seg = L.seg || 220, join = sweep('ridge') && !L.blocks;
 for (let k = 0; k <= seg; k++) {
 const a = k / seg * Math.PI * 2, dx = Math.sin(a), dz = Math.cos(a);
-const hgt = L.shape(a, k, dx, dz);
+let hgt = L.shape(a, k, dx, dz); if (join && k > seg * 0.9) hgt += (L.shape(a, k - seg, dx, dz) - hgt) * sstep(0.9, 1, k / seg);
 const x = cx + dx * L.r, z = cz + dz * L.r;
 pos.push(x, (L.base ?? -12), z, x, hgt, z);
 const t = clamp((hgt - (L.base ?? -12)) / (L.span || 400), 0, 1);
@@ -683,7 +712,7 @@ g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('c
 const m = glowMaterial(uTime, FULL);
 if (FULL) (ctx.switches.motion ||= []).push(m.uniforms.flick);
 const pts = new THREE.Points(g, m); pts.name = 'glows'; pts.frustumCulled = false; pts.renderOrder = 3; root.add(pts);
-if (gate) gate.glows(g.attributes); zoneGlows.size = g.attributes.aSize; zoneGlows.was = size.slice(zoneGlows[0], zoneGlows[1]);
+if (gate) gate.glows(g.attributes); zoneGlows.size = g.attributes.aSize; zoneGlows.was = size.slice(zoneGlows[0], zoneGlows[1]); if (sweep('safecolour')) { zoneGlows.col = g.attributes.color; zoneGlows.neon = colr.slice(zoneGlows[0] * 3, zoneGlows[1] * 3); }
 root.userData.glowMat = m;
 }
 const SK = Object.assign({ disc: 0.085, bands: true, clouds: 0.85, stars: 1, moon: null, haze: 0 }, look.sky || {});
@@ -692,6 +721,7 @@ const uSky = { value: 1 }; if (FULL) (ctx.switches.sky ||= []).push(uSky);
 const moonV = SK.moon ? new THREE.Vector3().fromArray(SK.moon).normalize() : null, LDIR = SF.light === 'moon' && moonV ? moonV : sun;
 const cShadow = SF.shadow ? new THREE.Color(SF.shadow) : PAL.zenith.clone().lerp(PAL.sky, 0.6).multiplyScalar(0.9), cLit = SF.lit ? new THREE.Color(SF.lit) : PAL.horizonSun.clone();
 const moon = SK.moon ? new THREE.Vector3().fromArray(SK.moon).normalize() : null;
+const NIGHT = sweep('nightsky');
 const skyMat = new THREE.ShaderMaterial({
 uniforms: Object.assign({ time: uTime, stars: { value: 1 } }, FULL ? { grain: { value: grainTex }, uSky } : {}), depthWrite: false, side: THREE.BackSide, fog: false,
 vertexShader: `varying vec3 vDir; void main() { vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`,
@@ -717,7 +747,16 @@ fragmentShader: `uniform float time; uniform float stars; varying vec3 vDir;${FU
           vec3 sc = mix(vec3(1.0, 0.24, 0.42), ${g3(PAL.sunCore)}, smoothstep(-0.9, 0.8, y));
           c = mix(c, sc * 1.45, cut * (1.0 - smoothstep(R * 0.96, R, ang)));
         }` : ''}
-        ${moon ? `// the moon: a pale disc with a soft halo
+        ${NIGHT ? 'float moonD = 0.0, px = max(length(dFdx(d)), length(dFdy(d)));' : ''}
+        ${NIGHT && moon ? `{ const vec3 M = normalize(vec3(${moon.x.toFixed(4)}, ${moon.y.toFixed(4)}, ${moon.z.toFixed(4)})); const float MR = ${(SK.moonSize || 0.05).toFixed(4)};
+          vec3 e1 = normalize(cross(vec3(0.0, 1.0, 0.0), M)), e2 = cross(M, e1); vec2 q = vec2(dot(d, e1), dot(d, e2)) / sin(MR); float r2 = dot(q, q), ma = acos(clamp(dot(d, M), -1.0, 1.0));
+          c += vec3(0.55, 0.6, 0.9) * exp(-ma * ma / (MR * MR * 9.0)) * 0.25;
+          moonD = 1.0 - smoothstep(MR - px, MR + px * 0.5, ma);
+          if (ma < MR * 1.1) {
+            float sea = smoothstep(0.36, 0.7, vn(q * 1.7 + vec2(4.3, 1.9)) * 0.68 + vn(q * 4.7 + 2.6) * 0.32 + 0.1 * (q.y - q.x) * q.y), fine = vn(q * 13.0 + 5.0); // the seas, the pocked ground
+            vec2 t1 = q - vec2(0.16, -0.62), t2 = q - vec2(-0.42, 0.12); float ray = exp(-dot(t1, t1) * 34.0) + 0.7 * exp(-dot(t2, t2) * 70.0); // two young craters, bright
+            c = mix(c, vec3(0.92, 0.9, 1.0) * (0.86 - 0.24 * sea * (1.0 - ray) + 0.07 * (fine - 0.5) + 0.1 * ray) * (0.8 + 0.2 * sqrt(max(1.0 - r2, 0.0))), moonD);
+          } }` : moon ? `// the moon: a pale disc with a soft halo
         { vec3 M = normalize(vec3(${moon.x.toFixed(4)}, ${moon.y.toFixed(4)}, ${moon.z.toFixed(4)})); float ma = acos(clamp(dot(d, M), -1.0, 1.0)), MR = ${(SK.moonSize || 0.05).toFixed(4)};
           c += vec3(0.55, 0.6, 0.9) * exp(-ma * ma / (MR * MR * 9.0)) * 0.25;
           float disc = 1.0 - smoothstep(MR * 0.95, MR, ma); float mot = vn(d.xz * 90.0) * 0.18;
@@ -741,12 +780,23 @@ ${FULL ? `        // 11-26 Full: a deck of cloud overhead receding to the horizo
 ${SF.rays ? `        { vec3 ax1 = normalize(cross(SUN, vec3(0.0, 1.0, 0.0))), ax2 = cross(ax1, SUN); float ang = atan(dot(d, ax2), dot(d, ax1) + 1e-6);
           float ry = texture2D(grain, vec2(ang * 0.477465, time * 0.004)).g;
           c += ${g3(PAL.horizonSun)} * smoothstep(0.42, 0.85, ry) * pow(max(dot(d, SUN), 0.0), 5.0) * ${SF.rays.toFixed(3)} * uSky * (1.0 - cdn * 0.5); }
-` : ''}${SF.halo && moon ? `        { vec3 M = normalize(vec3(${moon.x.toFixed(4)}, ${moon.y.toFixed(4)}, ${moon.z.toFixed(4)})); float ma = acos(clamp(dot(d, M), -1.0, 1.0)); float hd = (ma - 0.38) / 0.03; c += vec3(0.42, 0.48, 0.75) * exp(-hd * hd) * ${SF.halo.toFixed(3)} * uSky; } // 11-26 (4): was pow() of a negative number inside the ring (undefined: NaN on a phone's GPU, a black ring round the moon)
+` : ''}${SF.halo && moon ? `        { vec3 M = normalize(vec3(${moon.x.toFixed(4)}, ${moon.y.toFixed(4)}, ${moon.z.toFixed(4)})); float ma = acos(clamp(dot(d, M), -1.0, 1.0)); float hd = ${NIGHT ? `ma / ${(SK.moonSize || 0.05).toFixed(4)} - 4.2; hd *= hd > 0.0 ? 1.5 : 3.4` : '(ma - 0.38) / 0.03'}; c += vec3(0.42, 0.48, 0.75) * exp(-hd * hd) * ${(SF.halo * (NIGHT ? 0.6 : 1)).toFixed(3)} * uSky; } // 11-26 (4): was pow() of a negative number inside the ring (undefined: NaN on a phone's GPU, a black ring round the moon)
 ` : ''}` : ''}        // stars, fading in toward the top
-        vec2 sp = floor(vec2(az * 260.0, d.y * 260.0));
+${NIGHT ? `        if (d.y > 0.17) {
+          const float N = 46.0; float el = asin(min(d.y, 1.0)), row = floor(el * N), ce = cos((row + 0.5) / N), cols = max(1.0, floor(6.2831853 * ce * N)), cx = (az / 6.2831853 + 0.5) * cols; vec2 id = vec2(floor(cx), row);
+          float way = dot(d, normalize(vec3(0.62, 0.38, -0.68))), h = h1(id * 1.37 + 11.0); // the band of the galaxy: a great circle where they stand thicker
+          if (h < 0.12 + 0.24 * exp(-way * way * 14.0)) {
+            float k = h1(id + 5.3), mid = step(0.74, k), big = step(0.965, k), tw = h1(id + 3.0);
+            vec2 o = mix(0.24 + 0.52 * vec2(h1(id + 17.1), h1(id + 41.7)), vec2(0.5), big * 0.7), q = vec2((cx - id.x - o.x) / cols * 6.2831853 * cos(el), el - (row + o.y) / N);
+            float rr = mix(mix(0.0011, 0.0016, mid), 0.0025, big), re = max(rr, px * 0.95), r2 = dot(q, q);
+            float st = (exp(-r2 / (re * re)) * (rr * rr) / (re * re) + big * 0.16 * exp(-r2 / 0.000022)) * mix(mix(0.62, 1.05, mid), 1.7, big) * mix(0.7 + 0.3 * sin(time * (1.1 + tw) + tw * 40.0), 1.0, big * 0.7);
+            c += mix(vec3(1.0, 0.84, 0.7), vec3(0.74, 0.84, 1.1), h1(id + 9.0)) * st * smoothstep(0.18, 0.6, d.y) * (1.0 - moonD) * (1.0 - cl * 0.8) * ${SK.stars.toFixed(3)} * stars${FULL ? ' * (1.0 - cdn)' : ''};
+          }
+        }
+` : `        vec2 sp = floor(vec2(az * 260.0, d.y * 260.0));
         float st = step(0.9965, h1(sp)) * smoothstep(0.18, 0.6, d.y) * (0.6 + 0.4 * sin(time * 2.0 + h1(sp + 3.0) * 40.0)) * ${SK.stars.toFixed(3)} * stars${FULL ? ' * (1.0 - cdn)' : ''};
         c += vec3(0.9, 0.85, 1.0) * st;
-        gl_FragColor = vec4(${FULL ? 'ddSafe(c)' : 'c'}, 1.0);
+`}        gl_FragColor = vec4(${FULL ? 'ddSafe(c)' : 'c'}, 1.0);
         #include <colorspace_fragment>
 ${tier === 1 && sweep('grade') ? `        gl_FragColor.rgb += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0 * 1.6; // 12-22 (grade): on medium only this, a step of noise that takes the bands out of the night sky
 ` : ''}      }`,
@@ -763,10 +813,21 @@ const planar = MIRROR ? new Planar() : null, v2 = new THREE.Vector2(), streetLam
 const M1 = /^(towers|tower-tops|city-blocks|city-lit|city-neon|neon-signs|glows|neon$|heads-|shopfronts|sky$|far$|walls|gantry)/, M0 = /^(terrain|road|skirt|zones|grid|contact-shadows|light-pools|water|river|posts)/;
 for (const o of root.children) if (o.userData.mirror === undefined) o.userData.mirror = M1.test(o.name) ? 1 : M0.test(o.name) || ctx.noReflect.includes(o) ? 0 : 2;
 }
+const cast = (scene) => {
+const hi = QSTATE.tier >= 2 && (TUNING.world.road ?? 1) > 0.5, cars = hi ? scene.children.filter((o) => o.userData.cast && o.visible) : [], U = uCast;
+for (let c = 0; c < 2; c++) {
+const o = cars[c], C = U.uCars.value[c]; if (!o) { C.y = -1e4; continue; } const p = o.position; C.set(p.x, p.y, p.z, o.rotation.y); U.uCarD.value[c].fromArray(o.userData.cast);
+const i = track.closest(p.x, p.z, o.userData.at, 40).i; o.userData.at = i; U.uSunV.value.setComponent(c, look.sky && look.sky.disc === 0 || inTunnel[i] ? 0 : ctx.sunVis(p.x, p.y + 0.5, p.z));
+const T = [[0], [0], [0]]; for (const L of LG.grid.get(Math.floor(p.x / LG.cell) * 73856093 ^ Math.floor(p.z / LG.cell) * 19349663) || []) { const dy = L.y - p.y, d2 = (L.x - p.x) ** 2 + dy * dy + (L.z - p.z) ** 2, f = 1 - d2 / (L.range * L.range); if (dy < 2.5 || f <= 0) continue;
+const k = f * f * L.i * Math.max(L.r, L.g, L.b) * (0.25 + 0.75 * dy / Math.sqrt(d2)); for (let q = 0; q < 3; q++) if (k > T[q][0]) { T.splice(q, 0, [k, L]); T.pop(); break; } }
+for (let q = 0; q < 2; q++) { const [k, L] = T[q], P = U.uLp.value[c * 2 + q], K = U.uLc.value[c * 2 + q]; if (!L) { K.w = 0; continue; } P.set(L.x, L.y, L.z, L.range); K.set(L.r * L.i, L.g * L.i, L.b * L.i, (1 - T[2][0] / k) * 0.92); }
+}
+};
 const pre = (renderer, scene, camera) => {
 if (!root.parent || !root.visible) return false;
 const px = camera.isPerspectiveCamera ? 2 * Math.tan(camera.fov * Math.PI / 360) / Math.max(1, renderer.getDrawingBufferSize(v2).y) : ctx.uPx.value;
 ctx.mainCam = camera; ctx.uCityDetail.value = QSTATE.tier >= 1 ? 1 : 0; ctx.reflOn = false;
+if (CAST) cast(scene);
 if (planar && QSTATE.tier >= 2) {
 const car = scene.children.find((o) => o.userData.mirror === 2 && o.visible);
 if (car) {
@@ -795,9 +856,14 @@ const fog = Object.assign({ color: PAL.fog.clone(), density: 0.0024 }, look.fogD
 return {
 root, lamps: ctx.lamps, roadLight, fog, look, cams, gate,
 zoneState: zoneState.value, sweetAt,
-setZoneColors(z, sw) { zoneCol.value.copy(z); sweetCol.value.copy(sw); },
+setZoneColors(z, sw) {
+zoneCol.value.copy(z); sweetCol.value.copy(sw);
+const Z = zoneGlows, A = Z.col; if (!A) return; const neon = z.getHexString() === '36f2ff'; if (neon === (Z.lit !== 'safe')) return; Z.lit = neon ? 'neon' : 'safe';
+for (let k = Z[0], q = 0; k < Z[1]; k++, q++) { const c = q % 2 ? sw : z; if (neon) for (let i = 0; i < 3; i++) A.array[k * 3 + i] = Z.neon[q * 3 + i]; else c.toArray(A.array, k * 3); }
+A.needsUpdate = true;
+},
 showZones(on) {
-const Z = zoneGlows; if (Z.mesh) Z.mesh.visible = !!on; if (!Z.size || Z.on === !!on) return; Z.on = !!on;
+const Z = zoneGlows; if (Z.mesh) Z.mesh.visible = !!on; if (POSTS) POSTS.show(!!on); if (!Z.size || Z.on === !!on) return; Z.on = !!on;
 for (let k = Z[0]; k < Z[1]; k++) Z.size.array[k] = on ? Z.was[k - Z[0]] : 0;
 Z.size.needsUpdate = true;
 },
@@ -838,7 +904,7 @@ if (P.skip) continue;
 const nr = nearRoad(P.x, P.z, 3), clearance = nr ? nr.d - track.half[nr.i] - 0.55 - P.r : 1e4;
 const g = ctx.ground(P.x, P.z, P.r);
 const floating = P.y0 > g + 0.08 && !P.hangs;
-if (clearance < 0.3 || floating) out.scenery.push({ what: P.what, x: +P.x.toFixed(1), z: +P.z.toFixed(1), clearance: +clearance.toFixed(2), floats: floating ? +(P.y0 - g).toFixed(2) : 0 });
+if (clearance < (/^(xmas-trees|zone post)$/.test(P.what) ? 0.15 : 0.3) || floating) out.scenery.push({ what: P.what, x: +P.x.toFixed(1), z: +P.z.toFixed(1), clearance: +clearance.toFixed(2), floats: floating ? +(P.y0 - g).toFixed(2) : 0 });
 }
 return out;
 },

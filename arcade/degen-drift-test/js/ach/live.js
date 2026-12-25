@@ -1,18 +1,18 @@
 
-import { VERSION } from '../config.js?v=1.3.3-sweep1';
-import * as G from '../garage.js?v=1.3.3-sweep1';
-import { activeSlot } from '../slots.js?v=1.3.3-sweep1';
-import { on, emit, tally, most, count } from '../career.js?v=1.3.3-sweep1';
-import { record } from '../duel/duelui.js?v=1.3.3-sweep1';
-import { LIST } from './list.js?v=1.3.3-sweep1';
-import * as E from './engine.js?v=1.3.3-sweep1';
-import { sweep } from '../sweep.js?v=1.3.3-sweep1';
+import { VERSION } from '../config.js?v=1.3.3-sweep2';
+import * as G from '../garage.js?v=1.3.3-sweep2';
+import { activeSlot } from '../slots.js?v=1.3.3-sweep2';
+import { on, emit, tally, most, count } from '../career.js?v=1.3.3-sweep2';
+import { record } from '../duel/duelui.js?v=1.3.3-sweep2';
+import { LIST } from './list.js?v=1.3.3-sweep2';
+import * as E from './engine.js?v=1.3.3-sweep2';
+import { sweep } from '../sweep.js?v=1.3.3-sweep2';
 const POP_MS = 3000;
 const LIVE = {}; for (const a of LIST) { const m = /^t:(maxMult|bestChain|chainLinks|bestRow)$/.exec(a.how); if (m) (LIVE[m[1]] ||= []).push(a); }
 export const TROPHY = '<svg class="ico trophy" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v6.5a5 5 0 0 1-10 0z" fill="url(#gGold)" stroke="#2a0a20" stroke-width="1"/><path d="M7 5H3.5v2A4 4 0 0 0 7.4 11M17 5h3.5v2a4 4 0 0 1-3.9 4" fill="none" stroke="#ffd36a" stroke-width="1.8"/><path d="M12 14.5v3.2M8 20.5h8l-1-2.8H9z" fill="#ffd36a" stroke="#ffd36a" stroke-width="1.4" stroke-linejoin="round"/></svg>';
 let kit = null, style = null;
 const css = () => (style ||= new Promise((ok) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `css/ach.css?v=${VERSION}`; l.onload = () => ok(true); l.onerror = () => { style = null; l.remove(); ok(false); }; document.head.appendChild(l); }));
-export function load() { return (kit ||= Promise.all([import('./icons.js?v=1.3.3-sweep1'), import('./screen.js?v=1.3.3-sweep1'), css()]).then(([icons, screen]) => ({ icons, screen })).catch((e) => { console.warn('achievements', e && e.message); kit = null; return null; })); }
+export function load() { return (kit ||= Promise.all([import('./icons.js?v=1.3.3-sweep2'), import('./screen.js?v=1.3.3-sweep2'), css()]).then(([icons, screen]) => ({ icons, screen })).catch((e) => { console.warn('achievements', e && e.message); kit = null; return null; })); }
 export class Achievements {
 constructor(game) {
 this.g = game; this.q = []; this.now = []; this.rowed = []; this.sum = null; this.full = false; this.pop = null; this.t = 0; this.Sc = null;
@@ -62,6 +62,7 @@ if (!this.ready() || g.loading || document.hidden) return null;
 if (g.state === 'run') return duel ? null : 'run';
 if (g.state === 'countdown' || g.state === 'paused') return null;
 if (!ui.name || ['start', 'slots', 'name', 'pick', 'stake', 'stake-left', 'slips-out'].includes(ui.name) || ui.slips.up() || ui.moments.up() || document.querySelector('.achfull')) return null;
+if (ui.name === 'settings' && sweep('popsaway') && document.documentElement.classList.contains('short')) return null;
 return 'menu';
 }
 pump() {
@@ -99,7 +100,7 @@ const el = root.querySelector('.achrow'); if (!el) return;
 const list = (this.rowed = this.now.slice()); this.q = this.q.filter((a) => !list.includes(a));
 const k = await load(); if (!k || !el.isConnected) return;
 el.innerHTML = k.screen.rowHtml(list, k.icons);
-const chips = [...el.children];
+const chips = [...el.children]; if (this.g.ui.counted) { chips.forEach((c) => c.classList.add('in')); return; }
 chips.forEach((c, i) => { const id = setTimeout(() => { if (!c.isConnected) return; c.classList.add('in'); this.g.sound.ui(list[i] && list[i].tier === 4 ? 'star' : 'tally', i); }, delay + i * 420); (this.g.ui.resTs ||= []).push(id); });
 }
 async summary() {

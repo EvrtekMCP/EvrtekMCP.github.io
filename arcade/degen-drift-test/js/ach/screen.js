@@ -1,19 +1,21 @@
 
-import { LIST, CATS, TIER_NAMES, byId } from './list.js?v=1.3.3-sweep1';
-import * as E from './engine.js?v=1.3.3-sweep1';
-import * as G from '../garage.js?v=1.3.3-sweep1';
-import * as ART from '../art.js?v=1.3.3-sweep1';
-import * as EM from '../emblems.js?v=1.3.3-sweep1';
-import { STAR_MAX } from '../courses/index.js?v=1.3.3-sweep1';
-import { count } from '../career.js?v=1.3.3-sweep1';
-import { record } from '../duel/duelui.js?v=1.3.3-sweep1';
-import { TROPHY } from './live.js?v=1.3.3-sweep1';
+import { LIST, CATS, TIER_NAMES, byId } from './list.js?v=1.3.3-sweep2';
+import * as E from './engine.js?v=1.3.3-sweep2';
+import * as G from '../garage.js?v=1.3.3-sweep2';
+import * as ART from '../art.js?v=1.3.3-sweep2';
+import * as EM from '../emblems.js?v=1.3.3-sweep2';
+import { STAR_MAX } from '../courses/index.js?v=1.3.3-sweep2';
+import { count } from '../career.js?v=1.3.3-sweep2';
+import { record } from '../duel/duelui.js?v=1.3.3-sweep2';
+import { TROPHY } from './live.js?v=1.3.3-sweep2';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => (n < 100 && n % 1 ? (Math.floor(n * 10) / 10).toFixed(1) : Math.floor(n).toLocaleString('en-US'));
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 const day = (t) => { const d = new Date(t); return `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`; };
 const CHECK = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+import { sweep } from '../sweep.js?v=1.3.3-sweep2';
+import { goalOf, spd } from '../access.js?v=1.3.3-sweep2';
 const COIN = '<svg class="ico acoin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="url(#gGold)"/><circle cx="12" cy="12" r="5.4" fill="none" stroke="#5a2a08" stroke-width="1.8"/></svg>';
 const payHtml = (n) => (n > 0 ? `<span class="achpay num">${COIN}+${n.toLocaleString('en-US')}</span>` : '');
 const TONE = ['', 'bronze', 'chrome', 'gold2', 'hot'];
@@ -33,7 +35,7 @@ const top = list.slice().sort((a, b) => b.tier - a.tier).slice(0, 10), pay = lis
 return `<div class="achsumbox">${TROPHY}<div class="achsumn">${ART.title(`${E.got(p)}/${LIST.length}`, 'asn', 'gold')}</div><div class="achsumrow">${top.map((a, i) => `<span style="--i:${i}">${I.icon(a, 44)}</span>`).join('')}${list.length > top.length ? `<b class="num">+${list.length - top.length}</b>` : ''}</div>${payHtml(pay)}</div>`;
 }
 export class Screen {
-constructor(game, I) { this.g = game; this.ui = game.ui; this.I = I; this.cat = 'all'; this.sel = null; this.from = 'title'; this.view = 'list'; }
+constructor(game, I) { this.g = game; this.ui = game.ui; this.I = I; this.cat = 'all'; this.sel = null; this.from = 'title'; this.view = sweep('achgrid') && game.settings.achView === 'grid' ? 'grid' : 'list'; }
 list() { return this.cat === 'all' ? LIST : LIST.filter((a) => a.cat === this.cat); }
 open(from = this.from) {
 const ui = this.ui; this.from = from === 'pause' ? 'pause' : 'title';
@@ -54,30 +56,35 @@ this.ui.el.innerHTML = `<div class="achs panel fp ${done ? 'full' : ''}">
         <button class="icon-btn achview" data-act="ach-view" aria-label="${list ? 'Grid' : 'List'}">${VIEW}</button></div>
       <div class="achbody"><div class="pbody achgrid${list ? ' list' : ''}" role="listbox" aria-label="Achievements">${this.list().map((a) => this.cell(a)).join('')}</div><div class="achdet"></div></div></div>`;
 if (!this.list().some((a) => a.id === this.sel)) this.sel = this.list()[0].id;
-this.pick(this.sel, true);
+this.pick(this.sel, true); if (sweep('achgrid')) this.snap();
+}
+snap() {
+const G = this.ui.el.querySelector('.achgrid'), cells = [...G.querySelectorAll('.achcell')], c = G.querySelector('.achcell.sel'); if (!c || !cells.length) return;
+const y0 = cells[0].offsetTop, low = c.offsetTop + c.offsetHeight - G.clientHeight - y0 + 8, top = cells.map((x) => x.offsetTop - y0).find((y) => y >= low - 1);
+G.scrollTop = c.offsetTop - y0 < G.clientHeight - c.offsetHeight ? 0 : top === undefined ? c.offsetTop - y0 : Math.min(top, c.offsetTop - y0);
 }
 cell(a) {
 const s = this.st.get(a.id), hid = !!a.hint && !s.got;
-const words = this.view === 'list' ? `<span class="achtx"><b>${esc(hid ? a.hint : a.name)}</b><small>${hid ? EM.lock(12) : esc(a.goal)}</small></span>` : '';
+const words = this.view === 'list' ? `<span class="achtx"><b>${esc(hid ? a.hint : a.name)}</b><small>${hid ? EM.lock(12) : esc(goalOf(a.goal))}</small></span>` : '';
 return `<button class="achcell t${a.tier} ${s.got ? 'got' : ''}" data-act="ach-pick" data-id="${a.id}" role="option" aria-label="${esc(hid ? a.hint : a.name)}${s.got ? ', earned' : ''}">${this.I.icon(a, this.view === 'list' ? 44 : 54, { off: !s.got, hid })}${words}${!s.got && !hid && counts(a) ? `<span class="achmini"><i style="width:${(100 * s.frac).toFixed(1)}%"></i></span>` : ''}${s.got ? `<span class="achtick">${CHECK}</span>` : ''}</button>`;
 }
 pick(id, quiet = false) {
 this.sel = id; const el = this.ui.el, a = byId(id), s = this.st.get(id), hid = !!a.hint && !s.got;
 for (const c of el.querySelectorAll('.achcell')) { const on = c.dataset.id === id; c.classList.toggle('sel', on); c.setAttribute('aria-selected', on); if (on) c.scrollIntoView({ block: 'nearest' }); }
-const bar = s.got || !counts(a) || hid ? '' : `<div class="achprog"><div class="achbar"><i style="width:${(100 * s.frac).toFixed(1)}%"></i></div>${ofHtml(s)}</div>`;
+const bar = s.got || !counts(a) || hid ? '' : `<div class="achprog"><div class="achbar"><i style="width:${(100 * s.frac).toFixed(1)}%"></i></div>${ofHtml(a.how === 'camTop' ? { have: spd(s.have), n: spd(s.n) } : s)}</div>`;
 const when = s.got ? `<span class="achwhen">${CHECK}<b>${s.old ? 'FROM YOUR SAVE' : day(s.got)}</b></span>` : '';
 const D = el.querySelector('.achdet');
 D.innerHTML = `<div class="achbig ${s.got ? 'got' : ''}">${this.I.icon(a, 124, { off: !s.got, hid })}</div>
       <div class="achtier t${a.tier}">${TIER_NAMES[a.tier]}</div>
       ${ART.title(hid ? a.hint : a.name, 'achname', s.got ? (a.tier === 4 ? 'hot' : 'gold2') : 'lilac')}
-      ${hid ? `<p class="achgoal">${EM.lock(16)}</p>` : `<p class="achgoal">${esc(a.goal)}</p>`}
+      ${hid ? `<p class="achgoal">${EM.lock(16)}</p>` : `<p class="achgoal">${esc(goalOf(a.goal))}</p>`}
       ${bar}<div class="achfoot">${when}${s.got || hid ? '' : payHtml(E.pay(a))}</div>`;
 if (!quiet) { D.classList.remove('in'); void D.offsetWidth; D.classList.add('in'); }
 }
 act(a, d) {
 if (this.ui.name !== 'ach') return;
 if (a === 'ach-tab') { this.cat = d.id; this.draw(); } else if (a === 'ach-pick') this.pick(d.id);
-else if (a === 'ach-view') { this.view = this.view === 'list' ? 'grid' : 'list'; this.draw(); }
+else if (a === 'ach-view') { this.view = this.view === 'list' ? 'grid' : 'list'; if (sweep('achgrid')) this.g.setSetting('achView', this.view); this.draw(); }
 }
 step(dx, dy) {
 const cells = [...this.ui.el.querySelectorAll('.achcell')], i = cells.findIndex((c) => c.dataset.id === this.sel); if (i < 0) return;

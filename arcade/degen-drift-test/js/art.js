@@ -1,5 +1,6 @@
 
-import { outlineOf } from './carbodies.js?v=1.3.3-sweep1';
+import { sweep } from './sweep.js?v=1.3.3-sweep2';
+import { outlineOf } from './carbodies.js?v=1.3.3-sweep2';
 const GLYPH = {
 A: [5, 'M0 10V2.2L2.2 0H2.8L5 2.2V10M0 6H5'],
 D: [5, 'M0 0H3.2L5 1.8V8.2L3.2 10H0Z'],
@@ -131,7 +132,9 @@ return `<svg class="${cls}" viewBox="0 0 120 120" role="img" aria-label="Degener
 export function star(lit = true, size = 18) {
 return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" class="${lit ? 'lit' : ''}"><path d="M12 1.8l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.6 5.7 21.2l1.5-7.1L1.8 9.2 9 8.4z" fill="${lit ? 'url(#gGold)' : 'rgba(255,255,255,0.12)'}" stroke="${lit ? '#fff3b0' : 'rgba(255,255,255,0.25)'}" stroke-width="0.8" ${lit ? 'filter="url(#fGlow)"' : ''}/></svg>`;
 }
+const safeCond = () => typeof document !== 'undefined' && sweep('safecolour') && document.documentElement.classList.contains('cb-safe');
 export function conditionCar(d, w = 22, h = 40) {
+if (safeCond()) return conditionSafe(d, w, h);
 const c = (v) => { v = Math.max(0, Math.min(1, v || 0)); const r = Math.round(93 + v * 162), g = Math.round(255 - v * 176), b = Math.round(176 - v * 70); return `rgb(${r},${g},${b})`; };
 return `<svg viewBox="0 0 22 40" width="${w}" height="${h}" aria-hidden="true">
     <rect x="3" y="2" width="16" height="36" rx="6" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="1"/>
@@ -139,6 +142,15 @@ return `<svg viewBox="0 0 22 40" width="${w}" height="${h}" aria-hidden="true">
     <rect x="1" y="7" width="4" height="7" rx="1.5" fill="${c(d.fl)}"/><rect x="17" y="7" width="4" height="7" rx="1.5" fill="${c(d.fr)}"/>
     <rect x="1" y="26" width="4" height="7" rx="1.5" fill="${c(d.rl)}"/><rect x="17" y="26" width="4" height="7" rx="1.5" fill="${c(d.rr)}"/>
     <rect x="6" y="13" width="10" height="16" rx="2" fill="${c(d.body)}" opacity="0.55"/>
+  </svg>`;
+}
+function conditionSafe(d, w, h) {
+const c = (v) => { v = Math.max(0, Math.min(1, v || 0)); return `rgb(${Math.round(74 + v * 181)},${Math.round(110 + v * 72)},${Math.round(168 - v * 158)})`; }, e = (v) => (v > 0.5 ? ' stroke="#fff" stroke-width="1.5"' : '');
+return `<svg viewBox="0 0 22 40" width="${w}" height="${h}" aria-hidden="true">
+    <rect x="3" y="2" width="16" height="36" rx="6" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="1"/>
+    <rect x="6" y="13" width="10" height="16" rx="2" fill="${c(d.body)}" opacity="0.8"${e(d.body)}/>
+    <path d="M6 4 h10 l2 6 h-14z" fill="${c(d.engine)}"${e(d.engine)}/>
+    ${[['fl', 1, 7], ['fr', 17, 7], ['rl', 1, 26], ['rr', 17, 26]].map(([k, x, y]) => `<rect x="${x}" y="${y}" width="4" height="7" rx="1.5" fill="${c(d[k])}"${e(d[k])}/>`).join('')}
   </svg>`;
 }
 export function ratingRing(v, cls = 'ring') {

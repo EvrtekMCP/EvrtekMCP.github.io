@@ -1,7 +1,7 @@
 
-import { TUNING } from '../config.js?v=1.3.3-sweep1';
-import { COURSES } from '../courses/index.js?v=1.3.3-sweep1';
-import { FOES, MATCH } from '../data/foes.js?v=1.3.3-sweep1';
+import { TUNING } from '../config.js?v=1.3.3-sweep2';
+import { COURSES } from '../courses/index.js?v=1.3.3-sweep2';
+import { FOES, MATCH } from '../data/foes.js?v=1.3.3-sweep2';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const BY_ID = new Map(COURSES.map((c) => [c.id, c]));

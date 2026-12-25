@@ -1,8 +1,9 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep1';
-import { SAFE } from '../glsafe.js?v=1.3.3-sweep1';
-import { FILTER_GLSL } from './city.js?v=1.3.3-sweep1';
-import { photoSet } from './phototex.js?v=1.3.3-sweep1';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep2';
+import { SAFE } from '../glsafe.js?v=1.3.3-sweep2';
+import { FILTER_GLSL } from './city.js?v=1.3.3-sweep2';
+import { photoSet } from './phototex.js?v=1.3.3-sweep2';
+import { sweep } from '../sweep.js?v=1.3.3-sweep2';
 const g3 = (c) => `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
 const C = (h) => new THREE.Color(h);
 const f = (n, d = 4) => Number(n).toFixed(d);
@@ -57,7 +58,7 @@ ${hi ? `        float band = texture2D(grain, vec2(n1 * 0.21 + 0.13, sy * 0.137)
         vec3 rock = mix(${g3(COL.rockD)}, ${g3(COL.rockL)}, smoothstep(0.3, 0.75, band)) * (0.62 + 0.7 * fg.r) * (1.0 - 0.42 * ledge);
         rock = mix(rock, ${g3(COL.lichen)} * 0.6, smoothstep(0.6, 0.75, fg.g) * (1.0 - smoothstep(60.0, 110.0, rel)) * 0.35);
         if (uPA.y > 0.5) { vec2 rq = p * 0.16; vec3 rk = ${hi ? 'mix(texture2D(tR, rq).rgb, texture2D(tR, rq * 0.21 + 0.6).rgb, 0.4)' : 'texture2D(tR, rq).rgb'} * (0.75 + 0.5 * n1); rk = mix(rk, vec3(dot(rk, vec3(0.333))), 0.3); vec3 rn = ${hi ? 'texture2D(tRN, rq).rgb' : 'vec3(0.5)'}; rock = mix(rock, rk * (0.75 + 0.5 * band) * (1.0 - 0.3 * ledge) * clamp(1.0 + ((rn.x - 0.5) * LH.x + (rn.y - 0.5) * LH.y) * 2.2, 0.4, 1.7), 0.8); }
-        if (uPA.z > ${hi ? '0.5' : '2.0'}) { vec2 sq = vec2(dot(p, normalize(vec2(-N.z, N.x) + vec2(1e-4, 0.0))), vW.y) * 0.14; rock = mix(rock, texture2D(tC, sq).rgb * (0.8 + 0.4 * band), 0.8 * smoothstep(0.42, 0.6, slope)); }
+        if (uPA.z > ${hi ? '0.5' : '2.0'}) { vec2 sq = ${sweep('cliffs') ? '(abs(N.x) > abs(N.z) * 1.07 ? vW.zy : vW.xy) * 0.14 + vec2(n1 - 0.5, n2 - 0.5) * vec2(0.5, 0.2)' : 'vec2(dot(p, normalize(vec2(-N.z, N.x) + vec2(1e-4, 0.0))), vW.y) * 0.14'}; rock = mix(rock, texture2D(tC, sq).rgb * (0.8 + 0.4 * band), 0.8 * smoothstep(0.42, 0.6, slope)); }
         vec3 screeC = ${g3(COL.rockL)} * (0.42 + 0.75 * fg.r * fg.g + 0.2 * n2); if (uPA.y > ${hi ? '0.5' : '2.0'}) screeC = mix(screeC, texture2D(tR, p * 0.31 + 0.2).rgb * 0.95, 0.8);
         vec3 alb = mix(fl * pRelief, screeC, scree);
         alb = mix(alb, rock, rockK);
@@ -105,7 +106,7 @@ for (let k = 0; k <= N; k++) { const t = k / N, y = y1 + (y0 - y1) * t, w = w1 +
 for (const p of L) g.lineTo(p[0], p[1]); for (const p of Rr.reverse()) g.lineTo(p[0], p[1]); g.closePath(); g.fill();
 if (hi) { const s = []; for (let k = 0; k < 26; k++) { const t = R(), y = y1 + (y0 - y1) * t, w = w1 + (w0 - w1) * t, x = cx + Math.sin(t * 3.1) * bend + jit(R, w * 0.7); s.push(x, y, x + jit(R, 0.6), y - 5 - R() * 9); } strokes(g, hi, 1.1, s); }
 }
-function conifer(g, X, Y, W, H, R, o) {
+export function conifer(g, X, Y, W, H, R, o) {
 const cx0 = X + W / 2, y1 = Y + H - 2, y0 = Y + 5, hh = y1 - y0, sc = W / 256, tw = W * (o.trunkW || 0.03), leanX = jit(R, W * 0.045);
 let cx = cx0;
 trunk(g, cx, y1, y0 + hh * 0.05, tw, 0.8 * sc, o.trunk || '#2a1e1c', o.bark || '#4a3830', R, leanX * 0.6);
@@ -264,6 +265,19 @@ deer(g, ...cell('deer'));
 const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; ctx.disposables.push(tex);
 return { tex, size, canvas: cv };
 }
+export function undergrowth(ctx, size = 512) {
+const cv = document.createElement('canvas'); cv.width = cv.height = size; const g = cv.getContext('2d'), k = size / 1024, R = rng(1222), cell = (n) => CELL[n].map((v) => v * k);
+juniper(g, ...cell('juniper'), R);
+bush(g, ...cell('bush'), R, ['#5c2430', '#8a3a34', '#a8562c', '#6a2c34', '#b8743a'], '#4e2624');
+{ const c = cell('berry'); bush(g, c[0], c[1] + c[3] * 0.25, c[2], c[3] * 0.75, R, ['#2c4a34', '#3a6a3c', '#6a2a3a', '#4a7a44'], '#22382a'); }
+fern(g, ...cell('fern'), R, ['#2c5a30', '#3f7a3c', '#57984a']);
+fern(g, ...cell('bracken'), R, ['#6a4420', '#8a5a26', '#a8742c'], 8);
+blades(g, ...cell('grass'), R, 46, ['#3a5a2c', '#52783a', '#7a9a4a'], { len: [0.3, 0.8], lean: 0.5 });
+blades(g, ...cell('tallgrass'), R, 30, ['#6a6a3a', '#8a8448', '#b0a45c'], { len: [0.55, 0.96], lean: 0.4, w: 1.6, heads: { share: 0.6, cols: ['#d8c88a', '#c0aa70'], w: 2.2, h: 7 } });
+blades(g, ...cell('heather'), R, 40, ['#4a3a44', '#5a4a4c'], { len: [0.25, 0.6], lean: 0.5, w: 1.5, heads: { share: 0.8, cols: ['#8a5a98', '#9a70a4', '#7a4c88'], w: 2.6, h: 5 } });
+const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; ctx.disposables.push(tex);
+return tex;
+}
 export function cardGeometry(n = 3) {
 const pos = [], uv = [], card = [], idx = [];
 for (let k = 0; k < n; k++) {
@@ -344,6 +358,7 @@ im.name = name; im.frustumCulled = false;
 return im;
 }
 export function rockMaterial(ctx, A, { hi = true, photo = 'rock_face_03' } = {}) {
+const CLIFF = sweep('cliffs'), TURN = 'mat2(0.857, 0.515, -0.515, 0.857)';
 const PS = photoSet(photo, { tier: ctx.tier }), uPhoto = PS.on, sunH = new THREE.Vector2(ctx.sun.x, ctx.sun.z).normalize();
 return new THREE.ShaderMaterial({
 uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, time: ctx.uTime, tP: { value: PS.diff }, tPN: { value: PS.nor }, uPhoto }), fog: true,
@@ -367,7 +382,7 @@ fragmentShader: `uniform sampler2D grain; uniform sampler2D tP; uniform sampler2
       ${MIST(A, hi)}
       void main() {
         vec3 N = normalize(vN); vec2 tg = normalize(vec2(-N.z, N.x) + vec2(1e-4, 0.0));
-        float hx = dot(vW.xz, tg) + vR.y * 3.0; vec2 q = vec2(hx, vW.y);
+        float hx = ${CLIFF ? '(abs(N.x) > abs(N.z) * 1.07 ? vW.z : vW.x)' : 'dot(vW.xz, tg)'} + vR.y * 3.0; vec2 q = vec2(hx, vW.y);
         float n1 = texture2D(grain, q * 0.031).g; vec4 fg = texture2D(grain, q * 0.83);
         // the beds
         float blk = floor(hx / 19.0 + n1 * 1.4 + vR.y), dip = (fract(sin(blk * 12.9898) * 43758.5453) - 0.5) * 0.55;
@@ -377,13 +392,14 @@ fragmentShader: `uniform sampler2D grain; uniform sampler2D tP; uniform sampler2
         vec3 rock = mix(${g3(COL.rockD)}, ${g3(COL.rockL)}, clamp(0.3 + 0.55 * (bed - 0.3) + 0.6 * (n1 - 0.5), 0.0, 1.0));
         rock = mix(rock, ${g3(COL.rockW)} * 0.8, smoothstep(0.55, 0.8, bed2) * 0.45) * (0.6 + 0.75 * fg.r) * (1.0 - 0.22 * ledge * step(0.5, bed2));
 ${hi ? `        // joints: cracks running down the face
-        { vec2 q2 = vec2(q.x * 0.8 + q.y * 0.6, q.y * 0.8 - q.x * 0.6); float cn = texture2D(grain, q2 * vec2(0.085, 0.045) + 0.5 + n1 * 0.12).g, cw = fwidth(cn) * 1.1 + 0.003; rock *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, cw, abs(cn - 0.5))) * step(N.y, 0.6); }
+        { vec2 q2 = vec2(q.x * 0.8 + q.y * 0.6, q.y * 0.8 - q.x * 0.6); float cn = texture2D(grain, ${CLIFF ? 'q2 * vec2(0.047, 0.0131) + 0.5 + n1 * 0.23' : 'q2 * vec2(0.085, 0.045) + 0.5 + n1 * 0.12'}).g, cw = fwidth(cn) * 1.1 + 0.003; rock *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, cw, abs(cn - 0.5))) * step(N.y, 0.6); }
 ` : ''}        if (uPhoto > 0.5) { // the photographed stone, from the three sides (no stretch on any face), its relief lit from the sun's side
-          vec3 w3 = pow(abs(N), vec3(4.0)); w3 /= w3.x + w3.y + w3.z; vec2 ux = vW.zy * 0.22 + vR.y, uy = vW.xz * 0.22, uz = vW.xy * 0.22 + vR.y;
+          vec3 w3 = pow(abs(N), vec3(4.0)); w3 /= w3.x + w3.y + w3.z; vec2 ux = vW.zy * 0.22 + vR.y, uy = vW.xz * 0.22, uz = vW.xy * 0.22 + vR.y;${CLIFF ? ` vec2 cw = vec2(n1 - 0.5, fract(n1 * 3.7) - 0.5) * vec2(0.45, 0.12); ux += cw; uz += cw;${hi ? '' : ` if (n1 > 0.48) { ux = ${TURN} * ux * 0.31; uz = ${TURN} * uz * 0.31; }`}` : ''}
           vec3 pd = ${hi ? 'texture2D(tP, ux).rgb * w3.x + texture2D(tP, uy).rgb * w3.y + texture2D(tP, uz).rgb * w3.z' : 'texture2D(tP, w3.y > 0.5 ? uy : (w3.x > w3.z ? ux : uz)).rgb'};
           vec3 pn = ${hi ? 'texture2D(tPN, ux).rgb * w3.x + texture2D(tPN, uy).rgb * w3.y + texture2D(tPN, uz).rgb * w3.z' : 'vec3(0.5)'};
-          vec3 pm = ${hi ? 'texture2D(tP, ux * 0.27 + 0.31).rgb * w3.x + texture2D(tP, uy * 0.27 + 0.31).rgb * w3.y + texture2D(tP, uz * 0.27 + 0.31).rgb * w3.z' : 'pd'};
-          pd = mix(pd, pm, 0.4); pd = mix(pd, vec3(dot(pd, vec3(0.333))), 0.32) * (0.72 + 0.4 * n1);
+${CLIFF && hi ? `          ux = ${TURN} * ux; uz = ${TURN} * uz;
+` : ''}          vec3 pm = ${hi ? 'texture2D(tP, ux * 0.27 + 0.31).rgb * w3.x + texture2D(tP, uy * 0.27 + 0.31).rgb * w3.y + texture2D(tP, uz * 0.27 + 0.31).rgb * w3.z' : 'pd'};
+          pd = mix(pd, pm, ${CLIFF ? 'mix(0.4, 0.8, smoothstep(40.0, 150.0, length(vW - cameraPosition)))' : '0.4'}); pd = mix(pd, vec3(dot(pd, vec3(0.333))), 0.32) * (0.72 + 0.4 * n1);
           rock = mix(rock, pd * (0.8 + 0.45 * bed) * (1.0 - 0.3 * ledge) * clamp(1.0 + ((pn.x - 0.5) * ${f(sunH.x)} + (pn.y - 0.5) * 0.7) * 1.8, 0.4, 1.7), 0.82);
         }
         rock = mix(rock, ${g3(COL.lichen)} * 0.55, smoothstep(0.62, 0.78, fg.g) * 0.4 * step(vR.x, 0.5));

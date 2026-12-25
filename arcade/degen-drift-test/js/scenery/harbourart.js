@@ -1,8 +1,8 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep1';
-import { SAFE } from '../glsafe.js?v=1.3.3-sweep1';
-import { PAL } from '../look.js?v=1.3.3-sweep1';
-import { FILTER_GLSL } from './city.js?v=1.3.3-sweep1';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep2';
+import { SAFE } from '../glsafe.js?v=1.3.3-sweep2';
+import { PAL } from '../look.js?v=1.3.3-sweep2';
+import { FILTER_GLSL } from './city.js?v=1.3.3-sweep2';
 const g3 = (c) => `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
 const f = (n, d = 4) => Number(n).toFixed(d);
 const fogU = () => THREE.UniformsUtils.clone(THREE.UniformsLib.fog);
@@ -179,30 +179,65 @@ data[o + 1] = zn === 1 ? 255 : 0; data[o + 2] = zn === 2 ? 255 : 0; data[o + 3] 
 const t = new THREE.DataTexture(data, size, size, THREE.RGBAFormat); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; ctx.disposables.push(t);
 return { tex: t, box: new THREE.Vector4(x0, z0, 1 / ext, size) };
 }
-export function deckMaterial(ctx, Z, { deck = -0.5, sea = -1.6, edge = false, rect = null } = {}) {
+const HILLS_GLSL = `
+      vec3 hbrHill(vec2 p, float dist, vec4 gA, vec4 gB, vec4 gC) {
+        vec3 N = normalize(vN); float n1 = gB.g, n2 = gA.g, fine = mix(gA.r, gC.r, 0.5), blot = mix(gA.r, gC.g, 0.6);
+        float slope = 1.0 - N.y + (n2 - 0.5) * 0.12, bench = 1.0 - smoothstep(0.03, 0.1, slope);
+        vec3 fl = mix(vec3(0.052, 0.038, 0.036), vec3(0.092, 0.056, 0.037), smoothstep(0.3, 0.7, n2 + (blot - 0.5) * 0.5));
+        fl = mix(fl, vec3(0.032, 0.066, 0.042), smoothstep(0.44, 0.58, n1 + (blot - 0.5) * 0.4) * 0.9);
+        fl = mix(fl, vec3(0.105, 0.1, 0.045) * (0.7 + 0.6 * n2), bench * smoothstep(0.4, 0.62, n1 * 0.6 + n2 * 0.5));
+        fl = mix(fl, vec3(0.115, 0.05, 0.095), smoothstep(0.58, 0.7, n2 * 0.55 + gB.r * 0.25 + (1.0 - n1) * 0.3) * 0.75);
+        fl = mix(fl, vec3(0.15, 0.066, 0.03), smoothstep(0.56, 0.68, n1 * 0.35 + (1.0 - n2) * 0.65) * 0.7);
+        fl *= 0.5 + 0.95 * fine;
+        // the rock: beds of harder and softer stone, a dark line under each ledge
+        float rockK = smoothstep(0.27, 0.36, slope), scree = smoothstep(0.17, 0.26, slope) * smoothstep(0.4, 0.6, n1) * (1.0 - rockK);
+        float sy = vW.y * 0.23 + n2 * 1.5 + n1 * 2.4 + dot(vW.xz, vec2(0.021, -0.013)), lw = max(fwidth(sy), 0.02), ledge = (1.0 - smoothstep(0.0, 0.08 + 0.22 * gA.r + lw, abs(fract(sy) - 0.5))) * clamp(0.07 / lw, 0.0, 1.0) * smoothstep(0.42, 0.6, blot + (n2 - 0.5) * 0.6);
+#ifdef HBR_LITE
+        float band = n2, relief = 0.8 + 0.4 * n2, crown = gA.r;
+#else
+        float band = texture2D(grain, vec2(n1 * 0.21 + 0.13, sy * 0.137)).g;
+        vec2 L = normalize(HSUN.xz); float b2 = texture2D(grain, (p + L * 1.6) * 0.047).g, bf = texture2D(grain, (p + L * 0.26) * 0.33).g, nk = 1.0 - smoothstep(60.0, 200.0, dist);
+        float relief = clamp(1.0 + (n2 - b2) * 2.6 + (gC.g - mix(0.5, bf, nk)) * 1.5, 0.4, 1.8);
+        float crown = texture2D(grain, vec2(p.x * 0.158 - p.y * 0.105, p.x * 0.105 + p.y * 0.158) + n2 * 0.5).g;
+#endif
+        float bed = floor(sy + 0.5), far1 = clamp(0.16 / lw, 0.0, 1.0), sh = mix(0.5, fract(sin(bed * 12.9898) * 43758.5453), far1), lip = smoothstep(0.12, 0.0, fract(sy + 0.5)) * far1; // each bed its own shade, light on its upper edge
+        vec3 rock = mix(vec3(0.05, 0.04, 0.066), vec3(0.165, 0.118, 0.146), smoothstep(0.2, 0.8, band * 0.45 + sh * 0.55)) * (0.5 + 0.95 * fine) * (1.0 - 0.45 * ledge) * (1.0 + 0.35 * lip);
+        vec3 alb = mix(mix(fl, vec3(0.12, 0.088, 0.105) * (0.4 + 1.1 * fine), scree * 0.8), rock, rockK);
+        // where the standing trees thin out with distance their crowns are painted: a dark field, tops in the light
+        float far = smoothstep(170.0, 420.0, dist) * (1.0 - rockK) * smoothstep(0.34, 0.5, n1 + (n2 - 0.5) * 0.4) * smoothstep(3.0, 9.0, vW.y);
+        alb = mix(alb, vec3(0.03, 0.062, 0.05) * (0.45 + 1.5 * mix(smoothstep(0.42, 0.78, crown), 0.45, smoothstep(260.0, 620.0, dist))), far * 0.85);
+        alb = mix(${g3(PAL.sand)} * (0.7 + 0.5 * fine), alb, smoothstep(1.2, 2.6, vW.y + (n2 - 0.5) * 1.6)); // the shore
+        // the sunset, on the slopes that look at it
+        float face = max(dot(N.xz, HSUN.xz) / length(HSUN.xz), 0.0) * smoothstep(0.02, 0.2, 1.0 - N.y);
+        return alb * (vLight * relief + ${g3(PAL.horizonSun)} * face * relief * 0.45);
+      }`;
+export function deckMaterial(ctx, Z, { deck = -0.5, sea = -1.6, edge = false, rect = null, hills = false } = {}) {
 return new THREE.ShaderMaterial({
-defines: Object.assign(edge ? { HBR_EDGE: 1 } : {}, ctx.tier < 2 ? { HBR_LITE: 1 } : {}),
+defines: Object.assign(edge ? { HBR_EDGE: 1 } : {}, hills ? { HBR_HILL: 1 } : {}, ctx.tier < 2 ? { HBR_LITE: 1 } : {}),
 uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, tZone: { value: Z.tex }, uBox: { value: Z.box }, time: ctx.uTime }), fog: true,
 polygonOffset: edge, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
-vertexShader: `attribute vec3 color; varying vec3 vLight; varying vec3 vW; varying vec2 vE;
+vertexShader: `attribute vec3 color; varying vec3 vLight; varying vec3 vW; varying vec2 vE;${hills ? ' varying vec3 vN;' : ''}
       #include <fog_pars_vertex>
-      void main() { vLight = color; vE = uv; vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz; vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
+      void main() { vLight = color; vE = uv;${hills ? ' vN = normal;' : ''} vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz; vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
       }`,
-fragmentShader: `uniform sampler2D grain; uniform sampler2D tZone; uniform vec4 uBox; uniform float time; varying vec3 vLight; varying vec3 vW; varying vec2 vE;${SAFE}${FILTER_GLSL}
+fragmentShader: `uniform sampler2D grain; uniform sampler2D tZone; uniform vec4 uBox; uniform float time; varying vec3 vLight; varying vec3 vW; varying vec2 vE;${hills ? ' varying vec3 vN;' : ''}${SAFE}${FILTER_GLSL}
       #include <fog_pars_fragment>
       ${AMB_GLSL(ctx)}
-      ${SKY_GLSL(ctx)}
+      ${SKY_GLSL(ctx)}${hills ? HILLS_GLSL : ''}
       float hz(vec2 c) { return fract(sin(dot(floor(c), vec2(127.1, 311.7))) * 43758.5453); }
       void main() {
         vec2 p = vW.xz; vec3 Vv = vW - cameraPosition; float dist = length(Vv); vec3 V = Vv / max(dist, 1e-3);
         vec3 dn = cross(dFdx(vW), dFdy(vW)); float ny = abs(dn.y) / max(length(dn), 1e-6);
         vec4 zn = texture2D(tZone, (p - uBox.xy) * uBox.z);
-        vec4 gA = texture2D(grain, p * 0.047), gB = texture2D(grain, p * 0.0073 + 0.31);
+${hills ? `        // (on the pass a steep face reads its grain across and up, not from above, where it ran down in stripes; the slopes handed over so no seam shows)
+        vec3 hN = normalize(vN); vec4 gB = texture2D(grain, p * 0.0073 + 0.31); bool up = hN.y + (gB.g - 0.5) * 0.3 < 0.74; vec2 pf = abs(hN.x) > abs(hN.z) ? vW.zy : vW.xy, dxz = dFdx(p), dyz = dFdy(p); vec3 wx = dFdx(vW), wy = dFdy(vW);
+        vec2 pg = up ? pf : p, pdx = up ? (abs(hN.x) > abs(hN.z) ? wx.zy : wx.xy) : dxz, pdy = up ? (abs(hN.x) > abs(hN.z) ? wy.zy : wy.xy) : dyz;
+        vec4 gA = textureGrad(grain, pg * 0.047, pdx * 0.047, pdy * 0.047);` : '        vec4 gA = texture2D(grain, p * 0.047), gB = texture2D(grain, p * 0.0073 + 0.31);'}
 #ifdef HBR_LITE
         vec4 gC = vec4(0.5); float oil = gB.r * 0.0 + smoothstep(0.66, 0.8, gB.g), pud = 1.0 - smoothstep(0.28, 0.34, gB.g);
 #else
-        vec4 gC = texture2D(grain, p * 0.33); float nearK = 1.0 - smoothstep(60.0, 200.0, dist); gC = mix(vec4(0.5), gC, nearK);
+        vec4 gC = ${hills ? 'textureGrad(grain, pg * 0.33, pdx * 0.33, pdy * 0.33)' : 'texture2D(grain, p * 0.33)'}; float nearK = 1.0 - smoothstep(60.0, 200.0, dist); gC = mix(vec4(0.5), gC, nearK);
         float oil = smoothstep(0.62, 0.8, texture2D(grain, p * 0.021 + 0.7).g), pud = smoothstep(0.6, 0.66, texture2D(grain, p * 0.0137 + 0.53).g + zn.a * 0.07);
 #endif
         float onDeck = (1.0 - smoothstep(0.3, 0.9, abs(vW.y - ${f(deck, 2)}))) * smoothstep(0.7, 0.9, ny)${rect ? ` * step(${f(rect[0], 1)}, p.x) * step(p.x, ${f(rect[2], 1)}) * step(${f(rect[1], 1)}, p.y) * step(p.y, ${f(rect[3], 1)})` : ''};
@@ -247,7 +282,7 @@ fragmentShader: `uniform sampler2D grain; uniform sampler2D tZone; uniform vec4 
         col = mix(col, col * 0.4 + hbrSky(normalize(Rr)) * (0.1 + 0.7 * fres) + vLight * 0.25 * fres, pm);
 #endif
         // what is not deck: the land as it was painted (its colour is in the vertex), the quay's wall with its tide line
-        vec3 land = vLight * (0.78 + 0.5 * gA.r * gA.g + 0.12);
+        vec3 land = ${hills ? 'hbrHill(pg, dist, gA, gB, gC)' : 'vLight * (0.78 + 0.5 * gA.r * gA.g + 0.12)'};
 #ifdef HBR_EDGE
         { float wet = 1.0 - smoothstep(${f(sea + 0.25, 2)}, ${f(sea + 0.9, 2)}, vW.y), streak = texture2D(grain, vec2((p.x + p.y) * 0.21, vW.y * 0.03)).g;
           land = vLight * mix(vec3(0.21, 0.2, 0.225) * (0.6 + 0.6 * streak) * (0.9 + 0.2 * gC.r), vec3(0.045, 0.06, 0.05), wet * 0.85) * 1.15;

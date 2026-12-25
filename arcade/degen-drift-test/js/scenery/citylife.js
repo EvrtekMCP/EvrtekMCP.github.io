@@ -1,8 +1,8 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep1';
-import * as K from './kit.js?v=1.3.3-sweep1';
-import * as D from './detail.js?v=1.3.3-sweep1';
-import * as P from './props.js?v=1.3.3-sweep1';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep2';
+import * as K from './kit.js?v=1.3.3-sweep2';
+import * as D from './detail.js?v=1.3.3-sweep2';
+import * as P from './props.js?v=1.3.3-sweep2';
 const m4 = new THREE.Matrix4(), pp = new THREE.Vector3(), qq = new THREE.Quaternion(), ss = new THREE.Vector3();
 const FACE = [[1, 0, Math.PI / 2], [-1, 0, -Math.PI / 2], [0, 1, 0], [0, -1, Math.PI]];
 export function faceLayout(faceW, H, win, shop) {

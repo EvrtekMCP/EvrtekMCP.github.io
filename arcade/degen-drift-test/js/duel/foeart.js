@@ -1,5 +1,5 @@
 
-import { VERSION } from '../config.js?v=1.3.3-sweep1';
+import { VERSION } from '../config.js?v=1.3.3-sweep2';
 const url = (foe, kind) => `art/foes/${foe.id}-${kind}.webp?v=${VERSION}`;
 const FIG = {
 'mama-tsunami': {

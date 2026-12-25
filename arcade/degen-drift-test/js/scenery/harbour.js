@@ -1,12 +1,14 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep1';
-import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.3.3-sweep1';
-import * as K from './kit.js?v=1.3.3-sweep1';
-import * as D from './detail.js?v=1.3.3-sweep1';
-import * as P from './props.js?v=1.3.3-sweep1';
-import { plan } from './harbourplan.js?v=1.3.3-sweep1';
-import * as DK from './harbourdocks.js?v=1.3.3-sweep1';
-import * as ART from './harbourart.js?v=1.3.3-sweep1';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep2';
+import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.3.3-sweep2';
+import * as K from './kit.js?v=1.3.3-sweep2';
+import * as D from './detail.js?v=1.3.3-sweep2';
+import * as P from './props.js?v=1.3.3-sweep2';
+import { plan } from './harbourplan.js?v=1.3.3-sweep2';
+import * as DK from './harbourdocks.js?v=1.3.3-sweep2';
+import * as ART from './harbourart.js?v=1.3.3-sweep2';
+import * as AART from './alpineart.js?v=1.3.3-sweep2';
+import { sweep } from '../sweep.js?v=1.3.3-sweep2';
 const C = (h) => new THREE.Color(h);
 const pass = (ctx) => ctx.course.dressing === 'harbour-pass';
 const H2 = (ctx) => ctx.full && ctx.tier >= 1;
@@ -57,10 +59,10 @@ const cx = B.cx;
 const shoreZ = (x) => -50 + 20 * Math.sin(x / 170 + 0.5) + 10 * Math.sin(x / 61 + 1.7);
 const harbour = (x, z) => x > -255 && x < 300 && z < 40 && z > -90;
 ctx.harbourRect = harbour;
-const HP = H2(ctx) ? plan(ctx) : null, q0 = HP ? -17 : -21, bed = HP ? HP.bed : -7;
+const HP = H2(ctx) ? plan(ctx) : null, q0 = HP ? -17 : -21, bed = HP ? HP.bed : -7, HILLS = !!HP && sweep('emberhills');
 return {
 margin: 536, shiftZ: 150, blend: 48,
-material: HP ? (c, g) => { void g; HP.Z = ART.zoneMap(c, HP); return ART.deckMaterial(c, HP.Z, { deck: HP.deck, sea: HP.sea, rect: [-255, -90, 300, 40] }); } : undefined,
+material: HP ? (c, g) => { if (HILLS) g.computeVertexNormals(); HP.Z = ART.zoneMap(c, HP); return ART.deckMaterial(c, HP.Z, { deck: HP.deck, sea: HP.sea, rect: [-255, -90, 300, 40], hills: HILLS }); } : undefined,
 height(x, z) {
 if (harbour(x, z)) return z > q0 ? 0.35 : bed;
 const d = z - shoreZ(x), land = sstep(-30, 35, d);
@@ -71,6 +73,7 @@ return -9 + (11 + hills * 0.8 + north + flanks) * land;
 },
 albedo(x, z, h, slope) {
 if (harbour(x, z) && h > -1) return HP ? [1, 1, 1] : [0.11, 0.1, 0.13];
+if (HILLS) return [1, 1, 1];
 if (h < 1.6 && h > -3) return [PAL.sand.r, PAL.sand.g, PAL.sand.b];
 const c = PAL.grass.clone().lerp(PAL.rock, sstep(0.18, 0.42, slope) + sstep(150, 260, h)); return [c.r, c.g, c.b];
 },
@@ -166,6 +169,7 @@ K.rocks(ctx, rk.concat(outcrop), { name: 'rocks' });
 const cabins = K.scatter(ctx, 14, (x, z) => { const h = hAt(x, z); if (h < 10 || ctx.edge(x, z) < 22 || ctx.edge(x, z) > 140) return false; const sl = Math.abs(hAt(x + 6, z) - hAt(x - 6, z)) + Math.abs(hAt(x, z + 6) - hAt(x, z - 6)); if (sl > 6 || !ctx.clear(x, z, 7, 4)) return false; return [x, z, 9 + R() * 5, 5 + R() * 3, 7 + R() * 3, R() * 6.28, C('#3a2a30'), 0.45]; });
 K.buildings(ctx, cabins, { name: 'cabins', floor: 2.8, bay: 2.2 });
 for (const c of cabins) ctx.glow(c[0], ctx.ground(c[0], c[1]) + c[3] + 1, c[1], PAL.sodium, 3);
+if (H2(ctx) && sweep('emberhills')) railside(ctx);
 if (H2(ctx)) { DK.build(ctx, plan(ctx)); return; }
 const boxesL = [], pal = containerPalette();
 for (let x = -230; x < 270; x += 6.6) {
@@ -185,6 +189,27 @@ K.buildings(ctx, sheds, { name: 'sheds' });
 quayAndCranes(ctx, [[-150, -21], [-20, -21], [140, -21]], 0);
 const qg = new THREE.BoxGeometry(560, 7.5, 1.2); qg.translate(22, -3.4, -21); colorGeom(qg, new THREE.Color(0.1, 0.09, 0.13), 1);
 const quay = new THREE.Mesh(qg, new THREE.MeshBasicMaterial({ vertexColors: true })); quay.name = 'quay'; ctx.root.add(quay);
+}
+function railside(ctx) {
+const { track: T, hAt } = ctx, R = K.rng(1222), hi = ctx.tier >= 2, size = hi ? 1024 : 512, plants = [], stones = [], L = [0, 0, 0], rockC = ctx.PAL.rock.clone().multiplyScalar(0.9);
+const KIND = [['juniper', 1.5, 1.7], ['berry', 1.1, 0.95], ['bracken', 1.0, 0.8], ['bush', 1.2, 1.1], ['heather', 0.95, 0.6], ['tallgrass', 0.9, 0.95], ['grass', 0.9, 0.6], ['fern', 0.95, 0.75]];
+const step = ctx.tier >= 3 ? 0.8 : hi ? 1.1 : 2.6;
+for (let s = 0; s < T.length; s += step) {
+const i = Math.floor(s / T.step) % T.n; if (T.kind[i] !== 1) continue;
+for (const side of [1, -1]) {
+const off = 1.0 + 24 * Math.pow(R(), 2.4), p = T.point(s + R() * 2, side * (T.half[i] + 0.6 + off)), x = p[0], z = p[2], grove = fbm(x * 0.05 + 7, z * 0.05 - 3), u = R(), k = R(), t = R(), a = R() * 6.28;
+if (hAt(x, z) < 1.8 || ctx.harbourRect(x, z) || Math.abs(hAt(x + 1, z) - hAt(x - 1, z)) + Math.abs(hAt(x, z + 1) - hAt(x, z - 1)) > 2.4) continue;
+if (u < 0.13) { const r = 0.3 + 0.9 * k * k; if (ctx.clear(x, z, r, 0.5)) stones.push([x, z, r, 0.5 + t * 0.4, rockC]); continue; }
+if (grove + u * 0.4 < 0.38 || !ctx.clear(x, z, 0.5, 0.5)) continue;
+const q = KIND[Math.min(7, Math.floor((grove * 1.5 + k * 0.6 - 0.35) * 8 + 8) % 8)], m = 0.75 + t * 0.6, y = ctx.ground(x, z, 0.4) - 0.06;
+ctx.light(x, y + 0.5, z, 0, 0.7, 0, L, ctx.sunVis(x, y + 0.8, z) * 0.6 + 0.4); const v = 1.6 + 0.5 * k;
+plants.push([x, y, z, a, q[1] * m * 1.25, q[2] * m, q[0], [L[0] * v, L[1] * v, L[2] * v], 0.05]);
+}
+}
+const was = ctx.placed.length; K.rocks(ctx, stones, { name: 'stones', seed: 12 }); ctx.placed.length = was;
+const mat = AART.foliageMaterial(ctx, AART.undergrowth(ctx, size), { mistY: 0, mistH: 1, mistK: 0, mistMax: 0, mistCol: ctx.PAL.fog || ctx.PAL.sky }, { mistRead: false, size, name: 'pass-under' }); mat.defines = Object.assign({}, mat.defines, { UNDER: 1 });
+mat.vertexShader = mat.vertexShader.replace('position * vec3(1.0, 1.0 - smoothstep(22.0, 48.0, distance(cameraPosition, wp.xyz)), 1.0)', 'position * (1.0 - smoothstep(34.0, 72.0, distance(cameraPosition, wp.xyz)))');
+const im = AART.cards(ctx, mat, plants, { n: 2, name: 'pass-under' }); if (im) { ctx.root.add(im); ctx.noReflect.push(im); }
 }
 function quayAndCranes(ctx, spots, angle) {
 const cr = [];
@@ -274,7 +299,7 @@ r, lo, hi, shape: (a, k, dx, dz) => (60 + fbm(k * 0.09 + seed, seed) * 420 * hs 
 }
 return [
 { r: 1700, lo: '#1a1030', hi: '#4a2a5a', shape: (a, k) => 30 + fbm(k * 0.07, 3) * 160 },
-{ r: 1450, lo: '#140c26', hi: '#2e1c44', seg: 360, shape: (a, k) => { const b = Math.floor(k / 3); return 8 + ((b * 7919) % 13 < 5 ? 20 + ((b * 104729) % 97) : 0) * (Math.sin(a * 2 + 1) > -0.2 ? 1 : 0.2); } },
+{ r: 1450, lo: '#140c26', hi: '#2e1c44', seg: 360, blocks: 1, shape: (a, k) => { const b = Math.floor(k / 3); return 8 + ((b * 7919) % 13 < 5 ? 20 + ((b * 104729) % 97) : 0) * (Math.sin(a * 2 + 1) > -0.2 ? 1 : 0.2); } },
 ];
 }
 export function titleShot() { return null; }

@@ -1,8 +1,8 @@
 
-import * as G from '../garage.js?v=1.3.3-sweep1';
-import { STARTERS, carById } from '../data/cars.js?v=1.3.3-sweep1';
-import { FOES, foeById } from '../data/foes.js?v=1.3.3-sweep1';
-import { tally } from '../career.js?v=1.3.3-sweep1';
+import * as G from '../garage.js?v=1.3.3-sweep2';
+import { STARTERS, carById } from '../data/cars.js?v=1.3.3-sweep2';
+import { FOES, foeById } from '../data/foes.js?v=1.3.3-sweep2';
+import { tally } from '../career.js?v=1.3.3-sweep2';
 export const slipsOf = (p) => { const s = (p.slips ||= {}); for (const k of ['won', 'lost', 'met', 'staked']) s[k] ||= {}; s.gone ||= []; return s; };
 export const pendingOf = (p) => (p.slips && p.slips.pending) || null;
 export const beaten = (p, foe) => !!(p.slips && p.slips.won && p.slips.won[foe]);

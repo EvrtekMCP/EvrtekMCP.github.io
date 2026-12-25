@@ -1,8 +1,8 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep1';
-import { Planar } from '../planar.js?v=1.3.3-sweep1';
-import { QSTATE } from '../quality.js?v=1.3.3-sweep1';
-import * as ART from './harbourart.js?v=1.3.3-sweep1';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep2';
+import { Planar } from '../planar.js?v=1.3.3-sweep2';
+import { QSTATE } from '../quality.js?v=1.3.3-sweep2';
+import * as ART from './harbourart.js?v=1.3.3-sweep2';
 export function shore(ctx, P, { reach = ctx.tier >= 2 ? 230 : 150, g = 3 } = {}) {
 const B = ctx.bbox, cell = Math.max(P.cell, ctx.terrainBox.cell), C = g * 8, y = P.deck + 0.05, L = [0, 0, 0];
 const bandOf = (k) => (k === 3 ? P.mPit : P.pass ? 4 : 1.5) + 1.45 * cell + 1;

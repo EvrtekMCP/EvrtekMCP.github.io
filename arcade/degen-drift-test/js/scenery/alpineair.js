@@ -1,8 +1,9 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep1';
-import { vnoise } from '../world.js?v=1.3.3-sweep1';
-import { SAFE } from '../glsafe.js?v=1.3.3-sweep1';
-import { COL, rng } from './alpineart.js?v=1.3.3-sweep1';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep2';
+import { vnoise } from '../world.js?v=1.3.3-sweep2';
+import { SAFE } from '../glsafe.js?v=1.3.3-sweep2';
+import { sweep } from '../sweep.js?v=1.3.3-sweep2';
+import { COL, rng } from './alpineart.js?v=1.3.3-sweep2';
 const g3 = (c) => `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
 const f = (n, d = 4) => Number(n).toFixed(d);
 const fogU = () => THREE.UniformsUtils.clone(THREE.UniformsLib.fog);
@@ -10,14 +11,18 @@ const ridge = (x, y) => 1 - Math.abs(2 * vnoise(x, y) - 1);
 const add = (ctx, o, layer) => { ctx.root.add(o); (ctx.layers[layer] ||= []).push(o); ctx.noReflect.push(o); return o; };
 export function ranges(ctx, R, { lite = false } = {}) {
 const { cx, cz } = ctx.bbox, sun = ctx.sun, sh = new THREE.Vector2(sun.x, sun.z).normalize(), PAL = ctx.PAL;
-const pos = [], aR = [], aP = [], col = [], idx = [];
+const JOIN = sweep('ridge'), TURNS = [0.0031, 0.013, 0.00043, 0.0019, 0.00115, 0.0047];
+const pos = [], aR = [], aP = [], aA = [], aB = [], col = [], idx = [];
 const hazeAway = PAL.fog.clone().lerp(PAL.horizonAway, 0.5), hazeSun = PAL.horizonSun.clone().multiplyScalar(0.75);
 for (const L of [...R].sort((a, b) => b.r - a.r)) {
 const seg = L.seg || 720, b0 = pos.length / 3, hs = new Float32Array(seg + 1);
-for (let k = 0; k <= seg; k++) {
-const kk = k % seg, a = kk / seg * Math.PI * 2, u = kk * (L.wave || 1);
+const hOf = (u) => {
 const r1 = ridge(u * 0.011 + L.seed, L.seed), r2 = ridge(u * 0.037 + L.seed * 2, 1.7), r3 = ridge(u * 0.11, L.seed * 3);
-let hh = (L.jag > 0.5 ? Math.pow(r1, 1.7) * 0.62 + r2 * 0.26 + r3 * 0.12 : (vnoise(u * 0.012 + L.seed, 3) * 0.6 + vnoise(u * 0.045, L.seed) * 0.3 + r3 * 0.1));
+return L.jag > 0.5 ? Math.pow(r1, 1.7) * 0.62 + r2 * 0.26 + r3 * 0.12 : vnoise(u * 0.012 + L.seed, 3) * 0.6 + vnoise(u * 0.045, L.seed) * 0.3 + r3 * 0.1;
+};
+for (let k = 0; k <= seg; k++) {
+const kk = k % seg, a = kk / seg * Math.PI * 2, r3 = ridge(kk * (L.wave || 1) * 0.11, L.seed * 3);
+let hh = hOf(kk * (L.wave || 1)); if (JOIN && kk > seg * 0.9) { const t = (kk / seg - 0.9) * 10; hh += (hOf((kk - seg) * (L.wave || 1)) - hh) * t * t * (3 - 2 * t); }
 if (L.flat) hh = Math.min(hh, L.flat + (hh - L.flat) * 0.25);
 const toSun = Math.sin(a) * sh.x + Math.cos(a) * sh.y; hh *= 1 - (L.open || 0) * Math.max(0, toSun) ** 3;
 hh = 0.14 + 0.86 * hh;
@@ -26,34 +31,35 @@ hs[k] = L.base + hh * L.top;
 }
 for (let k = 0; k <= seg; k++) {
 const a = k / seg * Math.PI * 2, dx = Math.sin(a), dz = Math.cos(a), x = cx + dx * L.r, z = cz + dz * L.r, u = a * L.r;
-const slope = (hs[Math.min(seg, k + 1)] - hs[Math.max(0, k - 1)]) / (2 * Math.PI * 2 * L.r / seg), toSun = dx * sh.x + dz * sh.y, hz = hazeAway.clone().lerp(hazeSun, Math.max(0, toSun) ** 2);
-for (const t of [0, 1]) { pos.push(x, t ? hs[k] + 90 : L.base - 320, z); aR.push(u, hs[k], Math.max(-1, Math.min(1, slope * 1.5)), toSun); aP.push(L.snow, L.forest, L.haze, L.seed); col.push(hz.r, hz.g, hz.b); }
+const slope = (hs[JOIN ? (k + 1) % seg : Math.min(seg, k + 1)] - hs[JOIN ? (k + seg - 1) % seg : Math.max(0, k - 1)]) / (2 * Math.PI * 2 * L.r / seg), toSun = dx * sh.x + dz * sh.y, hz = hazeAway.clone().lerp(hazeSun, Math.max(0, toSun) ** 2);
+for (const t of [0, 1]) { pos.push(x, t ? hs[k] + 90 : L.base - 320, z); aR.push(u, hs[k], Math.max(-1, Math.min(1, slope * 1.5)), toSun); aP.push(L.snow, L.forest, L.haze, L.seed); col.push(hz.r, hz.g, hz.b); if (JOIN) { const T = TURNS.map((c) => Math.round(c * Math.PI * 2 * L.r) * k / seg); aA.push(T[0], T[1], T[2], T[3]); aB.push(T[4], T[5]); } }
 }
 for (let k = 0; k < seg; k++) { const a = b0 + k * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
 }
-const g = new THREE.BufferGeometry();
+const g = new THREE.BufferGeometry(); if (JOIN) { g.setAttribute('aA', new THREE.Float32BufferAttribute(aA, 4)); g.setAttribute('aB', new THREE.Float32BufferAttribute(aB, 2)); }
 g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aR', new THREE.Float32BufferAttribute(aR, 4)); g.setAttribute('aP', new THREE.Float32BufferAttribute(aP, 4)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
 const glow = PAL.horizonSun.clone().multiplyScalar(0.62), amb = PAL.skyAmb.clone().multiplyScalar(0.34), moon = new THREE.Color('#aebcff').multiplyScalar(0.3);
+const U = (i) => (JOIN ? ['vA.x', 'vA.y', 'vA.z', 'vA.w', 'vB.x', 'vB.y'][i] : 'u * ' + TURNS[i]);
 const mat = new THREE.ShaderMaterial({
 uniforms: { grain: { value: ctx.grain } }, fog: false, side: THREE.DoubleSide, alphaToCoverage: true,
 vertexShader: `attribute vec3 color; attribute vec4 aR; attribute vec4 aP; varying vec3 vHz; varying vec4 vR; varying vec4 vP; varying float vY;
-      void main() { vHz = color; vR = aR; vP = aP; vY = position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-fragmentShader: `uniform sampler2D grain; varying vec3 vHz; varying vec4 vR; varying vec4 vP; varying float vY;${SAFE}
+      ${JOIN ? 'attribute vec4 aA; attribute vec2 aB; varying vec4 vA; varying vec2 vB; ' : ''}void main() { ${JOIN ? 'vA = aA; vB = aB; ' : ''}vHz = color; vR = aR; vP = aP; vY = position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+fragmentShader: `uniform sampler2D grain; varying vec3 vHz; varying vec4 vR; varying vec4 vP; varying float vY;${JOIN ? ' varying vec4 vA; varying vec2 vB;' : ''}${SAFE}
       void main() {
         float u = vR.x, sd = vP.w;
         // the skyline, cut finer than the mesh: crags and notches on top of the range's own line
-        float fine = (texture2D(grain, vec2(u * 0.0031 + sd, 0.77)).g - 0.5) * 74.0${lite ? '' : ' + (texture2D(grain, vec2(u * 0.013, 0.31 + sd)).g - 0.5) * 20.0'};
+        float fine = (texture2D(grain, vec2(${U(0)} + sd, 0.77)).g - 0.5) * 74.0${lite ? '' : ` + (texture2D(grain, vec2(${U(1)}, 0.31 + sd)).g - 0.5) * 20.0`};
         float top = vR.y + fine, a = clamp((top - vY) / max(fwidth(vY), 0.5) + 0.5, 0.0, 1.0);
         if (a < 0.1) discard;
         float down = top - vY; // metres below the skyline
-        float n = texture2D(grain, vec2(u * 0.00043, vY * 0.0013) + sd).g${lite ? ', n2 = n;' : ', n2 = texture2D(grain, vec2(u * 0.0019, vY * 0.0043) + 0.3).g;'}
+        float n = texture2D(grain, vec2(${U(2)}, vY * 0.0013) + sd).g${lite ? ', n2 = n;' : `, n2 = texture2D(grain, vec2(${U(3)}, vY * 0.0043) + 0.3).g;`}
         // spurs run down from the crest: one flank of each takes the light, the other lies in shade
         // (they lean away from the peak they come down from, and wander)
-        float spur = ${lite ? 'n' : 'texture2D(grain, vec2(u * 0.00115 + n * 0.06 + down * 0.00075 * vR.z, 0.37 + sd * 0.1 + down * 0.0004)).g'};
+        float spur = ${lite ? 'n' : `texture2D(grain, vec2(${U(4)} + n * 0.06 + down * 0.00075 * vR.z, 0.37 + sd * 0.1 + down * 0.0004)).g`};
         float face = smoothstep(0.42, 0.58, n2 * 0.62 + spur * 0.38 + vR.z * 0.12 + (n - 0.5) * 0.3);
         float snowK = smoothstep(-70.0, 110.0, vY - vP.x + (n - 0.5) * 300.0 + (face - 0.5) * 90.0);
         // couloirs: gullies holding snow well below the line
-${lite ? '//' : ''}        snowK = max(snowK, smoothstep(0.64, 0.69, texture2D(grain, vec2(u * 0.0047 + down * 0.0011 * vR.z + n2 * 0.02, 0.11 + sd)).g) * smoothstep(-260.0, -30.0, vY - vP.x + (n2 - 0.5) * 160.0) * (1.0 - smoothstep(0.0, 60.0, vY - vP.x)) * 0.45 * smoothstep(0.45, 0.6, n2));
+${lite ? '//' : ''}        snowK = max(snowK, smoothstep(0.64, 0.69, texture2D(grain, vec2(${U(5)} + down * 0.0011 * vR.z + n2 * 0.02, 0.11 + sd)).g) * smoothstep(-260.0, -30.0, vY - vP.x + (n2 - 0.5) * 160.0) * (1.0 - smoothstep(0.0, 60.0, vY - vP.x)) * 0.45 * smoothstep(0.45, 0.6, n2));
         float forestK = 1.0 - smoothstep(-50.0, 70.0, vY - vP.y + (n2 - 0.5) * 120.0);
         vec3 alb = mix(mix(${g3(COL.rockD)}, ${g3(COL.rockL)}, n2 * 0.8 + 0.1), ${g3(COL.forest)} * (0.6 + 0.8 * n2), forestK);
         alb = mix(alb, ${g3(COL.snow)}, snowK);

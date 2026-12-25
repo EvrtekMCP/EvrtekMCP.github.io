@@ -1,19 +1,19 @@
 
-import { sweep } from './sweep.js?v=1.3.3-sweep1';
-import { VERSION } from './config.js?v=1.3.3-sweep1';
-import * as ART from './art.js?v=1.3.3-sweep1';
-import * as G from './garage.js?v=1.3.3-sweep1';
-import * as EM from './emblems.js?v=1.3.3-sweep1';
-import * as CB from './classbadges.js?v=1.3.3-sweep1';
-import { BODIES } from './carbodies.js?v=1.3.3-sweep1';
-import { carById, bodyOf } from './data/cars.js?v=1.3.3-sweep1';
-import { foeById } from './data/foes.js?v=1.3.3-sweep1';
-import { COURSES } from './courses/index.js?v=1.3.3-sweep1';
-import { rank, crest } from './levelui.js?v=1.3.3-sweep1';
-import { SlipsUI } from './duel/slipsui.js?v=1.3.3-sweep1';
-import { portraitHtml } from './duel/foeart.js?v=1.3.3-sweep1';
-import { DUELS, RULES } from './duel/duel.js?v=1.3.3-sweep1';
-import { ACTIONS, keyName } from './input.js?v=1.3.3-sweep1';
+import { sweep } from './sweep.js?v=1.3.3-sweep2';
+import { VERSION } from './config.js?v=1.3.3-sweep2';
+import * as ART from './art.js?v=1.3.3-sweep2';
+import * as G from './garage.js?v=1.3.3-sweep2';
+import * as EM from './emblems.js?v=1.3.3-sweep2';
+import * as CB from './classbadges.js?v=1.3.3-sweep2';
+import { BODIES } from './carbodies.js?v=1.3.3-sweep2';
+import { carById, bodyOf } from './data/cars.js?v=1.3.3-sweep2';
+import { foeById } from './data/foes.js?v=1.3.3-sweep2';
+import { COURSES } from './courses/index.js?v=1.3.3-sweep2';
+import { rank, crest } from './levelui.js?v=1.3.3-sweep2';
+import { SlipsUI } from './duel/slipsui.js?v=1.3.3-sweep2';
+import { portraitHtml } from './duel/foeart.js?v=1.3.3-sweep2';
+import { DUELS, RULES } from './duel/duel.js?v=1.3.3-sweep2';
+import { ACTIONS, keyName, NOT } from './input.js?v=1.3.3-sweep2';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
 const ico = (d) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</g></svg>`;
@@ -140,13 +140,12 @@ b.scrollTop = (ui.setTops && ui.setTops[id]) || 0;
 }
 export function vol(i) { const p = Math.round(Number(i.value) * 100), o = i.parentNode.querySelector('output'); i.style.setProperty('--v', p + '%'); if (o) o.textContent = p + '%'; }
 const caps = (ui) => { for (const b of ui.el.querySelectorAll('[data-act="rebind"]')) { b.textContent = keyName(ui.g.input.keysFor(b.dataset.a)[0]); b.classList.remove('wait'); } };
-const NOT = /^(Tab|Enter|NumpadEnter|Backquote|F\d+|(Control|Alt|Meta|OS)(Left|Right)?|ContextMenu|CapsLock|NumLock|ScrollLock|PrintScreen)$/;
 export function rebind(ui, a) {
 const g = ui.g, inp = g.input, cap = (x) => ui.el.querySelector(`[data-act="rebind"][data-a="${x}"]`), busy = cap(a) && cap(a).classList.contains('wait');
 inp.capturing = null; caps(ui); if (busy || !cap(a)) return;
 cap(a).textContent = 'Press a key'; cap(a).classList.add('wait');
 const hear = (code) => {
-if (code && NOT.test(code) && cap(a)) { const c = cap(a); c.classList.remove('no'); void c.offsetWidth; c.classList.add('no'); inp.capture(hear); return; }
+if (code && NOT.test(code) && cap(a)) { const c = cap(a); c.classList.remove('no'); void c.offsetWidth; c.classList.add('no'); inp.capture(hear, () => caps(ui)); return; }
 const lit = [];
 if (code) {
 const own = (x) => inp.keysFor(x)[0], ids = ACTIONS.map((x) => x[0]), other = ids.find((x) => x !== a && own(x) === code);
@@ -155,7 +154,7 @@ g.setSetting('keys', Object.assign({}, g.settings.keys, { [a]: code }, other ? {
 }
 caps(ui); for (const x of lit) { const b = cap(x); if (b) { b.classList.remove('lit'); void b.offsetWidth; b.classList.add('lit'); } }
 };
-inp.capture(hear);
+inp.capture(hear, () => caps(ui));
 }
 const LOCK = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 9.5A11.5 11.5 0 1 1 4.6 17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M7.6 3.6V10h6.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="11" y="15" width="10" height="7.6" rx="1.6" fill="currentColor"/><path d="M13 15v-2a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 let upT = 0;
@@ -164,7 +163,7 @@ const el = document.getElementById('rotate'), was = el.classList.contains('up2')
 if (!on) { if (was) { clearTimeout(upT); upT = 0; el.classList.remove('late'); } return; }
 if (!was) {
 el.classList.add('up2'); const art = document.querySelector('img.boot-paint'), tab = Math.min(innerWidth, innerHeight) >= 600, w = tab ? 60 : 44, h = tab ? 82 : 88, x = 60 - w / 2, y = 60 - h / 2;
-el.innerHTML = `<img class="uart" src="${art ? art.currentSrc || art.src : ''}" alt="" draggable="false"><div class="utop"><img class="uwm${sweep('logoglow') ? ' pad' : ''}" src="art/wordmark${sweep('logoglow') ? '-glow' : ''}.svg?v=1.3.3-sweep1" alt="DEGEN DRIFT" draggable="false"><div class="boot-tag">GRIP IS FOR QUITTERS.</div></div>
+el.innerHTML = `<img class="uart" src="${art ? art.currentSrc || art.src : ''}" alt="" draggable="false"><div class="utop"><img class="uwm${sweep('logoglow') ? ' pad' : ''}" src="art/wordmark${sweep('logoglow') ? '-glow' : ''}.svg?v=1.3.3-sweep2" alt="DEGEN DRIFT" draggable="false"><div class="boot-tag">GRIP IS FOR QUITTERS.</div></div>
       <div class="ulow"><svg class="uturn" viewBox="0 0 120 120" aria-hidden="true"><defs><clipPath id="upc"><rect x="${x + 3}" y="${y + 3}" width="${w - 6}" height="${h - 6}" rx="5"/></clipPath></defs>
         <g class="uarc" fill="none" stroke="#36f2ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M103 32A52 52 0 0 0 80 12M80 12l9.5-1.6M80 12l4.6 8.4"/><path d="M17 88A52 52 0 0 0 40 108M40 108l-9.5 1.6M40 108l-4.6-8.4"/></g>
         <g class="uph"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="#0d0620" stroke="#fff" stroke-width="3.4"/>

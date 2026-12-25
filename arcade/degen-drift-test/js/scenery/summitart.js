@@ -1,9 +1,11 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep1';
-import { SAFE } from '../glsafe.js?v=1.3.3-sweep1';
-import { MIST } from './alpineart.js?v=1.3.3-sweep1';
-import { FILTER_GLSL } from './city.js?v=1.3.3-sweep1';
-import { photoSet } from './phototex.js?v=1.3.3-sweep1';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep2';
+import { SAFE } from '../glsafe.js?v=1.3.3-sweep2';
+import { MIST } from './alpineart.js?v=1.3.3-sweep2';
+import { FILTER_GLSL } from './city.js?v=1.3.3-sweep2';
+import { photoSet } from './phototex.js?v=1.3.3-sweep2';
+import { sweep } from '../sweep.js?v=1.3.3-sweep2';
+const CLIFF = sweep('cliffs');
 const g3 = (c) => `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
 const C = (h) => new THREE.Color(h);
 const f = (n, d = 4) => Number(n).toFixed(d);
@@ -43,16 +45,20 @@ fragmentShader: `uniform sampler2D grain; uniform sampler2D tS; uniform sampler2
         float ledge = (1.0 - smoothstep(0.0, 0.07 + lw, abs(fr - 0.5))) * clamp(0.06 / lw, 0.0, 1.0);
 ${hi ? `        float band = texture2D(grain, vec2(n1 * 0.21 + 0.13, sy * 0.137)).g;` : `        float band = n2;`}
         vec3 rock = mix(${g3(COL.rockD)}, ${g3(COL.rockL)}, smoothstep(0.3, 0.75, band)) * (0.62 + 0.7 * fg.r) * (1.0 - 0.42 * ledge);
-        if (uP.y > 0.5) { vec2 rq = p * 0.16; vec3 rk = ${hi ? 'mix(texture2D(tR, rq).rgb, texture2D(tR, rq * 0.21 + 0.6).rgb, 0.4)' : 'texture2D(tR, rq).rgb'} * (0.7 + 0.5 * n1); rk = mix(rk, vec3(dot(rk, vec3(0.333))), 0.7) * vec3(0.7, 0.74, 0.92); vec3 rn = ${hi ? 'texture2D(tRN, rq).rgb' : 'vec3(0.5)'}; rock = mix(rock, rk * (0.7 + 0.5 * band) * (1.0 - 0.3 * ledge) * clamp(1.0 + ((rn.x - 0.5) * LH.x + (rn.y - 0.5) * LH.y) * 2.2 * nk2, 0.4, 1.7), 0.8); }
-${hi ? `        if (uP.z > 0.5) { vec3 cs = mix(texture2D(tC, vW.xy * 0.11).rgb, texture2D(tC, vW.zy * 0.11).rgb, smoothstep(0.3, 0.7, abs(N.x) / (abs(N.x) + abs(N.z) + 1e-4))); // (from the two upright sides: one projection turned with the normal swam)
-          cs = mix(cs, vec3(dot(cs, vec3(0.333))), 0.68) * vec3(0.68, 0.72, 0.9); rock = mix(rock, cs * (0.75 + 0.45 * band) * (1.0 - 0.25 * ledge), 0.8 * smoothstep(0.4, 0.58, slope)); }
+${CLIFF ? `        // on a wall: across and up it, whichever way it faces; a shelf every dozen metres or so, here and there along it, the rock dark under its lip
+        vec2 wl = abs(N.x) > abs(N.z) * 1.07 ? vW.zy : vW.xy; float sf = wl.y * 0.068 + 0.8 * sin(wl.x * 0.027 + wl.y * 0.013) + n1 * 0.9, fs = fract(sf), sw = max(fwidth(sf), 0.004), sb = floor(sf), on = smoothstep(0.35, 0.8, sin(wl.x * 0.047 + sb * 2.7) + 0.6 * sin(wl.x * 0.113 + sb * 5.1)) * smoothstep(0.42, 0.54, slope) * clamp(0.07 / sw, 0.0, 1.0);
+        float shelf = on * smoothstep(0.5, 0.505 + sw, fs) * (1.0 - smoothstep(0.52 + 0.1 * n2 * on, 0.54 + 0.1 * n2 * on + sw, fs));
+        rock *= 1.0 - 0.4 * on * smoothstep(0.34, 0.5, fs) * step(fs, 0.5);
+` : ''}        if (uP.y > 0.5) { vec2 rq = ${CLIFF ? `slope > 0.45 ? ${'mat2(0.857, 0.515, -0.515, 0.857)'} * wl * 0.043 : p * 0.16` : 'p * 0.16'}; vec3 rk = ${hi ? 'mix(texture2D(tR, rq).rgb, texture2D(tR, rq * 0.21 + 0.6).rgb, 0.4)' : 'texture2D(tR, rq).rgb'} * (0.7 + 0.5 * n1); rk = mix(rk, vec3(dot(rk, vec3(0.333))), 0.7) * vec3(0.7, 0.74, 0.92); vec3 rn = ${hi ? 'texture2D(tRN, rq).rgb' : 'vec3(0.5)'}; rock = mix(rock, rk * (0.7 + 0.5 * band) * (1.0 - 0.3 * ledge) * clamp(1.0 + ((rn.x - 0.5) * LH.x + (rn.y - 0.5) * LH.y) * 2.2 * nk2, 0.4, 1.7), 0.8); }
+${hi ? `        if (uP.z > 0.5) { vec2 cw = ${CLIFF ? 'vec2(sin(vW.y * 0.13 + wl.x * 0.06) + n1, sin(wl.x * 0.17 + vW.y * 0.05)) * 0.16' : 'vec2(0.0)'}; vec3 cs = mix(texture2D(tC, vW.xy * 0.11 + cw).rgb, texture2D(tC, vW.zy * 0.11 + cw).rgb, smoothstep(0.3, 0.7, abs(N.x) / (abs(N.x) + abs(N.z) + 1e-4))); // (from the two upright sides: one projection turned with the normal swam)
+          cs = mix(cs, vec3(dot(cs, vec3(0.333))), 0.68) * vec3(0.68, 0.72, 0.9); rock = mix(rock, cs * (0.75 + 0.45 * band) * (1.0 - 0.25 * ledge), 0.8 * smoothstep(0.4, 0.58, slope)${CLIFF ? ' * (1.0 - 0.6 * smoothstep(50.0, 200.0, dist))' : ''}); }
 ` : ''}        // below the snow line and on gentle ground: scree, and the ochre grass of the tree line
         vec3 bare = mix(rock, ${g3(COL.tundra)} * (0.55 + 0.8 * fg.r) * (0.7 + 0.6 * n2), vB.y * (1.0 - smoothstep(0.16, 0.3, slope)) * smoothstep(0.3, 0.55, n1 * 0.6 + fg.g * 0.5));
         // snow: it lies on what is gentle enough for the altitude, in patches near its line, and on the rock's ledges
         float thr = 0.31 + 0.11 * hold, lie = smoothstep(thr + 0.07, thr - 0.07, slope + (n1 - 0.5) * 0.14 + (fg.g - 0.5) * 0.07);
         float snowK = lie * smoothstep(-0.62, -0.18, hold + (n1 - 0.5) * 0.95 + (n2 - 0.5) * 0.45);
         float onLedge = smoothstep(0.5, 0.53, fr) * (1.0 - smoothstep(0.6, 0.7 + lw, fr)) * clamp(0.1 / lw, 0.0, 1.0) * smoothstep(0.5, 0.62, n2 + 0.3 * sin(floor(sy) * 2.3)) * smoothstep(0.45, 0.6, n1 + 0.2 * hold) * smoothstep(-0.4, 0.0, hold) * clamp(0.05 / lw, 0.0, 1.0);
-        snowK = max(snowK, onLedge * (1.0 - smoothstep(0.62, 0.8, slope)));
+        snowK = max(snowK, onLedge * (1.0 - smoothstep(0.62, 0.8, slope)));${CLIFF ? ' snowK = max(snowK, shelf * smoothstep(-0.5, -0.1, hold));' : ''}
         // the snow itself: the wind's crust in long ripples, lit from the low sun's side, blue where it turns away
         vec2 wq = vec2(dot(p, WD), dot(p, vec2(-WD.y, WD.x)));
         float sasK = (1.0 - 0.85 * smoothstep(40.0, 300.0, dist)) * clamp(0.014 / max(fwidth(wq.y) * 0.15, 1e-4), 0.0, 1.0), sas = mix(0.5, texture2D(grain, wq * vec2(0.019, 0.15) + vec2(n1 * 2.3, n2 * 0.7)).g, sasK); // (the ripples settle with distance: their tile showed from above)
@@ -228,6 +234,7 @@ ctx.root.add(m); (ctx.layers.sky ||= []).push(m); ctx.noReflect.push(m);
 return m;
 }
 export function rockMaterial(ctx, A, { hi = true, photo = 'rock_face_03' } = {}) {
+const TURN = 'mat2(0.857, 0.515, -0.515, 0.857)';
 const PS = photoSet(photo, { tier: ctx.tier }), uPhoto = PS.on, sunH = new THREE.Vector2(ctx.sun.x, ctx.sun.z).normalize();
 return new THREE.ShaderMaterial({
 uniforms: Object.assign(fogU(), { grain: { value: ctx.grain }, time: ctx.uTime, tP: { value: PS.diff }, tPN: { value: PS.nor }, uPhoto }), fog: true,
@@ -251,7 +258,7 @@ fragmentShader: `uniform sampler2D grain; uniform sampler2D tP; uniform sampler2
       ${MIST(A, hi)}${CAP}
       void main() {
         vec3 N = normalize(vN); vec2 tg = normalize(vec2(-N.z, N.x) + vec2(1e-4, 0.0));
-        float hx = dot(vW.xz, tg) + vR.y * 3.0; vec2 q = vec2(hx, vW.y);
+        float hx = ${CLIFF ? '(abs(N.x) > abs(N.z) * 1.07 ? vW.z : vW.x)' : 'dot(vW.xz, tg)'} + vR.y * 3.0; vec2 q = vec2(hx, vW.y);
         float n1 = texture2D(grain, q * 0.031).g; vec4 fg = texture2D(grain, q * 0.83);
         // the beds: blocks that dip their own ways, a dark line under some ledges
         float blk = floor(hx / 19.0 + n1 * 1.4 + vR.y), dip = (fract(sin(blk * 12.9898) * 43758.5453) - 0.5) * 0.55;
@@ -261,13 +268,14 @@ fragmentShader: `uniform sampler2D grain; uniform sampler2D tP; uniform sampler2
         { float bk = clamp(0.1 / lw, 0.0, 1.0); bed = mix(0.45, bed, bk); bed2 = mix(0.45, bed2, bk); } // (a bed thinner than a few pixels gives its own shade up: its edge is a hard step, and it crawled)
         vec3 rock = mix(${g3(COL.rockD)}, ${g3(COL.rockL)}, clamp(0.3 + 0.55 * (bed - 0.3) + 0.6 * (n1 - 0.5), 0.0, 1.0));
         rock = mix(rock, ${g3(COL.rockW)} * 0.7, smoothstep(0.6, 0.85, bed2) * 0.3) * (0.6 + 0.75 * fg.r) * (1.0 - 0.22 * ledge * step(0.5, bed2));
-${hi ? `        { vec2 q2 = vec2(q.x * 0.8 + q.y * 0.6, q.y * 0.8 - q.x * 0.6); float cn = texture2D(grain, q2 * vec2(0.085, 0.045) + 0.5 + n1 * 0.12).g, cw = fwidth(cn) * 1.1 + 0.003; rock *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, cw, abs(cn - 0.5))) * step(N.y, 0.6); }
+${hi ? `        { vec2 q2 = vec2(q.x * 0.8 + q.y * 0.6, q.y * 0.8 - q.x * 0.6); float cn = texture2D(grain, ${CLIFF ? 'q2 * vec2(0.047, 0.0131) + 0.5 + n1 * 0.23' : 'q2 * vec2(0.085, 0.045) + 0.5 + n1 * 0.12'}).g, cw = fwidth(cn) * 1.1 + 0.003; rock *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, cw, abs(cn - 0.5))) * step(N.y, 0.6); }
 ` : ''}        if (uPhoto > 0.5) { // the photographed stone from the three sides, drained of its warmth
-          vec3 w3 = pow(abs(N), vec3(4.0)); w3 /= w3.x + w3.y + w3.z; vec2 ux = vW.zy * 0.2 + vR.y, uy = vW.xz * 0.2, uz = vW.xy * 0.2 + vR.y;
+          vec3 w3 = pow(abs(N), vec3(4.0)); w3 /= w3.x + w3.y + w3.z; vec2 ux = vW.zy * 0.2 + vR.y, uy = vW.xz * 0.2, uz = vW.xy * 0.2 + vR.y;${CLIFF ? ` vec2 cw = vec2(n1 - 0.5, fract(n1 * 3.7) - 0.5) * vec2(0.45, 0.12); ux += cw; uz += cw;${hi ? '' : ` if (n1 > 0.48) { ux = ${TURN} * ux * 0.31; uz = ${TURN} * uz * 0.31; }`}` : ''}
           vec3 pd = ${hi ? 'texture2D(tP, ux).rgb * w3.x + texture2D(tP, uy).rgb * w3.y + texture2D(tP, uz).rgb * w3.z' : 'texture2D(tP, w3.y > 0.5 ? uy : (w3.x > w3.z ? ux : uz)).rgb'};
           vec3 pn = ${hi ? 'texture2D(tPN, ux).rgb * w3.x + texture2D(tPN, uy).rgb * w3.y + texture2D(tPN, uz).rgb * w3.z' : 'vec3(0.5)'};
-          vec3 pm = ${hi ? 'texture2D(tP, ux * 0.27 + 0.31).rgb * w3.x + texture2D(tP, uy * 0.27 + 0.31).rgb * w3.y + texture2D(tP, uz * 0.27 + 0.31).rgb * w3.z' : 'pd'};
-          pd = mix(pd, pm, 0.4); pd = mix(pd, vec3(dot(pd, vec3(0.333))), 0.72) * vec3(0.66, 0.7, 0.88) * (0.72 + 0.4 * n1);
+${CLIFF && hi ? `          ux = ${TURN} * ux; uz = ${TURN} * uz;
+` : ''}          vec3 pm = ${hi ? 'texture2D(tP, ux * 0.27 + 0.31).rgb * w3.x + texture2D(tP, uy * 0.27 + 0.31).rgb * w3.y + texture2D(tP, uz * 0.27 + 0.31).rgb * w3.z' : 'pd'};
+          pd = mix(pd, pm, ${CLIFF ? 'mix(0.4, 0.8, smoothstep(40.0, 150.0, length(vW - cameraPosition)))' : '0.4'}); pd = mix(pd, vec3(dot(pd, vec3(0.333))), 0.72) * vec3(0.66, 0.7, 0.88) * (0.72 + 0.4 * n1);
           rock = mix(rock, pd * (0.8 + 0.45 * bed) * (1.0 - 0.3 * ledge) * clamp(1.0 + ((pn.x - 0.5) * ${f(sunH.x)} + (pn.y - 0.5) * 0.7) * 1.8, 0.4, 1.7), 0.82);
         }
         float kind = vR.x;

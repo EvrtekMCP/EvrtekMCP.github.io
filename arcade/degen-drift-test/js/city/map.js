@@ -1,14 +1,14 @@
 
-import { VIEW, LAND, BREAKWATER, PIERS, ISLAND, CRATER, STORM, RIVERS, TERRAIN, heightAt, DISTRICTS, ROADS, GRID, PLACES, roadPts, placeCourse } from './plan.js?v=1.3.3-sweep1';
-import { sweep } from '../sweep.js?v=1.3.3-sweep1';
-import { REGIONS, COURSES, STAR_MAX } from '../courses/index.js?v=1.3.3-sweep1';
-import { REGION_TINT, worldOf } from '../courses/select.js?v=1.3.3-sweep1';
-import * as G from '../garage.js?v=1.3.3-sweep1';
-import * as ART from '../art.js?v=1.3.3-sweep1';
-import * as EM from '../emblems.js?v=1.3.3-sweep1';
-import { crest, levelRow } from '../levelui.js?v=1.3.3-sweep1';
-import { SlipsUI } from '../duel/slipsui.js?v=1.3.3-sweep1';
-import { portraitHtml, figure } from '../duel/foeart.js?v=1.3.3-sweep1';
+import { VIEW, LAND, BREAKWATER, PIERS, ISLAND, CRATER, STORM, RIVERS, TERRAIN, heightAt, DISTRICTS, ROADS, GRID, PLACES, roadPts, placeCourse } from './plan.js?v=1.3.3-sweep2';
+import { sweep } from '../sweep.js?v=1.3.3-sweep2';
+import { REGIONS, COURSES, STAR_MAX } from '../courses/index.js?v=1.3.3-sweep2';
+import { REGION_TINT, worldOf } from '../courses/select.js?v=1.3.3-sweep2';
+import * as G from '../garage.js?v=1.3.3-sweep2';
+import * as ART from '../art.js?v=1.3.3-sweep2';
+import * as EM from '../emblems.js?v=1.3.3-sweep2';
+import { crest, levelRow } from '../levelui.js?v=1.3.3-sweep2';
+import { SlipsUI } from '../duel/slipsui.js?v=1.3.3-sweep2';
+import { portraitHtml, figure } from '../duel/foeart.js?v=1.3.3-sweep2';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 const rng = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
@@ -54,7 +54,7 @@ return `<div class="citymap" data-state="${S.key}">
     <svg class="cmlead" aria-hidden="true"></svg>
     <div class="cmpins">${bosses}</div>
     <div class="cmplates">${plates}${places}</div>
-    <div class="cmhead">${total}${levelRow(p, { share: false, hex: 26 })}</div>
+    <div class="cmhead"${sweep('headfit') && G.levelOf(p) >= 40 ? ' style="--wing:12px"' : ''}>${total}${levelRow(p, { share: false, hex: 26 })}</div>
     <div class="cmfoot"><button class="btn back" data-act="title" data-back>Back</button></div>
   </div>`;
 }
@@ -464,11 +464,13 @@ svg.innerHTML = lines.join('');
 function placePins(el, F) {
 for (const d of DISTRICTS) { const pin = el.querySelector(`[data-k="boss-${d.id}"]`); if (pin) { pin.style.left = F.X(d.boss[0]).toFixed(1) + 'px'; pin.style.top = F.Y(d.boss[1]).toFixed(1) + 'px'; } }
 }
+let drop = null;
+export function unmountCity() { if (drop) drop(); drop = null; }
 export function mountCity(ui) {
+unmountCity();
 const el = ui.el.querySelector('.citymap'); if (!el) return;
 const S = stateOf(ui);
 const lay = () => {
-if (!el.isConnected) { removeEventListener('resize', onR); return; }
 const F = fitOf(el); if (F.W < 10 || F.H < 10) return;
 el.style.setProperty('--k', F.k.toFixed(5));
 draw(el.querySelector('.cmart'), F, S); hits(el.querySelector('.cmhit'), F, S); placePins(el, F); placeLabels(el, F, S);
@@ -476,6 +478,7 @@ el.classList.add('ready');
 };
 let t = 0; const onR = () => { clearTimeout(t); t = setTimeout(lay, 60); };
 addEventListener('resize', onR);
+drop = () => { clearTimeout(t); removeEventListener('resize', onR); const c = el.querySelector('.cmart'); c.width = c.height = 0; };
 lay();
 if (sweep('mapglow')) light(el);
 if (!still()) for (const b of el.querySelectorAll('.cplate')) b.classList.add('rise');

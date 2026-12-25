@@ -1,5 +1,5 @@
 
-import { course } from './route.js?v=1.3.3-sweep1';
+import { course } from './route.js?v=1.3.3-sweep2';
 export const EMBER_BAY = course({
 id: 'ember-bay', name: 'EMBER BAY PASS', region: 'harbour', difficulty: 21,
 road: 2,

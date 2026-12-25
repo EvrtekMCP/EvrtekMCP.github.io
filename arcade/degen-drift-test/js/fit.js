@@ -1,4 +1,6 @@
 
+import { sweep } from './sweep.js?v=1.3.3-sweep2';
+const LOW = sweep('phonetype') ? 480 : 430;
 const doc = document.documentElement;
 export const view = { x: 0, y: 0, w: Math.max(1, innerWidth), h: Math.max(1, innerHeight) };
 export const embedded = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
@@ -23,7 +25,7 @@ Object.assign(view, v);
 const s = doc.style;
 s.setProperty('--app-x', v.x + 'px'); s.setProperty('--app-y', v.y + 'px'); s.setProperty('--app-w', v.w + 'px'); s.setProperty('--app-h', v.h + 'px');
 s.setProperty('--vh1', (v.h / 100).toFixed(2) + 'px');
-doc.classList.toggle('short', v.h <= 430); doc.classList.toggle('tiny', v.h <= 340);
+doc.classList.toggle('short', v.h <= LOW); doc.classList.toggle('tiny', v.h <= 340);
 if (changed) for (const f of listeners) f(view);
 }
 const later = (ms) => { clearTimeout(timer); timer = setTimeout(apply, ms); };

@@ -1,15 +1,19 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep1';
-import * as TX from './textures.js?v=1.3.3-sweep1';
-import { BODIES, shapeOf } from './carbodies.js?v=1.3.3-sweep1';
-import { finish, carUniforms } from './carpaint.js?v=1.3.3-sweep1';
-import { Geo, Skin, clamp, facetNormals } from './cargeo.js?v=1.3.3-sweep1';
-import { bodyGeo, glassGeo, liningGeo } from './carbody.js?v=1.3.3-sweep1';
-import { Shop, face, vents, arches, gaps, livery, flankBand, topBand, BLACK, DEEP } from './cardetails.js?v=1.3.3-sweep1';
-import { exhausts, diffuser, splitter, wing, mirrors, scoop, interior } from './carextras.js?v=1.3.3-sweep1';
-import { tyreGeo, rimGeo, caliperGeo } from './carwheels.js?v=1.3.3-sweep1';
-import { santaHat } from './carhat.js?v=1.3.3-sweep1';
-import { UI_FLAGS } from './config.js?v=1.3.3-sweep1';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep2';
+import * as TX from './textures.js?v=1.3.3-sweep2';
+import { BODIES, shapeOf } from './carbodies.js?v=1.3.3-sweep2';
+import { finish, carUniforms } from './carpaint.js?v=1.3.3-sweep2';
+import { Geo, Skin, clamp, facetNormals } from './cargeo.js?v=1.3.3-sweep2';
+import { bodyGeo, glassGeo, liningGeo } from './carbody.js?v=1.3.3-sweep2';
+import { Shop, face, vents, arches, gaps, livery, flankBand, topBand, BLACK, DEEP } from './cardetails.js?v=1.3.3-sweep2';
+import { exhausts, diffuser, splitter, wing, mirrors, scoop, interior } from './carextras.js?v=1.3.3-sweep2';
+import { tyreGeo, rimGeo, caliperGeo, spunGeo } from './carwheels.js?v=1.3.3-sweep2';
+import { santaHat } from './carhat.js?v=1.3.3-sweep2';
+import { UI_FLAGS } from './config.js?v=1.3.3-sweep2';
+import { sweep } from './sweep.js?v=1.3.3-sweep2';
+import { COSMETICS } from './data/upgrades.js?v=1.3.3-sweep2';
+const GROUND = sweep('grounded'), SPIN = sweep('wheelblur'), SCARS = sweep('scars'), TRUE = sweep('truepaint'), REV = sweep('reverse');
+const trueHue = (hex) => COSMETICS[0].options.some((o) => o.value === hex);
 const TINT = 0.7;
 function makeCar(S) {
 const paint = new Geo(), trim = new Geo(), lamp = new Geo(), tail = new Geo(), liv = new Geo(), glowG = new Geo(), glass = new Geo(true);
@@ -66,18 +70,20 @@ const DS = THREE.DoubleSide;
 this.sets = {
 old: this.mats,
 new: {
-paint: finish('paint', this.uCar, { base: look.paint, rough: 0.04, coatAttr: true, vertexColors: true }),
+paint: finish('paint', this.uCar, { base: look.paint, rough: 0.04, scar: 1, coatAttr: true, vertexColors: true }),
 glass: finish('glass', this.uCar, { base: '#2c323e', rough: 0, vertexColors: true, transparent: true }),
 trim: finish('trim', this.uCar, Object.assign({ base: '#b4b7bf', rough: 0.08, vertexColors: true, side: DS }, PO)),
 rubber: finish('rubber', this.uCar, { base: '#111111', rough: 0.7 }),
 rim: finish('rim', this.uCar, { base: '#c8ccd8', rough: 0.06, vertexColors: true, side: DS }),
 caliper: finish('paint', this.uCar, { base: '#3a3a40', rough: 0.15 }),
-livery: finish('paint', this.uCar, Object.assign({ base: '#ffffff', rough: 0.04, vertexColors: true, side: DS }, PO)),
-decal: finish('paint', this.uCar, { base: '#f4f1f8', rough: 0.04, side: DS, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
+livery: finish('paint', this.uCar, Object.assign({ base: '#ffffff', rough: 0.04, scar: 1, vertexColors: true, side: DS }, PO)),
+decal: finish('paint', this.uCar, { base: '#f4f1f8', rough: 0.04, scar: 1, side: DS, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
 },
 };
+if (SPIN) { this.spun = { value: null }; this.arc = [{ value: 0 }, { value: 0 }]; this.arc.forEach((arc, i) => { for (const [n, capK] of [['old', 1], ['new', 0]]) { const s = this.sets[n]; s['spun' + i] = finish('rim', this.uCar, { base: '#c8ccd8', transparent: true, spun: { spun: this.spun, arc, cap: { value: null }, capK: { value: capK } } }); s['spun' + i].userData = {}; } }); }
 for (const set of Object.values(this.sets)) for (const [k, m] of Object.entries(set)) m.userData.key = k;
 for (const [k, m] of Object.entries(this.sets.new)) m.userData.name = this.mats[k].userData.name || k;
+if (SPIN) for (const set of Object.values(this.sets)) for (const i of [0, 1]) set['spun' + i].depthWrite = false;
 this.active = 'old';
 const LO = { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -2 };
 this.headMat = new THREE.MeshBasicMaterial(Object.assign({ color: new THREE.Color(3.2, 3.4, 3.8), side: THREE.DoubleSide, vertexColors: true }, LO));
@@ -90,6 +96,7 @@ this.pool = new THREE.Mesh(new THREE.PlaneGeometry(5, 18), poolMaterial(new THRE
 this.pool.rotation.x = -Math.PI / 2; this.pool.position.set(0, 0.05, 12); this.pool.renderOrder = 2; this.group.add(this.pool);
 this.glow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 5.2), poolMaterial(new THREE.Color(0, 0, 0)));
 this.glow.rotation.x = -Math.PI / 2; this.glow.position.y = 0.04; this.glow.renderOrder = 2; this.group.add(this.glow);
+if (REV) { const m = (this.rear = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 5.2), poolMaterial(new THREE.Color(0, 0, 0)))); m.rotation.x = -Math.PI / 2; m.position.y = 0.045; m.renderOrder = 2; m.visible = false; this.group.add(m); this.rk = this.bk = 0; }
 this.halo = new THREE.Points(new THREE.BufferGeometry(), haloMaterial()); this.halo.frustumCulled = false; this.halo.renderOrder = 6; this.body.add(this.halo);
 this.flame = new THREE.Points(new THREE.BufferGeometry(), haloMaterial()); this.flame.frustumCulled = false; this.flame.renderOrder = 6; this.body.add(this.flame);
 this.wet = new THREE.Points(this.halo.geometry, wetMaterial()); this.wet.frustumCulled = false; this.wet.renderOrder = 5; this.wet.visible = false; this.body.add(this.wet);
@@ -132,17 +139,40 @@ for (const h of D.halos) { hp.push(h[0], h[1], h[2]); hc.push(ht[0], ht[1], ht[2
 this.headMat.color.setRGB(ht[0], ht[1], ht[2]);
 this.tailIdx = hp.length / 3;
 for (const t of D.tailHalos) { hp.push(t[0], t[1], t[2]); hc.push(1.0, 0.08, 0.12); hs.push(0.8); }
+if (REV) this.backLamps(S, hp, hc, hs);
 const hg = this.halo.geometry; hg.setAttribute('position', new THREE.Float32BufferAttribute(hp, 3)); hg.setAttribute('color', new THREE.Float32BufferAttribute(hc, 3)); hg.setAttribute('aSize', new THREE.Float32BufferAttribute(hs, 1));
-this.haloBase = Float32Array.from(hc);
+this.haloBase = Float32Array.from(hc); if (SCARS) { this.haloAt = hp; this.haloCol = hc; this.outKey = '0000'; }
 const fp = [], fc = [], fs = []; for (const t of this.tips) { fp.push(...t); fc.push(0, 0, 0); fs.push(0.7); }
 const fg = this.flame.geometry; fg.setAttribute('position', new THREE.Float32BufferAttribute(fp, 3)); fg.setAttribute('color', new THREE.Float32BufferAttribute(fc, 3)); fg.setAttribute('aSize', new THREE.Float32BufferAttribute(fs, 1));
-this.shadow.scale.set(B.W / 1.85, B.L / 4.45, 1);
+if (GROUND) this.ground(B, S); else this.shadow.scale.set(B.W / 1.85, B.L / 4.45, 1);
 if (this.hat) { this.body.remove(this.hat); this.hat.traverse((o) => o.geometry && o.geometry.dispose()); this.hat = null; }
 if (UI_FLAGS.santaHat) { this.hat = santaHat(S); this.body.add(this.hat); }
 this.buildWheels(look.rim || 'spoke');
 this.damageKey = '';
 this.look = {};
 this.setLook(look, true);
+}
+dispose() {
+const M = new Set([...Object.values(this.sets.old), ...Object.values(this.sets.new), ...this.tintables]);
+this.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material && o.parent !== this.hat) M.add(o.material); });
+for (const m of M) { if (m.matcap) m.matcap.dispose(); if (m.map) m.map.dispose(); m.dispose(); }
+for (const x of this.wheelGeos || []) x.dispose();
+}
+backLamps(S, hp, hc, hs) {
+const t = this.parts.find((o) => o.name === 'tail lamps'); this.back = null; this.revIdx = hp.length / 3; this.rear.position.z = S.zR - 0.45; if (!t) return;
+const P = t.geometry.attributes.position, I = t.geometry.index, side = [[], []], at = [0, 0, 0, 0]; let lo = 9, hi = 0; for (let i = 0; i < I.count; i++) { const x = Math.abs(P.getX(I.getX(i))); lo = Math.min(lo, x); hi = Math.max(hi, x); }
+const w = hi - lo, a = lo > 0.12 ? lo : lo + w * 0.66, b = a + w * (lo > 0.12 ? 0.3 : 0.2);
+const cut = (R, e, sg) => { const o = []; for (let k = 0; k < R.length; k++) { const p = R[k], q = R[(k + 1) % R.length], u = (Math.abs(p[0]) - e) * sg, v = (Math.abs(q[0]) - e) * sg; if (u >= 0) o.push(p); if (u * v < 0) o.push(p.map((c, j) => c + (q[j] - c) * u / (u - v))); } return o; };
+for (let i = 0; i < I.count; i += 3) { const R = cut(cut([0, 1, 2].map((k) => { const v = I.getX(i + k); return [P.getX(v), P.getY(v), P.getZ(v)]; }), a, 1), b, -1); for (let k = 1; k + 1 < R.length; k++) for (const p of [R[0], R[k], R[k + 1]]) { side[R[0][0] + R[k][0] < 0 ? 1 : 0].push(...p); at[0] += Math.abs(p[0]); at[1] += p[1]; at[2] += p[2]; at[3]++; } }
+if (!at[3]) return;
+const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(side[0].concat(side[1]), 3)); this.backL = side[0].length / 3; this.revMat ||= new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 2.3, 2.5), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -4 });
+const o = (this.back = new THREE.Mesh(g, this.revMat)); o.name = 'reverse lamps'; o.visible = false; this.body.add(o); this.parts.push(o);
+for (const s of [1, -1]) { hp.push(s * at[0] / at[3], at[1] / at[3], at[2] / at[3] - 0.03); hc.push(0, 0, 0); hs.push(0.62); }
+}
+ground(B, S) {
+const sh = this.shadow, W = B.W + 1, L = B.L + 1.1, w = B.wheels, at = []; for (const z of [w.f, w.r]) for (const s of [1, -1]) at.push([s * S.track(z) / 2, z - (S.zF + S.zR) / 2]);
+sh.geometry.dispose(); sh.geometry = new THREE.PlaneGeometry(W, L); sh.position.z = (S.zF + S.zR) / 2; sh.material.map.dispose(); sh.material.map = TX.groundBlob({ hw: B.W / 2 - 0.02, hl: (S.zF - S.zR) / 2 - 0.03, W, L, tw: w.tw, at }); sh.material.opacity = 1;
+this.group.userData.cast = [B.W / 2 - 0.03, (S.zF - S.zR) / 2 - 0.05, S.topAt((B.cabin.roofF + B.cabin.roofR) / 2, 0), S.shoulder(0)];
 }
 decalGeom(kind) {
 if (!kind || kind === 'none') return null;
@@ -183,12 +213,14 @@ for (const w of this.wheels || []) { this.group.remove(w.pivot); }
 if (this.wheelGeos) for (const g of this.wheelGeos) g.dispose();
 this.wheels = [];
 const B = this.B, W = B.wheels, R = W.R;
-const tire = tyreGeo(W), rim = rimGeo(B, style), cal = caliperGeo(B, style);
+const tire = tyreGeo(W), rim = rimGeo(B, style), cal = caliperGeo(B, style), blur = SPIN ? spunGeo(rim) : null;
 this.wheelGeos = [tire, rim.geo, cal];
+if (blur) { this.wheelGeos.push(blur.still, blur.face, blur.map); this.spun.value = blur.map; this.fast = [false, false]; this.angle = this.angle || [0, 0]; }
 const O = this.sets.old;
 if (O.rim.matcap) O.rim.matcap.dispose();
 O.rim.matcap = TX.matcap(style === 'mesh' ? 'gold' : 'chrome', rim.col); O.rim.needsUpdate = true; O.rim.userData.base = rim.col;
 this.sets.new.rim.uniforms.base.value.set(rim.col);
+if (blur) for (const i of [0, 1]) for (const s of [O, this.sets.new]) { const u = s['spun' + i].uniforms; u.base.value.set(rim.col); u.cap.value = O.rim.matcap; }
 for (const [z, s] of [[W.f, 1], [W.f, -1], [W.r, 1], [W.r, -1]]) {
 const x = s * this.S.track(z) / 2;
 const pivot = new THREE.Group(); pivot.position.set(x, R, z);
@@ -199,13 +231,14 @@ for (const m of [tm, rm]) { m.scale.x = s; spin.add(m); }
 cm.scale.x = s; pivot.add(cm);
 this.group.add(pivot);
 this.wheels.push({ pivot, spin });
+if (blur) { const w = this.wheels[this.wheels.length - 1]; w.rim = rm; w.still = new THREE.Mesh(blur.still, this.mats.rim); w.face = new THREE.Mesh(blur.face, this.mats['spun' + (z === W.f ? 0 : 1)]); w.still.name = 'rim'; w.face.name = 'spokes'; w.face.renderOrder = 0.4; for (const m of [w.still, w.face]) { m.scale.x = s; m.visible = false; spin.add(m); } }
 }
 }
 setLook(look, force = false) {
 const prev = this.look || {};
 this.look = look;
 const O = this.sets.old, N = this.sets.new;
-if (force || prev.paint !== look.paint) { if (O.paint.matcap) O.paint.matcap.dispose(); O.paint.matcap = TX.matcap('paint', look.paint); O.paint.needsUpdate = true; O.paint.userData.base = look.paint; N.paint.uniforms.base.value.set(look.paint); }
+if (force || prev.paint !== look.paint) { if (O.paint.matcap) O.paint.matcap.dispose(); O.paint.matcap = TX.matcap('paint', look.paint, TRUE && trueHue(look.paint)); if (TRUE) N.paint.uniforms.trueK.value = trueHue(look.paint) ? 1 : 0; O.paint.needsUpdate = true; O.paint.userData.base = look.paint; N.paint.uniforms.base.value.set(look.paint); }
 if (!force && (prev.rim || 'spoke') !== (look.rim || 'spoke')) this.buildWheels(look.rim || 'spoke');
 if (force || prev.plate !== look.plate) this.setPlate(look.plate, look.decalCol || look.glow || '#ffd36a');
 if (force || (prev.decalCol || null) !== (look.decalCol || null)) { const c = look.decalCol || '#f4f1f8'; O.decal.matcap.dispose(); O.decal.matcap = TX.matcap('paint', c); O.decal.needsUpdate = true; N.decal.uniforms.base.value.set(c); }
@@ -237,9 +270,20 @@ if (carbon && CB[i]) col.setXYZ(i, CB[i], CB[i], CB[i] * 1.1); else col.setXYZ(i
 coat.setXY(i, C0[i] * (1 - clamp(dark * 1.3, 0, 0.75)), clamp(dark * 0.9, 0, 0.6));
 }
 pos.needsUpdate = true; col.needsUpdate = true; coat.needsUpdate = true;
-this.dentParts(amt, sx, sz);
+this.dentParts(amt, sx, sz); if (SCARS) this.hurt(d, amt, sx, sz);
 if (dented) this.normalsDirty = true;
 else { this.bodyGeo.attributes.normal.array.set(this.baseNor); this.bodyGeo.attributes.normal.needsUpdate = true; this.normalsDirty = false; }
+}
+hurt(d, amt, sx, sz) {
+const U = this.uCar, K = this.dmgCorners; U.uHurt.value.set(...amt); U.uHurtB.value.set(amt[4], d.body || 0); U.uEnds.value.set(K[0][1], K[0][2], K[2][1], K[2][2]);
+const out = (this.out = [0, 1, 2, 3].map((k) => (amt[k] > 0.75 && (amt[k] > amt[k ^ 1] || (amt[k] === amt[k ^ 1] && k % 2 === 0)) ? 1 : 0))), hg = this.halo.geometry, P = hg.attributes.position, C = hg.attributes.color, key = out.join('');
+for (let i = 0; i < P.count; i++) {
+const [x, y, z] = [0, 1, 2].map((j) => this.haloAt[i * 3 + j]); let dx = 0, dz = 0, f = 0; for (let k = 0; k < 5; k++) { if (!amt[k]) continue; const q = Math.exp(-((x - K[k][1]) ** 2 + (z - K[k][2]) ** 2) / 0.35) * amt[k]; dx += sx[k] * q; dz += sz[k] * q; f += q; }
+P.setXYZ(i, x + dx, y - f * 0.014, z + dz); const on = i >= this.tailIdx && Math.abs(x) < 0.02 ? 1 : 1 - out[(i < this.tailIdx ? 0 : 2) + (x > 0 ? 0 : 1)]; for (let j = 0; j < 3; j++) this.haloBase[i * 3 + j] = this.haloCol[i * 3 + j] * on; if (i < this.tailIdx) C.setXYZ(i, this.haloBase[i * 3], this.haloBase[i * 3 + 1], this.haloBase[i * 3 + 2]);
+}
+P.needsUpdate = C.needsUpdate = true; this.moved = (this.moved || 0) + 1;
+if (key === this.outKey) return; this.outKey = key;
+for (const [name, k] of [['lamps', 0], ['tail lamps', 2]]) { const o = this.parts.find((p) => p.name === name); if (!o) continue; const A = o.geometry.attributes, c = (o.userData.lit ||= Float32Array.from(A.color.array)); for (let i = 0; i < A.color.count; i++) { const x = A.position.getX(i), v = out[k + (x > 0 ? 0 : 1)] ? 0.05 : 1; for (let j = 0; j < 3; j++) A.color.array[i * 3 + j] = c[i * 3 + j] * v; } A.color.needsUpdate = true; }
 }
 dentParts(amt, sx, sz) {
 const any = amt.some((a) => a > 0); if (!any && !this.dented) return;
@@ -276,7 +320,16 @@ this.uCar.groundK.value = on ? 1 : 0;
 this.wet.visible = on && wet;
 const u = this.wet.material.uniforms; u.k.value = 0.55; u.stretch.value = 1; u.size.value = 2.4;
 }
-fxParts() { return [this.halo, this.flame, this.wet, this.pool, this.glow]; }
+fxParts() { return [this.halo, this.flame, this.wet, this.pool, this.glow].concat(REV ? this.rear : []); }
+roll(car, dt) {
+if (car.wheelRot === this.wasRot) { this.still = Math.min(9, (this.still ?? 9) + 1); } else { this.still = 0; this.wasRot = car.wheelRot; }
+const go = this.still < 4 && car.wheelSpin !== undefined, R = this.B.wheels.R, lock = car.handbrake > 0.05, v = go ? [car.u, lock ? 0 : (car.reverse ? -1 : 1) * car.wheelSpin] : [0, 0];
+for (let i = 0; i < 2; i++) {
+this.angle[i] = go ? (this.angle[i] + v[i] / R * dt) % (Math.PI * 2) : car.wheelSpin === undefined ? car.wheelRot : this.angle[i];
+const s = Math.abs(v[i]), fast = (this.fast[i] = s > (this.fast[i] ? 5 : 6)); if (fast) this.arc[i].value = Math.min(0.5, s / R * 0.013 / (Math.PI * 2));
+for (let k = i * 2; k < i * 2 + 2; k++) { const w = this.wheels[k]; w.spin.rotation.x = this.angle[i]; w.rim.visible = !fast; w.still.visible = w.face.visible = fast; }
+}
+}
 update(car, light, dt) {
 this.normalsT += dt;
 if (this.normalsDirty && this.normalsT > 0.25) { this.dentNormals(); this.normalsDirty = false; this.normalsT = 0; }
@@ -290,6 +343,7 @@ this.body.position.y = -Math.abs(this.body.rotation.z) * 0.4 - (this.rideDrop ||
 const g = car.track.grade[car.trackI] || 0, tx = car.track.tx[car.trackI], tz = car.track.tz[car.trackI];
 this.group.rotation.x = -Math.atan(g) * (Math.sin(car.psi) * tx + Math.cos(car.psi) * tz);
 for (let k = 0; k < 4; k++) { const w = this.wheels[k]; if (k < 2) w.pivot.rotation.y = car.delta; w.spin.rotation.x = car.wheelRot; }
+if (SPIN) this.roll(car, dt);
 const lum = 0.2126 * light[0] + 0.7152 * light[1] + 0.0722 * light[2];
 const k = clamp(0.62 + lum * 0.95, 0.62, 1.55);
 this._c.setRGB(k, k * 0.985, k * 0.97);
@@ -298,10 +352,15 @@ const U = this.uCar;
 U.tint.value.copy(this._c); U.carPos.value.set(car.x, car.y, car.z); U.carDir.value.set(Math.sin(car.psi), Math.cos(car.psi));
 if (this.glow.visible) U.glowCol.value.copy(this.glow.material.uniforms.color.value); else U.glowCol.value.setRGB(0, 0, 0);
 if (this.wet.visible) this.wet.material.uniforms.roadY.value = car.y;
-const br = car.brake > 0.1 || car.handbrake > 0.1 ? 1 : 0;
+const bk = REV && car.reverse ? 1 : 0, br = (car.brake > 0.1 && !bk) || car.handbrake > 0.1 ? 1 : 0;
 this.tailMat.color.setRGB(0.5 + br * 1.2, 0.004 + br * 0.035, 0.008 + br * 0.04);
 const hc = this.halo.geometry.attributes.color, hb = this.haloBase;
-for (let i = this.tailIdx; i < hc.count; i++) hc.setXYZ(i, hb[i * 3] * (0.55 + br * 0.9), hb[i * 3 + 1], hb[i * 3 + 2]);
+for (let i = this.tailIdx, n = REV ? this.revIdx : hc.count; i < n; i++) hc.setXYZ(i, hb[i * 3] * (0.55 + br * 0.9), hb[i * 3 + 1], hb[i * 3 + 2]);
+if (REV) {
+this.rk += (br - this.rk) * Math.min(1, dt / (br ? 0.05 : 0.14)); this.bk += (bk - this.bk) * Math.min(1, dt / 0.08); const r = this.rk, w = this.bk, o = this.rear;
+for (let i = this.revIdx; i < hc.count; i++) { const v = (SCARS && this.out && this.out[this.haloAt[i * 3] < 0 ? 3 : 2] ? 0 : 1) * w * 0.8; hc.setXYZ(i, v, v, v * 1.08); }
+if (this.back) { this.back.visible = bk > 0; if (bk && SCARS && this.out) { const q = this.back.geometry, L = this.backL, n = q.attributes.position.count, l = this.out[2], a = l ? L : 0; q.setDrawRange(a, (this.out[3] ? L : n) - a); } } o.visible = !this.litRoad && r + w > 0.02; if (o.visible) o.material.uniforms.color.value.setRGB(0.3 * r * (1 - w) + 0.3 * w, 0.006 * r + 0.3 * w, 0.011 * r + 0.32 * w);
+}
 hc.needsUpdate = true;
 const lift = this.lastThr > 0.6 && car.throttle < 0.15 && car.rpm > car.T.car.redline * 0.6;
 this.lastThr = car.throttle;

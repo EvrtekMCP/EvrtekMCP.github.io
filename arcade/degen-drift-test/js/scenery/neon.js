@@ -1,11 +1,11 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep1';
-import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.3.3-sweep1';
-import * as K from './kit.js?v=1.3.3-sweep1';
-import * as D from './detail.js?v=1.3.3-sweep1';
-import * as P from './props.js?v=1.3.3-sweep1';
-import * as CL from './citylife.js?v=1.3.3-sweep1';
-import * as CT from './citytypes.js?v=1.3.3-sweep1';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep2';
+import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.3.3-sweep2';
+import * as K from './kit.js?v=1.3.3-sweep2';
+import * as D from './detail.js?v=1.3.3-sweep2';
+import * as P from './props.js?v=1.3.3-sweep2';
+import * as CL from './citylife.js?v=1.3.3-sweep2';
+import * as CT from './citytypes.js?v=1.3.3-sweep2';
 const C = (h) => new THREE.Color(h);
 const HUES = [0.08, 0.24];
 const STYLES = [[2.6, 3.6, 0.64, 0.5], [3.6, 3.6, 0.9, 0.44], [1.9, 3.5, 0.86, 0.78], [3.0, 3.1, 0.46, 0.52], [2.6, 3.6, 0.64, 0.5], [1.5, 3.4, 0.7, 0.6]];
@@ -124,8 +124,8 @@ void fbm;
 export function far() {
 const blocks = (seed, base, top) => (a, k) => { const b = Math.floor(k / 2); const r = ((b * 7919 + seed * 131) % 101) / 101; return base + (r > 0.55 ? r * top : r * top * 0.35); };
 return [
-{ r: 2200, lo: '#0c0618', hi: '#3a1450', span: 300, seg: 420, shape: blocks(3, 20, 260) },
-{ r: 1700, lo: '#08040f', hi: '#24103a', span: 200, seg: 360, shape: blocks(11, 10, 150) },
+{ r: 2200, lo: '#0c0618', hi: '#3a1450', span: 300, seg: 420, blocks: 1, shape: blocks(3, 20, 260) },
+{ r: 1700, lo: '#08040f', hi: '#24103a', span: 200, seg: 360, blocks: 1, shape: blocks(11, 10, 150) },
 ];
 }
 export function dressFull(ctx) {

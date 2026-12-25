@@ -1,9 +1,11 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep1';
-import { SAFE } from '../glsafe.js?v=1.3.3-sweep1';
-import { FILTER_GLSL } from './city.js?v=1.3.3-sweep1';
-import { photoSet } from './phototex.js?v=1.3.3-sweep1';
-import { MIST, rng } from './alpineart.js?v=1.3.3-sweep1';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep2';
+import { SAFE } from '../glsafe.js?v=1.3.3-sweep2';
+import { FILTER_GLSL } from './city.js?v=1.3.3-sweep2';
+import { photoSet } from './phototex.js?v=1.3.3-sweep2';
+import { sweep } from '../sweep.js?v=1.3.3-sweep2';
+const CLIFF = sweep('cliffs'), TURN = 'mat2(0.857, 0.515, -0.515, 0.857)';
+import { MIST, rng } from './alpineart.js?v=1.3.3-sweep2';
 const g3 = (c) => `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
 const C = (h) => new THREE.Color(h);
 const f = (n, d = 4) => Number(n).toFixed(d);
@@ -86,13 +88,15 @@ ${hi ? `        sy += sin(vW.x * 0.83 + time * 6.7) * sin(vW.z * 0.71 - time * 5
         vec4 st = strata(sy); float hard = st.a;
         // rock shows where the land is steep; the soft beds weather back to slopes of their own rubble
         float rockK = smoothstep(0.2 - 0.07 * hard, 0.36 - 0.12 * hard, slope);
-        vec2 tg = normalize(vec2(-N.z, N.x) + vec2(1e-4, 0.0)); float hx = dot(p, tg);
+        vec2 tg = normalize(vec2(-N.z, N.x) + vec2(1e-4, 0.0)); float hx = ${CLIFF ? '(abs(N.x) > abs(N.z) * 1.07 ? vW.z : vW.x)' : 'dot(p, tg)'};
         vec3 rock = st.rgb * (0.66 + 0.68 * fg.r);
         // desert varnish: dark streaks down the hard faces
-        rock *= 1.0 - 0.42 * smoothstep(0.52, 0.8, ${hi ? 'texture2D(grain, vec2(hx * 0.05, vW.y * 0.0045 + 0.3)).g' : 'n2'}) * smoothstep(0.4, 0.9, hard);
-${hi ? `        { float jn = texture2D(grain, vec2(hx * 0.11 + n1 * 0.2, vW.y * 0.012)).g, jw = fwidth(jn) * 1.2 + 0.004; rock *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, jw, abs(jn - 0.5))) * hard * clamp(0.012 / jw, 0.0, 1.0); } // joints (gone as they near a pixel across: far off they crawled)` : ''}
+        rock *= 1.0 - 0.42 * smoothstep(0.52, 0.8, ${hi ? CLIFF ? 'texture2D(grain, vec2(hx * 0.0173 + (n1 - 0.5) * 0.12, vW.y * 0.0021 + n0 * 0.3)).g' : 'texture2D(grain, vec2(hx * 0.05, vW.y * 0.0045 + 0.3)).g' : 'n2'}) * smoothstep(0.4, 0.9, hard);
+${hi ? `        { float jn = texture2D(grain, ${CLIFF ? 'vec2(hx * 0.041 + n1 * 0.4 + n2 * 0.05, vW.y * 0.0047 + n0)' : 'vec2(hx * 0.11 + n1 * 0.2, vW.y * 0.012)'}).g, jw = fwidth(jn) * 1.2 + 0.004; rock *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, jw, abs(jn - 0.5))) * hard * clamp(0.012 / jw, 0.0, 1.0); } // joints (gone as they near a pixel across: far off they crawled)` : ''}
         float relief = 1.0, pRelief = 1.0;
-        if (uPA.z > 0.5) { vec2 cq = vec2(hx, vW.y) * 0.11; rock *= mix(vec3(1.0), clamp(texture2D(tC, cq).rgb / uMC, 0.0, 2.2), 0.8);${hi ? ' vec3 cn = texture2D(tCN, cq).rgb; relief = clamp(1.0 + ((cn.x - 0.5) * dot(tg, LH) + (cn.y - 0.5) * 0.6) * 2.4, 0.35, 1.8);' : ''} }
+        if (uPA.z > 0.5) { ${CLIFF ? `vec2 cw = vec2((n1 - 0.5) * 0.9 + (n2 - 0.5) * 0.1, (n0 - 0.5) * 0.3 + (n1 - 0.5) * 0.04), ca = vec2(hx, vW.y) * 0.11 + cw, cb = vec2(-hx, vW.y) * 0.041 + cw * 0.6 + 0.37; // 12-25: moved along the wall, hardly up it: the beds stay level
+          ${hi ? 'float ck = smoothstep(0.42, 0.58, texture2D(grain, vec2(hx * 0.0127, vW.y * 0.019) + n0).g); vec3 cc = mix(texture2D(tC, ca).rgb, texture2D(tC, cb).rgb, ck);' : 'vec3 cc = texture2D(tC, n2 + (n1 - 0.5) * 0.7 > 0.47 ? cb : ca).rgb;'}` : 'vec2 cq = vec2(hx, vW.y) * 0.11; vec3 cc = texture2D(tC, cq).rgb;'}
+          rock *= mix(vec3(1.0), clamp(cc / uMC, 0.0, 2.2), ${CLIFF ? 'mix(0.8, 0.45, smoothstep(110.0, 340.0, dist))' : '0.8'});${hi ? ` ${CLIFF ? 'vec3 cn = texture2D(tCN, ca).rgb, cm = texture2D(tCN, cb).rgb; cm.x = 1.0 - cm.x; cn = mix(cn, cm, ck);' : 'vec3 cn = texture2D(tCN, cq).rgb;'} relief = clamp(1.0 + ((cn.x - 0.5) * dot(tg, LH) + (cn.y - 0.5) * 0.6) * 2.4, 0.35, 1.8);` : ''} }
         // the floor: sand, a pavement of dark gravel where the wind has taken the sand, ripples; it is made of the beds
         // it lies on, so it takes their colour
         float pav = smoothstep(0.45, 0.62, n2 * 0.6 + n1 * 0.5 + (fg.g - 0.5) * 0.3);
@@ -154,7 +158,7 @@ fragmentShader: `uniform sampler2D grain; uniform sampler2D tP; uniform sampler2
       ${MIST(A, hi)}
       void main() {
         vec3 N = normalize(vN); vec2 tg = normalize(vec2(-N.z, N.x) + vec2(1e-4, 0.0));
-        float hx = dot(vW.xz, tg) + vR.y * 3.0; vec2 q = vec2(hx, vW.y);
+        float hx = ${CLIFF ? '(abs(N.x) > abs(N.z) * 1.07 ? vW.z : vW.x)' : 'dot(vW.xz, tg)'} + vR.y * 3.0; vec2 q = vec2(hx, vW.y);
         float n0 = texture2D(grain, vW.xz * 0.0021).g, n1 = texture2D(grain, q * 0.031).g; vec4 fg = texture2D(grain, q * 0.83);
         #ifdef USE_INSTANCING
         vec4 st = strata(8.0 + fract(vR.y * 0.37) * 66.0); float lip = 0.0, hard = 0.6;
@@ -165,13 +169,13 @@ fragmentShader: `uniform sampler2D grain; uniform sampler2D tP; uniform sampler2
         #endif
         vec3 rock = st.rgb * (0.62 + 0.75 * fg.r) * (1.0 - 0.4 * lip);
         // desert varnish down the hard faces
-        rock *= 1.0 - 0.45 * smoothstep(0.5, 0.78, ${hi ? 'texture2D(grain, vec2(hx * 0.06, vW.y * 0.005 + 0.3)).g' : 'n1'}) * smoothstep(0.45, 0.9, hard) * step(N.y, 0.5);
-${hi ? `        { vec2 q2 = vec2(q.x * 0.96 + q.y * 0.28, q.y * 0.96 - q.x * 0.28); float cn = texture2D(grain, q2 * vec2(0.085, 0.022) + 0.5 + n1 * 0.12).g, cw = fwidth(cn) * 1.1 + 0.003; rock *= 1.0 - 0.34 * (1.0 - smoothstep(0.0, cw, abs(cn - 0.5))) * step(N.y, 0.6) * (0.3 + 0.7 * hard) * clamp(0.01 / cw, 0.0, 1.0); } // joints (gone as they near a pixel across)
+        rock *= 1.0 - 0.45 * smoothstep(0.5, 0.78, ${hi ? CLIFF ? 'texture2D(grain, vec2(hx * 0.0191 + (n1 - 0.5) * 0.1, vW.y * 0.0023 + n0 * 0.3)).g' : 'texture2D(grain, vec2(hx * 0.06, vW.y * 0.005 + 0.3)).g' : 'n1'}) * smoothstep(0.45, 0.9, hard) * step(N.y, 0.5);
+${hi ? `        { vec2 q2 = vec2(q.x * 0.96 + q.y * 0.28, q.y * 0.96 - q.x * 0.28); float cn = texture2D(grain, ${CLIFF ? 'q2 * vec2(0.047, 0.0071) + 0.5 + n1 * 0.21 + n0' : 'q2 * vec2(0.085, 0.022) + 0.5 + n1 * 0.12'}).g, cw = fwidth(cn) * 1.1 + 0.003; rock *= 1.0 - 0.34 * (1.0 - smoothstep(0.0, cw, abs(cn - 0.5))) * step(N.y, 0.6) * (0.3 + 0.7 * hard) * clamp(0.01 / cw, 0.0, 1.0); } // joints (gone as they near a pixel across)
 ` : ''}        if (uPhoto > 0.5) { // the photographed stone as detail on the bed's own colour, from the three sides, its relief lit from the sun's side
-          vec3 w3 = pow(abs(N), vec3(4.0)); w3 /= w3.x + w3.y + w3.z; vec2 ux = vW.zy * 0.2 + vR.y, uy = vW.xz * 0.2, uz = vW.xy * 0.2 + vR.y;
+          vec3 w3 = pow(abs(N), vec3(4.0)); w3 /= w3.x + w3.y + w3.z; vec2 ux = vW.zy * 0.2 + vR.y, uy = vW.xz * 0.2, uz = vW.xy * 0.2 + vR.y;${CLIFF ? ` vec2 cw = vec2(n1 - 0.5, fract(n1 * 3.7 + n0) - 0.5) * vec2(0.45, 0.12); ux += cw; uz += cw;${hi ? '' : ` if (n1 + (n0 - 0.5) * 0.6 > 0.48) { ux = ${TURN} * ux * 0.31; uz = ${TURN} * uz * 0.31; }`}` : ''}
           vec3 pd = ${hi ? 'texture2D(tP, ux).rgb * w3.x + texture2D(tP, uy).rgb * w3.y + texture2D(tP, uz).rgb * w3.z' : 'texture2D(tP, w3.y > 0.5 ? uy : (w3.x > w3.z ? ux : uz)).rgb'};
 ${hi ? `          vec3 pn = texture2D(tPN, ux).rgb * w3.x + texture2D(tPN, uy).rgb * w3.y + texture2D(tPN, uz).rgb * w3.z;
-          pd = mix(pd, texture2D(tP, ux * 0.27 + 0.31).rgb * w3.x + texture2D(tP, uy * 0.27 + 0.31).rgb * w3.y + texture2D(tP, uz * 0.27 + 0.31).rgb * w3.z, 0.4);
+          ${CLIFF ? `ux = ${TURN} * ux; uz = ${TURN} * uz; ` : ''}pd = mix(pd, texture2D(tP, ux * 0.27 + 0.31).rgb * w3.x + texture2D(tP, uy * 0.27 + 0.31).rgb * w3.y + texture2D(tP, uz * 0.27 + 0.31).rgb * w3.z, ${CLIFF ? 'mix(0.4, 0.8, smoothstep(40.0, 150.0, length(vW - cameraPosition)))' : '0.4'});
           rock *= clamp(1.0 + ((pn.x - 0.5) * dot(tg, vec2(${f(sunH.x)}, ${f(sunH.y)})) + (pn.y - 0.5) * 0.7) * 2.0, 0.4, 1.7);
 ` : ''}          rock *= mix(vec3(1.0), clamp(pd / uMP, 0.0, 2.2), 0.8);
         }

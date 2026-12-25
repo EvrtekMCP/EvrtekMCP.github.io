@@ -1,7 +1,8 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep1';
-import { QSTATE } from './quality.js?v=1.3.3-sweep1';
-import { sweep } from './sweep.js?v=1.3.3-sweep1';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep2';
+import { QSTATE } from './quality.js?v=1.3.3-sweep2';
+import { sweep } from './sweep.js?v=1.3.3-sweep2';
+import { SAFE } from './glsafe.js?v=1.3.3-sweep2';
 export const PRE = { fn: null, lights: null };
 const PIC = sweep('speedblur') || sweep('sunshafts') || sweep('grade');
 export const NEAR = { on: false, fn: null, u: { tNear: { value: null }, tLight: { value: null }, uNear: { value: new THREE.Vector2() }, uBeamC: { value: new THREE.Color() }, uHeat: { value: new THREE.Vector4(0, 0, 1, 0) }, uNearT: { value: 0 }, uNearA: { value: 1 } } };
@@ -15,7 +16,7 @@ uniform sampler2D tNear; uniform sampler2D tLight; uniform vec2 uNear; uniform v
   if (uNear.y > 0.5) { vec4 L = texture2D(tLight, vUv); c += (c + 0.012) / (max(c.r, max(c.g, c.b)) + 0.1) * 0.4 * L.rgb + uBeamC * L.a; }
 #endif`, NEARAIR = `
 #ifdef NEAR
-  if (uNear.x > 0.5) { vec4 s = texture2D(tNear, vUv); c = c * (1.0 - s.a) + s.rgb; }
+  if (uNear.x > 0.5) { vec4 s = texture2D(tNear, vUv); c = c * (1.0 - s.a) + ddSafe(s.rgb); }
 #endif`;
 export const RAYS = { on: 0, dir: new THREE.Vector3(0, 0, 1), col: new THREE.Color(1, 0.6, 0.5), k: 0.5, owner: null };
 const SHAFTS = `uniform sampler2D tex; uniform sampler2D tDepth; uniform vec2 uSun; uniform vec3 uCol; uniform float uK; varying vec2 vUv;
@@ -30,11 +31,11 @@ const ULTRA_ROOM = 9.5;
 const STRENGTH = 0.2;
 const VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const LEGACY = {
-bright: `uniform sampler2D tex; uniform vec2 texel; varying vec2 vUv;
+bright: `uniform sampler2D tex; uniform vec2 texel; varying vec2 vUv;${SAFE}
 void main() {
   vec3 c = texture2D(tex, vUv + texel * vec2(-1.0, -1.0)).rgb + texture2D(tex, vUv + texel * vec2(1.0, -1.0)).rgb
          + texture2D(tex, vUv + texel * vec2(-1.0, 1.0)).rgb + texture2D(tex, vUv + texel * vec2(1.0, 1.0)).rgb;
-  c *= 0.25;
+  c = ddSafe(c * 0.25);
   float l = max(c.r, max(c.g, c.b));
   gl_FragColor = vec4(c * smoothstep(0.85, 1.8, l), 1.0);
 }`,
@@ -46,12 +47,12 @@ void main() {
   gl_FragColor = vec4(c, 1.0);
 }`,
 };
-const BRIGHT = `uniform sampler2D tex; uniform vec2 texel; varying vec2 vUv;${NEARS}
+const BRIGHT = `uniform sampler2D tex; uniform vec2 texel; varying vec2 vUv;${SAFE}${NEARS}
 vec4 pre(vec2 o) { vec3 c = texture2D(tex, vUv + texel * o).rgb;
 #ifdef NEAR
-  if (uNear.x > 0.5) { vec4 s = texture2D(tNear, vUv + texel * o); c = c * (1.0 - s.a) + s.rgb; }
+  if (uNear.x > 0.5) { vec4 s = texture2D(tNear, vUv + texel * o); c = c * (1.0 - s.a) + ddSafe(s.rgb); }
 #endif
-  float l = max(c.r, max(c.g, c.b)); c *= smoothstep(0.85, 1.8, l); return vec4(c, 1.0) / (1.0 + max(c.r, max(c.g, c.b))); }
+  c = ddSafe(c); float l = max(c.r, max(c.g, c.b)); c *= smoothstep(0.85, 1.8, l); return vec4(c, 1.0) / (1.0 + max(c.r, max(c.g, c.b))); }
 void main() { vec4 s = pre(vec2(-1.0, -1.0)) + pre(vec2(1.0, -1.0)) + pre(vec2(-1.0, 1.0)) + pre(vec2(1.0, 1.0)); gl_FragColor = vec4(s.rgb / s.a, 1.0); }`;
 const DOWN = `uniform sampler2D tex; uniform vec2 texel; varying vec2 vUv;
 vec3 t(float x, float y) { return texture2D(tex, vUv + texel * vec2(x, y)).rgb; }
@@ -96,11 +97,12 @@ void main() {
     float wa = wi * step(abs(a.g - c.g), tol), wb = wi * step(abs(b.g - c.g), tol); sum += a.r * wa + b.r * wb; w += wa + wb; }
   gl_FragColor = vec4(sum / w, c.g, 0.0, 1.0);
 }`;
-export const COMBINE = `uniform sampler2D scene; uniform sampler2D bloom; uniform sampler2D tAO; uniform float strength; uniform float flash; uniform float aoK; varying vec2 vUv;${NEARS}
+export const COMBINE = `uniform sampler2D scene; uniform sampler2D bloom; uniform sampler2D tAO; uniform float strength; uniform float flash; uniform float aoK; varying vec2 vUv;${SAFE}${NEARS}
 void main() {
   vec3 c = texture2D(scene, vUv).rgb;${NEARLIT}
   float l = max(c.r, max(c.g, c.b));
   c *= mix(1.0, texture2D(tAO, vUv).r, aoK * (1.0 - smoothstep(0.55, 1.3, l)));${NEARAIR}
+  c = ddSafe(c);
   c += texture2D(bloom, vUv).rgb * strength;
   vec2 d = vUv - 0.5;
   c *= 1.0 - dot(d, d) * 0.75;
@@ -152,7 +154,7 @@ const world = PRE.fn ? PRE.fn(r, scene, camera) : false;
 if (NEAR.fn) NEAR.fn(this, scene, camera, on && world ? 1 : 0);
 if (!on) { r.setRenderTarget(null); r.render(scene, camera); return; }
 if (!this.rt) this.setSize();
-if (PIC && !this.asked) { this.asked = 1; import('./picture.js?v=1.3.3-sweep1').then((m) => { this.pic = new m.Picture(this); }).catch((e) => console.warn('picture.js: ' + e.message)); }
+if (PIC && !this.asked) { this.asked = 1; import('./picture.js?v=1.3.3-sweep2').then((m) => { this.pic = new m.Picture(this); }).catch((e) => console.warn('picture.js: ' + e.message)); }
 const q = world ? this.probeBegin() : null, ultra = QSTATE.ultra;
 r.setRenderTarget(this.rt); r.render(scene, camera);
 if (NEAR.fn && world) NEAR.fn(this, scene, camera, 2);

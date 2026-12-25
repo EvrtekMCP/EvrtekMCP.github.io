@@ -1,7 +1,7 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep1';
-import { SAFE } from '../glsafe.js?v=1.3.3-sweep1';
-import * as D from './detail.js?v=1.3.3-sweep1';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep2';
+import { SAFE } from '../glsafe.js?v=1.3.3-sweep2';
+import * as D from './detail.js?v=1.3.3-sweep2';
 const W = {
 harbour: { wind: [2.6, 0.1, 1.4], specks: [110, 0.026, [[0.7, 0.62, 0.8], [1, 0.7, 0.5]], 0.8, 5, 0], flow: [[0.62, 0.52, 0.72], 0.34, 2.2], gulls: 15 },
 canyon: { wind: [6.5, 0.1, 2.4], specks: [150, 0.026, [[1, 0.66, 0.42], [1, 0.8, 0.6]], 0.8, 3.6, 0], flow: [[0.85, 0.5, 0.32], 0.5, 9], gulls: 0, weed: 1 },

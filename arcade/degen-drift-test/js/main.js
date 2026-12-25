@@ -1,46 +1,47 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep1';
-import { TUNING, VERSION } from './config.js?v=1.3.3-sweep1';
-import { installFog, PAL, sunDir } from './look.js?v=1.3.3-sweep1';
-import { Reflections, LIVE_SIZE, COURSE_SIZE, ROOM_SIZE } from './reflect.js?v=1.3.3-sweep1';
-import { SHARED as PAINT, setWorldLight } from './carpaint.js?v=1.3.3-sweep1';
-import { Track } from './track.js?v=1.3.3-sweep1';
-import { COURSES, courseById } from './courses/index.js?v=1.3.3-sweep1';
-import { DUELS } from './duel/duel.js?v=1.3.3-sweep1';
-import { Car } from './car.js?v=1.3.3-sweep1';
-import { DriftScore, camRef } from './scoring.js?v=1.3.3-sweep1';
-import * as G from './garage.js?v=1.3.3-sweep1';
-import { activeSlot, setActive } from './slots.js?v=1.3.3-sweep1';
-import { STORE, PREFIX } from './store.js?v=1.3.3-sweep1';
-import { STARTERS, carById, bodyOf } from './data/cars.js?v=1.3.3-sweep1';
-import * as S from './duel/slips.js?v=1.3.3-sweep1';
-import { countRun, tally, emit } from './career.js?v=1.3.3-sweep1';
-import { Achievements } from './ach/live.js?v=1.3.3-sweep1';
-import { isStock, isTuned } from './ach/engine.js?v=1.3.3-sweep1';
-import { buildWorld } from './world.js?v=1.3.3-sweep1';
-import { GarageRoom, ROOM_AT, ROOM, DISC, TURNTABLE, NAME_BOARD, SHOP_SIGN } from './garageroom.js?v=1.3.3-sweep1';
-import { signLines } from './playername.js?v=1.3.3-sweep1';
-import { CarMesh, WET_VP } from './carmesh.js?v=1.3.3-sweep1';
-import { Surface } from './carsurface.js?v=1.3.3-sweep1';
-import { Smoke, Skids, Sparks, SpeedLines } from './fx.js?v=1.3.3-sweep1';
-import { ChaseCam, VIEWS } from './camera.js?v=1.3.3-sweep1';
-import { sweetLight } from './sweetglow.js?v=1.3.3-sweep1';
-import { Post } from './post.js?v=1.3.3-sweep1';
-import { sweep } from './sweep.js?v=1.3.3-sweep1';
-import { Quality } from './quality.js?v=1.3.3-sweep1';
-import { Input } from './input.js?v=1.3.3-sweep1';
-import { Sound } from './sound.js?v=1.3.3-sweep1';
-import { UI, M2, MENUS2 } from './ui.js?v=1.3.3-sweep1';
-import { Hud } from './hud.js?v=1.3.3-sweep1';
-import { Debug, loadTuning } from './debug.js?v=1.3.3-sweep1';
-import { appIcon } from './art.js?v=1.3.3-sweep1';
-import { colour as classColour } from './classbadges.js?v=1.3.3-sweep1';
-import { Loader, painted } from './loader.js?v=1.3.3-sweep1';
-import { TipScreen } from './tips.js?v=1.3.3-sweep1';
-import { stamped } from './levelui.js?v=1.3.3-sweep1';
-import { view, onFit } from './fit.js?v=1.3.3-sweep1';
-import { DIAG, installNanView, waitSafely } from './glsafe.js?v=1.3.3-sweep1';
-import * as ONB from './onboard.js?v=1.3.3-sweep1';
+import * as AX from './access.js?v=1.3.3-sweep2';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep2';
+import { TUNING, VERSION } from './config.js?v=1.3.3-sweep2';
+import { installFog, PAL, sunDir, refog, setLook, setDetail } from './look.js?v=1.3.3-sweep2';
+import { Reflections, LIVE_SIZE, COURSE_SIZE, ROOM_SIZE } from './reflect.js?v=1.3.3-sweep2';
+import { SHARED as PAINT, setWorldLight } from './carpaint.js?v=1.3.3-sweep2';
+import { Track } from './track.js?v=1.3.3-sweep2';
+import { COURSES, courseById } from './courses/index.js?v=1.3.3-sweep2';
+import { DUELS } from './duel/duel.js?v=1.3.3-sweep2';
+import { Car } from './car.js?v=1.3.3-sweep2';
+import { DriftScore, camRef } from './scoring.js?v=1.3.3-sweep2';
+import * as G from './garage.js?v=1.3.3-sweep2';
+import { activeSlot, setActive } from './slots.js?v=1.3.3-sweep2';
+import { STORE, PREFIX } from './store.js?v=1.3.3-sweep2';
+import { STARTERS, carById, bodyOf } from './data/cars.js?v=1.3.3-sweep2';
+import * as S from './duel/slips.js?v=1.3.3-sweep2';
+import { countRun, tally, emit } from './career.js?v=1.3.3-sweep2';
+import { Achievements } from './ach/live.js?v=1.3.3-sweep2';
+import { isStock, isTuned } from './ach/engine.js?v=1.3.3-sweep2';
+import { buildWorld } from './world.js?v=1.3.3-sweep2';
+import { GarageRoom, ROOM_AT, ROOM, DISC, TURNTABLE, NAME_BOARD, SHOP_SIGN } from './garageroom.js?v=1.3.3-sweep2';
+import { signLines } from './playername.js?v=1.3.3-sweep2';
+import { CarMesh, WET_VP } from './carmesh.js?v=1.3.3-sweep2';
+import { Surface } from './carsurface.js?v=1.3.3-sweep2';
+import { Smoke, Skids, Sparks, SpeedLines } from './fx.js?v=1.3.3-sweep2';
+import { ChaseCam, VIEWS } from './camera.js?v=1.3.3-sweep2';
+import { sweetLight } from './sweetglow.js?v=1.3.3-sweep2';
+import { Post } from './post.js?v=1.3.3-sweep2';
+import { sweep } from './sweep.js?v=1.3.3-sweep2';
+import { Quality } from './quality.js?v=1.3.3-sweep2';
+import { Input } from './input.js?v=1.3.3-sweep2';
+import { Sound } from './sound.js?v=1.3.3-sweep2';
+import { UI, M2, MENUS2 } from './ui.js?v=1.3.3-sweep2';
+import { Hud } from './hud.js?v=1.3.3-sweep2';
+import { Debug, loadTuning } from './debug.js?v=1.3.3-sweep2';
+import { appIcon } from './art.js?v=1.3.3-sweep2';
+import { colour as classColour } from './classbadges.js?v=1.3.3-sweep2';
+import { Loader, painted, noLine } from './loader.js?v=1.3.3-sweep2';
+import { TipScreen } from './tips.js?v=1.3.3-sweep2';
+import { stamped } from './levelui.js?v=1.3.3-sweep2';
+import { view, onFit } from './fit.js?v=1.3.3-sweep2';
+import { DIAG, installNanView, waitSafely } from './glsafe.js?v=1.3.3-sweep2';
+import * as ONB from './onboard.js?v=1.3.3-sweep2';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const FLAT = { grade: [0], tx: [0], tz: [1] };
 const PICK_AT = { x: ROOM_AT.x, y: ROOM_AT.y + DISC.h, z: ROOM_AT.z, psi: 0, track: FLAT, trackI: 0 }, PICK_DMAX = 17.5;
@@ -55,18 +56,18 @@ function loadSettings() {
 const d = { throttle: 'buttons', steer: 'stick', pressure: 'auto', quality: 'auto', fps: false, sound: true };
 try { return Object.assign(d, JSON.parse(STORE.getItem(SKEY) || '{}')); } catch (e) { return d; }
 }
-const NEARJS = ['smoke', 'roadlight', 'trails', 'impact', 'flames', 'dust'].some(sweep) ? import('./near.js?v=1.3.3-sweep1').catch(() => null) : null;
+const NEARJS = ['smoke', 'roadlight', 'trails', 'impact', 'flames', 'dust'].some(sweep) ? import('./near.js?v=1.3.3-sweep2').catch(() => null) : null;
 class Game {
 async boot() {
 progressBar(0.05);
 loadTuning();
-this.settings = loadSettings();
+this.settings = loadSettings(); AX.use(this.settings);
 if (params.has('fps')) this.settings.fps = true;
 this.course = courseById(this.settings.course);
 G.migrateLegacy(); setActive(null);
 this.progress = G.newProgress();
 if (ONB.boot(this.settings, G.slots().some((x) => x.filled))) this.saveSettings();
-this.input = new Input(this.settings);
+this.input = new Input(this.settings); this.input.racing = () => this.state === 'run' || this.state === 'countdown';
 this.quality = new Quality(this.settings.quality, this.input.touch);
 this.sound = new Sound(); this.sound.inDuel = () => !!(this.duel && this.duel.active);
 if (this.settings.engineSoundV !== 3) { this.settings.engineSound = 'newplus'; this.settings.engineSoundV = 3; this.saveSettings(); }
@@ -121,9 +122,10 @@ this.light = [1, 1, 1];
 this.time = 0; this.state = 'boot'; this.run = { time: 0, progress: 0, lapS: 0 };
 if (this.input.touch) this.input.mountTouch(document.getElementById('touch'));
 this.input.onPause = () => this.pause();
-if (sweep('unstick')) import('./unstick.js?v=1.3.3-sweep1').then((M) => { this.unstick = new M.Unstick(this); }).catch(() => { });
-if (sweep('starline')) import('./starline.js?v=1.3.3-sweep1').then((M) => { this.hud.attach(this.starline = new M.StarLine(this)); }).catch(() => { });
-if (sweep('count') || sweep('wrongway')) import('./racewords.js?v=1.3.3-sweep1').then((M) => { this.words = new M.RaceWords(this); }).catch(() => { });
+if (sweep('unstick')) import('./unstick.js?v=1.3.3-sweep2').then((M) => { this.unstick = new M.Unstick(this); }).catch(() => { });
+if (sweep('finish') || sweep('verdict')) import('./finish.js?v=1.3.3-sweep2').then((M) => { this.fin = new M.Finish(this); }).catch(() => { });
+if (sweep('starline')) import('./starline.js?v=1.3.3-sweep2').then((M) => { this.hud.attach(this.starline = new M.StarLine(this)); }).catch(() => { });
+if (sweep('count') || sweep('wrongway')) import('./racewords.js?v=1.3.3-sweep2').then((M) => { this.words = new M.RaceWords(this); }).catch(() => { });
 this.bindGlobal();
 this.resize();
 this.car.reset(-8, 0); this.carMesh.update(this.car, [1, 1, 1], 0.016); this.cam.snap(this.car);
@@ -137,7 +139,7 @@ this.last = performance.now();
 if (TEST) await this.testHooks();
 if (TEST) await warm;
 if (!this.capture) requestAnimationFrame((t) => this.loop(t));
-this.ready = true;
+this.ready = true; if (this.gone) this.busy('Restoring the picture', async () => {}).catch((e) => console.error(e));
 }
 async buildCourse(course, step) {
 const track = this.chosenTrack && this.chosenTrack.course === course ? this.chosenTrack : new Track(course);
@@ -163,7 +165,7 @@ this.car.track = this.track; this.score = new DriftScore(this.track); this.surfa
 if (this.autopilot) this.autopilot.track = this.track;
 this.world.setPixelRatio(this.renderer.getPixelRatio());
 this.skids.clear();
-for (const o of this.scene.children) if (o !== this.world.root && o !== this.room.root) o.traverse((x) => { for (const m of [].concat(x.material || [])) m.needsUpdate = true; });
+refog(this.scene, this.world.root, this.room.root);
 this.parkAtStart(); this.cam.snap(this.car); this.titleS = 30;
 if (this.state === 'title') this.titleCam(0);
 if (this.paletteWorld !== this.world) this.applyPalette();
@@ -180,7 +182,7 @@ const world = await buildWorld(this.track, this.course, this.quality.tier, (f) =
 this.world = world; this.scene.fog.color.copy(world.fog.color); this.scene.fog.density = world.fog.density;
 this.scene.add(world.root); this.scene.remove(old.root); old.dispose(); this.straights(this.score.straights);
 this.world.setPixelRatio(this.renderer.getPixelRatio());
-for (const o of this.scene.children) if (o !== this.world.root && o !== this.room.root) o.traverse((x) => { for (const m of [].concat(x.material || [])) m.needsUpdate = true; });
+refog(this.scene, this.world.root, this.room.root);
 this.applyPalette(); this.applyReflect(); if (this.near) this.near.meet();
 });
 }
@@ -195,7 +197,7 @@ async launch(kind) {
 if (this.loading) return false;
 const course = this.cardCourse, T = this.tipScreen, build = course !== this.course, D = kind === 'duel' && course.duel ? DUELS[course.id] : null;
 let how = 'go';
-this.loading = true;
+this.loading = true; const was = this.world;
 const tune = D ? this.sound.prepareMusic('duel', this.duelMusic(1, course)) : null;
 try {
 await T.show(D ? 'Getting ' + D.who + ' to the line' : build ? 'Building ' + course.name : course.name, course.card === 'boss-cloudbreak-crown' ? stamped('art/boss/boss-cloudbreak-crown-' + (innerWidth * (devicePixelRatio || 1) > 1400 ? 1920 : 1280) + '.webp') : null, !!D);
@@ -204,20 +206,33 @@ this.chosen = null;
 if (kind === 'duel' && this.ui.duel.needsPrep()) { this.ui.duel.prepare(); await T.step(0.82); }
 this.setRoom(false); this.stageCar(this.progress.car); this.parkAtStart(); this.cam.snap(this.car);
 await T.step(0.84);
-await this.renderer.compileAsync(this.scene, this.camera);
-const warm = this.warmReflect();
-await T.step(0.9);
+let warm, n = -1, late = false;
+const draw = () => this.picture(async () => {
+if (n !== this.lost) {
+const at = n = this.lost;
+await this.renderer.compileAsync(this.scene, this.camera); if (at !== this.lost) return;
+warm = this.warmReflect();
+await T.step(0.9); if (at !== this.lost) return;
 this.warmFrame();
 await T.step(1);
+}
+if (late) { await warm; if (this.needBake()) this.bakeReflections(); }
+});
+await draw(); late = true;
 const waiting = T.wait();
-await warm; if (this.needBake()) this.bakeReflections();
+await draw();
 how = await waiting;
 if (tune && how !== 'back') await Promise.race([tune, new Promise((r) => setTimeout(r, 1500))]);
+await draw();
+} catch (e) {
+console.error(e); how = noLine(e) ? 'No signal. Give it another go.' : 'That one stalled. Give it another go.';
+if (this.world === was) { setLook(was.look); setDetail(was.detail !== 'classic'); }
 } finally {
 this.loading = false; this.last = performance.now(); this.quality.wait = Math.max(this.quality.wait, 1);
 T.hide();
 }
 if (how === 'back') { this.ui.slips.armed = null; if (S.pendingOf(this.progress)) this.toTitle(); else this.ui.course(); return false; }
+if (how !== 'go') { this.ui.slips.armed = null; if (kind === 'duel' && S.pendingOf(this.progress)) this.toTitle(); else this.ui.course(); this.ui.toast(how, 3500, 'map'); return false; }
 if (kind === 'duel') { if (!this.ui.duel.start()) { this.ui.course(); return false; } } else this.startRun();
 if (kind !== 'duel' && this.progress.lastCourse !== course.id) { this.progress.lastCourse = course.id; G.saveProgress(this.progress); }
 return true;
@@ -229,9 +244,12 @@ try {
 await this.loader.show(label);
 await work((f) => this.loader.step(f));
 await this.loader.step(0.84);
-await Promise.all([this.renderer.compileAsync(this.scene, this.camera), this.warmReflect()]);
-await this.loader.step(0.9);
+await this.picture(async () => {
+const at = this.lost;
+await Promise.all([this.renderer.compileAsync(this.scene, this.camera), this.warmReflect()]); if (at !== this.lost) return;
+await this.loader.step(0.9); if (at !== this.lost) return;
 this.warmFrame();
+});
 await this.loader.step(1);
 } finally {
 this.loading = false; this.loader.hide(); this.last = performance.now(); this.quality.wait = Math.max(this.quality.wait, 1);
@@ -244,8 +262,8 @@ if (!this.ready || this.loading || this.pg || !activeSlot()) return false;
 if (G.needsPick(this.progress)) { this.ui.openPick('courses'); return false; }
 let pg = null;
 try {
-await this.busy('Opening the proving grounds', async (step) => { const M = await import('./proving/proving.js?v=1.3.3-sweep1'); pg = await M.enter(this, step); });
-} catch (e) { console.error(e); return false; }
+await this.busy('Opening the proving grounds', async (step) => { const M = await import('./proving/proving.js?v=1.3.3-sweep2'); pg = await M.enter(this, step); });
+} catch (e) { console.error(e); this.ui.toast(noLine(e) ? 'No signal. Tap it again.' : 'That one stalled. Tap it again.'); return false; }
 if (pg) pg.start(opts);
 return !!pg;
 }
@@ -305,7 +323,7 @@ if (on) this.roomLight();
 this.applyReflect();
 }
 warmReflect() { if (this.reflect.mode === 'off') { this.reflectReady = true; return Promise.resolve(); } this.reflectReady = false; const p = this.reflect.warm(this.scene, this.reflectOpts(false)); p.then(() => { this.reflectReady = true; }); return p; }
-needBake() { return this.reflectReady && this.reflect.bakedFor !== this.world && this.reflect.mode !== 'off' && !this.inRoom; }
+needBake() { return !this.gone && this.reflectReady && this.reflect.bakedFor !== this.world && this.reflect.mode !== 'off' && !this.inRoom; }
 bakeReflections() {
 const T = this.track, tunnel = (s) => { for (let d = -12; d <= 12; d += 4) if (T.kind[Math.floor(T.wrapS(s + d) / T.step) % T.n] === 2) return true; return false; };
 const s = [-40, -55, -28, -70, -90, -20].find((x) => !tunnel(x)) ?? -40, p = T.point(s, 0);
@@ -314,14 +332,34 @@ this.applyReflect();
 }
 reflectInfo() { const R = this.reflect; return `${R.mode}${R.facesPerFrame ? ` (${R.facesPerFrame} face${R.facesPerFrame > 1 ? 's' : ''} a frame, ${R.ema.toFixed(2)} ms)` : ''}${R.fallback ? ', Live gave way: ' + R.fallback : ''}`; }
 watchContext(canvas) {
-this.lost = 0;
-canvas.addEventListener('webglcontextlost', () => { this.lost++; if (this.sound) this.sound.note('picture lost'); });
+this.lost = 0; this.gone = null; let here, t, said = null; const BACK = 'Restoring the picture', word = () => this.loader && this.loader.what;
+const late = () => { t = setTimeout(() => (document.hidden ? late() : this.loader && this.loader.stuck('NO PICTURE', 'Your browser dropped the picture and hasn\'t handed it back.')), 8000); };
+canvas.addEventListener('webglcontextlost', () => {
+this.lost++; if (this.sound) this.sound.note('picture lost');
+if (this.gone) return;
+this.gone = new Promise((r) => { here = r; }); if (this.cut) this.cut();
+late(); this.pause();
+if (this.loading && word()) { said = word().textContent; word().textContent = BACK; }
+else if (this.ready) this.busy(BACK, async () => {}).catch((e) => console.error(e));
+});
 canvas.addEventListener('webglcontextrestored', () => {
+clearTimeout(t); if (this.loader) this.loader.stuck(null);
+if (said !== null && word().textContent === BACK) word().textContent = said; said = null;
 if (this.sound) this.sound.suspect('the picture was lost');
 if (this.reflect) { this.reflect.bakedFor = null; this.reflect.primed = false; }
 this.roomBaked = false; if (this.inRoom) this.applyReflect();
-if (this.ready) this.busy('Restoring the picture', async () => {});
+this.gone = null; here();
 });
+}
+async picture(work) {
+const gl = this.renderer.getContext();
+for (;;) {
+while (this.gone || gl.isContextLost()) await (this.gone || new Promise((r) => setTimeout(r, 30)));
+const n = this.lost; let bad = null;
+await Promise.race([work().catch((e) => { bad = e; }), new Promise((r) => { this.cut = r; })]);
+if (n !== this.lost || gl.isContextLost()) continue;
+if (bad) throw bad; return;
+}
 }
 healthInfo() {
 const S = this.sound, h = S.health, st = S.ctx ? S.ctx.state : 'none';
@@ -335,12 +373,14 @@ const unlock = () => { if (sweep('tiltkeeps')) this.input.wakeTilt(); this.sound
 for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, unlock, { passive: true });
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 document.addEventListener('touchmove', (e) => { if (!e.target.closest('.pbody, .glist, .gcars, .debug')) e.preventDefault(); }, { passive: false });
-document.addEventListener('visibilitychange', () => { if (document.hidden && this.state === 'run') this.pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) this.pause(); });
 addEventListener('storage', (e) => {
+if (activeSlot() && e.key === PREFIX + G.slotKeyOf() && e.newValue === null && !this.loading && !(this.fin && this.fin.on) && !/^(run|countdown|paused)$/.test(this.state)) { if (this.ui.duel && this.ui.duel.active) this.ui.duel.cancel(); this.toStart(); return; }
 if (!activeSlot() || e.key !== PREFIX + G.slotKeyOf() || !e.newValue || this.state === 'run' || this.state === 'countdown' || this.state === 'paused' || this.loading) { if (activeSlot() && e.key === PREFIX + G.slotKeyOf()) this.stale = true; return; }
-this.progress = G.loadProgress(); this.refreshCar(); this.toTitle();
+this.progress = G.loadProgress(); this.refreshCar();
+const U = this.ui, at = U.name; if (/^(garage|shop|tuning|worlds|courses)$/.test(at) && !G.needsPick(this.progress) && !U.slips.up() && !U.moments.up()) { U.preview = U.wear = U.sellAsk = U.newCar = null; U[at](); } else this.toTitle();
 });
-if (sweep('padkeys')) { let p = null; this.navLoad = () => (p ||= import('./menunav.js?v=1.3.3-sweep1').then((m) => { this.nav = new m.MenuNav(this); }, () => { p = null; })); if (this.input.touch) addEventListener('keydown', this.navLoad); else setTimeout(this.navLoad, 0); }
+if (sweep('padkeys')) { let p = null; this.navLoad = () => (p ||= import('./menunav.js?v=1.3.3-sweep2').then((m) => { this.nav = new m.MenuNav(this); }, () => { p = null; })); if (this.input.touch) addEventListener('keydown', this.navLoad); else setTimeout(this.navLoad, 0); }
 document.getElementById('pause-btn').addEventListener('click', () => { if (this.state === 'run' || this.state === 'countdown') this.pause(); });
 }
 resize() {
@@ -354,7 +394,7 @@ this.renderer.getDrawingBufferSize(WET_VP.value);
 this.world.setPixelRatio(this.renderer.getPixelRatio()); this.sparks.uScale.value = this.renderer.getPixelRatio();
 const portrait = this.input.touch && h > w;
 document.getElementById('rotate').hidden = !portrait; if (sweep('upright')) M2.upright(portrait);
-if (portrait && this.state === 'run') this.pause();
+this.portrait = portrait; if (portrait) this.pause();
 }
 saveSettings() { try { STORE.setItem(SKEY, JSON.stringify(this.settings)); } catch (e) { } }
 setSetting(k, v) {
@@ -368,13 +408,13 @@ if (k === 'reflect') this.applyReflect();
 if (k === 'cam') this.cam.setView(v, this.state !== 'run' && this.state !== 'countdown');
 if (k === 'world') this.rebuildWorld();
 if (k === 'steer' && v === 'tilt') this.input.startTilt(true).then((ok) => { if (!ok) { this.settings.steer = 'stick'; this.saveSettings(); this.input.applyLayout(); if (this.ui.name === 'settings') this.ui.settings(this.ui.from); } });
-this.input.applyLayout();
+AX.set(this, k); this.input.applyLayout();
 }
 setVolume(ch, v) { this.settings.vol = Object.assign({}, this.settings.vol, { [ch]: v }); this.saveSettings(); this.sound.setVolume(ch, v); }
 applyPalette() {
 const safe = this.settings.palette === 'safe';
 if (this.world && this.world.setZoneColors) this.world.setZoneColors(new THREE.Color(safe ? '#3d8bff' : '#36f2ff'), new THREE.Color(safe ? '#ffb000' : '#ff3fa4'));
-document.documentElement.classList.toggle('cb-safe', safe); this.paletteWorld = this.world;
+document.documentElement.classList.toggle('cb-safe', safe); this.paletteWorld = this.world; if (sweep('safecolour')) { this.hud.condKey = ''; if (this.run.hits) this.hud.condition(G.carState(this.progress).damage, G.condition(this.progress)); }
 }
 resetProgress() { this.progress = G.resetProgress(); this.refreshCar(); this.ach.load(); }
 afterGarageChange() { G.saveProgress(this.progress); this.refreshCar(); }
@@ -445,7 +485,7 @@ if (lit) { const e = lit[i]; this.room.ringLit(i, !!e && e.matches(this.input.to
 });
 }
 parkAtStart() {
-this.car.reset(-9, 0); this.skids.clear(); if (this.near) this.near.wipe(); this.score.reset(); if (this.world.gate) this.world.gate.lights(-1);
+this.car.reset(-9, 0); this.skids.clear(this.course.region); if (this.near) this.near.wipe(); this.score.reset(); if (this.world.gate) this.world.gate.lights(-1);
 this.carMesh.setDamage(G.carState(this.progress).damage);
 }
 toTitle() {
@@ -457,7 +497,7 @@ this.sound.setPaused(false);
 this.backdrop(true);
 }
 backdrop(on, bare = false) { if (this.bootEl) { this.bootEl.classList.toggle('away', !on); this.bootEl.classList.toggle('bare', on && bare); } }
-enterGarage(place = 'garage') { this.state = 'garage'; this.hud.show(false); this.showTouch(false); this.parkAtStart(); this.orbit = 0.6; this.garageDy = null; this.stage.psi = STAGE_PSI; this.room.setPlace(place); this.setRoom(true); if (!this.gfxP && (sweep('buyfx') || sweep('partcam') || sweep('carswap'))) this.gfxP = import('./garagefx.js?v=1.3.3-sweep1').then((M) => { this.gfx = M.make(this); }).catch(() => { }); }
+enterGarage(place = 'garage') { this.state = 'garage'; this.hud.show(false); this.showTouch(false); this.parkAtStart(); this.orbit = 0.6; this.garageDy = null; this.stage.psi = STAGE_PSI; this.room.setPlace(place); this.setRoom(true); if (!this.gfxP && (sweep('buyfx') || sweep('partcam') || sweep('carswap'))) this.gfxP = import('./garagefx.js?v=1.3.3-sweep2').then((M) => { this.gfx = M.make(this); }).catch(() => { this.gfxP = null; }); }
 showTouch(on) { if (on) this.input.shownAt = performance.now(); const t = document.getElementById('touch'); if (this.input.touch) t.hidden = !on; this.hud.root.classList.toggle('pads', !!this.input.touch && on); }
 startRun() {
 this.ui.clear(); this.leavePick(); this.setRoom(false); this.stageCar(this.progress.car);
@@ -487,7 +527,7 @@ resume() { this.ui.clear(); this.state = this.pausedFrom || 'run'; this.showTouc
 finish() {
 if (this.duel && this.duel.lapDone()) return;
 this.score.bank('finish'); this.fresh();
-const total = this.score.total, r = DriftScore.rate(total, this.course), p = this.progress;
+const total = this.score.total, r = DriftScore.rate(total, this.course), p = this.progress, cr0 = p.credits, chain0 = p.tally ? p.tally.bestChain || 0 : 0;
 this.camNew = false;
 const open0 = G.openIds(p), L0 = G.levelOf(p), S0 = G.starsOf(p), xp0 = p.xp || 0, first = !(p.firsts[this.course.id] && p.firsts[this.course.id].clear);
 const xp = G.runXp(p, { stars: r.stars, top: r.top }, this.course);
@@ -505,13 +545,15 @@ emit('run', { p, course: this.course, region: this.course.region, score: total, 
 if (L1 > L0) emit('level', { p, from: L0, to: L1 }); if (X.opened.length) emit('opened', { p, list: X.opened });
 const t = this.run.time;
 this.state = 'results'; this.hud.show(false); this.showTouch(false);
-this.lastResult = { score: total, stars: r.stars, top: r.top, newBest, first, boss: this.course.card === 'boss-cloudbreak-crown', pay, xp: X, stats: this.score.stats, hits: this.run.hits, time: Math.floor(t / 60) + ':' + (t % 60).toFixed(1).padStart(4, '0') };
-this.ui.results(this.lastResult);
+this.lastResult = { score: total, stars: r.stars, top: r.top, newBest, first, boss: this.course.card === 'boss-cloudbreak-crown', pay, xp: X, stats: this.score.stats, hits: this.run.hits, time: Math.floor(t / 60) + ':' + (t % 60).toFixed(1).padStart(4, '0'), cr0, chain: chain0 > 0 && this.score.stats.bestChain >= chain0, cam: this.run.camBest };
+if (this.fin && sweep('finish')) { this.lastResult.seen = true; this.lastResult.kept = this.ui.ghost.end(this.lastResult); this.fin.start({ word: 'FINISH', num: Math.round(total).toLocaleString('en-US'), best: newBest }, () => this.ui.results(this.lastResult)); }
+else this.ui.results(this.lastResult);
 this.sound.music('results');
 }
 loop(now) {
 requestAnimationFrame((t) => this.loop(t));
 const ms = now - this.last; this.last = now;
+if (ms <= 0) return;
 if (ms > 1500 && !this.loading && !document.hidden && this.ready) { this.stalls = (this.stalls || 0) + 1; this.longestStall = Math.max(this.longestStall || 0, ms); this.sound.stall(ms); }
 this.frame(Math.min(ms, 100) / 1000, ms);
 }
@@ -519,9 +561,10 @@ frame(dt, ms) {
 if (this.loading) { if (this.tipScreen.up) { this.input.read(dt); this.tipScreen.keys(this.input); } this.input.endFrame(); return; }
 const c0 = performance.now();
 this.time += dt;
-const calm = this.input.touch && this.state !== 'run' && this.state !== 'countdown' && !this.capture;
+const calm = this.input.touch && this.state !== 'run' && this.state !== 'countdown' && !this.capture && !(this.fin && this.fin.on);
 if (!calm) this.quality.sample(ms);
 const inp = this.autopilot && this.state === 'run' ? this.autopilot.drive(this.car, dt) : this.input.read(dt);
+if (this.fin) dt = this.fin.tick(dt);
 if (this.state === 'run' || this.state === 'countdown') {
 if (this.input.pressed('pause') || this.input.edge('PadPause')) this.pause();
 if ((this.input.pressed('reset') || this.input.edge('PadReset')) && this.state === 'run') this.resetCar();
@@ -531,16 +574,19 @@ else if (this.input.edge('Escape', 'PadB')) { if (!(this.nav && this.input.edge(
 if (this.nav) this.nav.frame(); else if (this.navLoad && this.input.pad) this.navLoad();
 if (this.input.edge('Backquote')) this.setSetting('fps', !this.settings.fps);
 this.input.endFrame();
+if (this.portrait) this.pause();
 if (this.state === 'countdown') this.countdown(dt, inp);
 else if (this.state === 'run') this.simulate(dt, inp);
-else if (this.state === 'results') this.simulate(dt, { steer: 0, throttle: 0, brake: 0.25, handbrake: 0 }, true);
+else if (this.state === 'results') this.simulate(dt, this.fin ? this.fin.drive() : { steer: 0, throttle: 0, brake: 0.25, handbrake: 0 }, true);
 { const room = this.state === 'garage' || this.state === 'pick'; if (room !== !!this.inRoom) this.setRoom(room); }
 if (this.state === 'title' || (this.state === 'paused' && false)) this.titleCam(dt);
 else if (this.state === 'garage') this.garageCam(dt);
 else if (this.state === 'pick') this.pickCam(dt);
+else if (this.state === 'results' && this.fin && this.fin.cam(dt)) { }
 else if (this.state !== 'paused' && this.state !== 'look') this.cam.update(this.car, dt, this.time);
+if (this.prize) this.prize.turn(dt);
 if (sweep('pausecard') && (this.state === 'paused' || (this.state === 'run' && this.pan))) this.pauseCam(dt);
-else if (this.state !== 'garage' && this.state !== 'pick' && this.camera.view && this.camera.view.enabled) this.camera.clearViewOffset();
+else if (this.state !== 'garage' && this.state !== 'pick' && !(this.state === 'results' && this.fin && this.fin.rig) && this.camera.view && this.camera.view.enabled) this.camera.clearViewOffset();
 if (this.pan && this.state !== 'paused' && this.state !== 'run') this.pan = this.panTo = 0;
 if (this.inRoom) { this.roomLight(); this.stage.T = this.car.T; this.roomSigns(); }
 else this.world.lightAt(this.car.trackI, this.light);
@@ -548,6 +594,7 @@ if (this.snapT > 0) { this.snapT = Math.max(0, this.snapT - dt * 4.5); if (!this
 this.carMesh.glow.scale.set(this.inRoom ? 1.7 : 1, this.inRoom ? 1.3 : 1, 1);
 if (this.gfx) this.gfx.frame(dt);
 this.carMesh.update(this.inRoom ? this.stage : this.car, this.light, dt);
+if (this.prize) this.prize.light();
 this.effects(dt);
 const zs = this.world.zoneState; zs.fill(0);
 const ahead = this.nextZone(); if (ahead) zs[ahead.id] = 1;
@@ -557,7 +604,7 @@ if (this.paletteWorld !== this.world) this.applyPalette();
 this.world.focus(this.state === 'title' ? this.camera.position.y - 4.5 : this.car.y);
 this.world.update(this.time);
 this.sound.setPaused(this.state === 'paused');
-this.sound.setEngineOn(this.state === 'countdown' || this.state === 'run' || this.state === 'paused');
+this.sound.setEngineOn(this.state === 'countdown' || this.state === 'run' || this.state === 'paused' || !!(this.fin && this.fin.on));
 { const v = this.settings.vol || {}, on = this.settings.sound !== false && (v.master ?? 0.8) > 0.02, race = this.state === 'run' || this.state === 'countdown'; this.sound.expect = race ? on && (v.sfx ?? 0.8) > 0.02 : this.state === 'results' && on && (v.music ?? 0.8) > 0.02 ? 'music' : false; }
 this.sound.setRPM(this.car.rpm); this.sound.setThrottle(this.state === 'run' || this.state === 'countdown' ? this.car.throttle : 0, this.car.boost);
 this.sound.setSlip(Math.max(this.car.slipR, this.car.slipF)); this.sound.setSpeed(this.car.speed); this.sound.setSurface(this.surface.under(this.car)); this.car.surfGrip = this.surface.grip; this.sound.setSpace(this.surface.space(this.car)); this.sound.setDetail(this.car, this.surface); this.sound.tick();
@@ -574,6 +621,7 @@ const R = this.reflect;
 if (this.needBake()) this.bakeReflections();
 const faces = R.bakedFor === this.world ? R.facesPerFrame : 0, ro = faces && this.reflectOpts(false), at = faces && (this._ra ||= new THREE.Vector3()).set(this.car.x, this.car.y + 1.1, this.car.z);
 PAINT.coatK.value = TUNING.reflect.coat; PAINT.roughK.value = TUNING.reflect.rough;
+if (this.prize) PAINT.coatK.value *= this.prize.coat;
 let rms = -1; if (this.post.pic) this.post.pic.feed(this, dt);
 const q = this.gpuQ && this.gpuQ.begin();
 const mirror = this.inRoom && this.room.mirror.on && !this.noMirror ? this.roomCars() : null;
@@ -673,6 +721,7 @@ if (e.type === 'kiss' && (e.points > 0 || !(this.time - this.grazeT < 1.2))) { t
 }
 speedCamera(e) {
 const kmh = Math.round(e.kmh), was = G.keepCam(this.progress, this.course, e.id, e.kmh), best = was > 0 && kmh > was;
+if (best) this.run.camBest = true;
 if (kmh > was) { this.camNew = true; if (this.world.cams) this.world.cams.best(e.id, kmh); }
 const lit = this.hud.camera({ kmh, points: e.points, base: e.base, extra: e.extra, slide: e.slide, best });
 if (lit && this.world.cams) this.world.cams.flash(e.id, lit);
@@ -768,6 +817,7 @@ else for (const k of [-2.1, 0, 2.1]) { v.set(c.x + fx * k, c.y + 1.4, c.z + fz *
 const want = Math.max(0, Math.min(H * 0.25, foot - roof));
 this.garageDy = this.garageDy == null ? want : this.garageDy + (want - this.garageDy) * Math.min(1, dt * 6);
 if (this.garageDy > 0.5) cam.setViewOffset(W, H, dx, -Math.round(this.garageDy), W, H);
+if (this.ui.sr) this.ui.sr.cam(cam, W, H, left, foot, view.y, dt);
 if (this.gfx) this.gfx.cam(cam, W, H, left, foot, view.y);
 }
 pauseCam(dt) {
@@ -789,7 +839,7 @@ const info = this.renderer.info.render;
 this.fpsEl.textContent = `${(1000 / avg).toFixed(0)} fps  ${avg.toFixed(1)} ms (worst ${worst.toFixed(0)})\n${this.quality.name}  ${this.bufW || 0}x${this.bufH || 0}  x${this.renderer.getPixelRatio().toFixed(2)} (res ${(this.quality.scale * 100).toFixed(0)}%)  ${this.aaSamples ? 'AA ' + this.aaSamples + 'x' : 'no AA'}\ndraws ${info.calls}  tris ${(info.triangles / 1000).toFixed(0)}k\nreflections ${this.reflectInfo()}\n${this.healthInfo()}`;
 }
 async testHooks() {
-const { Autopilot } = await import('./autopilot.js?v=1.3.3-sweep1');
+const { Autopilot } = await import('./autopilot.js?v=1.3.3-sweep2');
 this.capture = params.has('capture');
 const g = this;
 const ensure = () => { if (!activeSlot()) { g.useSlot(1, !G.slotInfo(1).filled); if (g.ui.name === 'start') g.toTitle(); } };
@@ -837,7 +887,7 @@ const cs = [scr(B.x - B.w / 2, B.y - B.h / 2), scr(B.x + B.w / 2, B.y - B.h / 2)
 const rect = [Math.min(...cs.map((c) => c[0])), Math.min(...cs.map((c) => c[1])), Math.max(...cs.map((c) => c[0])), Math.max(...cs.map((c) => c[1]))].map((v) => Math.round(v));
 const area = (a) => Math.max(0, a[2] - a[0]) * Math.max(0, a[3] - a[1]);
 out.where = R.where;
-const panels = ['.ginfo', '.gpanel', '.phead', '.pinfo', '.back', '.pback'].flatMap((sel) => [...document.querySelectorAll(sel)].map((e) => { const r = e.getBoundingClientRect(); return { sel, r: [r.left, r.top, r.right, r.bottom] }; }));
+const panels = ['.ginfo', '.gpanel', '.phead img', '.pinfo', '.back', '.pback'].flatMap((sel) => [...document.querySelectorAll(sel)].map((e) => { const r = e.getBoundingClientRect(); return { sel, r: [r.left, r.top, r.right, r.bottom] }; }));
 const cover = panels.map((P) => ({ sel: P.sel, f: area([Math.max(rect[0], P.r[0]), Math.max(rect[1], P.r[1]), Math.min(rect[2], P.r[2]), Math.min(rect[3], P.r[3])]) / Math.max(1, area(rect)) })).sort((a, b) => b.f - a.f)[0] || { sel: null, f: 0 };
 const letterPx = NS.lay.map((l) => { const ys = l.segs.flatMap((sg) => [sg[1], sg[3]]), xs = l.segs.flatMap((sg) => [sg[0], sg[2]]), x = (Math.min(...xs) + Math.max(...xs)) / 2; return +Math.abs(scr(B.x + x, B.y + Math.min(...ys))[1] - scr(B.x + x, B.y + Math.max(...ys))[1]).toFixed(1); });
 const lineW = NS.lay.map((l) => +l.w.toFixed(3)), fits = NS.lay.every((l) => l.segs.every((sg) => Math.abs(sg[0]) <= B.w / 2 && Math.abs(sg[2]) <= B.w / 2 && Math.abs(sg[1]) <= B.h / 2 && Math.abs(sg[3]) <= B.h / 2));
@@ -887,6 +937,6 @@ return { n, hue: n ? +(((Math.atan2(sy2, sx2) / (2 * Math.PI) + 1) % 1) * 360).t
 function mulberry(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const game = new Game();
 window.openProvingGrounds = () => game.openProvingGrounds();
-game.boot().catch((e) => { console.error(e); const b = document.querySelector('.boot-mark'); if (b) b.textContent = 'This device could not start the game (' + (e && e.message ? e.message : e) + ').'; });
+game.boot().catch((e) => { console.error(e); if (noLine(e)) { loader.stuck(); return; } const b = document.querySelector('.boot-mark'); if (b) b.textContent = 'This device could not start the game.'; });
 void appIcon;
 
