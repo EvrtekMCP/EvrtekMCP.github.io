@@ -1,9 +1,9 @@
 
-import * as ART from './art.js?v=1.3.3-sweep2';
-import * as G from './garage.js?v=1.3.3-sweep2';
-import { COURSES } from './courses/index.js?v=1.3.3-sweep2';
-import { BODIES } from './carbodies.js?v=1.3.3-sweep2';
-import { bodyOf } from './data/cars.js?v=1.3.3-sweep2';
+import * as ART from './art.js?v=1.3.3-sweep3';
+import * as G from './garage.js?v=1.3.3-sweep3';
+import { COURSES } from './courses/index.js?v=1.3.3-sweep3';
+import { BODIES } from './carbodies.js?v=1.3.3-sweep3';
+import { bodyOf } from './data/cars.js?v=1.3.3-sweep3';
 const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
 export const ON = !Q.has('test') || Q.has('onboard');
 let asked = false;

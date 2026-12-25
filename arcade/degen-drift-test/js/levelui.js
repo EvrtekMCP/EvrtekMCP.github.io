@@ -1,13 +1,13 @@
 
-import { VERSION } from './config.js?v=1.3.3-sweep2';
-import * as G from './garage.js?v=1.3.3-sweep2';
-import * as EM from './emblems.js?v=1.3.3-sweep2';
-import * as ART from './art.js?v=1.3.3-sweep2';
-import { rank, tierOf, toneOf } from './ranks.js?v=1.3.3-sweep2';
-import { REGIONS } from './courses/index.js?v=1.3.3-sweep2';
-import { carById, bodyOf } from './data/cars.js?v=1.3.3-sweep2';
-import * as CB from './classbadges.js?v=1.3.3-sweep2';
-import { sweep } from './sweep.js?v=1.3.3-sweep2';
+import { VERSION } from './config.js?v=1.3.3-sweep3';
+import * as G from './garage.js?v=1.3.3-sweep3';
+import * as EM from './emblems.js?v=1.3.3-sweep3';
+import * as ART from './art.js?v=1.3.3-sweep3';
+import { rank, tierOf, toneOf } from './ranks.js?v=1.3.3-sweep3';
+import { REGIONS } from './courses/index.js?v=1.3.3-sweep3';
+import { carById, bodyOf } from './data/cars.js?v=1.3.3-sweep3';
+import * as CB from './classbadges.js?v=1.3.3-sweep3';
+import { sweep } from './sweep.js?v=1.3.3-sweep3';
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 export const stamped = (p) => `${p}?v=${VERSION}`;
 const pct = (f) => (Math.max(0, Math.min(1, f)) * 100).toFixed(1) + '%';
@@ -113,7 +113,8 @@ const items = X.opened.filter((o) => o.kind === 'car' || o.kind === 'part').slic
 : `<button class="lvitem part" data-act="unlock" data-kind="part" data-id="${o.id}" aria-label="${o.name}">${ART.partArt(o.art)}<span class="lvtag">${EM.newPart(20)}${ART.title(o.name, 'lvin', 'gold2')}</span></button>`).join('');
 const nx = items ? null : G.nextUnlock(p, L1);
 const next = nx ? `<span class="lvitem next">${nx.kind === 'car' ? carBadge(nx.id, true) : ART.partArt(nx.art)}<span class="lvtag">${levelLock(nx.level)}${ART.title(nx.name, 'lvin', 'lilac')}${nx.kind === 'car' ? CB.chip(carById(nx.id).type, 20, 'dim') : ''}</span></span>` : '';
-return `<div class="lvcore"><div class="lvburst">${EM.burst(220)}</div><div class="lvbadge">${rank(L1, lvHex())}</div></div>
+const sun = L1 >= 90 && sweep('headfit') ? ` style="--sun:${Math.round(45.5 * lvHex() / 75)}px"` : '';
+return `<div class="lvcore"${sun}><div class="lvburst">${EM.burst(220)}</div><div class="lvbadge">${rank(L1, lvHex())}</div></div>
     <div class="lvtitle">${ART.title('LEVEL ' + L1, 'lvt', 'gold2')}</div>${newTier ? `<div class="lvtier">${ART.title(tierOf(L1).name, 'lvtn', toneOf(tierOf(L1).n))}</div>` : ''}
     <div class="lvopen">${items || next}</div>
     <button class="btn cyan lvbrag" data-act="share">${EM.share(18)}<span>Brag</span></button>`;

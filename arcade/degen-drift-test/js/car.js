@@ -1,5 +1,5 @@
 
-import { TUNING } from './config.js?v=1.3.3-sweep2';
+import { TUNING } from './config.js?v=1.3.3-sweep3';
 const DEG = Math.PI / 180, G = 9.81;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };

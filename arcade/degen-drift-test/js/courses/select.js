@@ -1,16 +1,16 @@
 
-import { REGIONS, COURSES, DIFF_MAX, STAR_MAX } from './index.js?v=1.3.3-sweep2';
-import { FOES } from '../data/foes.js?v=1.3.3-sweep2';
-import * as S from '../duel/slips.js?v=1.3.3-sweep2';
-import { SlipsUI, bossCard, CARIC, TICK } from '../duel/slipsui.js?v=1.3.3-sweep2';
-import { miniMap } from './route.js?v=1.3.3-sweep2';
-import * as G from '../garage.js?v=1.3.3-sweep2';
-import * as ART from '../art.js?v=1.3.3-sweep2';
-import { crest, verdictHtml, starLock, levelRow } from '../levelui.js?v=1.3.3-sweep2';
-import * as EM from '../emblems.js?v=1.3.3-sweep2';
-import { sweep } from '../sweep.js?v=1.3.3-sweep2';
-import * as CB from '../classbadges.js?v=1.3.3-sweep2';
-import { carById } from '../data/cars.js?v=1.3.3-sweep2';
+import { REGIONS, COURSES, DIFF_MAX, STAR_MAX } from './index.js?v=1.3.3-sweep3';
+import { FOES } from '../data/foes.js?v=1.3.3-sweep3';
+import * as S from '../duel/slips.js?v=1.3.3-sweep3';
+import { SlipsUI, bossCard, CARIC, TICK } from '../duel/slipsui.js?v=1.3.3-sweep3';
+import { miniMap } from './route.js?v=1.3.3-sweep3';
+import * as G from '../garage.js?v=1.3.3-sweep3';
+import * as ART from '../art.js?v=1.3.3-sweep3';
+import { crest, verdictHtml, starLock, levelRow } from '../levelui.js?v=1.3.3-sweep3';
+import * as EM from '../emblems.js?v=1.3.3-sweep3';
+import { sweep } from '../sweep.js?v=1.3.3-sweep3';
+import * as CB from '../classbadges.js?v=1.3.3-sweep3';
+import { carById } from '../data/cars.js?v=1.3.3-sweep3';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
 export const REGION_TINT = { harbour: '#ff7a3c', canyon: '#ff9a3a', mountain: '#6aa8ff', neon: '#ff3fa4', summit: '#d8d0ff', caldera: '#ff6a2a', starway: '#5affc8' };
@@ -85,7 +85,7 @@ return open.find((c) => !n(c)) || open.filter((c) => n(c) < 3).sort((a, b) => ne
 let shape = null, turns = null; const isShort = () => document.documentElement.classList.contains('short');
 function bigList(ui, reg, W) {
 const p = ui.g.progress, cur = ui.g.cardCourse, starN = G.starsOf(p), next = nextOf(p, W.cs, starN), short = shape = isShort();
-turns ||= import('../fit.js?v=1.3.3-sweep2').then((m) => m.onFit(() => { if (ui.name === 'courses' && isShort() !== shape) ui.courses(); }));
+turns ||= import('../fit.js?v=1.3.3-sweep3').then((m) => m.onFit(() => { if (ui.name === 'courses' && isShort() !== shape) ui.courses(); }));
 const cards = W.cs.map((c) => {
 const best = p.best[c.id], lock = G.courseLock(p, c, starN), on = c === next, top = !!(best && best.top);
 return `<button class="ccard ${c.id === cur.id ? 'cur' : ''} ${on ? 'next' : ''} ${lock ? 'locked' : ''}" data-act="pick" data-id="${c.id}" style="--tint:${REGION_TINT[c.region]}">

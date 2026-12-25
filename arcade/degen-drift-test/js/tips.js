@@ -1,14 +1,14 @@
 
-import * as ART from './art.js?v=1.3.3-sweep2';
-import { keyName } from './input.js?v=1.3.3-sweep2';
-import { VERSION } from './config.js?v=1.3.3-sweep2';
-import { slotKey } from './slots.js?v=1.3.3-sweep2';
-import { STORE } from './store.js?v=1.3.3-sweep2';
-import { sweep } from './sweep.js?v=1.3.3-sweep2';
-import { flip, KMH, lefty, mph, otherHand } from './access.js?v=1.3.3-sweep2';
-import { view } from './fit.js?v=1.3.3-sweep2';
+import * as ART from './art.js?v=1.3.3-sweep3';
+import { keyName } from './input.js?v=1.3.3-sweep3';
+import { VERSION } from './config.js?v=1.3.3-sweep3';
+import { slotKey } from './slots.js?v=1.3.3-sweep3';
+import { STORE } from './store.js?v=1.3.3-sweep3';
+import { sweep } from './sweep.js?v=1.3.3-sweep3';
+import { flip, KMH, lefty, mph, otherHand } from './access.js?v=1.3.3-sweep3';
+import { view } from './fit.js?v=1.3.3-sweep3';
 const ART_CACHE = new Map();
-const DRAWN = { pthumbs: 'pthumbs', start: 'pdrift' }, phoneArt = (id, g) => import('./firsttips.js?v=1.3.3-sweep2').then((M) => M.picture(DRAWN[id], g.settings, view.w, view.h, still())).catch(() => null);
+const DRAWN = { pthumbs: 'pthumbs', start: 'pdrift' }, phoneArt = (id, g) => import('./firsttips.js?v=1.3.3-sweep3').then((M) => M.picture(DRAWN[id], g.settings, view.w, view.h, still())).catch(() => null);
 function tipArt(id) {
 if (!ART_CACHE.has(id)) ART_CACHE.set(id, fetch('art/tips/' + id + '.svg?v=' + VERSION).then((r) => (r.ok ? r.text() : null)).catch(() => null));
 return ART_CACHE.get(id);
@@ -269,7 +269,7 @@ this.g = game; this.tips = tips; this.L = game.loader;
 this.boot = document.getElementById('boot'); this.el = document.getElementById('boot-tip');
 this.up = false; this.ready = false; this.shown = null;
 this.boot.addEventListener('pointerdown', (e) => { if (this.up && e.button <= 0) this.skip(); });
-if (sweep('firsttips') && game.input.touch && tips.fresh) import('./firsttips.js?v=1.3.3-sweep2').catch(() => null);
+if (sweep('firsttips') && game.input.touch && tips.fresh) import('./firsttips.js?v=1.3.3-sweep3').catch(() => null);
 }
 async show(label, boss = null, duel = false) {
 this.upAt = performance.now(); this.doneAt = this.goneAt = 0;

@@ -1,5 +1,5 @@
 
-import { ANY, WORD, rot13 } from './data/blocked-names.js?v=1.3.3-sweep2';
+import { ANY, WORD, rot13 } from './data/blocked-names.js?v=1.3.3-sweep3';
 export const NAME_MAX = 12;
 export const MSG = {
 chars: 'Letters and numbers only, up to 12.',

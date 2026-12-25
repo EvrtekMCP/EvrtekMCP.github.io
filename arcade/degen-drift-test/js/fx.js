@@ -1,8 +1,8 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep2';
-import { QSTATE } from './quality.js?v=1.3.3-sweep2';
-import { PAL } from './look.js?v=1.3.3-sweep2';
-import { sweep } from './sweep.js?v=1.3.3-sweep2';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep3';
+import { QSTATE } from './quality.js?v=1.3.3-sweep3';
+import { PAL } from './look.js?v=1.3.3-sweep3';
+import { sweep } from './sweep.js?v=1.3.3-sweep3';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export class Smoke {
 constructor(count) {

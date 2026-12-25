@@ -1,5 +1,5 @@
 
-import { Car } from './car.js?v=1.3.3-sweep2';
+import { Car } from './car.js?v=1.3.3-sweep3';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const DT = 1 / 120;

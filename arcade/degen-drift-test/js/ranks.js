@@ -1,5 +1,5 @@
 
-import { letters } from './art.js?v=1.3.3-sweep2';
+import { letters } from './art.js?v=1.3.3-sweep3';
 export const TIERS = [
 { n: 1, lo: 1, hi: 9, name: 'STILL STOCK' }, { n: 2, lo: 10, hi: 19, name: 'LOT RAT' }, { n: 3, lo: 20, hi: 29, name: 'CONE KILLER' },
 { n: 4, lo: 30, hi: 39, name: 'FULL SEND' }, { n: 5, lo: 40, hi: 49, name: 'SMOKE SHOW' }, { n: 6, lo: 50, hi: 59, name: 'WALL TAPPER' },

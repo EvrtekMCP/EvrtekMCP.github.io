@@ -1,5 +1,5 @@
 
-import { letters } from '../art.js?v=1.3.3-sweep2';
+import { letters } from '../art.js?v=1.3.3-sweep3';
 const f = (n) => +n.toFixed(2);
 const V = (c) => `var(--a${c})`;
 const S = (d, c = 'w', w = 3, x = '') => `<path d="${d}" fill="none" stroke="${V(c)}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`;

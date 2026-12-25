@@ -1,5 +1,5 @@
 
-import { course } from './route.js?v=1.3.3-sweep2';
+import { course } from './route.js?v=1.3.3-sweep3';
 export const RED_MESA = course({
 id: 'red-mesa', name: 'RED MESA RUN', region: 'canyon', difficulty: 26, scenery: 'canyon',
 blurb: 'Big fast sweepers under the mesas. Hang one long slide and let the speed cash in.',

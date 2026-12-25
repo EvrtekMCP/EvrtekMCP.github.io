@@ -1,5 +1,5 @@
 
-import { title as lettering } from './art.js?v=1.3.3-sweep2';
+import { title as lettering } from './art.js?v=1.3.3-sweep3';
 export const painted = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 export const noLine = (e) => navigator.onLine === false || /fetch|import|network|load failed|error loading/i.test(String((e && e.message) || e));
 document.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.classList.add('gone'); }, true);

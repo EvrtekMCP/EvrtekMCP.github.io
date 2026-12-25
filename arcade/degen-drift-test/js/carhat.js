@@ -1,7 +1,7 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep2';
-import * as TX from './textures.js?v=1.3.3-sweep2';
-import { sweep } from './sweep.js?v=1.3.3-sweep2';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep3';
+import * as TX from './textures.js?v=1.3.3-sweep3';
+import { sweep } from './sweep.js?v=1.3.3-sweep3';
 const OUT = sweep('hatout');
 let mats = null;
 const matsOf = () => mats || (mats = {

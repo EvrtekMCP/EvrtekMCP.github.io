@@ -1,8 +1,8 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep2';
-import * as ART from './art.js?v=1.3.3-sweep2';
-import { view } from './fit.js?v=1.3.3-sweep2';
-import { sweep } from './sweep.js?v=1.3.3-sweep2';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep3';
+import * as ART from './art.js?v=1.3.3-sweep3';
+import { view } from './fit.js?v=1.3.3-sweep3';
+import { sweep } from './sweep.js?v=1.3.3-sweep3';
 const LONG = 1.2, SWING = 2.5, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, k) => a + (b - a) * k, soft = (k) => (k = clamp(k, 0, 1), k * k * (3 - 2 * k));
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };

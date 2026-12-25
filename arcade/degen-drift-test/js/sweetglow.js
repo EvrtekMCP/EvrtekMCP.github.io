@@ -1,5 +1,5 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep2';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep3';
 export function sweetStrip(m) {
 const at = m.uniforms.sweetAt = { value: new THREE.Vector4(-9, 0, 0, 0) }, put = (k, a, b) => { m[k] = m[k].replace(a, b); };
 put('vertexShader', 'uniform float state[32];', 'uniform float state[32]; uniform vec4 sweetAt; varying float vH;');

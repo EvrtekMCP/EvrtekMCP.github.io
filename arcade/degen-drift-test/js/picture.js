@@ -1,8 +1,8 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep2';
-import { RAYS, PRE, COMBINE } from './post.js?v=1.3.3-sweep2';
-import { sweep } from './sweep.js?v=1.3.3-sweep2';
-import { SAFE } from './glsafe.js?v=1.3.3-sweep2';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep3';
+import { RAYS, PRE, COMBINE } from './post.js?v=1.3.3-sweep3';
+import { sweep } from './sweep.js?v=1.3.3-sweep3';
+import { SAFE } from './glsafe.js?v=1.3.3-sweep3';
 const HASH = 'float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }';
 const MASK = `uniform sampler2D tex; uniform sampler2D tDepth; uniform vec2 texel; uniform vec2 uSun; uniform float uAsp; varying vec2 vUv;${SAFE}
 vec3 t(vec2 o) { vec2 q = vUv + texel * o; return min(ddSafe(texture2D(tex, q).rgb), vec3(1.6)) * step(0.99995, texture2D(tDepth, q).x); }

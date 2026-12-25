@@ -1,7 +1,7 @@
 
-import { vnoise } from '../world.js?v=1.3.3-sweep2';
-import * as Rock from './alpinerock.js?v=1.3.3-sweep2';
-import { bedY } from './canyonart.js?v=1.3.3-sweep2';
+import { vnoise } from '../world.js?v=1.3.3-sweep3';
+import * as Rock from './alpinerock.js?v=1.3.3-sweep3';
+import { bedY } from './canyonart.js?v=1.3.3-sweep3';
 export const outline = (seed, lobe, a) => { const ca = Math.cos(a), sa = Math.sin(a), bay = vnoise(ca * 6.1 + seed * 5, sa * 6.1 - seed); return 1 + lobe * 2 * (vnoise(ca * 1.3 + seed, sa * 1.3 + seed * 2) - 0.5) + 0.24 * (vnoise(ca * 3.1 + seed * 3, sa * 3.1) - 0.5) - 0.2 * Math.max(0, bay - 0.58) / 0.42; };
 export function mesa(F, S, o) {
 const sides = o.sides || 28, seed = o.seed || 1, c = Math.cos(o.rot || 0), sn = Math.sin(o.rot || 0), R0 = Math.min(o.rx, o.rz), TAU = Math.PI * 2;

@@ -1,5 +1,5 @@
 
-import { course } from './route.js?v=1.3.3-sweep2';
+import { course } from './route.js?v=1.3.3-sweep3';
 export const CINDER = course({
 id: 'cinder-coast', name: 'CINDER COAST', region: 'caldera', difficulty: 98, scenery: 'caldera', startOffset: -90,
 blurb: 'Out along the black sand, over the lava river, home through the cinder cones. No stopping for photos.',
