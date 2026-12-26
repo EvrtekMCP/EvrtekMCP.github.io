@@ -1,7 +1,7 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep4';
-import * as D from './detail.js?v=1.3.3-sweep4';
-import { merge } from './props.js?v=1.3.3-sweep4';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.2-smooth1';
+import * as D from './detail.js?v=1.4.2-smooth1';
+import { merge } from './props.js?v=1.4.2-smooth1';
 const col = new THREE.Color();
 function part(g, hex, { y = 0, emit = 0 } = {}) {
 g.translate(0, y, 0);

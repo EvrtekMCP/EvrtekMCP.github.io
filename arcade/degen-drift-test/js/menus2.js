@@ -1,19 +1,19 @@
 
-import { sweep } from './sweep.js?v=1.3.3-sweep4';
-import { VERSION } from './config.js?v=1.3.3-sweep4';
-import * as ART from './art.js?v=1.3.3-sweep4';
-import * as G from './garage.js?v=1.3.3-sweep4';
-import * as EM from './emblems.js?v=1.3.3-sweep4';
-import * as CB from './classbadges.js?v=1.3.3-sweep4';
-import { BODIES } from './carbodies.js?v=1.3.3-sweep4';
-import { carById, bodyOf } from './data/cars.js?v=1.3.3-sweep4';
-import { foeById } from './data/foes.js?v=1.3.3-sweep4';
-import { COURSES } from './courses/index.js?v=1.3.3-sweep4';
-import { rank, crest } from './levelui.js?v=1.3.3-sweep4';
-import { SlipsUI } from './duel/slipsui.js?v=1.3.3-sweep4';
-import { portraitHtml } from './duel/foeart.js?v=1.3.3-sweep4';
-import { DUELS, RULES } from './duel/duel.js?v=1.3.3-sweep4';
-import { ACTIONS, keyName, NOT } from './input.js?v=1.3.3-sweep4';
+import { sweep } from './sweep.js?v=1.4.2-smooth1';
+import { VERSION } from './config.js?v=1.4.2-smooth1';
+import * as ART from './art.js?v=1.4.2-smooth1';
+import * as G from './garage.js?v=1.4.2-smooth1';
+import * as EM from './emblems.js?v=1.4.2-smooth1';
+import * as CB from './classbadges.js?v=1.4.2-smooth1';
+import { BODIES } from './carbodies.js?v=1.4.2-smooth1';
+import { carById, bodyOf } from './data/cars.js?v=1.4.2-smooth1';
+import { foeById } from './data/foes.js?v=1.4.2-smooth1';
+import { COURSES } from './courses/index.js?v=1.4.2-smooth1';
+import { rank, crest } from './levelui.js?v=1.4.2-smooth1';
+import { SlipsUI } from './duel/slipsui.js?v=1.4.2-smooth1';
+import { portraitHtml } from './duel/foeart.js?v=1.4.2-smooth1';
+import { DUELS, RULES } from './duel/duel.js?v=1.4.2-smooth1';
+import { ACTIONS, keyName, NOT } from './input.js?v=1.4.2-smooth1';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
 const ico = (d) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</g></svg>`;
@@ -163,7 +163,7 @@ const el = document.getElementById('rotate'), was = el.classList.contains('up2')
 if (!on) { if (was) { clearTimeout(upT); upT = 0; el.classList.remove('late'); } return; }
 if (!was) {
 el.classList.add('up2'); const art = document.querySelector('img.boot-paint'), tab = Math.min(innerWidth, innerHeight) >= 600, w = tab ? 60 : 44, h = tab ? 82 : 88, x = 60 - w / 2, y = 60 - h / 2;
-el.innerHTML = `<img class="uart" src="${art ? art.currentSrc || art.src : ''}" alt="" draggable="false"><div class="utop"><img class="uwm${sweep('logoglow') ? ' pad' : ''}" src="art/wordmark${sweep('logoglow') ? '-glow' : ''}.svg?v=1.3.3-sweep4" alt="DEGEN DRIFT" draggable="false"><div class="boot-tag">GRIP IS FOR QUITTERS.</div></div>
+el.innerHTML = `<img class="uart" src="${art ? art.currentSrc || art.src : ''}" alt="" draggable="false"><div class="utop"><img class="uwm${sweep('logoglow') ? ' pad' : ''}" src="art/wordmark${sweep('logoglow') ? '-glow' : ''}.svg?v=1.4.2-smooth1" alt="DEGEN DRIFT" draggable="false"><div class="boot-tag">GRIP IS FOR QUITTERS.</div></div>
       <div class="ulow"><svg class="uturn" viewBox="0 0 120 120" aria-hidden="true"><defs><clipPath id="upc"><rect x="${x + 3}" y="${y + 3}" width="${w - 6}" height="${h - 6}" rx="5"/></clipPath></defs>
         <g class="uarc" fill="none" stroke="#36f2ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M103 32A52 52 0 0 0 80 12M80 12l9.5-1.6M80 12l4.6 8.4"/><path d="M17 88A52 52 0 0 0 40 108M40 108l-9.5 1.6M40 108l-4.6-8.4"/></g>
         <g class="uph"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="#0d0620" stroke="#fff" stroke-width="3.4"/>

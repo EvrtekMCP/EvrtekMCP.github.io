@@ -1,7 +1,7 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep4';
-import { NEAR } from './post.js?v=1.3.3-sweep4';
-import { U, GAP, V3, PREMUL, clamp } from './near.js?v=1.3.3-sweep4';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.4.2-smooth1';
+import { NEAR } from './post.js?v=1.4.2-smooth1';
+import { U, GAP, V3, PREMUL, clamp } from './near.js?v=1.4.2-smooth1';
 const TN = 40;
 class Trails {
 constructor(near) {

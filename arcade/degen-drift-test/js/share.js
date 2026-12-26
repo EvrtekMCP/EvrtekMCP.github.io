@@ -1,13 +1,13 @@
 
-import { GAME_URL, VERSION, UI_FLAGS } from './config.js?v=1.3.3-sweep4';
-import * as XM from './xmasart.js?v=1.3.3-sweep4';
-import * as G from './garage.js?v=1.3.3-sweep4';
-import { carById, bodyOf } from './data/cars.js?v=1.3.3-sweep4';
-import { STAR_MAX } from './courses/index.js?v=1.3.3-sweep4';
-import { rankSvg, PLATE } from './ranks.js?v=1.3.3-sweep4';
-import { letters } from './art.js?v=1.3.3-sweep4';
-import * as CB from './classbadges.js?v=1.3.3-sweep4';
-import { sweep } from './sweep.js?v=1.3.3-sweep4';
+import { GAME_URL, VERSION, UI_FLAGS } from './config.js?v=1.4.2-smooth1';
+import * as XM from './xmasart.js?v=1.4.2-smooth1';
+import * as G from './garage.js?v=1.4.2-smooth1';
+import { carById, bodyOf } from './data/cars.js?v=1.4.2-smooth1';
+import { STAR_MAX } from './courses/index.js?v=1.4.2-smooth1';
+import { rankSvg, PLATE } from './ranks.js?v=1.4.2-smooth1';
+import { letters } from './art.js?v=1.4.2-smooth1';
+import * as CB from './classbadges.js?v=1.4.2-smooth1';
+import { sweep } from './sweep.js?v=1.4.2-smooth1';
 const SLOTS = {
 wide: { W: 1200, H: 630, art: 'art/share/share-1200x630.webp', tree: [1110, 454, 230], badge: [60, 176, 280, 250], level: [350, 222, 330, 72], stars: [350, 314, 300, 64], car: [590, 350, 560, 196], credit: [64, 566, 600, 30] },
 tall: { W: 1080, H: 1920, art: 'art/share/share-1080x1920.webp', tree: [930, 1470, 300], badge: [250, 420, 580, 400], level: [190, 832, 700, 104], stars: [300, 952, 480, 92], car: [100, 1262, 880, 310], credit: [140, 1622, 800, 44] },
@@ -49,7 +49,7 @@ export async function card(p, tall) {
 const S = tall ? SLOTS.tall : SLOTS.wide, L = G.levelOf(p), stars = G.starsOf(p), car = carById(p.car);
 const cv = document.createElement('canvas'); cv.width = S.W; cv.height = S.H;
 const ctx = cv.getContext('2d'); if (!ctx || typeof Path2D === 'undefined') return null;
-const PZ = sweep('sharecar') ? await import('./prizes.js?v=1.3.3-sweep4').catch(() => null) : null, own = PZ ? await PZ.carArt(car.id, { paint: G.looksOf(p, car.id).paint }).catch(() => null) : null, slip = own && car.prize ? await svgImg(PZ.slipSvg()).catch(() => null) : null;
+const PZ = sweep('sharecar') ? await import('./prizes.js?v=1.4.2-smooth1').catch(() => null) : null, own = PZ ? await PZ.carArt(car.id, { paint: G.looksOf(p, car.id).paint }).catch(() => null) : null, slip = own && car.prize ? await svgImg(PZ.slipSvg()).catch(() => null) : null;
 const [bg, badge, carArt, clsArt, carSvg] = await Promise.all([img(stamp(S.art)), svgImg(rankSvg(L)), (own ? svgImg(own) : img(stamp(`art/cars/car-${bodyOf(car.id)}.svg`))).catch(() => null), svgImg(CB.source('badge', car.type)).catch(() => null), UI_FLAGS.santaHat && own ? own : UI_FLAGS.santaHat ? fetch(stamp(`art/cars/car-${bodyOf(car.id)}.svg`)).then((r) => r.text()).catch(() => null) : null]);
 ctx.drawImage(bg, 0, 0, S.W, S.H);
 if (UI_FLAGS.xmasTrees) XM.tree(ctx, ...S.tree, L);

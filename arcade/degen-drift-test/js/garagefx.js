@@ -1,11 +1,11 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep4';
-import * as ART from './art.js?v=1.3.3-sweep4';
-import * as G from './garage.js?v=1.3.3-sweep4';
-import { sweep } from './sweep.js?v=1.3.3-sweep4';
-import { cosmetic } from './data/upgrades.js?v=1.3.3-sweep4';
-import { TURNTABLE, DISC } from './garageroom.js?v=1.3.3-sweep4';
-import { MIRROR_LAYER } from './floormirror.js?v=1.3.3-sweep4';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.4.2-smooth1';
+import * as ART from './art.js?v=1.4.2-smooth1';
+import * as G from './garage.js?v=1.4.2-smooth1';
+import { sweep } from './sweep.js?v=1.4.2-smooth1';
+import { cosmetic } from './data/upgrades.js?v=1.4.2-smooth1';
+import { TURNTABLE, DISC } from './garageroom.js?v=1.4.2-smooth1';
+import { MIRROR_LAYER } from './floormirror.js?v=1.4.2-smooth1';
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, ease = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));

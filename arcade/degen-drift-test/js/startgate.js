@@ -1,7 +1,7 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep4';
-import { colorGeom, mergeGeoms } from './world.js?v=1.3.3-sweep4';
-import { letters } from './art.js?v=1.3.3-sweep4';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.4.2-smooth1';
+import { colorGeom, mergeGeoms } from './world.js?v=1.4.2-smooth1';
+import { letters } from './art.js?v=1.4.2-smooth1';
 const STEEL = new THREE.Color(0.24, 0.22, 0.31), CASE = new THREE.Color(0.07, 0.06, 0.09), CONC = new THREE.Color(0.4, 0.38, 0.42), WHITE1 = new THREE.Color(1, 1, 1);
 const TWO = { harbour: ['#36f2ff', '#ff3fa4'], canyon: ['#ffc247', '#ff4f2a'], mountain: ['#5dffb0', '#4aa0ff'], neon: ['#36f2ff', '#ff3fa4'], summit: ['#a8f0ff', '#8d7bff'], caldera: ['#ffb83a', '#ff3a1a'], starway: ['#5affc8', '#a066ff'] };
 const BH = 1.36, Y0 = 4.78, LAMPY = Y0 - 0.42;

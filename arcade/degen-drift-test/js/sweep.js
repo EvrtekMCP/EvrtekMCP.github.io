@@ -1,5 +1,5 @@
 
-import { TEST_BUILD } from './config.js?v=1.3.3-sweep4';
+import { TEST_BUILD } from './config.js?v=1.4.2-smooth1';
 export const SWEEP = {
 padkeys: { on: 1, t: 'Arrow keys and a gamepad work every menu' },
 hover: { on: 1, t: 'Buttons light up under the mouse' },
@@ -66,7 +66,7 @@ carsplash: { on: 1, t: 'A newly opened car lands big' },
 goworld: { on: 1, t: 'One press to the world you just opened' },
 sharecar: { on: 1, t: 'Your own car on the share card' },
 achgrid: { on: 1, t: 'The achievements grid button works' },
-smoke: { on: 1, t: 'Thick tire smoke that takes the light' },
+smoke: { on: 0, t: 'Thick tire smoke that takes the light' },
 roadlight: { on: 1, t: 'Head and tail lamps light the road' },
 trails: { on: 1, t: 'Tail light trails in a big slide' },
 impact: { on: 1, t: 'Wall hits: sparks and a kick, clear road' },

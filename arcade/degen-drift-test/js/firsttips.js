@@ -1,7 +1,7 @@
 
-import { letters } from './art.js?v=1.3.3-sweep4';
-import { sweep } from './sweep.js?v=1.3.3-sweep4';
-import { lefty, otherHand, side } from './access.js?v=1.3.3-sweep4';
+import { letters } from './art.js?v=1.4.2-smooth1';
+import { sweep } from './sweep.js?v=1.4.2-smooth1';
+import { lefty, otherHand, side } from './access.js?v=1.4.2-smooth1';
 const f = (v) => +v.toFixed(2), CY = '#36f2ff';
 const glass = () => { const t = document.getElementById('touch'), c = t && sweep('pads') ? getComputedStyle(t) : null, v = (k, d) => (c && c.getPropertyValue(k).trim() ? `rgb(${c.getPropertyValue(k).trim()})` : d); return { on: !!c, GR: v('--gas', '#5dffb0'), WH: v('--brk', '#f4efff'), AM: v('--hnd', '#ffb347') }; };
 const real = (id, col, x, y, w, h) => { const e = document.querySelector('#tc-' + id + ' svg'); return e ? `<svg class="ftp" style="--p:${col.slice(4, -1)}" x="${f(x - w / 2)}" y="${f(y - h / 2)}" width="${f(w)}" height="${f(h)}" viewBox="${e.getAttribute('viewBox')}">${e.innerHTML}</svg>` : ''; };

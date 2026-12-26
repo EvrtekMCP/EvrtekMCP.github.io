@@ -1,5 +1,5 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep4';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.4.2-smooth1';
 const lin = (hex) => new THREE.Color(hex);
 const BASE = {
 zenith: '#130a33', sky: '#3b1a66', horizonAway: '#c03c7c', horizonSun: '#ff8a3c', sunCore: '#fff1b8',

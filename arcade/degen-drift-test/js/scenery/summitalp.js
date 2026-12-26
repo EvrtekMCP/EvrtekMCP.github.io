@@ -1,15 +1,15 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep4';
-import { sstep, fbm, vnoise } from '../world.js?v=1.3.3-sweep4';
-import * as ART from './alpineart.js?v=1.3.3-sweep4';
-import * as SA from './summitart.js?v=1.3.3-sweep4';
-import * as D from './detail.js?v=1.3.3-sweep4';
-import * as Rock from './alpinerock.js?v=1.3.3-sweep4';
-import * as Air from './alpineair.js?v=1.3.3-sweep4';
-import * as Ice from './summitice.js?v=1.3.3-sweep4';
-import { crag } from './summitrock.js?v=1.3.3-sweep4';
-import * as Marks from './summitmarks.js?v=1.3.3-sweep4';
-import { RAYS } from '../post.js?v=1.3.3-sweep4';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.2-smooth1';
+import { sstep, fbm, vnoise } from '../world.js?v=1.4.2-smooth1';
+import * as ART from './alpineart.js?v=1.4.2-smooth1';
+import * as SA from './summitart.js?v=1.4.2-smooth1';
+import * as D from './detail.js?v=1.4.2-smooth1';
+import * as Rock from './alpinerock.js?v=1.4.2-smooth1';
+import * as Air from './alpineair.js?v=1.4.2-smooth1';
+import * as Ice from './summitice.js?v=1.4.2-smooth1';
+import { crag } from './summitrock.js?v=1.4.2-smooth1';
+import * as Marks from './summitmarks.js?v=1.4.2-smooth1';
+import { RAYS } from '../post.js?v=1.4.2-smooth1';
 export const on = (ctx) => !!ctx.full && ctx.tier >= 1;
 export function lookFor(base, course) {
 const L = (PLANS[course.id] || {}).look; if (!L) return base;

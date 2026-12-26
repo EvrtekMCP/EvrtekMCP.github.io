@@ -1,17 +1,17 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep4';
-import * as TX from './textures.js?v=1.3.3-sweep4';
-import { BODIES, shapeOf } from './carbodies.js?v=1.3.3-sweep4';
-import { finish, carUniforms } from './carpaint.js?v=1.3.3-sweep4';
-import { Geo, Skin, clamp, facetNormals } from './cargeo.js?v=1.3.3-sweep4';
-import { bodyGeo, glassGeo, liningGeo } from './carbody.js?v=1.3.3-sweep4';
-import { Shop, face, vents, arches, gaps, livery, flankBand, topBand, BLACK, DEEP } from './cardetails.js?v=1.3.3-sweep4';
-import { exhausts, diffuser, splitter, wing, mirrors, scoop, interior } from './carextras.js?v=1.3.3-sweep4';
-import { tyreGeo, rimGeo, caliperGeo, spunGeo } from './carwheels.js?v=1.3.3-sweep4';
-import { santaHat } from './carhat.js?v=1.3.3-sweep4';
-import { UI_FLAGS } from './config.js?v=1.3.3-sweep4';
-import { sweep } from './sweep.js?v=1.3.3-sweep4';
-import { COSMETICS } from './data/upgrades.js?v=1.3.3-sweep4';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.4.2-smooth1';
+import * as TX from './textures.js?v=1.4.2-smooth1';
+import { BODIES, shapeOf } from './carbodies.js?v=1.4.2-smooth1';
+import { finish, carUniforms } from './carpaint.js?v=1.4.2-smooth1';
+import { Geo, Skin, clamp, facetNormals } from './cargeo.js?v=1.4.2-smooth1';
+import { bodyGeo, glassGeo, liningGeo } from './carbody.js?v=1.4.2-smooth1';
+import { Shop, face, vents, arches, gaps, livery, flankBand, topBand, BLACK, DEEP } from './cardetails.js?v=1.4.2-smooth1';
+import { exhausts, diffuser, splitter, wing, mirrors, scoop, interior } from './carextras.js?v=1.4.2-smooth1';
+import { tyreGeo, rimGeo, caliperGeo, spunGeo } from './carwheels.js?v=1.4.2-smooth1';
+import { santaHat } from './carhat.js?v=1.4.2-smooth1';
+import { UI_FLAGS } from './config.js?v=1.4.2-smooth1';
+import { sweep } from './sweep.js?v=1.4.2-smooth1';
+import { COSMETICS } from './data/upgrades.js?v=1.4.2-smooth1';
 const GROUND = sweep('grounded'), SPIN = sweep('wheelblur'), SCARS = sweep('scars'), TRUE = sweep('truepaint'), REV = sweep('reverse');
 const trueHue = (hex) => COSMETICS[0].options.some((o) => o.value === hex);
 const TINT = 0.7;
@@ -285,13 +285,16 @@ P.needsUpdate = C.needsUpdate = true; this.moved = (this.moved || 0) + 1;
 if (key === this.outKey) return; this.outKey = key;
 for (const [name, k] of [['lamps', 0], ['tail lamps', 2]]) { const o = this.parts.find((p) => p.name === name); if (!o) continue; const A = o.geometry.attributes, c = (o.userData.lit ||= Float32Array.from(A.color.array)); for (let i = 0; i < A.color.count; i++) { const x = A.position.getX(i), v = out[k + (x > 0 ? 0 : 1)] ? 0.05 : 1; for (let j = 0; j < 3; j++) A.color.array[i * 3 + j] = c[i * 3 + j] * v; } A.color.needsUpdate = true; }
 }
-dentParts(amt, sx, sz) {
-const any = amt.some((a) => a > 0); if (!any && !this.dented) return;
+readyDents() {
+if (!this.facet0) this.facet0 = facetNormals(this.basePos, this.bodyGeo.index.array);
 if (!this.dents) this.dents = this.parts.filter((o) => /^(trim|lamps|tail lamps|glass|livery|pinstripe)$/.test(o.name)).map((o) => {
 const P = o.geometry.attributes.position.array, n = P.length / 3, at = [], w = [];
 for (let i = 0; i < n; i++) { const x = P[i * 3], z = P[i * 3 + 2], q = this.dmgCorners.map(([, cx, cz]) => Math.exp(-((x - cx) ** 2 + (z - cz) ** 2) / 0.35)); if (q.some((v) => v > 0.02)) { at.push(i); w.push(...q); } }
 return { o, base: Float32Array.from(P), at: Uint32Array.from(at), w: Float32Array.from(w) };
 });
+}
+dentParts(amt, sx, sz) {
+const any = amt.some((a) => a > 0); if (!any && !this.dented) return; this.readyDents();
 for (const { o, base, at, w } of this.dents) {
 const A = o.geometry.attributes.position, P = A.array;
 for (let k = 0; k < at.length; k++) { const i = at[k] * 3; let dx = 0, dz = 0, f = 0; for (let j = 0; j < 5; j++) { if (!amt[j]) continue; const q = w[k * 5 + j] * amt[j]; dx += sx[j] * q; dz += sz[j] * q; f += q; } P[i] = base[i] + dx; P[i + 1] = base[i + 1] - f * 0.014; P[i + 2] = base[i + 2] + dz; }

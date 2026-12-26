@@ -1,12 +1,12 @@
 
-import { TUNING } from '../config.js?v=1.3.3-sweep4';
-import * as G from '../garage.js?v=1.3.3-sweep4';
-import { CARS, CLASSES, carById } from '../data/cars.js?v=1.3.3-sweep4';
-import { COSMETICS } from '../data/upgrades.js?v=1.3.3-sweep4';
-import { COURSES, REGIONS } from '../courses/index.js?v=1.3.3-sweep4';
-import { FOES } from '../data/foes.js?v=1.3.3-sweep4';
-import { count, tally } from '../career.js?v=1.3.3-sweep4';
-import { LIST, LAST, PAY, byId } from './list.js?v=1.3.3-sweep4';
+import { TUNING } from '../config.js?v=1.4.2-smooth1';
+import * as G from '../garage.js?v=1.4.2-smooth1';
+import { CARS, CLASSES, carById } from '../data/cars.js?v=1.4.2-smooth1';
+import { COSMETICS } from '../data/upgrades.js?v=1.4.2-smooth1';
+import { COURSES, REGIONS } from '../courses/index.js?v=1.4.2-smooth1';
+import { FOES } from '../data/foes.js?v=1.4.2-smooth1';
+import { count, tally } from '../career.js?v=1.4.2-smooth1';
+import { LIST, LAST, PAY, byId } from './list.js?v=1.4.2-smooth1';
 const sum = (a) => a.reduce((x, y) => x + y, 0);
 export const SHORTEST = 1288;
 export const CAMERAS = sum(COURSES.map((c) => (c.cams || []).length));

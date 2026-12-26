@@ -1,12 +1,12 @@
 
-import { VERSION } from './config.js?v=1.3.3-sweep4';
-import * as G from './garage.js?v=1.3.3-sweep4';
-import * as ART from './art.js?v=1.3.3-sweep4';
-import * as EM from './emblems.js?v=1.3.3-sweep4';
-import * as CB from './classbadges.js?v=1.3.3-sweep4';
-import { carById, bodyOf } from './data/cars.js?v=1.3.3-sweep4';
-import { RULES } from './duel/duel.js?v=1.3.3-sweep4';
-import { SLIP, foeName } from './duel/slipsui.js?v=1.3.3-sweep4';
+import { VERSION } from './config.js?v=1.4.2-smooth1';
+import * as G from './garage.js?v=1.4.2-smooth1';
+import * as ART from './art.js?v=1.4.2-smooth1';
+import * as EM from './emblems.js?v=1.4.2-smooth1';
+import * as CB from './classbadges.js?v=1.4.2-smooth1';
+import { carById, bodyOf } from './data/cars.js?v=1.4.2-smooth1';
+import { RULES } from './duel/duel.js?v=1.4.2-smooth1';
+import { SLIP, foeName } from './duel/slipsui.js?v=1.4.2-smooth1';
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v), fmt = (n) => Math.round(Math.abs(n)).toLocaleString('en-US');
 const signed = (n) => (n < 0 ? '−' : '+') + fmt(n), out3 = (k) => 1 - Math.pow(1 - k, 3), smooth = (k) => k * k * (3 - 2 * k);

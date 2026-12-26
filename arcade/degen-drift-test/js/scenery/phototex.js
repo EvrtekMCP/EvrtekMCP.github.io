@@ -1,7 +1,7 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep4';
-import { VERSION } from '../config.js?v=1.3.3-sweep4';
-import { PHOTO_FILES } from './phototex-list.js?v=1.3.3-sweep4';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.2-smooth1';
+import { VERSION } from '../config.js?v=1.4.2-smooth1';
+import { PHOTO_FILES } from './phototex-list.js?v=1.4.2-smooth1';
 export const PHOTO_NAMES = ['red_brick_03', 'medieval_blocks_03', 'factory_wall', 'beige_wall_001', 'concrete_wall_003', 'concrete_layers_02', 'corrugated_iron', 'asphalt_02',
 'rock_face_03', 'rock_boulder_dry', 'cliff_side', 'aerial_rocks_02', 'forest_ground_04', 'forest_leaves_02', 'gravel_floor_02', 'snow_02', 'pine_bark'];
 const FLAT = { diff: [128, 128, 128], nor: [128, 128, 255], rough: [160, 160, 160] };

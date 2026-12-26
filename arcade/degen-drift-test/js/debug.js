@@ -1,7 +1,7 @@
 
-import { TUNING, RANGES, DEFAULTS, getPath, setPath, diffFromDefaults, applyOverrides } from './config.js?v=1.3.3-sweep4';
-import { DIAG, setDiag } from './glsafe.js?v=1.3.3-sweep4';
-import { STORE } from './store.js?v=1.3.3-sweep4';
+import { TUNING, RANGES, DEFAULTS, getPath, setPath, diffFromDefaults, applyOverrides } from './config.js?v=1.4.2-smooth1';
+import { DIAG, setDiag } from './glsafe.js?v=1.4.2-smooth1';
+import { STORE } from './store.js?v=1.4.2-smooth1';
 const KEY = 'driftline.tuning.v1';
 const GROUPS = ['car', 'tires', 'steer', 'assist', 'wall', 'scoring', 'damage', 'nos', 'turbo', 'gearbox', 'camera', 'fx', 'economy', 'progression', 'reflect', 'world', 'sound'];
 export function loadTuning() { try { applyOverrides(JSON.parse(STORE.getItem(KEY) || '{}')); } catch (e) { } }

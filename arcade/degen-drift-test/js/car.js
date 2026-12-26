@@ -1,5 +1,5 @@
 
-import { TUNING } from './config.js?v=1.3.3-sweep4';
+import { TUNING } from './config.js?v=1.4.2-smooth1';
 const DEG = Math.PI / 180, G = 9.81;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -41,7 +41,16 @@ this.touch = { closing: 0, into: 0, angle: 0, part: 'side', side: 0, rel: 0, x: 
 this.s = s; this.lat = lat; this.trackI = 0;
 this.throttle = 0; this.brake = 0; this.handbrake = 0;
 this.events.length = 0;
-this.locate();
+this.locate(); this.y0 = this.y; this.rot0 = 0; this.dt0 = 0;
+}
+ahead(t) {
+this.back(); t = Math.min(t, 1 / 30); if (!(t > 1e-6) || !this.dt0) return; const O = (this.own ||= {}), k = Math.min(1, t / this.dt0);
+O.x = this.x; O.y = this.y; O.z = this.z; O.psi = this.psi; O.rot = this.wheelRot;
+O.sx = this.x += this.vx * t; O.sz = this.z += this.vz * t; O.sp = this.psi += this.r * t; this.y += (this.y - this.y0) * k; this.wheelRot += (this.wheelRot - this.rot0) * k; this.shown = true;
+}
+back() {
+if (!this.shown) return; this.shown = false; const O = this.own; if (this.x !== O.sx || this.z !== O.sz || this.psi !== O.sp) return;
+this.x = O.x; this.y = O.y; this.z = O.z; this.psi = O.psi; this.wheelRot = O.rot;
 }
 between(A, before = A.calmBefore ?? 40, after = A.calmAfter ?? 25, rampM = A.calmRamp ?? 20) {
 const Z = this.track.zones; if (!Z || !Z.length) return 0;
@@ -64,6 +73,7 @@ this.y = this.track.heightAt(q.i, q.f);
 return q;
 }
 step(dt, inp) {
+this.back(); this.y0 = this.y; this.rot0 = this.wheelRot; this.dt0 = dt;
 const TT = this.T, C = TT.car, T = TT.tires, S = TT.steer, A = TT.assist;
 const m = C.mass, L = C.wheelbase, b = L * C.frontWeight, a = L - b;
 const I = m * a * b * C.yawInertiaScale;

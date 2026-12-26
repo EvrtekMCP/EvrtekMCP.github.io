@@ -1,8 +1,8 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep4';
-import * as ART from './art.js?v=1.3.3-sweep4';
-import { view } from './fit.js?v=1.3.3-sweep4';
-import { sweep } from './sweep.js?v=1.3.3-sweep4';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.4.2-smooth1';
+import * as ART from './art.js?v=1.4.2-smooth1';
+import { view } from './fit.js?v=1.4.2-smooth1';
+import { sweep } from './sweep.js?v=1.4.2-smooth1';
 const LONG = 1.2, SWING = 2.5, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, k) => a + (b - a) * k, soft = (k) => (k = clamp(k, 0, 1), k * k * (3 - 2 * k));
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
@@ -18,10 +18,10 @@ if (sure || B.t > 0.4) this.end();
 addEventListener('keydown', press, true); addEventListener('pointerdown', press, true);
 }
 get on() { return !!this.beat; }
+words(o) { const el = document.createElement('div'); el.className = 'finbeat'; el.innerHTML = `<div class="fbw">${ART.glow(o.word, o.glow || '#ff3fa4', 'lg', 1.35)}${ART.title(o.word, '', o.tone || 'chrome', 1.35)}</div><div class="fbn num ${o.best ? 'best' : ''}">${o.num}</div>`; return el; }
 start(o, then) {
 if (!sweep('finish')) { then(); return; }
-const g = this.g, el = document.createElement('div'); el.className = 'finbeat';
-el.innerHTML = `<div class="fbw">${ART.glow(o.word, o.glow || '#ff3fa4', 'lg', 1.35)}${ART.title(o.word, '', o.tone || 'chrome', 1.35)}</div><div class="fbn num ${o.best ? 'best' : ''}">${o.num}</div>`;
+const g = this.g, el = this.words(o);
 g.ui.el.appendChild(el); this.beat = { el, then, t: 0, at: performance.now(), hit: false, still: still() }; this.rig = null;
 if (g.world.gate) g.world.gate.lights(0);
 }

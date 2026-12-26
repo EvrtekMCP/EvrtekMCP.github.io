@@ -1,13 +1,13 @@
 
-import { VERSION } from './config.js?v=1.3.3-sweep4';
-import * as G from './garage.js?v=1.3.3-sweep4';
-import * as EM from './emblems.js?v=1.3.3-sweep4';
-import * as ART from './art.js?v=1.3.3-sweep4';
-import { rank, tierOf, toneOf } from './ranks.js?v=1.3.3-sweep4';
-import { REGIONS } from './courses/index.js?v=1.3.3-sweep4';
-import { carById, bodyOf } from './data/cars.js?v=1.3.3-sweep4';
-import * as CB from './classbadges.js?v=1.3.3-sweep4';
-import { sweep } from './sweep.js?v=1.3.3-sweep4';
+import { VERSION } from './config.js?v=1.4.2-smooth1';
+import * as G from './garage.js?v=1.4.2-smooth1';
+import * as EM from './emblems.js?v=1.4.2-smooth1';
+import * as ART from './art.js?v=1.4.2-smooth1';
+import { rank, tierOf, toneOf } from './ranks.js?v=1.4.2-smooth1';
+import { REGIONS } from './courses/index.js?v=1.4.2-smooth1';
+import { carById, bodyOf } from './data/cars.js?v=1.4.2-smooth1';
+import * as CB from './classbadges.js?v=1.4.2-smooth1';
+import { sweep } from './sweep.js?v=1.4.2-smooth1';
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 export const stamped = (p) => `${p}?v=${VERSION}`;
 const pct = (f) => (Math.max(0, Math.min(1, f)) * 100).toFixed(1) + '%';

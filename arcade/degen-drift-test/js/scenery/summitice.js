@@ -1,9 +1,9 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep4';
-import { vnoise } from '../world.js?v=1.3.3-sweep4';
-import * as Rock from './alpinerock.js?v=1.3.3-sweep4';
-import { WIND } from './summitart.js?v=1.3.3-sweep4';
-import { SB, handOf } from './summitalp.js?v=1.3.3-sweep4';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.2-smooth1';
+import { vnoise } from '../world.js?v=1.4.2-smooth1';
+import * as Rock from './alpinerock.js?v=1.4.2-smooth1';
+import { WIND } from './summitart.js?v=1.4.2-smooth1';
+import { SB, handOf } from './summitalp.js?v=1.4.2-smooth1';
 export function snowMesh() {
 const pos = [], nrm = [], col = [], uv = [], idx = [], L = [0, 0, 0];
 return {

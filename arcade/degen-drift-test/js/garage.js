@@ -1,14 +1,14 @@
 
-import { TUNING } from './config.js?v=1.3.3-sweep4';
-import { CARS, STARTERS, carById } from './data/cars.js?v=1.3.3-sweep4';
-import { tally } from './career.js?v=1.3.3-sweep4';
-import * as ST from './stats.js?v=1.3.3-sweep4';
-import { CATEGORIES, COSMETICS, SETUP, category, cosmetic } from './data/upgrades.js?v=1.3.3-sweep4';
-import { COURSES, REGIONS } from './courses/index.js?v=1.3.3-sweep4';
-import { FOES } from './data/foes.js?v=1.3.3-sweep4';
-import { SLOT_COUNT, META, activeSlot, slotKey, slotKeys, LEGACY } from './slots.js?v=1.3.3-sweep4';
-import { STORE } from './store.js?v=1.3.3-sweep4';
-import { valid as validName, check as checkName } from './playername.js?v=1.3.3-sweep4';
+import { TUNING } from './config.js?v=1.4.2-smooth1';
+import { CARS, STARTERS, carById } from './data/cars.js?v=1.4.2-smooth1';
+import { tally } from './career.js?v=1.4.2-smooth1';
+import * as ST from './stats.js?v=1.4.2-smooth1';
+import { CATEGORIES, COSMETICS, SETUP, category, cosmetic } from './data/upgrades.js?v=1.4.2-smooth1';
+import { COURSES, REGIONS } from './courses/index.js?v=1.4.2-smooth1';
+import { FOES } from './data/foes.js?v=1.4.2-smooth1';
+import { SLOT_COUNT, META, activeSlot, slotKey, slotKeys, LEGACY } from './slots.js?v=1.4.2-smooth1';
+import { STORE } from './store.js?v=1.4.2-smooth1';
+import { valid as validName, check as checkName } from './playername.js?v=1.4.2-smooth1';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const PARTS = ['engine', 'fl', 'fr', 'rl', 'rr', 'body'];
 export const PART_NAMES = { engine: 'Engine', fl: 'Front left', fr: 'Front right', rl: 'Rear left', rr: 'Rear right', body: 'Bodywork' };

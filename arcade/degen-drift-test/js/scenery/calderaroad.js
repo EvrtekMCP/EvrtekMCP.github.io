@@ -1,10 +1,10 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep4';
-import * as Alp from './alpinerock.js?v=1.3.3-sweep4';
-import * as KIT from './calderakit.js?v=1.3.3-sweep4';
-import * as D from './detail.js?v=1.3.3-sweep4';
-import { column } from './calderarock.js?v=1.3.3-sweep4';
-import { SAFE } from '../glsafe.js?v=1.3.3-sweep4';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.2-smooth1';
+import * as Alp from './alpinerock.js?v=1.4.2-smooth1';
+import * as KIT from './calderakit.js?v=1.4.2-smooth1';
+import * as D from './detail.js?v=1.4.2-smooth1';
+import { column } from './calderarock.js?v=1.4.2-smooth1';
+import { SAFE } from '../glsafe.js?v=1.4.2-smooth1';
 const fogU = () => THREE.UniformsUtils.clone(THREE.UniformsLib.fog);
 const B = { flow: 0, coast: 1, cut: 2, ruin: 3, tephra: 4, fumarole: 5, burnt: 6, rim: 7, glass: 8 };
 function landAt(ctx, AL, x, z, m = 20) {

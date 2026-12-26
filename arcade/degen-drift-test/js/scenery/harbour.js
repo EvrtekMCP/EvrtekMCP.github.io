@@ -1,14 +1,14 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.3.3-sweep4';
-import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.3.3-sweep4';
-import * as K from './kit.js?v=1.3.3-sweep4';
-import * as D from './detail.js?v=1.3.3-sweep4';
-import * as P from './props.js?v=1.3.3-sweep4';
-import { plan } from './harbourplan.js?v=1.3.3-sweep4';
-import * as DK from './harbourdocks.js?v=1.3.3-sweep4';
-import * as ART from './harbourart.js?v=1.3.3-sweep4';
-import * as AART from './alpineart.js?v=1.3.3-sweep4';
-import { sweep } from '../sweep.js?v=1.3.3-sweep4';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.2-smooth1';
+import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.4.2-smooth1';
+import * as K from './kit.js?v=1.4.2-smooth1';
+import * as D from './detail.js?v=1.4.2-smooth1';
+import * as P from './props.js?v=1.4.2-smooth1';
+import { plan } from './harbourplan.js?v=1.4.2-smooth1';
+import * as DK from './harbourdocks.js?v=1.4.2-smooth1';
+import * as ART from './harbourart.js?v=1.4.2-smooth1';
+import * as AART from './alpineart.js?v=1.4.2-smooth1';
+import { sweep } from '../sweep.js?v=1.4.2-smooth1';
 const C = (h) => new THREE.Color(h);
 const pass = (ctx) => ctx.course.dressing === 'harbour-pass';
 const H2 = (ctx) => ctx.full && ctx.tier >= 1;

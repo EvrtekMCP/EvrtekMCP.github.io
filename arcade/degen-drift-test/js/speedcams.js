@@ -1,7 +1,7 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.3.3-sweep4';
-import { colorGeom, mergeGeoms } from './world.js?v=1.3.3-sweep4';
-import { spd } from './access.js?v=1.3.3-sweep4';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.4.2-smooth1';
+import { colorGeom, mergeGeoms } from './world.js?v=1.4.2-smooth1';
+import { spd } from './access.js?v=1.4.2-smooth1';
 const CYAN = new THREE.Color('#36f2ff'), PINK = new THREE.Color('#ff3fa4');
 const STEEL = new THREE.Color(0.13, 0.12, 0.17), HEAD = new THREE.Color(0.62, 0.5, 0.1);
 const BOARD = { w: 5.4, wTunnel: 3.5, px: 420, py: 136 };
@@ -102,6 +102,7 @@ setBests(arr) { list.forEach((_, k) => { const v = Math.round((arr && arr[k]) ||
 best(k, kmh) { bests[k] = Math.round(kmh); hots[k] = true; draw(k); },
 flash(k, strength = 1) { fm.uniforms.which.value = k; amt = strength; t0 = now; burst.visible = true; },
 redraw() { list.forEach((_, k) => draw(k)); },
+rehearse(on) { face(g2, 0, on ? 142 : bests[0], on || hots[0]); tex.needsUpdate = true; },
 show(on) { group.visible = !!on; },
 update(t) { now = t; if (!burst.visible) return; const f = 1 - (t - t0) / FLASH_S; if (t0 < 0 || f <= 0 || f > 1.01) { burst.visible = false; return; } fm.uniforms.k.value = f * f * amt; },
 };
