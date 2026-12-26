@@ -1,6 +1,6 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.4.1';
-import { clamp, lerp, sub, add3, dot, cross, unit, boxOutline, ellOutline, lineOutline, ringOf, offsetRing } from './cargeo.js?v=1.4.1';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.4.2';
+import { clamp, lerp, sub, add3, dot, cross, unit, boxOutline, ellOutline, lineOutline, ringOf, offsetRing } from './cargeo.js?v=1.4.2';
 export const rgb = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
 export const BLACK = 0.11, DEEP = 0.06, SLAT = 0.24, METAL = 0.95, SEAM = 0.03;
 export const LAMP = 3.0;

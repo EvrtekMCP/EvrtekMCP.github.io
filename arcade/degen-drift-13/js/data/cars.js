@@ -1,5 +1,5 @@
 
-import { FOES } from './foes.js?v=1.4.1';
+import { FOES } from './foes.js?v=1.4.2';
 const ALL = [
 {
 id: 'kestrel', name: 'KESTREL', type: 'tuner', starter: true, cls: 'Street', engine: 'Turbo four', sound: 'turbo4', price: 6000, runs: 0, playable: true,

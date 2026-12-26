@@ -1,10 +1,10 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.1';
-import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.4.1';
-import * as K from './kit.js?v=1.4.1';
-import * as D from './detail.js?v=1.4.1';
-import * as P from './props.js?v=1.4.1';
-import * as A from './summitalp.js?v=1.4.1';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.2';
+import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.4.2';
+import * as K from './kit.js?v=1.4.2';
+import * as D from './detail.js?v=1.4.2';
+import * as P from './props.js?v=1.4.2';
+import * as A from './summitalp.js?v=1.4.2';
 const C = (h) => new THREE.Color(h);
 export function look(course, o = {}) {
 const base = {

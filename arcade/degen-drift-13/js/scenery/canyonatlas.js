@@ -1,6 +1,6 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.1';
-import { cardGeometry, rng } from './alpineart.js?v=1.4.1';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.2';
+import { cardGeometry, rng } from './alpineart.js?v=1.4.2';
 export const CELL = {
 sagA: [0, 0, 128, 384], sagB: [128, 0, 128, 384], sagC: [256, 0, 128, 384], sagD: [384, 0, 128, 384], sagE: [512, 0, 128, 384], ocotillo: [640, 0, 192, 384], joshua: [832, 0, 192, 384],
 mesquite: [0, 384, 256, 256], paloverde: [256, 384, 256, 256], cholla: [512, 384, 128, 256], chollaB: [640, 384, 128, 256], yucca: [768, 384, 128, 256], agave: [896, 384, 128, 256],

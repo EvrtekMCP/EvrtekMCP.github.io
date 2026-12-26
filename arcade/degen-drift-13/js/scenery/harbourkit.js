@@ -1,6 +1,6 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.1';
-import { merge } from './props.js?v=1.4.1';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.2';
+import { merge } from './props.js?v=1.4.2';
 const col = new THREE.Color();
 function part(g, hex, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, emit = 0 } = {}) {
 if (rx) g.rotateX(rx); if (rz) g.rotateZ(rz); if (ry) g.rotateY(ry);

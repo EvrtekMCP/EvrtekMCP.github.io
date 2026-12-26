@@ -1,10 +1,10 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.1';
-import * as KIT from './calderakit.js?v=1.4.1';
-import * as AK from './alpinekit.js?v=1.4.1';
-import * as D from './detail.js?v=1.4.1';
-import * as P from './props.js?v=1.4.1';
-import { spotOf } from './calderaland.js?v=1.4.1';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.2';
+import * as KIT from './calderakit.js?v=1.4.2';
+import * as AK from './alpinekit.js?v=1.4.2';
+import * as D from './detail.js?v=1.4.2';
+import * as P from './props.js?v=1.4.2';
+import { spotOf } from './calderaland.js?v=1.4.2';
 class Stamp {
 constructor(ctx) { this.ctx = ctx; this.pos = []; this.col = []; this.amb = [0, 0, 0]; this.L = [0, 0, 0]; }
 add(geo, x, y, z, ry = 0, s = 1, { aoH = 2, tint = 1, lamp = 0.6, sx = 1 } = {}) {

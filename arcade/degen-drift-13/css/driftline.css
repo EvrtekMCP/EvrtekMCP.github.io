@@ -73,6 +73,7 @@ html { font-size: clamp(13px, calc(0.55vw + 0.9 * var(--vh1, 1vh)), 19px); }
 .lt { display: block; height: 1.6rem; width: auto; max-width: 100%; filter: drop-shadow(0 0 0.55rem rgba(255,63,164,0.55)); }
 .hud { position: fixed; inset: var(--app-y) auto auto var(--app-x); width: var(--app-w); height: var(--app-h); pointer-events: none; z-index: 10; transition: opacity 0.3s; }
 .hud.off { opacity: 0; }
+.rehearse { position: fixed; inset: 0; z-index: 55; overflow: hidden; opacity: 0.008; } .rehearse, .rehearse * { pointer-events: none !important; }
 .hud .num, .num { font-variant-numeric: tabular-nums; }
 .hud-top { position: absolute; top: calc(0.5rem + var(--st)); left: 50%; transform: translateX(-50%); text-align: center; line-height: 1; }
 .total-label { font-size: 0.62rem; letter-spacing: 0.4em; color: rgba(233,224,255,0.75); font-weight: 800; padding-left: 0.4em; }

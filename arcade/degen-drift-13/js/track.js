@@ -1,5 +1,5 @@
 
-import { TUNING } from './config.js?v=1.4.1';
+import { TUNING } from './config.js?v=1.4.2';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const smooth = (t) => t * t * (3 - 2 * t);
 const EDGE_GAP = 3.25;

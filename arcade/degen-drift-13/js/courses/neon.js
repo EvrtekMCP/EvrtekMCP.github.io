@@ -1,5 +1,5 @@
 
-import { course } from './route.js?v=1.4.1';
+import { course } from './route.js?v=1.4.2';
 export const AFTERGLOW = course({
 id: 'afterglow-boulevard', name: 'AFTERGLOW BOULEVARD', region: 'neon', difficulty: 64, scenery: 'neon',
 blurb: 'Long boulevards, square corners and a quick flick by the plaza. Those walls are closer than they look.',

@@ -1,10 +1,10 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.1';
-import * as K from './kit.js?v=1.4.1';
-import * as D from './detail.js?v=1.4.1';
-import * as PR from './props.js?v=1.4.1';
-import * as HK from './harbourkit.js?v=1.4.1';
-import * as AK from './alpinekit.js?v=1.4.1';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.2';
+import * as K from './kit.js?v=1.4.2';
+import * as D from './detail.js?v=1.4.2';
+import * as PR from './props.js?v=1.4.2';
+import * as HK from './harbourkit.js?v=1.4.2';
+import * as AK from './alpinekit.js?v=1.4.2';
 const C = (h) => new THREE.Color(h), PI = Math.PI, WARM = [1, 0.78, 0.5], WHITE = [1, 0.94, 0.82], SOD = [1, 0.66, 0.3];
 const NEON = ['#ff3fa4', '#36f2ff', '#ffd23f', '#7dff6a'].map(C);
 const shedLamps = (out, sheds, y) => { for (const [cx, cz, len, wid, , ry] of sheds) { const ux = Math.cos(ry), uz = -Math.sin(ry); for (const sd of [1, -1]) { const nx = Math.sin(ry) * sd, nz = Math.cos(ry) * sd; for (let t = -len / 2 + 9; t < len / 2 - 4; t += 18) out.push([cx + ux * t + nx * (wid / 2 + 4), y + 7, cz + uz * t + nz * (wid / 2 + 4), WARM, 0.55, 15]); } } };

@@ -1,5 +1,5 @@
 
-import { SOUND, VERSION } from './config.js?v=1.4.1';
+import { SOUND, VERSION } from './config.js?v=1.4.2';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const LOUD = typeof location !== 'undefined' && new URLSearchParams(location.search).getAll('debug').includes('sound');
 const IOS = typeof navigator !== 'undefined' && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));

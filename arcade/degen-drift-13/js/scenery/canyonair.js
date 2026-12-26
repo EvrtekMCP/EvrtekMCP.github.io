@@ -1,12 +1,12 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.1';
-import { SAFE } from '../glsafe.js?v=1.4.1';
-import { sweep } from '../sweep.js?v=1.4.1';
-import * as ART from './canyonart.js?v=1.4.1';
-import * as AT from './canyonatlas.js?v=1.4.1';
-import * as D from './detail.js?v=1.4.1';
-import { sparks } from './alpineair.js?v=1.4.1';
-import { BIOME } from './canyonland.js?v=1.4.1';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.2';
+import { SAFE } from '../glsafe.js?v=1.4.2';
+import { sweep } from '../sweep.js?v=1.4.2';
+import * as ART from './canyonart.js?v=1.4.2';
+import * as AT from './canyonatlas.js?v=1.4.2';
+import * as D from './detail.js?v=1.4.2';
+import { sparks } from './alpineair.js?v=1.4.2';
+import { BIOME } from './canyonland.js?v=1.4.2';
 export { sparks };
 const { g3, f, fogU } = ART;
 export function mesas(ctx, AL) {

@@ -1,5 +1,5 @@
 
-import { BARS } from './stats.js?v=1.4.1';
+import { BARS } from './stats.js?v=1.4.2';
 const f1 = (v) => Math.max(0, Math.min(100, v)).toFixed(1);
 export function barsHtml(now, next = null, cls = '') {
 const rows = BARS.map(({ id, name }) => {

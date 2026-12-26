@@ -1,8 +1,8 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.4.1';
-import { RAYS, PRE, COMBINE } from './post.js?v=1.4.1';
-import { sweep } from './sweep.js?v=1.4.1';
-import { SAFE } from './glsafe.js?v=1.4.1';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.4.2';
+import { RAYS, PRE, COMBINE } from './post.js?v=1.4.2';
+import { sweep } from './sweep.js?v=1.4.2';
+import { SAFE } from './glsafe.js?v=1.4.2';
 const HASH = 'float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }';
 const MASK = `uniform sampler2D tex; uniform sampler2D tDepth; uniform vec2 texel; uniform vec2 uSun; uniform float uAsp; varying vec2 vUv;${SAFE}
 vec3 t(vec2 o) { vec2 q = vUv + texel * o; return min(ddSafe(texture2D(tex, q).rgb), vec3(1.6)) * step(0.99995, texture2D(tDepth, q).x); }
@@ -98,6 +98,11 @@ cam.getWorldDirection(_f); let best = null, bk = 0;
 for (const L of [RAYS.on ? RAYS : null, ...(PRE.lights || [])]) { if (!L) continue; const k = (0.3 + 0.3 * L.k) * clamp((_f.dot(L.dir) - 0.12) * 2.2, 0, 1); if (k > bk) { bk = k; best = L; } }
 return best ? { L: best, k: bk } : null;
 }
+size() {
+const P = this.post, w = Math.max(1, P.w >> 2), h = Math.max(1, P.h >> 2);
+if (!this.a) { const o = { type: P.type, depthBuffer: false }; this.a = new THREE.WebGLRenderTarget(w, h, o); this.b = new THREE.WebGLRenderTarget(w, h, o); } else if (this.a.width !== w || this.a.height !== h) { this.a.setSize(w, h); this.b.setSize(w, h); }
+}
+spare() { const P = this.post, M = this.mMask.uniforms, D = this.mDraw.uniforms; this.size(); M.tex.value = P.rt.texture; M.tDepth.value = P.rt.depthTexture; P.pass(this.mMask, this.a); D.tex.value = this.a.texture; P.pass(this.mDraw, this.b); }
 finish(cam) {
 const P = this.post, U = this.m.uniforms, r = P.r, asp = P.w / P.h;
 U.uWide.value = asp; U.uBlur.value = 0;
@@ -111,8 +116,7 @@ for (let i = 0; i < 2; i++) this.box(cam, i, this.cars[i]);
 U.uShaft.value.set(0, 0, 0);
 const S = this.o.shafts && cam.isPerspectiveCamera ? this.light(cam) : null;
 if (S) {
-const w = Math.max(1, P.w >> 2), h = Math.max(1, P.h >> 2);
-if (!this.a) { const o = { type: P.type, depthBuffer: false }; this.a = new THREE.WebGLRenderTarget(w, h, o); this.b = new THREE.WebGLRenderTarget(w, h, o); } else if (this.a.width !== w || this.a.height !== h) { this.a.setSize(w, h); this.b.setSize(w, h); }
+this.size();
 _p.copy(cam.position).addScaledVector(S.L.dir, 1000).project(cam); const sx = _p.x * 0.5 + 0.5, sy = _p.y * 0.5 + 0.5;
 const M = this.mMask.uniforms, D = this.mDraw.uniforms;
 M.tex.value = P.rt.texture; M.tDepth.value = P.rt.depthTexture; M.texel.value.set(1 / P.w, 1 / P.h); M.uSun.value.set(sx, sy); M.uAsp.value = asp; P.pass(this.mMask, this.a);

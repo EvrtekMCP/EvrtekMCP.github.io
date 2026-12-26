@@ -1,6 +1,6 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.4.1';
-import { Geo, clamp, lerp } from './cargeo.js?v=1.4.1';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.4.2';
+import { Geo, clamp, lerp } from './cargeo.js?v=1.4.2';
 const TYRE = 36, RIM = 32, DISC = 24, HUB = 14;
 const rgb = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
 function lathe(g, prof, seg, col) {

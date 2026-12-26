@@ -1,8 +1,8 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.1';
-import { colorGeom, mergeGeoms } from '../world.js?v=1.4.1';
-import { facadeMaterial } from './city.js?v=1.4.1';
-import { photoSet } from './phototex.js?v=1.4.1';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.2';
+import { colorGeom, mergeGeoms } from '../world.js?v=1.4.2';
+import { facadeMaterial } from './city.js?v=1.4.2';
+import { photoSet } from './phototex.js?v=1.4.2';
 const FACADE_PHOTOS = ['red_brick_03', 'beige_wall_001', 'concrete_wall_003', 'medieval_blocks_03', 'factory_wall', 'concrete_layers_02'];
 const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), eu = new THREE.Euler(), v3 = new THREE.Vector3(), sc = new THREE.Vector3();
 function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }

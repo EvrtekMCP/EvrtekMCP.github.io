@@ -1,22 +1,22 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.1';
-import { TUNING } from '../config.js?v=1.4.1';
-import { Car } from '../car.js?v=1.4.1';
-import { CarMesh } from '../carmesh.js?v=1.4.1';
-import { Surface } from '../carsurface.js?v=1.4.1';
-import { carById, bodyOf } from '../data/cars.js?v=1.4.1';
-import { foeById } from '../data/foes.js?v=1.4.1';
-import * as G from '../garage.js?v=1.4.1';
-import * as S from './slips.js?v=1.4.1';
-import { countDuel, emit, tally, most } from '../career.js?v=1.4.1';
-import { DUELS, RULES, Leg, verdict, suddenDeath, playerLeads, duelPay, carTune, carProgress, duelCfg } from './duel.js?v=1.4.1';
-import { Rival } from './rival.js?v=1.4.1';
-import { RivalVoice } from './voice.js?v=1.4.1';
-import { view } from '../fit.js?v=1.4.1';
-import { sweep } from '../sweep.js?v=1.4.1';
-import { stamped } from '../levelui.js?v=1.4.1';
-import { slotKey } from '../slots.js?v=1.4.1';
-import { STORE } from '../store.js?v=1.4.1';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.2';
+import { TUNING } from '../config.js?v=1.4.2';
+import { Car } from '../car.js?v=1.4.2';
+import { CarMesh } from '../carmesh.js?v=1.4.2';
+import { Surface } from '../carsurface.js?v=1.4.2';
+import { carById, bodyOf } from '../data/cars.js?v=1.4.2';
+import { foeById } from '../data/foes.js?v=1.4.2';
+import * as G from '../garage.js?v=1.4.2';
+import * as S from './slips.js?v=1.4.2';
+import { countDuel, emit, tally, most } from '../career.js?v=1.4.2';
+import { DUELS, RULES, Leg, verdict, suddenDeath, playerLeads, duelPay, carTune, carProgress, duelCfg } from './duel.js?v=1.4.2';
+import { Rival } from './rival.js?v=1.4.2';
+import { RivalVoice } from './voice.js?v=1.4.2';
+import { view } from '../fit.js?v=1.4.2';
+import { sweep } from '../sweep.js?v=1.4.2';
+import { stamped } from '../levelui.js?v=1.4.2';
+import { slotKey } from '../slots.js?v=1.4.2';
+import { STORE } from '../store.js?v=1.4.2';
 const H = 1 / 120;
 export const record = () => { try { const k = slotKey('duels'); return (k && JSON.parse(STORE.getItem(k) || '{}')) || {}; } catch (e) { return {}; } };
 const keep = (r) => { try { const k = slotKey('duels'); if (k) STORE.setItem(k, JSON.stringify(r)); } catch (e) { } };
@@ -40,6 +40,7 @@ this.m = {};
 game.hud.attach(this);
 }
 cfg() { const id = this.g.course.id; if (this.active && this.dc && this.dcId === id) return this.dc; const x = duelCfg(id, this.g.progress); if (this.active) { this.dc = x; this.dcId = id; } return x; }
+pictures(foe = this.cfg().foe) { return [stamped('art/foes/' + foe + '-portrait.webp'), stamped('art/rivals/tag-' + foe + '.svg')]; }
 start() {
 const c = this.g.course; if (!c.duel || !DUELS[c.id]) return false;
 const foe = DUELS[c.id].foe; this.slips = this.ui.slips ? this.ui.slips.lights(foe) : null;
@@ -76,8 +77,8 @@ this.e['h-duel'].classList.toggle('slips', !!this.slips);
 const role = this.calls ? (lead ? 'LEAD RUN' : 'CHASE RUN') : lead ? 'YOU LEAD' : 'YOU CHASE';
 this.e['d-leg'].textContent = (this.slips ? 'SLIPS · ' : '') + (this.legNo === 3 ? `ONE MORE TIME · ${role}` : `LEG ${this.legNo} OF 2 · ${role}`);
 this.e['d-tagname'].textContent = cfg.who;
-const crew = stamped('art/rivals/tag-' + cfg.foe + '.svg'); if (this.e['d-crew'].getAttribute('src') !== crew) this.e['d-crew'].src = crew;
-if (this.calls) { const F = foeById(cfg.foe) || {}; g.hud.root.style.setProperty('--foe', F.c1 || '#ff3fa4'); this.face = stamped('art/foes/' + cfg.foe + '-portrait.webp'); g.hud.root.style.setProperty('--fx', (FACE[cfg.foe] || 45) + '%'); this.back.querySelector('img').src = this.face; this.sideWas = 0; this.flipAt = -9; this.back.style.opacity = 0; }
+const [face, crew] = this.pictures(cfg.foe); if (this.e['d-crew'].getAttribute('src') !== crew) this.e['d-crew'].src = crew;
+if (this.calls) { const F = foeById(cfg.foe) || {}; g.hud.root.style.setProperty('--foe', F.c1 || '#ff3fa4'); this.face = face; g.hud.root.style.setProperty('--fx', (FACE[cfg.foe] || 45) + '%'); this.back.querySelector('img').src = this.face; this.sideWas = 0; this.flipAt = -9; this.back.style.opacity = 0; }
 g.hud.msg(this.legNo === 3 ? 'ONE MORE TIME' : lead ? `LEG ${this.legNo}: LEAD` : `LEG ${this.legNo}: CHASE`);
 }
 needsPrep() { const g = this.g, cfg = this.cfg(); return !!cfg && (!this.rival || this.rival.track !== g.track || this.rivalId !== cfg.rival); }
@@ -169,7 +170,7 @@ requestAnimationFrame(tick);
 }
 frame(car, sc, run) {
 if (!this.active || !this.leg) return;
-const g = this.g, leg = this.leg, r = this.rival;
+const g = this.g, leg = this.leg, r = this.rival; g.car.back(); r.back();
 const dt = Math.max(0, run.time - this.lastT); this.lastT = run.time;
 if (this.voice && g.sound && g.sound.ctx && this.voice.ctx !== g.sound.ctx) this.voice = null;
 if (!this.voice && g.sound && g.sound.mod) this.hearRival();
@@ -181,6 +182,7 @@ let n = 0;
 while (this.acc >= H && n < 12) { this.acc -= H; n++; leg.step(H); this.smoke(H); }
 for (const ev of leg.events.splice(0)) this.event(ev);
 if (leg.done && g.state === 'run') { this.endLeg(); return; }
+r.ahead(this.acc); g.car.ahead(g.acc);
 } else leg.step(0, false);
 this.skids(g.state === 'run');
 g.world.lightAt(r.trackI, this.light);

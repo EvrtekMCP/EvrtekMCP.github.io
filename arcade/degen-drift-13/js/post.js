@@ -1,8 +1,8 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.4.1';
-import { QSTATE } from './quality.js?v=1.4.1';
-import { sweep } from './sweep.js?v=1.4.1';
-import { SAFE } from './glsafe.js?v=1.4.1';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.4.2';
+import { QSTATE } from './quality.js?v=1.4.2';
+import { sweep } from './sweep.js?v=1.4.2';
+import { SAFE } from './glsafe.js?v=1.4.2';
 export const PRE = { fn: null, lights: null };
 const PIC = sweep('speedblur') || sweep('sunshafts') || sweep('grade');
 export const NEAR = { on: false, fn: null, u: { tNear: { value: null }, tLight: { value: null }, uNear: { value: new THREE.Vector2() }, uBeamC: { value: new THREE.Color() }, uHeat: { value: new THREE.Vector4(0, 0, 1, 0) }, uNearT: { value: 0 }, uNearA: { value: 1 } } };
@@ -27,7 +27,6 @@ void main() {
   gl_FragColor = vec4(acc * (1.0 / 16.0) * uCol * uK * (1.0 - smoothstep(0.15, 1.25, dist)), 1.0);
 }`;
 const _sv = new THREE.Vector3(), _fw = new THREE.Vector3();
-const ULTRA_ROOM = 9.5;
 const STRENGTH = 0.2;
 const VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const LEGACY = {
@@ -133,7 +132,7 @@ if (NEAR.on) for (const m of [this.mBright, this.mCombine]) { m.defines = { NEAR
 const ext = renderer.extensions;
 this.type = ext.has('EXT_color_buffer_half_float') || ext.has('EXT_color_buffer_float') ? THREE.HalfFloatType : THREE.UnsignedByteType;
 this.rt = null; this.levels = 5; this.ao = true;
-this.tq = null; this.pend = []; this.gpu = []; this.fails = 0;
+this.tq = null; this.pend = []; this.gpu = [];
 try { const gl = renderer.getContext(); this.tq = gl.getExtension && gl.getExtension('EXT_disjoint_timer_query_webgl2'); } catch (e) { this.tq = null; }
 }
 setSize() {
@@ -148,13 +147,22 @@ this.qa = new THREE.WebGLRenderTarget(...lv(1), o); this.qb = new THREE.WebGLRen
 this.w = w; this.h = h;
 }
 pass(mat, target) { this.quad.material = mat; this.r.setRenderTarget(target); this.r.render(this.scene, this.cam); }
+more() { return (this.asked ||= !PIC ? Promise.resolve() : import('./picture.js?v=1.4.2').then((m) => { const pic = new m.Picture(this); return this.link([pic.m], [pic.mMask, pic.mDraw]).then(() => { this.pic = pic; }); }).catch((e) => console.warn('picture.js: ' + e.message))); }
+link(screen, target) {
+const r = this.r, was = r.getRenderTarget(), go = (list, rt) => { const s = new THREE.Scene(); for (const m of list) s.add(new THREE.Mesh(this.quad.geometry, m)); r.setRenderTarget(rt); return r.compileAsync(s, this.cam); };
+try { return Promise.all([go(screen, null), go(target, (this.any ||= new THREE.WebGLRenderTarget(1, 1)))]); } finally { r.setRenderTarget(was); }
+}
+spare() {
+if (this.pic && this.pic.o.shafts) { this.pic.spare(); return; }
+const r = this.r, u = this.mRays.uniforms, ac = r.autoClear; r.autoClear = false; u.tex.value = this.rt.texture; u.tDepth.value = this.rt.depthTexture; this.pass(this.mRays, this.mips[0]); r.autoClear = ac;
+}
 render(scene, camera, on, flash = 0) {
 const r = this.r;
 const world = PRE.fn ? PRE.fn(r, scene, camera) : false;
 if (NEAR.fn) NEAR.fn(this, scene, camera, on && world ? 1 : 0);
 if (!on) { r.setRenderTarget(null); r.render(scene, camera); return; }
 if (!this.rt) this.setSize();
-if (PIC && !this.asked) { this.asked = 1; import('./picture.js?v=1.4.1').then((m) => { this.pic = new m.Picture(this); }).catch((e) => console.warn('picture.js: ' + e.message)); }
+this.more();
 const q = world ? this.probeBegin() : null, ultra = QSTATE.ultra;
 r.setRenderTarget(this.rt); r.render(scene, camera);
 if (NEAR.fn && world) NEAR.fn(this, scene, camera, 2);
@@ -197,7 +205,7 @@ if (this.pic && this.pic.grade) this.pic.finish(camera); else this.pass(this.mCo
 if (q) this.probeEnd(q);
 }
 probeBegin() {
-if (!QSTATE.probe || !this.tq) return null;
+if (!QSTATE.probe || !QSTATE.race || !this.tq) return null;
 const gl = this.r.getContext();
 if (gl.getQuery(this.tq.TIME_ELAPSED_EXT, gl.CURRENT_QUERY)) return null;
 const q = gl.createQuery(); gl.beginQuery(this.tq.TIME_ELAPSED_EXT, q); return q;
@@ -211,8 +219,7 @@ gl.deleteQuery(x); this.pend.splice(i, 1);
 }
 if (this.gpu.length < 150) return;
 const s = this.gpu.slice(30).sort((a, b) => a - b), med = s[s.length >> 1]; this.gpu.length = 0; this.lastProbe = med;
-if (med * Math.max(1.5, QSTATE.ultraX) <= ULTRA_ROOM) { if (QSTATE.promote) QSTATE.promote(med); }
-else if (++this.fails >= 4 && QSTATE.giveUp) QSTATE.giveUp();
+if (QSTATE.timed) QSTATE.timed(med);
 }
 }
 

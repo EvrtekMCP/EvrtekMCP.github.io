@@ -1,6 +1,6 @@
 
-import { sweep } from './sweep.js?v=1.4.1';
-import { outlineOf } from './carbodies.js?v=1.4.1';
+import { sweep } from './sweep.js?v=1.4.2';
+import { outlineOf } from './carbodies.js?v=1.4.2';
 const GLYPH = {
 A: [5, 'M0 10V2.2L2.2 0H2.8L5 2.2V10M0 6H5'],
 D: [5, 'M0 0H3.2L5 1.8V8.2L3.2 10H0Z'],

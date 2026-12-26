@@ -1,11 +1,11 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.1';
-import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.4.1';
-import * as K from './kit.js?v=1.4.1';
-import * as D from './detail.js?v=1.4.1';
-import * as P from './props.js?v=1.4.1';
-import * as CL from './citylife.js?v=1.4.1';
-import * as CT from './citytypes.js?v=1.4.1';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.2';
+import { sstep, fbm, colorGeom, mergeGeoms } from '../world.js?v=1.4.2';
+import * as K from './kit.js?v=1.4.2';
+import * as D from './detail.js?v=1.4.2';
+import * as P from './props.js?v=1.4.2';
+import * as CL from './citylife.js?v=1.4.2';
+import * as CT from './citytypes.js?v=1.4.2';
 const C = (h) => new THREE.Color(h);
 const HUES = [0.08, 0.24];
 const STYLES = [[2.6, 3.6, 0.64, 0.5], [3.6, 3.6, 0.9, 0.44], [1.9, 3.5, 0.86, 0.78], [3.0, 3.1, 0.46, 0.52], [2.6, 3.6, 0.64, 0.5], [1.5, 3.4, 0.7, 0.6]];

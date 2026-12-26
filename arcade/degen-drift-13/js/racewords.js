@@ -1,8 +1,8 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.4.1';
-import * as ART from './art.js?v=1.4.1';
-import { view } from './fit.js?v=1.4.1';
-import { sweep } from './sweep.js?v=1.4.1';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.4.2';
+import * as ART from './art.js?v=1.4.2';
+import { view } from './fit.js?v=1.4.2';
+import { sweep } from './sweep.js?v=1.4.2';
 const TONE = { 3: ['red', '#ff2d55'], 2: ['hot', '#ff7a3c'], 1: ['gold2', '#ffb347'], 0: ['green', '#2dff9a'] };
 const TURN = '<svg class="wwi" viewBox="0 0 44 40" aria-hidden="true"><path d="M8 35V18.5C8 10.5 13.5 6 20.5 6S33 10.5 33 18.5V25" fill="none" stroke="#14072a" stroke-width="10" stroke-linecap="square"/><path d="M22.5 21.5H43.5L33 35.5Z" fill="#14072a" stroke="#14072a" stroke-width="4" stroke-linejoin="round"/><path d="M8 35V18.5C8 10.5 13.5 6 20.5 6S33 10.5 33 18.5V25" fill="none" stroke="#ff3d5a" stroke-width="5.6" stroke-linecap="square"/><path d="M24 22.5H42L33 34.5Z" fill="#ff3d5a"/></svg>';
 const G0 = 'M5.00 2.2V0H0.00V10H5.00V5.4H2.20', G1 = 'M5 0H1.5L0 1.5V8.5L1.5 10H5V6.1H3.5', word = (s) => s.split(G0).join(G1);

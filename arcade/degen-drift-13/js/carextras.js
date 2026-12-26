@@ -1,6 +1,6 @@
 
-import { clamp, lerp, add3, unit, cross } from './cargeo.js?v=1.4.1';
-import { BLACK, DEEP, SLAT, METAL, rgb } from './cardetails.js?v=1.4.1';
+import { clamp, lerp, add3, unit, cross } from './cargeo.js?v=1.4.2';
+import { BLACK, DEEP, SLAT, METAL, rgb } from './cardetails.js?v=1.4.2';
 function caps(G, rows, col, refA, refB) {
 for (const [r, ref] of [[rows[0], refA], [rows[rows.length - 1], refB]]) {
 if (!ref) continue; const p = r.slice(0, -1), c = [0, 1, 2].map((j) => p.reduce((s, q) => s + q[j], 0) / p.length);

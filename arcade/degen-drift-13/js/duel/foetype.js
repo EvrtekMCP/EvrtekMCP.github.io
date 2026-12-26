@@ -1,5 +1,5 @@
 
-import { VERSION } from '../config.js?v=1.4.1';
+import { VERSION } from '../config.js?v=1.4.2';
 let UID = 0;
 const R1 = (n) => Math.round(n * 10) / 10;
 const pt = (p) => R1(p[0]) + ' ' + R1(p[1]);

@@ -1,8 +1,8 @@
 
-import * as ART from './alpineart.js?v=1.4.1';
-import { BIOME, cover } from './alpine.js?v=1.4.1';
-import { fbm } from '../world.js?v=1.4.1';
-import * as Tree from './alpinetree.js?v=1.4.1';
+import * as ART from './alpineart.js?v=1.4.2';
+import { BIOME, cover } from './alpine.js?v=1.4.2';
+import { fbm } from '../world.js?v=1.4.2';
+import * as Tree from './alpinetree.js?v=1.4.2';
 const TREE = {
 spruce: [10, 25, 0.5, 0.012, 0.035], pine: [14, 27, 0.5, 0.016, 0.03], larch: [9, 21, 0.5, 0.022, 0.03], birch: [8, 15, 0.5, 0.03, 0.03],
 fir: [6, 15, 0.5, 0.012, 0.04], young: [2.2, 6, 0.5, 0.03, 0.05], snag: [6, 14, 0.5, 0.004, 0.04], sapling: [1.8, 5, 0.5, 0.04, 0.04],
