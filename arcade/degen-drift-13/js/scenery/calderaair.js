@@ -1,10 +1,10 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.0';
-import { vnoise } from '../world.js?v=1.4.0';
-import { SAFE } from '../glsafe.js?v=1.4.0';
-import * as ART from './calderaart.js?v=1.4.0';
-import * as D from './detail.js?v=1.4.0';
-import { sparks } from './alpineair.js?v=1.4.0';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.1';
+import { vnoise } from '../world.js?v=1.4.1';
+import { SAFE } from '../glsafe.js?v=1.4.1';
+import * as ART from './calderaart.js?v=1.4.1';
+import * as D from './detail.js?v=1.4.1';
+import { sparks } from './alpineair.js?v=1.4.1';
 const fogU = () => THREE.UniformsUtils.clone(THREE.UniformsLib.fog);
 const f = (n, d = 4) => Number(n).toFixed(d);
 export function build(ctx, { free }) {

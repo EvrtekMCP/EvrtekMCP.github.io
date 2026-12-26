@@ -1,13 +1,13 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.0';
-import { sstep, fbm, vnoise } from '../world.js?v=1.4.0';
-import * as ART from './canyonart.js?v=1.4.0';
-import * as Rock from './canyonrock.js?v=1.4.0';
-import * as Flora from './canyonflora.js?v=1.4.0';
-import * as Air from './canyonair.js?v=1.4.0';
-import * as Marks from './canyonmarks.js?v=1.4.0';
-import * as D from './detail.js?v=1.4.0';
-import { RAYS } from '../post.js?v=1.4.0';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.1';
+import { sstep, fbm, vnoise } from '../world.js?v=1.4.1';
+import * as ART from './canyonart.js?v=1.4.1';
+import * as Rock from './canyonrock.js?v=1.4.1';
+import * as Flora from './canyonflora.js?v=1.4.1';
+import * as Air from './canyonair.js?v=1.4.1';
+import * as Marks from './canyonmarks.js?v=1.4.1';
+import * as D from './detail.js?v=1.4.1';
+import { RAYS } from '../post.js?v=1.4.1';
 export const on = (ctx) => !!ctx.full && ctx.tier >= 1;
 export const BIOME = { flat: 0, wash: 1, cut: 2, town: 3, slot: 4, bench: 5, badland: 6 };
 const STEP = [[0, 0, 0, 0], [0, 0, 5.5, 0], [8, 6.5, 0, 0], [0, 0, 0, 0], [25, 21, 0, 0], [17, 0, 0, 10], [3.4, 2.6, 0, 0]];

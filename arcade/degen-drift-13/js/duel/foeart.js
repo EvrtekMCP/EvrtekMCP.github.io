@@ -1,5 +1,5 @@
 
-import { VERSION } from '../config.js?v=1.4.0';
+import { VERSION } from '../config.js?v=1.4.1';
 const url = (foe, kind) => `art/foes/${foe.id}-${kind}.webp?v=${VERSION}`;
 const FIG = {
 'mama-tsunami': {

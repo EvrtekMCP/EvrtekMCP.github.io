@@ -1,8 +1,8 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.4.0';
-import { TUNING } from './config.js?v=1.4.0';
-import { sweep } from './sweep.js?v=1.4.0';
-import { calm } from './access.js?v=1.4.0';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.4.1';
+import { TUNING } from './config.js?v=1.4.1';
+import { sweep } from './sweep.js?v=1.4.1';
+import { calm } from './access.js?v=1.4.1';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 const VIEW = { close: [-1.5, -0.4], chase: [0, 0], far: [2.2, 0.75] };

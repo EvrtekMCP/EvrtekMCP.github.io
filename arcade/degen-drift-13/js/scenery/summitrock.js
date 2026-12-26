@@ -1,6 +1,6 @@
 
-import { vnoise } from '../world.js?v=1.4.0';
-import { sweep } from '../sweep.js?v=1.4.0';
+import { vnoise } from '../world.js?v=1.4.1';
+import { sweep } from '../sweep.js?v=1.4.1';
 export function crag(F, o) {
 const S = o.sides || 11, B = o.beds || Math.max(4, Math.round(o.h / 6)), seed = o.seed || 1, c = Math.cos(o.rot || 0), sn = Math.sin(o.rot || 0), rings = [], crest = o.crest ?? 0.45;
 const tb = (b) => Math.pow(b / B, 0.85), tl = tb(B - 1);

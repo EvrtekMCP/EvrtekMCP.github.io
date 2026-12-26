@@ -1,7 +1,7 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.4.0';
-import { colorGeom, mergeGeoms } from './world.js?v=1.4.0';
-import { spd } from './access.js?v=1.4.0';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.4.1';
+import { colorGeom, mergeGeoms } from './world.js?v=1.4.1';
+import { spd } from './access.js?v=1.4.1';
 const CYAN = new THREE.Color('#36f2ff'), PINK = new THREE.Color('#ff3fa4');
 const STEEL = new THREE.Color(0.13, 0.12, 0.17), HEAD = new THREE.Color(0.62, 0.5, 0.1);
 const BOARD = { w: 5.4, wTunnel: 3.5, px: 420, py: 136 };

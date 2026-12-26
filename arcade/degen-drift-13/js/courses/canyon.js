@@ -1,5 +1,5 @@
 
-import { course } from './route.js?v=1.4.0';
+import { course } from './route.js?v=1.4.1';
 export const RED_MESA = course({
 id: 'red-mesa', name: 'RED MESA RUN', region: 'canyon', difficulty: 26, scenery: 'canyon',
 blurb: 'Big fast sweepers under the mesas. Hang one long slide and let the speed cash in.',

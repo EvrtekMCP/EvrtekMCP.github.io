@@ -1,8 +1,8 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.4.0';
-import { QSTATE } from './quality.js?v=1.4.0';
-import { sweep } from './sweep.js?v=1.4.0';
-import { SAFE } from './glsafe.js?v=1.4.0';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.4.1';
+import { QSTATE } from './quality.js?v=1.4.1';
+import { sweep } from './sweep.js?v=1.4.1';
+import { SAFE } from './glsafe.js?v=1.4.1';
 export const PRE = { fn: null, lights: null };
 const PIC = sweep('speedblur') || sweep('sunshafts') || sweep('grade');
 export const NEAR = { on: false, fn: null, u: { tNear: { value: null }, tLight: { value: null }, uNear: { value: new THREE.Vector2() }, uBeamC: { value: new THREE.Color() }, uHeat: { value: new THREE.Vector4(0, 0, 1, 0) }, uNearT: { value: 0 }, uNearA: { value: 1 } } };
@@ -154,7 +154,7 @@ const world = PRE.fn ? PRE.fn(r, scene, camera) : false;
 if (NEAR.fn) NEAR.fn(this, scene, camera, on && world ? 1 : 0);
 if (!on) { r.setRenderTarget(null); r.render(scene, camera); return; }
 if (!this.rt) this.setSize();
-if (PIC && !this.asked) { this.asked = 1; import('./picture.js?v=1.4.0').then((m) => { this.pic = new m.Picture(this); }).catch((e) => console.warn('picture.js: ' + e.message)); }
+if (PIC && !this.asked) { this.asked = 1; import('./picture.js?v=1.4.1').then((m) => { this.pic = new m.Picture(this); }).catch((e) => console.warn('picture.js: ' + e.message)); }
 const q = world ? this.probeBegin() : null, ultra = QSTATE.ultra;
 r.setRenderTarget(this.rt); r.render(scene, camera);
 if (NEAR.fn && world) NEAR.fn(this, scene, camera, 2);

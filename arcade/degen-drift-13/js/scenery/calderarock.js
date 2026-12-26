@@ -1,10 +1,10 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.0';
-import { vnoise } from '../world.js?v=1.4.0';
-import * as Alp from './alpinerock.js?v=1.4.0';
-import * as ART from './calderaart.js?v=1.4.0';
-import * as KIT from './calderakit.js?v=1.4.0';
-import * as D from './detail.js?v=1.4.0';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.1';
+import { vnoise } from '../world.js?v=1.4.1';
+import * as Alp from './alpinerock.js?v=1.4.1';
+import * as ART from './calderaart.js?v=1.4.1';
+import * as KIT from './calderakit.js?v=1.4.1';
+import * as D from './detail.js?v=1.4.1';
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const sst = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export function column(F, x, z, y0, y1, r, rot, seed, kind = 5, bevel = true) {

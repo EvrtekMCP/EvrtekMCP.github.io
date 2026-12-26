@@ -1,6 +1,6 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.4.0';
-import { letters } from './art.js?v=1.4.0';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.4.1';
+import { letters } from './art.js?v=1.4.1';
 const SKEW = Math.tan(12 * Math.PI / 180);
 export const SIGN = {
 gap: 1.9,

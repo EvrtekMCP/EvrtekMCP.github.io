@@ -1,5 +1,5 @@
 
-import { sweep } from './sweep.js?v=1.4.0';
+import { sweep } from './sweep.js?v=1.4.1';
 const LOW = sweep('phonetype') ? 480 : 430;
 const doc = document.documentElement;
 export const view = { x: 0, y: 0, w: Math.max(1, innerWidth), h: Math.max(1, innerHeight) };

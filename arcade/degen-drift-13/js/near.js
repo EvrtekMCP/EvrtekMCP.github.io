@@ -1,11 +1,11 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.4.0';
-import { QSTATE } from './quality.js?v=1.4.0';
-import { NEAR } from './post.js?v=1.4.0';
-import { PAL, sunDir } from './look.js?v=1.4.0';
-import { TUNING } from './config.js?v=1.4.0';
-import { Smoke } from './fx.js?v=1.4.0';
-import { sweep } from './sweep.js?v=1.4.0';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.4.1';
+import { QSTATE } from './quality.js?v=1.4.1';
+import { NEAR } from './post.js?v=1.4.1';
+import { PAL, sunDir } from './look.js?v=1.4.1';
+import { TUNING } from './config.js?v=1.4.1';
+import { Smoke } from './fx.js?v=1.4.1';
+import { sweep } from './sweep.js?v=1.4.1';
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const REV = sweep('reverse');
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
@@ -254,7 +254,7 @@ this.pops = []; this.popWait = 0; this.wasThr = 0; this.nosT = 0; this.heat = 0;
 this._c = V3(); this._v = V3(); this._t = V3(); this._m = new THREE.Matrix4();
 NEAR.on = true; NEAR.fn = (post, scene, camera, stage) => this.pass(post, scene, camera, stage);
 }
-high() { return (this.asked ||= import('./nearhi.js?v=1.4.0').then((m) => { this.hi = new m.Hi(this); this.warm = false; }).catch(() => null)); }
+high() { return (this.asked ||= import('./nearhi.js?v=1.4.1').then((m) => { this.hi = new m.Hi(this); this.warm = false; }).catch(() => null)); }
 wipe() {
 this.dice(); const S = this.puffs; if (S) { S.n = S.last = S.hold = S.dusty = 0; for (const o of [S.mine, S.his]) o.k = o.n = 0; } if (this.B) this.B.length = 0; this.dustN = [0, 0, 0, 0]; this.scr = 0; if (this.streaks) { this.streaks.n = 0; this.streaks.sparks.length = 0; }
 if (this.hi && this.hi.trails) { this.hi.trails.H = [[], []]; this.hi.trails.k = 0; } for (const q of this.q) q.k = 0;

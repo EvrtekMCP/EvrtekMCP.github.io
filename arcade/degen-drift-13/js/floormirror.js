@@ -1,5 +1,5 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.4.0';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.4.1';
 export const MIRROR_LAYER = 5;
 export const MIRROR = { k: 0.3, r0: 1.6, r1: 2.62, blur: 1.25 };
 export class FloorMirror {

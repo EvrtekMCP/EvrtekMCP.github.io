@@ -1,14 +1,14 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.0';
-import { sstep, fbm, vnoise } from '../world.js?v=1.4.0';
-import * as ART from './calderaart.js?v=1.4.0';
-import * as Rock from './calderarock.js?v=1.4.0';
-import * as Cut from './canyonrock.js?v=1.4.0';
-import * as Air from './calderaair.js?v=1.4.0';
-import * as Marks from './calderamarks.js?v=1.4.0';
-import * as Road from './calderaroad.js?v=1.4.0';
-import * as D from './detail.js?v=1.4.0';
-import { RAYS } from '../post.js?v=1.4.0';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.1';
+import { sstep, fbm, vnoise } from '../world.js?v=1.4.1';
+import * as ART from './calderaart.js?v=1.4.1';
+import * as Rock from './calderarock.js?v=1.4.1';
+import * as Cut from './canyonrock.js?v=1.4.1';
+import * as Air from './calderaair.js?v=1.4.1';
+import * as Marks from './calderamarks.js?v=1.4.1';
+import * as Road from './calderaroad.js?v=1.4.1';
+import * as D from './detail.js?v=1.4.1';
+import { RAYS } from '../post.js?v=1.4.1';
 export const on = (ctx) => !!ctx.full && ctx.tier >= 1;
 export const BIOME = { flow: 0, coast: 1, cut: 2, ruin: 3, tephra: 4, fumarole: 5, burnt: 6, rim: 7, glass: 8 };
 const STEP = [[4.5, 2.6, 0, 0], [0, 0, 0, 2.2], [9, 7.5, 0, 0], [0, 0, 0, 0], [0, 2.4, 0, 0], [3.4, 0, 0, 4.5], [0, 0, 0, 0], [0, 0, 0, 0], [7, 3.5, 0, 0]];

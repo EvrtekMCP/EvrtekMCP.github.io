@@ -1,14 +1,14 @@
 
-import { VIEW, LAND, BREAKWATER, PIERS, ISLAND, CRATER, STORM, RIVERS, TERRAIN, heightAt, DISTRICTS, ROADS, GRID, PLACES, roadPts, placeCourse } from './plan.js?v=1.4.0';
-import { sweep } from '../sweep.js?v=1.4.0';
-import { REGIONS, COURSES, STAR_MAX } from '../courses/index.js?v=1.4.0';
-import { REGION_TINT, worldOf } from '../courses/select.js?v=1.4.0';
-import * as G from '../garage.js?v=1.4.0';
-import * as ART from '../art.js?v=1.4.0';
-import * as EM from '../emblems.js?v=1.4.0';
-import { crest, levelRow } from '../levelui.js?v=1.4.0';
-import { SlipsUI } from '../duel/slipsui.js?v=1.4.0';
-import { portraitHtml, figure } from '../duel/foeart.js?v=1.4.0';
+import { VIEW, LAND, BREAKWATER, PIERS, ISLAND, CRATER, STORM, RIVERS, TERRAIN, heightAt, DISTRICTS, ROADS, GRID, PLACES, roadPts, placeCourse } from './plan.js?v=1.4.1';
+import { sweep } from '../sweep.js?v=1.4.1';
+import { REGIONS, COURSES, STAR_MAX } from '../courses/index.js?v=1.4.1';
+import { REGION_TINT, worldOf } from '../courses/select.js?v=1.4.1';
+import * as G from '../garage.js?v=1.4.1';
+import * as ART from '../art.js?v=1.4.1';
+import * as EM from '../emblems.js?v=1.4.1';
+import { crest, levelRow } from '../levelui.js?v=1.4.1';
+import { SlipsUI } from '../duel/slipsui.js?v=1.4.1';
+import { portraitHtml, figure } from '../duel/foeart.js?v=1.4.1';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 const rng = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };

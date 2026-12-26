@@ -1,7 +1,7 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.4.0';
-import { sweep } from './sweep.js?v=1.4.0';
-import { SAFE } from './glsafe.js?v=1.4.0';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.4.1';
+import { sweep } from './sweep.js?v=1.4.1';
+import { SAFE } from './glsafe.js?v=1.4.1';
 export const SHARED = {
 sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color(1, 1, 1) }, sunRef: { value: 1 }, sunOn: { value: 1 },
 coatK: { value: 1 }, roughK: { value: 0 },

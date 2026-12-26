@@ -14,20 +14,20 @@
 <!-- Every URL here is relative and stamped (orders/arcade-releases.md); every module import inside js/ carries the same
      stamp. ES modules, so it needs a server (tools/serve.mjs on 127.0.0.1), not a file://. No outside requests. -->
 <!-- Icons, key art and share image: painted by Portero (Exchange job 001), commissioned by Evrtek. -->
-<link rel="icon" href="icon-64.png?v=1.4.0" type="image/png">
-<link rel="apple-touch-icon" href="icon-180.png?v=1.4.0">
-<link rel="manifest" href="manifest.webmanifest?v=1.4.0">
+<link rel="icon" href="icon-64.png?v=1.4.1" type="image/png">
+<link rel="apple-touch-icon" href="icon-180.png?v=1.4.1">
+<link rel="manifest" href="manifest.webmanifest?v=1.4.1">
 <!-- Share card. Meta only: scrapers fetch these, the page never does. The address is the Arcade cabinet's expected
      home; Dirigent confirms it at go-live (every URL named here must answer 200 live). -->
 <meta property="og:type" content="website">
 <meta property="og:title" content="DEGEN DRIFT">
 <meta property="og:description" content="Grip is for quitters. Drift the zones, link the corners, chase DEGENERATE. A drift game from REIMERTEK STUDIOS.">
 <meta property="og:url" content="https://reimertek.com/arcade/degen-drift-13/">
-<meta property="og:image" content="https://reimertek.com/arcade/degen-drift-13/og-degen-drift-xmas.jpg?v=1.4.0"><!-- 12-10: the Christmas preview (tools/xmasog.mjs); og-degen-drift.jpg after the season. 12-25: with the version, so the places that keep a copy fetch the new one -->
+<meta property="og:image" content="https://reimertek.com/arcade/degen-drift-13/og-degen-drift-xmas.jpg?v=1.4.1"><!-- 12-10: the Christmas preview (tools/xmasog.mjs); og-degen-drift.jpg after the season. 12-25: with the version, so the places that keep a copy fetch the new one -->
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="css/driftline.css?v=1.4.0">
+<link rel="stylesheet" href="css/driftline.css?v=1.4.1">
 </head>
 <body>
 <canvas id="view" aria-label="DEGEN DRIFT"></canvas>
@@ -45,8 +45,8 @@
      WebP, 151 KB (85 KB for phones); the gradient underneath shows until it decodes, before any script runs. -->
 <div id="boot" class="boot">
   <div class="boot-art"></div>
-  <picture><source media="(max-width: 900px)" srcset="art/key-art-1280.webp?v=1.4.0"><img class="boot-art boot-paint" src="art/key-art-1920.webp?v=1.4.0" alt="" decoding="async" fetchpriority="high" onload="this.classList.add('in')"></picture>
-  <div class="boot-top"><img class="boot-wm" src="art/wordmark.svg?v=1.4.0" alt="DEGEN DRIFT"><div class="boot-tag">GRIP IS FOR QUITTERS.</div></div>
+  <picture><source media="(max-width: 900px)" srcset="art/key-art-1280.webp?v=1.4.1"><img class="boot-art boot-paint" src="art/key-art-1920.webp?v=1.4.1" alt="" decoding="async" fetchpriority="high" onload="this.classList.add('in')"></picture>
+  <div class="boot-top"><img class="boot-wm" src="art/wordmark.svg?v=1.4.1" alt="DEGEN DRIFT"><div class="boot-tag">GRIP IS FOR QUITTERS.</div></div>
   <!-- 11-18 (2): a race's tip, while it loads (js/tips.js) -->
   <div class="boot-tip" id="boot-tip"></div>
   <!-- 12-24 (the soak test, G12): the line dropped before the game was here (the letters are ART.title('NO SIGNAL'), drawn in: nothing is left to fetch) -->
@@ -62,10 +62,10 @@
      files never came says so -->
 <script>function again(b) { fetch(location.href, { cache: 'no-store' }).then((r) => { if (!r.ok) throw r; location.reload(); }).catch(() => { b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); }); }
 function noGame() { document.getElementById('boot').classList.add('stuck'); }</script>
-<script type="module" src="js/fresh.js?v=1.4.0"></script>
-<script type="module" src="js/fit.js?v=1.4.0"></script>
+<script type="module" src="js/fresh.js?v=1.4.1"></script>
+<script type="module" src="js/fit.js?v=1.4.1"></script>
 <!-- 12-22 (the sweep, logoglow): the logo with room round it for its glow, once it is here (same letters, same place) -->
-<script type="module">import { sweep } from './js/sweep.js?v=1.4.0'; if (sweep('logoglow')) { const w = document.querySelector('.boot-wm'), i = new Image(); i.src = 'art/wordmark-glow.svg?v=1.4.0'; i.decode().then(() => { w.src = i.src; w.classList.add('pad'); }).catch(() => { /* the plain one stays */ }); }</script>
-<script type="module" src="js/main.js?v=1.4.0" onerror="noGame()"></script>
+<script type="module">import { sweep } from './js/sweep.js?v=1.4.1'; if (sweep('logoglow')) { const w = document.querySelector('.boot-wm'), i = new Image(); i.src = 'art/wordmark-glow.svg?v=1.4.1'; i.decode().then(() => { w.src = i.src; w.classList.add('pad'); }).catch(() => { /* the plain one stays */ }); }</script>
+<script type="module" src="js/main.js?v=1.4.1" onerror="noGame()"></script>
 </body>
 </html>

@@ -1,12 +1,12 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.0';
-import * as KIT from './canyonkit.js?v=1.4.0';
-import * as AK from './alpinekit.js?v=1.4.0';
-import * as Rock from './canyonrock.js?v=1.4.0';
-import * as D from './detail.js?v=1.4.0';
-import * as P from './props.js?v=1.4.0';
-import * as K from './kit.js?v=1.4.0';
-import { BIOME, handOf } from './canyonland.js?v=1.4.0';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.1';
+import * as KIT from './canyonkit.js?v=1.4.1';
+import * as AK from './alpinekit.js?v=1.4.1';
+import * as Rock from './canyonrock.js?v=1.4.1';
+import * as D from './detail.js?v=1.4.1';
+import * as P from './props.js?v=1.4.1';
+import * as K from './kit.js?v=1.4.1';
+import { BIOME, handOf } from './canyonland.js?v=1.4.1';
 class Stamp {
 constructor(ctx) { this.ctx = ctx; this.pos = []; this.col = []; this.amb = [0, 0, 0]; this.L = [0, 0, 0]; }
 add(geo, x, y, z, ry = 0, s = 1, { aoH = 2, tint = 1, lamp = 0.6, sx = 1 } = {}) {

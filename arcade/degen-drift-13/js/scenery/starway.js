@@ -1,11 +1,11 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.0';
-import { colorGeom, mergeGeoms, stripMaterial } from '../world.js?v=1.4.0';
-import { SAFE } from '../glsafe.js?v=1.4.0';
-import * as K from './kit.js?v=1.4.0';
-import * as D from './detail.js?v=1.4.0';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.1';
+import { colorGeom, mergeGeoms, stripMaterial } from '../world.js?v=1.4.1';
+import { SAFE } from '../glsafe.js?v=1.4.1';
+import * as K from './kit.js?v=1.4.1';
+import * as D from './detail.js?v=1.4.1';
 let PL = null, SM = null;
-export async function prepare(course, o = {}) { if (!SM && o.detail !== 'classic' && o.tier >= 1) [PL, SM] = await Promise.all([import('./starwayplan.js?v=1.4.0'), import('./starwaymarks.js?v=1.4.0')]); }
+export async function prepare(course, o = {}) { if (!SM && o.detail !== 'classic' && o.tier >= 1) [PL, SM] = await Promise.all([import('./starwayplan.js?v=1.4.1'), import('./starwaymarks.js?v=1.4.1')]); }
 const art = (ctx) => !!SM && PL.on(ctx);
 const C = (h) => new THREE.Color(h);
 const CYAN = C('#4af4ff'), PINK = C('#ff4ab0'), MINT = C('#5affc8'), GOLD = C('#ffd36a');

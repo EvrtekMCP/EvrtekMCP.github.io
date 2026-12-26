@@ -1,10 +1,10 @@
 
-import { TUNING } from '../config.js?v=1.4.0';
-import * as G from '../garage.js?v=1.4.0';
-import { CATEGORIES } from '../data/upgrades.js?v=1.4.0';
-import { FOES, STAIRS, STAIRS_125 } from '../data/foes.js?v=1.4.0';
-import { camLap } from '../scoring.js?v=1.4.0';
-import { matchCfg, bandTarget } from './match.js?v=1.4.0';
+import { TUNING } from '../config.js?v=1.4.1';
+import * as G from '../garage.js?v=1.4.1';
+import { CATEGORIES } from '../data/upgrades.js?v=1.4.1';
+import { FOES, STAIRS, STAIRS_125 } from '../data/foes.js?v=1.4.1';
+import { camLap } from '../scoring.js?v=1.4.1';
+import { matchCfg, bandTarget } from './match.js?v=1.4.1';
 export const DUELS = Object.fromEntries(FOES.map((f) => { const S = (TUNING.duels.stairs === 1 ? STAIRS_125 : STAIRS)[f.step - 1]; return [f.course, { foe: f.id, rival: f.car.id, who: f.who, paint: f.car.look.paint, parts: null, step: S.step, pace: S.pace, gas: S.gas ?? S.pace, keep: 1, angle: f.angle, mistakes: S.mistakes, vmax: S.top ?? undefined, line: f.card, racing: true }]; }));
 export const duelCfg = (courseId, p, read = null) => matchCfg(DUELS[courseId], p, read);
 export const RULES = {
