@@ -1,18 +1,18 @@
 
-import { VERSION } from '../config.js?v=1.4.2';
-import * as G from '../garage.js?v=1.4.2';
-import { activeSlot } from '../slots.js?v=1.4.2';
-import { on, emit, tally, most, count } from '../career.js?v=1.4.2';
-import { record } from '../duel/duelui.js?v=1.4.2';
-import { LIST } from './list.js?v=1.4.2';
-import * as E from './engine.js?v=1.4.2';
-import { sweep } from '../sweep.js?v=1.4.2';
+import { VERSION } from '../config.js?v=1.5.0';
+import * as G from '../garage.js?v=1.5.0';
+import { activeSlot } from '../slots.js?v=1.5.0';
+import { on, emit, tally, most, count } from '../career.js?v=1.5.0';
+import { record } from '../duel/duelui.js?v=1.5.0';
+import { LIST } from './list.js?v=1.5.0';
+import * as E from './engine.js?v=1.5.0';
+import { sweep } from '../sweep.js?v=1.5.0';
 const POP_MS = 3000;
 const LIVE = {}; for (const a of LIST) { const m = /^t:(maxMult|bestChain|chainLinks|bestRow)$/.exec(a.how); if (m) (LIVE[m[1]] ||= []).push(a); }
 export const TROPHY = '<svg class="ico trophy" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v6.5a5 5 0 0 1-10 0z" fill="url(#gGold)" stroke="#2a0a20" stroke-width="1"/><path d="M7 5H3.5v2A4 4 0 0 0 7.4 11M17 5h3.5v2a4 4 0 0 1-3.9 4" fill="none" stroke="#ffd36a" stroke-width="1.8"/><path d="M12 14.5v3.2M8 20.5h8l-1-2.8H9z" fill="#ffd36a" stroke="#ffd36a" stroke-width="1.4" stroke-linejoin="round"/></svg>';
 let kit = null, style = null;
 const css = () => (style ||= new Promise((ok) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `css/ach.css?v=${VERSION}`; l.onload = () => ok(true); l.onerror = () => { style = null; l.remove(); ok(false); }; document.head.appendChild(l); }));
-export function load() { return (kit ||= Promise.all([import('./icons.js?v=1.4.2'), import('./screen.js?v=1.4.2'), css()]).then(([icons, screen]) => ({ icons, screen })).catch((e) => { console.warn('achievements', e && e.message); kit = null; return null; })); }
+export function load() { return (kit ||= Promise.all([import('./icons.js?v=1.5.0'), import('./screen.js?v=1.5.0'), css()]).then(([icons, screen]) => ({ icons, screen })).catch((e) => { console.warn('achievements', e && e.message); kit = null; return null; })); }
 function popEl(k, a, at, all, place = '') { const el = document.createElement('div'); el.className = `achpop t${a.tier} at-${at}${place}`; el.setAttribute('role', 'status'); el.innerHTML = k.screen.popHtml(a, k.icons, at, all); return el; }
 export async function samples() { const k = await load(), L = Object.values(LIVE).flat(); return k ? [...L.map((a) => [a]), L].map((all) => { const el = popEl(k, all[0], 'run', all); el.removeAttribute('role'); return el; }) : []; }
 export class Achievements {
@@ -67,9 +67,10 @@ if (!ui.name || ['start', 'slots', 'name', 'pick', 'stake', 'stake-left', 'slips
 if (ui.name === 'settings' && sweep('popsaway') && document.documentElement.classList.contains('short')) return null;
 return 'menu';
 }
+fitting() { const S = this.g.gfx && this.g.gfx.show; return !!S && this.g.state === 'garage' && S.running(); }
 pump() {
 clearTimeout(this.t); if (this.pop || this.busy || !(this.sum || this.q.length || this.full)) return;
-const at = this.place(), ui = this.g.ui;
+const at = this.fitting() ? null : this.place(), ui = this.g.ui;
 if (at && this.sum && ui.name === 'title') { this.summary(); return; }
 if (at === 'menu' && /^(results|duel-result)$/.test(ui.name)) this.q = this.q.filter((a) => !this.rowed.includes(a));
 if (at && this.q.length) { this.show(this.q.shift(), at); return; }
@@ -80,7 +81,7 @@ counting() { const ui = this.g.ui; return /^(results|duel-result)$/.test(ui.name
 async show(a, at) {
 this.busy = true; const k = await load(); this.busy = false;
 if (!k) { this.q = []; return; }
-if (this.place() !== at) { this.q.unshift(a); this.pump(); return; }
+if (this.place() !== at || this.fitting()) { this.q.unshift(a); this.pump(); return; }
 const all = [a]; let place = '';
 if (at === 'menu' && sweep('popsaway')) { if (this.q.length > 1) { all.push(...this.q.splice(0)); a = all[all.length - 1]; } place = ' ' + this.side(); }
 const el = popEl(k, a, at, all, place);

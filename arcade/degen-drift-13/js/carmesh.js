@@ -1,17 +1,17 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.4.2';
-import * as TX from './textures.js?v=1.4.2';
-import { BODIES, shapeOf } from './carbodies.js?v=1.4.2';
-import { finish, carUniforms } from './carpaint.js?v=1.4.2';
-import { Geo, Skin, clamp, facetNormals } from './cargeo.js?v=1.4.2';
-import { bodyGeo, glassGeo, liningGeo } from './carbody.js?v=1.4.2';
-import { Shop, face, vents, arches, gaps, livery, flankBand, topBand, BLACK, DEEP } from './cardetails.js?v=1.4.2';
-import { exhausts, diffuser, splitter, wing, mirrors, scoop, interior } from './carextras.js?v=1.4.2';
-import { tyreGeo, rimGeo, caliperGeo, spunGeo } from './carwheels.js?v=1.4.2';
-import { santaHat } from './carhat.js?v=1.4.2';
-import { UI_FLAGS } from './config.js?v=1.4.2';
-import { sweep } from './sweep.js?v=1.4.2';
-import { COSMETICS } from './data/upgrades.js?v=1.4.2';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.5.0';
+import * as TX from './textures.js?v=1.5.0';
+import { BODIES, shapeOf } from './carbodies.js?v=1.5.0';
+import { finish, carUniforms } from './carpaint.js?v=1.5.0';
+import { Geo, Skin, clamp, facetNormals } from './cargeo.js?v=1.5.0';
+import { bodyGeo, glassGeo, liningGeo } from './carbody.js?v=1.5.0';
+import { Shop, face, vents, arches, gaps, livery, flankBand, topBand, BLACK, DEEP } from './cardetails.js?v=1.5.0';
+import { exhausts, diffuser, splitter, wing, mirrors, scoop, interior } from './carextras.js?v=1.5.0';
+import { tyreGeo, rimGeo, caliperGeo, spunGeo } from './carwheels.js?v=1.5.0';
+import { santaHat } from './carhat.js?v=1.5.0';
+import { UI_FLAGS } from './config.js?v=1.5.0';
+import { sweep } from './sweep.js?v=1.5.0';
+import { COSMETICS } from './data/upgrades.js?v=1.5.0';
 const GROUND = sweep('grounded'), SPIN = sweep('wheelblur'), SCARS = sweep('scars'), TRUE = sweep('truepaint'), REV = sweep('reverse');
 const trueHue = (hex) => COSMETICS[0].options.some((o) => o.value === hex);
 const TINT = 0.7;
@@ -35,10 +35,11 @@ W.count('glass', () => { glass.A = TINT; glassGeo(S, glass, trim, BLACK); });
 W.count('rear', () => { W.tips = exhausts(W); wing(W); });
 W.count('arches', () => arches(W));
 W.count('mirrors, scoop', () => { mirrors(W); scoop(W); });
-W.count('cabin', () => { liningGeo(S, trim, body.cab, DEEP * 0.9); interior(W); });
+W.count('cabin', () => { liningGeo(S, trim, body.cab, DEEP * 0.9); const a = trim.i.length; interior(W); W.cabin = [a, trim.i.length]; });
 W.count('gaps', () => gaps(W));
 W.count('livery', () => livery(W));
 glass.nFix = (glass.sideN || []).map(([b, n]) => [b, n.flat()]);
+{ const [a, b] = W.cabin, I = trim.i; trim.i = I.slice(0, a).concat(I.slice(b), I.slice(a, b)); }
 return { W, body, paint, trim, lamp, tail, livery: liv, glowG, glass, tips: W.tips, halos, tailHalos, spend: W.spend };
 }
 export class CarMesh {
@@ -127,7 +128,7 @@ for (let i = 0; i < nv; i++) { const c = clamp((this.baseCol[i * 3] - 0.1) / 0.1
 bg.setAttribute('coat', new THREE.BufferAttribute(coat, 2));
 this.normalsDirty = false; this.normalsT = 0;
 add(bg, this.mats.paint, 'body');
-add(D.trim.geometry(), this.mats.trim, 'trim');
+this.trimN = [D.trim.i.length - (D.W.cabin[1] - D.W.cabin[0]), D.trim.i.length]; add(D.trim.geometry(), this.mats.trim, 'trim');
 add(D.lamp.geometry(), this.headMat, 'lamps');
 add(D.tail.geometry(), this.tailMat, 'tail lamps');
 if (D.livery.n) add(D.livery.geometry(), this.mats.livery, 'livery');
@@ -152,7 +153,9 @@ this.damageKey = '';
 this.look = {};
 this.setLook(look, true);
 }
+showCabin(on) { const o = this.parts.find((x) => x.name === 'trim'); if (o) o.geometry.setDrawRange(0, on ? Infinity : this.trimN[0]); }
 dispose() {
+if (this.worn) this.worn();
 const M = new Set([...Object.values(this.sets.old), ...Object.values(this.sets.new), ...this.tintables]);
 this.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material && o.parent !== this.hat) M.add(o.material); });
 for (const m of M) { if (m.matcap) m.matcap.dispose(); if (m.map) m.map.dispose(); m.dispose(); }
@@ -214,7 +217,7 @@ if (this.wheelGeos) for (const g of this.wheelGeos) g.dispose();
 this.wheels = [];
 const B = this.B, W = B.wheels, R = W.R;
 const tire = tyreGeo(W), rim = rimGeo(B, style), cal = caliperGeo(B, style), blur = SPIN ? spunGeo(rim) : null;
-this.wheelGeos = [tire, rim.geo, cal];
+this.wheelGeos = [tire, rim.geo, cal]; this.rimN = rim.at[3];
 if (blur) { this.wheelGeos.push(blur.still, blur.face, blur.map); this.spun.value = blur.map; this.fast = [false, false]; this.angle = this.angle || [0, 0]; }
 const O = this.sets.old;
 if (O.rim.matcap) O.rim.matcap.dispose();

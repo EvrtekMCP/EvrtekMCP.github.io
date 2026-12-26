@@ -1,7 +1,7 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.4.2';
-import { sweep } from './sweep.js?v=1.4.2';
-import { SAFE } from './glsafe.js?v=1.4.2';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.5.0';
+import { sweep } from './sweep.js?v=1.5.0';
+import { SAFE } from './glsafe.js?v=1.5.0';
 export const SHARED = {
 sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color(1, 1, 1) }, sunRef: { value: 1 }, sunOn: { value: 1 },
 coatK: { value: 1 }, roughK: { value: 0 },
@@ -233,6 +233,10 @@ ${SCAR_MAIN}
   vec3 metalCol = base / max(max(base.r, base.g), max(base.b, 1e-3));
   col = base * 0.25 * lam * vCol * tint + r * metalCol * vCol + sunGlint(R, rough) * vCol;
 #endif
+#elif defined(KIND_MATTE)
+  // 12-26 (ruling 86, the garage's parts): cloth, leather, moulded plastic: its own colour in the light, a soft sheen at its edges
+  float ms = pow(1.0 - NdV, 3.0) * (1.0 - 0.6 * rough0);
+  col = base * (0.2 + 0.95 * lam) * vCol * tint + envAt(R, 5.5) * (0.03 + 0.3 * ms) + sunGlint(R, 0.8) * 0.05;
 #else // rubber
   float fres = 0.12 + 0.88 * pow(1.0 - mz, 3.0);
   col = base * 0.06 * lam * tint + envAt(R, 5.0) * 0.18 * (0.6 + 0.4 * fres) + sunGlint(R, 0.8) * 0.1;
