@@ -1,7 +1,7 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.5.0';
-import * as G from './garage.js?v=1.5.0';
-import { samples } from './ach/live.js?v=1.5.0';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.5.1';
+import * as G from './garage.js?v=1.5.1';
+import { samples } from './ach/live.js?v=1.5.1';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const nextFrame = () => new Promise((r) => { const t = setTimeout(r, document.hidden ? 50 : 1500); requestAnimationFrame(() => { clearTimeout(t); r(); }); });
 const STOP = new Error('stopped'), make = (cls) => { const d = document.createElement('div'); d.className = cls; return d; };
@@ -12,8 +12,8 @@ const MOMENTS = [
 const TUG = [['0', 'level', 0, '0', '0'], ['2', 'up', 12, '240', '80'], ['0', 'down', 38, '1,240', '980'], ['1', 'up', 104, '12,400', '9,310'], ['3', 'level', 7, '12,480', '12,410'], ['0', 'down', 22, '14,020', '15,900']];
 export class Rehearsal {
 constructor(g) { this.g = g; this.at = new THREE.Vector3(); this.did = new Set(); this.n = 0; }
-whole(f) {
-const g = this.g, was = [], out = new Set([g.room && g.room.root, ...(g.pickMeshes || []).map((m) => m.group)]);
+whole(f, roots = null) {
+const g = this.g, was = [], out = new Set(roots ? [] : [g.room && g.room.root, ...(g.pickMeshes || []).map((m) => m.group)]);
 const set = (o, k, v) => { if (o[k] !== v) { was.push(o, k, o[k]); o[k] = v; } };
 const walk = (o) => {
 if (out.has(o)) return;
@@ -27,7 +27,7 @@ if (!q.drawRange.count) set(q.drawRange, 'count', 3);
 }
 for (const c of o.children) walk(c);
 };
-walk(g.scene); if (g.near) walk(g.near.airScene);
+for (const o of roots || [g.scene, g.near && g.near.airScene]) if (o) walk(o);
 try { f(); } finally { for (let i = was.length - 3; i >= 0; i -= 3) was[i][was[i + 1]] = was[i + 2]; }
 }
 draw() {
@@ -37,6 +37,11 @@ if (C) C.rehearse(true);
 this.whole(() => { if (g.near) g.near.warm = false; P.render(g.scene, g.camera, high, 0); });
 if (C) C.rehearse(false);
 if (high) P.spare();
+}
+room() {
+const g = this.g, P = g.post, high = g.quality.bloom, m = g.room.mirror;
+g.roomLight(); g.roomSigns(); if (high && P.pic) P.pic.feed(g, 0);
+this.whole(() => { if (m.on) m.render(g.renderer, g.scene, g.camera, g.roomCars(), g.room.at(0, 0, 0).y + 0.1); P.render(g.scene, g.camera, high, 0); }, [g.room.root, g.carMesh.group]);
 }
 reflect() {
 const g = this.g, R = g.reflect, n = R.facesPerFrame; this.at.set(g.car.x, g.car.y + 1.1, g.car.z); if (!n || (R.primed && this.at.distanceToSquared(R.at) < 200) || R.bakedFor !== g.world || g.inRoom || g.gone) return;
@@ -87,7 +92,7 @@ box.append(...await Promise.race([pops, sleep(1200).then(() => [])])); if (g.fin
 await frame();
 }
 for (const [i, [f, lap, nos, d, best]] of MOMENTS.entries()) {
-if (duel) { const [beat, dir, gap, you, riv] = TUG[i]; at('h-duel').dataset.beat = beat; at('d-gapbox').dataset.dir = dir; at('d-gap').textContent = gap; at('d-you').textContent = you; at('d-riv').textContent = riv; }
+if (duel) { const [beat, dir, gap, you, riv] = TUG[i]; at('h-duel').dataset.beat = beat; at('d-gapbox').dataset.dir = dir; at('h-duel').classList.toggle('slips', i !== 2); at('d-gap').textContent = gap; at('d-you').textContent = you; at('d-riv').textContent = riv; }
 S.update(Object.assign({}, car, { nosCharge: nos }), Object.assign({}, drift, d), { cam: best ? { best, ref: 120 } : null, progress: lap, time: 95 * lap }, true, 1);
 for (const a of box.getAnimations({ subtree: true })) { const t = a.effect.getComputedTiming(), d = isFinite(t.endTime) ? t.endTime : t.delay + t.duration; if (d > 0) a.currentTime = d * f; }
 await frame();
@@ -97,7 +102,7 @@ all = seen;
 } catch (e) { if (e !== STOP) { all = true; console.warn('rehearse: ' + (e && e.message)); } } finally { box.remove(); if (!all) this.did.delete(duel); }
 }
 async foe(S, copy, at, say, frame) {
-const D = this.g.ui.duel, X = Object.create(D), F = D.pictures(); copy.classList.add('duel');
+const D = this.g.ui.duel; await Promise.race([D.readyFace(), sleep(1200)]); const X = Object.create(D), F = D.pictures(); copy.classList.add('duel'); at('h-duel').classList.add('slips');
 await Promise.race([Promise.all(F.map((src) => { const i = new Image(); i.src = src; return i.decode().catch(() => null); })), sleep(1200)]);
 Object.assign(X, { g: { hud: S }, back: at('d-back'), face: F[0] }); at('d-crew').src = F[1]; at('d-leg').textContent = 'LEG 1 OF 2 · CHASE RUN'; at('d-tagname').textContent = D.cfg().who;
 at('h-duel').hidden = at('h-chase').hidden = false; Object.assign(at('h-duel').dataset, { lead: '-1', pull: '-1', beat: '3', idle: '0' }); at('d-fill').style.cssText = 'left:30%;width:20%'; at('d-knot').style.left = '30%'; at('d-tag').style.cssText = 'opacity:1;transform:translate(60vw,40vh)';

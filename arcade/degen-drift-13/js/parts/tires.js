@@ -1,6 +1,6 @@
 
-import { Part, lerp } from './kit.js?v=1.5.0';
-import { PI, AX, cornerOf, mirrored, shade } from './cornerkit.js?v=1.5.0';
+import { Part, lerp } from './kit.js?v=1.5.1';
+import { PI, AX, cornerOf, mirrored, shade } from './cornerkit.js?v=1.5.1';
 const LINE = [null, null, 'stitch', 'stripe', 'stripe'];
 const GOLD = [1, 10.8, 0.13];
 const SPEC = [

@@ -1,8 +1,8 @@
 
-import { Part, lerp } from './kit.js?v=1.5.0';
-import { familyOf, induceOf } from './bayplace.js?v=1.5.0';
-import { range, ALU, CAST, flat as upright, rrect, loft, beltOn, pulley, hose, stand, seatOf, hat, showing } from './engine-vee.js?v=1.5.0';
-import { flatSeat, flatHat, cone } from './engine-odd.js?v=1.5.0';
+import { Part, lerp } from './kit.js?v=1.5.1';
+import { familyOf, induceOf } from './bayplace.js?v=1.5.1';
+import { range, ALU, CAST, flat as upright, rrect, loft, beltOn, pulley, hose, stand, seatOf, hat, showing } from './engine-vee.js?v=1.5.1';
+import { flatSeat, flatHat, cone } from './engine-odd.js?v=1.5.1';
 const Y = [0, 1, 0], Z = [0, 0, 1], BACK = [0, 0, -1], mul = (c, k) => (Array.isArray(c) ? c.map((v) => v * k) : c * k);
 const BELT = ['super', 'blower', 'blowers'];
 export const blowerOf = (C, lv) => { const I = induceOf(C), k = lv >= 1 ? I.bought : I.factory; return BELT.includes(k) ? k : null; };

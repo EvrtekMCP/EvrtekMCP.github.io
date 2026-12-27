@@ -1,9 +1,9 @@
 
-import { Part, PGeo, lerp, sub, add3, unit } from './kit.js?v=1.5.0';
-import { bar, bellows, mirrored, shade, CAST } from './corner.js?v=1.5.0';
-import { lay, into, shell, teeth, ringOf, bolts } from './underlay.js?v=1.5.0';
-import { gearbox } from './gearbox.js?v=1.5.0';
-import { exhaust } from './exhaust.js?v=1.5.0';
+import { Part, PGeo, lerp, sub, add3, unit } from './kit.js?v=1.5.1';
+import { bar, bellows, mirrored, shade, CAST } from './corner.js?v=1.5.1';
+import { lay, into, shell, teeth, ringOf, bolts } from './underlay.js?v=1.5.1';
+import { gearbox } from './gearbox.js?v=1.5.1';
+import { exhaust } from './exhaust.js?v=1.5.1';
 export { lay };
 const PI = Math.PI, X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], BACK = [0, 0, -1];
 const HAS = 0.8;

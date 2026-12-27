@@ -1,8 +1,8 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.5.0';
-import { Geo, lerp, sub, add3, cross, unit } from '../cargeo.js?v=1.5.0';
-import { finish } from '../carpaint.js?v=1.5.0';
-import * as TX from '../textures.js?v=1.5.0';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.5.1';
+import { Geo, lerp, sub, add3, cross, unit } from '../cargeo.js?v=1.5.1';
+import { finish } from '../carpaint.js?v=1.5.1';
+import * as TX from '../textures.js?v=1.5.1';
 export const GREEN = [0.16, 1.0, 0.42];
 export class PGeo extends Geo {
 constructor() { super(); this.q = []; this.step = [1, 1]; }

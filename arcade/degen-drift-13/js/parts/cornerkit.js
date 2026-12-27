@@ -1,5 +1,5 @@
 
-import { lerp, sub, add3, unit } from './kit.js?v=1.5.0';
+import { lerp, sub, add3, unit } from './kit.js?v=1.5.1';
 export const PI = Math.PI, AX = [1, 0, 0], IN = [-1, 0, 0], UP = [0, 1, 0];
 export const CAL = -0.26;
 export const EAR = -0.062;

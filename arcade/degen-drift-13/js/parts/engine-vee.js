@@ -1,6 +1,6 @@
 
-import { Part, PGeo, lerp, sub, add3, unit, cross } from './kit.js?v=1.5.0';
-import { bayOf, familyOf, induceOf } from './bayplace.js?v=1.5.0';
+import { Part, PGeo, lerp, sub, add3, unit, cross } from './kit.js?v=1.5.1';
+import { bayOf, familyOf, induceOf } from './bayplace.js?v=1.5.1';
 const PI = Math.PI, TAU = PI * 2, X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], BACK = [0, 0, -1];
 export const range = (n, f) => Array.from({ length: n }, (_, k) => f(k));
 export const CAST = 1.75, RUST = [0.5, 0.58, 0.68];
