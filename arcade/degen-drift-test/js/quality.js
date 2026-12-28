@@ -10,7 +10,7 @@ rates() { const L = []; for (const r of ['60', '120', 'full']) { const f = this.
 due(now, rate) {
 const d = now - this.was, B = this.raw; this.was = now;
 if (d > 0.5 && d < 250) { B.push(d); if (B.length >= 90) { B.sort((a, b) => a - b); const q = B[22], L = B.filter((x) => Math.abs(x - q) < q * 0.2); this.beat = L.reduce((a, b) => a + b, 0) / L.length; B.length = 0; } }
-if (now - this.drawn < (this.every(this.forced || rate) - 0.5) * this.beat) return false;
+const n = this.every(this.forced || rate); if (n > 1 && now - this.drawn < (n - 0.5) * this.beat) return false;
 this.drawn = now; return true;
 }
 }

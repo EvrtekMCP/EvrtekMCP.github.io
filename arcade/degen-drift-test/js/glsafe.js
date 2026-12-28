@@ -1,5 +1,5 @@
 
-import { STORE } from './store.js?v=1.4.2-smooth1';
+import { STORE } from './store.js?v=1.5.2-t1';
 const KEY = 'driftline.diag.v1';
 const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
 function load() { try { return JSON.parse(STORE.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }

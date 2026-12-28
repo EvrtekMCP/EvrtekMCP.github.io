@@ -1,22 +1,22 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.4.2-smooth1';
-import { TUNING } from '../config.js?v=1.4.2-smooth1';
-import { Car } from '../car.js?v=1.4.2-smooth1';
-import { CarMesh } from '../carmesh.js?v=1.4.2-smooth1';
-import { Surface } from '../carsurface.js?v=1.4.2-smooth1';
-import { carById, bodyOf } from '../data/cars.js?v=1.4.2-smooth1';
-import { foeById } from '../data/foes.js?v=1.4.2-smooth1';
-import * as G from '../garage.js?v=1.4.2-smooth1';
-import * as S from './slips.js?v=1.4.2-smooth1';
-import { countDuel, emit, tally, most } from '../career.js?v=1.4.2-smooth1';
-import { DUELS, RULES, Leg, verdict, suddenDeath, playerLeads, duelPay, carTune, carProgress, duelCfg } from './duel.js?v=1.4.2-smooth1';
-import { Rival } from './rival.js?v=1.4.2-smooth1';
-import { RivalVoice } from './voice.js?v=1.4.2-smooth1';
-import { view } from '../fit.js?v=1.4.2-smooth1';
-import { sweep } from '../sweep.js?v=1.4.2-smooth1';
-import { stamped } from '../levelui.js?v=1.4.2-smooth1';
-import { slotKey } from '../slots.js?v=1.4.2-smooth1';
-import { STORE } from '../store.js?v=1.4.2-smooth1';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.5.2-t1';
+import { TUNING } from '../config.js?v=1.5.2-t1';
+import { Car } from '../car.js?v=1.5.2-t1';
+import { CarMesh } from '../carmesh.js?v=1.5.2-t1';
+import { Surface } from '../carsurface.js?v=1.5.2-t1';
+import { carById, bodyOf } from '../data/cars.js?v=1.5.2-t1';
+import { foeById } from '../data/foes.js?v=1.5.2-t1';
+import * as G from '../garage.js?v=1.5.2-t1';
+import * as S from './slips.js?v=1.5.2-t1';
+import { countDuel, emit, tally, most } from '../career.js?v=1.5.2-t1';
+import { DUELS, RULES, Leg, verdict, suddenDeath, playerLeads, duelPay, carTune, carProgress, duelCfg } from './duel.js?v=1.5.2-t1';
+import { Rival } from './rival.js?v=1.5.2-t1';
+import { RivalVoice } from './voice.js?v=1.5.2-t1';
+import { view } from '../fit.js?v=1.5.2-t1';
+import { sweep } from '../sweep.js?v=1.5.2-t1';
+import { stamped } from '../levelui.js?v=1.5.2-t1';
+import { slotKey } from '../slots.js?v=1.5.2-t1';
+import { STORE } from '../store.js?v=1.5.2-t1';
 const H = 1 / 120;
 export const record = () => { try { const k = slotKey('duels'); return (k && JSON.parse(STORE.getItem(k) || '{}')) || {}; } catch (e) { return {}; } };
 const keep = (r) => { try { const k = slotKey('duels'); if (k) STORE.setItem(k, JSON.stringify(r)); } catch (e) { } };
@@ -40,7 +40,15 @@ this.m = {};
 game.hud.attach(this);
 }
 cfg() { const id = this.g.course.id; if (this.active && this.dc && this.dcId === id) return this.dc; const x = duelCfg(id, this.g.progress); if (this.active) { this.dc = x; this.dcId = id; } return x; }
-pictures(foe = this.cfg().foe) { return [stamped('art/foes/' + foe + '-portrait.webp'), stamped('art/rivals/tag-' + foe + '.svg')]; }
+readyFace(foe = this.cfg().foe) {
+const L = (this.faces ||= {}), M = (this.facing ||= {});
+return M[foe] ||= (async () => {
+const i = new Image(); i.src = stamped('art/foes/' + foe + '-portrait.webp'); await i.decode();
+const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; c.getContext('2d', { willReadFrequently: true }).drawImage(i, 0, 0);
+const b = await new Promise((r) => c.toBlob(r)); if (b) L[foe] = URL.createObjectURL(b);
+})().catch(() => { M[foe] = null; });
+}
+pictures(foe = this.cfg().foe) { return [(this.faces && this.faces[foe]) || stamped('art/foes/' + foe + '-portrait.webp'), stamped('art/rivals/tag-' + foe + '.svg')]; }
 start() {
 const c = this.g.course; if (!c.duel || !DUELS[c.id]) return false;
 const foe = DUELS[c.id].foe; this.slips = this.ui.slips ? this.ui.slips.lights(foe) : null;

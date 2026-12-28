@@ -1,47 +1,47 @@
 
-import { VERSION, TEST_BUILD, cityMapOn } from './config.js?v=1.4.2-smooth1';
-import { SWEEP, sweep, sweepSet, sweepTry } from './sweep.js?v=1.4.2-smooth1';
-import { STORE, canSave } from './store.js?v=1.4.2-smooth1';
-import { CARS, PRIZES, CLASSES, STARTERS, carById, bodyOf } from './data/cars.js?v=1.4.2-smooth1';
-import { foeById, foeOn } from './data/foes.js?v=1.4.2-smooth1';
-import { CATEGORIES, COSMETICS, SETUP, SETUP_TABS, category } from './data/upgrades.js?v=1.4.2-smooth1';
-import { BODIES } from './carbodies.js?v=1.4.2-smooth1';
-import { REGIONS, COURSES, DIFF_MAX } from './courses/index.js?v=1.4.2-smooth1';
-import { REGION_TINT, courseList, worldList, pick, mapSvg, courseCard } from './courses/select.js?v=1.4.2-smooth1';
-import * as G from './garage.js?v=1.4.2-smooth1';
-import { ACTIONS, keyName, NOT, fixedElsewhere } from './input.js?v=1.4.2-smooth1';
-import { viewIcon } from './hud.js?v=1.4.2-smooth1';
-import * as ART from './art.js?v=1.4.2-smooth1';
-import { Tips } from './tips.js?v=1.4.2-smooth1';
-import { Ghost } from './ghost.js?v=1.4.2-smooth1';
-import { Duel } from './duel/duelui.js?v=1.4.2-smooth1';
-import { DUELS, RULES } from './duel/duel.js?v=1.4.2-smooth1';
-import * as S from './duel/slips.js?v=1.4.2-smooth1';
-import { SlipsUI, SLIP, HBAR } from './duel/slipsui.js?v=1.4.2-smooth1';
-import { portraitHtml } from './duel/foeart.js?v=1.4.2-smooth1';
-import { emit, tally } from './career.js?v=1.4.2-smooth1';
-import { taps } from './loader.js?v=1.4.2-smooth1';
-import { fsOK, isFs, toggleFs, iphoneHint } from './fit.js?v=1.4.2-smooth1';
-import * as EM from './emblems.js?v=1.4.2-smooth1';
-import { levelRow, verdictHtml, starLock, levelLock, xpBlock, reveal, Moments, levelUpHtml, stampsHtml, slamStamps, carBadge, rivalTag, stamped, rank, tierOf, lvHex, crest, regionName } from './levelui.js?v=1.4.2-smooth1';
-import { Share } from './share.js?v=1.4.2-smooth1';
-import * as CB from './classbadges.js?v=1.4.2-smooth1';
-import { barsHtml } from './statbars.js?v=1.4.2-smooth1';
-import { BARS } from './stats.js?v=1.4.2-smooth1';
-import * as AX from './access.js?v=1.4.2-smooth1';
-import * as TF from './tunefigs.js?v=1.4.2-smooth1';
-import { complete } from './ach/engine.js?v=1.4.2-smooth1';
-import { TROPHY } from './ach/live.js?v=1.4.2-smooth1';
-import { activeSlot, SLOT_COUNT } from './slots.js?v=1.4.2-smooth1';
-import { check as checkName, owner, NAME_MAX } from './playername.js?v=1.4.2-smooth1';
-import * as ONB from './onboard.js?v=1.4.2-smooth1';
+import { VERSION, TEST_BUILD, cityMapOn } from './config.js?v=1.5.2-t1';
+import { SWEEP, sweep, sweepSet, sweepTry } from './sweep.js?v=1.5.2-t1';
+import { STORE, canSave } from './store.js?v=1.5.2-t1';
+import { CARS, PRIZES, CLASSES, STARTERS, carById, bodyOf } from './data/cars.js?v=1.5.2-t1';
+import { foeById, foeOn } from './data/foes.js?v=1.5.2-t1';
+import { CATEGORIES, COSMETICS, SETUP, SETUP_TABS, category } from './data/upgrades.js?v=1.5.2-t1';
+import { BODIES } from './carbodies.js?v=1.5.2-t1';
+import { REGIONS, COURSES, DIFF_MAX } from './courses/index.js?v=1.5.2-t1';
+import { REGION_TINT, courseList, worldList, pick, mapSvg, courseCard } from './courses/select.js?v=1.5.2-t1';
+import * as G from './garage.js?v=1.5.2-t1';
+import { ACTIONS, keyName, NOT, fixedElsewhere } from './input.js?v=1.5.2-t1';
+import { viewIcon } from './hud.js?v=1.5.2-t1';
+import * as ART from './art.js?v=1.5.2-t1';
+import { Tips } from './tips.js?v=1.5.2-t1';
+import { Ghost } from './ghost.js?v=1.5.2-t1';
+import { Duel } from './duel/duelui.js?v=1.5.2-t1';
+import { DUELS, RULES } from './duel/duel.js?v=1.5.2-t1';
+import * as S from './duel/slips.js?v=1.5.2-t1';
+import { SlipsUI, SLIP, HBAR } from './duel/slipsui.js?v=1.5.2-t1';
+import { portraitHtml } from './duel/foeart.js?v=1.5.2-t1';
+import { emit, tally } from './career.js?v=1.5.2-t1';
+import { taps } from './loader.js?v=1.5.2-t1';
+import { fsOK, isFs, toggleFs, iphoneHint } from './fit.js?v=1.5.2-t1';
+import * as EM from './emblems.js?v=1.5.2-t1';
+import { levelRow, verdictHtml, starLock, levelLock, xpBlock, reveal, Moments, levelUpHtml, stampsHtml, slamStamps, carBadge, rivalTag, stamped, rank, tierOf, lvHex, crest, regionName } from './levelui.js?v=1.5.2-t1';
+import { Share } from './share.js?v=1.5.2-t1';
+import * as CB from './classbadges.js?v=1.5.2-t1';
+import { barsHtml } from './statbars.js?v=1.5.2-t1';
+import { BARS } from './stats.js?v=1.5.2-t1';
+import * as AX from './access.js?v=1.5.2-t1';
+import * as TF from './tunefigs.js?v=1.5.2-t1';
+import { complete } from './ach/engine.js?v=1.5.2-t1';
+import { TROPHY } from './ach/live.js?v=1.5.2-t1';
+import { activeSlot, SLOT_COUNT } from './slots.js?v=1.5.2-t1';
+import { check as checkName, owner, NAME_MAX } from './playername.js?v=1.5.2-t1';
+import * as ONB from './onboard.js?v=1.5.2-t1';
 export let M2 = null;
-export const MENUS2 = ['upright', 'settabs', 'slots2', 'pausecard'].some(sweep) ? import('./menus2.js?v=1.4.2-smooth1').then((m) => { M2 = m; }) : null;
+export const MENUS2 = ['upright', 'settabs', 'slots2', 'pausecard'].some(sweep) ? import('./menus2.js?v=1.5.2-t1').then((m) => { M2 = m; }) : null;
 const FS_ICON = ['<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>'];
 const fsLabel = () => (isFs() ? 'Leave full screen' : 'Full screen');
 const fsButton = () => (fsOK() ? `<button class="icon-btn fsbtn" data-act="fs" aria-label="${fsLabel()}" title="${fsLabel()}">${FS_ICON[isFs() ? 1 : 0]}</button>` : '');
 const HINT_KEY = 'driftline.fshint';
-const WB = sweep('worldback') ? import('./worldback.js?v=1.4.2-smooth1').catch(() => null) : null;
+const WB = sweep('worldback') ? import('./worldback.js?v=1.5.2-t1').catch(() => null) : null;
 const GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3h3.4l.5 2.6 1.9.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.9 2.6.5v3.4l-2.6.5-.8 1.9 1.5 2.2-2.4 2.4-2.2-1.5-1.9.8-.5 2.6h-3.4l-.5-2.6-1.9-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.9-2.6-.5v-3.4l2.6-.5.8-1.9-1.5-2.2 2.4-2.4 2.2 1.5 1.9-.8z" transform="translate(12 12) scale(0.86) translate(-12 -13.1)" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5.5L4.5 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const twoLines = (s) => { const w = s.split(' '); if (s.length < 13 || w.length < 2) return [s]; const cuts = w.slice(1).map((_, i) => [w.slice(0, i + 1).join(' '), w.slice(i + 1).join(' ')]), len = (c) => Math.max(c[0].length, c[1].length); return cuts.sort((a, b) => len(a) - len(b))[0]; };
@@ -49,7 +49,7 @@ const COIN = '<svg class="ico rcoin" viewBox="0 0 24 24" aria-hidden="true"><cir
 const HOME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5L12 4l8.5 7.5M6 10v9.5h4.5v-5h3v5H18V10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const hintGone = () => { try { return STORE.getItem(HINT_KEY) === '1'; } catch (e) { return false; } };
 let PZ = null;
-export const prizes = () => import('./prizes.js?v=1.4.2-smooth1').then((m) => (PZ = m)).catch(() => (PZ = 0));
+export const prizes = () => import('./prizes.js?v=1.5.2-t1').then((m) => (PZ = m)).catch(() => (PZ = 0));
 const GOARR = '<svg class="spgoar" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3l9 9-9 9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="square"/></svg>';
 const ROOMS = ['garage', 'shop', 'tuning'];
 const SHOW = ['shopcars', 'shopdrive', 'carclear', 'tunecards', 'swatches'].some(sweep);
@@ -71,7 +71,7 @@ const d = new Date(t); return MONTHS[d.getMonth()] + ' ' + d.getDate();
 }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let cityP = null, CITY = null;
-const cityMap = () => (cityP ||= Promise.all([import('./city/map.js?v=1.4.2-smooth1'), new Promise((ok, no) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `css/citymap.css?v=${VERSION}`; l.onload = ok; l.onerror = (e) => { l.remove(); no(e); }; document.head.appendChild(l); })])
+const cityMap = () => (cityP ||= Promise.all([import('./city/map.js?v=1.5.2-t1'), new Promise((ok, no) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `css/citymap.css?v=${VERSION}`; l.onload = ok; l.onerror = (e) => { l.remove(); no(e); }; document.head.appendChild(l); })])
 .then(([m]) => (CITY = m), (e) => { cityP = null; throw e; }));
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 const carName = (id) => { const c = carById(id); return c ? c.name : ''; };
@@ -153,6 +153,7 @@ const b = this.el.querySelector('[data-back]');
 if (b && !b.disabled) this.tap(b);
 }
 launch(act, kind) { return this.busyWith(act + ':', () => this.g.launch(kind)); }
+openRoom(place, show) { return this.busyWith(place + ':', () => this.g.openRoom(place, show)); }
 act(a, d) {
 this.inputAt = performance.now();
 const g = this.g;
@@ -170,15 +171,15 @@ case 'pginvx': ONB.dismiss(this); break;
 case 'godrift': ONB.goDrift(this); break;
 case 'gopractice': ONB.goPractice(this); break;
 case 'pick': pick(this, d.id); break;
-case 'garage': if (G.needsPick(g.progress)) { this.openPick('garage'); break; } g.enterGarage(); this.garage(); break;
-case 'shop': if (G.needsPick(g.progress)) { this.openPick('shop'); break; } g.enterGarage('shop'); this.shop(); break;
+case 'garage': if (G.needsPick(g.progress)) { this.openPick('garage'); break; } this.openRoom('garage', () => this.garage()); break;
+case 'shop': if (G.needsPick(g.progress)) { this.openPick('shop'); break; } this.openRoom('shop', () => this.shop()); break;
 case 'tuning': this.tuned = false; this.tuning(); break;
 case 'ttab': this.tuneTab = d.tab; this.tuning(); break;
 case 'treads': if (this.sr) { this.sr.all = !this.sr.all; this.sr.show(true); } break;
 case 'togarage': if (d.cat) { this.garageTab = 'perf'; this.preview = G.nextLevel(g.progress, d.cat) ? d.cat : null; } this.garage(); if (d.cat) this.showPart(d.cat); break;
 case 'unlock':
-if (d.kind === 'car') { g.enterGarage('shop'); this.view = d.id; this.shop(); break; }
-g.enterGarage(); this.act('togarage', { cat: d.id }); break;
+if (d.kind === 'car') { this.openRoom('shop', () => { this.view = d.id; this.shop(); }); break; }
+this.openRoom('garage', () => this.act('togarage', { cat: d.id })); break;
 case 'newgame': this.delAsk = null; if (sweep('slots2') && !G.slots().some((x) => x.filled)) { this.slotMode = 'new'; this.openSlot(1); break; } this.slots('new'); break;
 case 'continue': this.delAsk = null; this.slots('continue'); break;
 case 'tostart': this.delAsk = null; g.toStart(); break;
@@ -527,7 +528,7 @@ const lvl = named(nxt ? c.levels[nxt - 1] : null), have = named(c.levels[Math.mi
 const pips = Array.from({ length: max }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('');
 const lock = nxt && G.partLocked(p, c.id, nxt);
 if (lock && !(BB && !ord.held.has(c.id))) { const n = G.partLevel(c.id, nxt), nm = esc(lvl.name); held.push({ n, html: `<div class="part mini ${this.preview === c.id ? 'on' : ''}" data-act="part" data-cat="${c.id}" title="${esc(lvl.blurb)}" role="button" aria-label="${nm}, level ${n}">${ART.partArt(c.id === 'induction' && car.induction.kind === 'super' ? 'super' : c.art)}<b>${nm}</b><span class="btn small lockchip">${levelLock(n)}</span></div>` }); continue; }
-if (BB && !nxt && ord.maxed.has(c.id)) { done.push(`<div class="part mini done" title="${esc(have.name)}">${ART.partArt(c.id === 'induction' && car.induction.kind === 'super' ? 'super' : c.art)}<b>${esc(have.name)}</b><span class="maxed">MAXED</span></div>`); continue; }
+if (BB && !nxt && ord.maxed.has(c.id)) { done.push(`<div class="part mini done ${this.preview === c.id ? 'on' : ''}" data-was="${c.id}" title="${esc(have.name)}">${ART.partArt(c.id === 'induction' && car.induction.kind === 'super' ? 'super' : c.art)}<b>${esc(have.name)}</b><span class="maxed">MAXED</span></div>`); continue; }
 list += `<div class="part ${c.band === 'big' ? 'big' : ''} ${nxt ? 'tappable' : ''} ${this.preview === c.id ? 'on' : ''}" ${nxt ? `data-act="part" data-cat="${c.id}"` : `data-was="${c.id}"`} title="${esc(lvl ? lvl.blurb : have.blurb)}">${ART.partArt(c.id === 'induction' && car.induction.kind === 'super' ? 'super' : c.art)}
           <div><h3>${esc(lvl ? lvl.name : have.name)}</h3>${nxt ? `<p class="pfx" data-fx="${c.id}">${fx.has(c.id) ? fx.get(c.id) : ''}</p>` : ''}<div class="pips">${pips}</div></div>
           <div class="price">${lvl ? (lock ? `<span class="num">${fmt(price)}</span><br><span class="btn small lockchip">${levelLock(G.partLevel(c.id, nxt))}</span>` : `<span class="num">${fmt(price)}</span><br><button class="btn small ${p.credits >= price && !BB ? 'primary' : ''}" data-act="buy" data-cat="${c.id}" ${p.credits < price ? 'disabled' : ''}>${p.credits >= price ? 'Fit' : '−' + fmt(price - p.credits)}</button>`) : '<span class="maxed">MAXED</span>'}</div></div>`;
@@ -548,7 +549,7 @@ return `<button class="sw ${on ? 'on' : ''} ${tid === o.id ? 'try' : ''}" style=
 }
 }
 const SR = this.sr, pics = SR && SR.on.cars;
-const now = G.bars(p, p.car), next = this.preview ? G.bars(p, p.car, { cat: this.preview }) : null;
+const now = G.bars(p, p.car), next = this.preview && G.nextLevel(p, this.preview) ? G.bars(p, p.car, { cat: this.preview }) : null;
 const chips = `<span class="chip">${esc(car.engine.toUpperCase())}</span><span class="chip">CONDITION ${cond}%</span><span class="chip">RATING ${G.rating(p)}</span>`;
 const cars = p.garage.length < 2 ? '' : CARS.concat(PRIZES).filter((c) => G.ownsCar(p, c.id)).map((c) => `<button class="gcar ${c.id === p.car ? 'cur' : ''} ${c.prize ? 'one' : ''}" data-act="drivecar" data-car="${c.id}" aria-label="${esc(c.name)}" title="${esc(c.name)}">${pics ? SR.pic(c.id, G.looksOf(p, c.id).paint) : ART.carSide(BODIES[bodyOf(c.id)] || BODIES.kestrel, G.looksOf(p, c.id).paint, 'carside', 'g-' + c.id)}</button>`).join('');
 this.room('garage', car, chips, barsHtml(now, next, 'gbars'), `${this.roomWays()}<div class="gcars">${cars}</div><button class="btn cyan tunebtn" data-act="tuning">${TUNE_ICON}<span>Tuning</span></button>`,
@@ -628,7 +629,7 @@ if (todo.length) setTimeout(step, quiet() ? 40 : 200);
 };
 setTimeout(step, 650);
 }
-showroom() { return (this.srP ||= import('./showroom.js?v=1.4.2-smooth1').then((M) => { this.sr = M.make(this); if (ROOMS.includes(this.name) && !this.busy) this[this.name](); }).catch(() => { this.srP = null; })); }
+showroom() { return (this.srP ||= import('./showroom.js?v=1.5.2-t1').then((M) => { this.sr = M.make(this); if (ROOMS.includes(this.name) && !this.busy) this[this.name](); }).catch(() => { this.srP = null; })); }
 room(kind, car, chips, bars, foot, head, under, list, again) {
 const lv = G.levelOf(this.g.progress), wing = sweep('headfit') && lv >= 40 ? ` style="--wing:${Math.round(10 + Math.min(6, (lv - 40) / 10))}px"` : '';
 this.el.innerHTML = `<div class="garage${again ? ' again' : ''}" data-room="${kind}">

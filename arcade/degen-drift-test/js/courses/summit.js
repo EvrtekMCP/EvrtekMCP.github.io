@@ -1,5 +1,5 @@
 
-import { course } from './route.js?v=1.4.2-smooth1';
+import { course } from './route.js?v=1.5.2-t1';
 export const FROSTLINE = course({
 id: 'frostline-pass', name: 'FROSTLINE PASS', region: 'summit', difficulty: 82, scenery: 'summit',
 blurb: 'Four hairpins up past the snow line. Steep and narrow, with nowhere to bail.',

@@ -1,19 +1,20 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.4.2-smooth1';
-import * as ART from './art.js?v=1.4.2-smooth1';
-import * as G from './garage.js?v=1.4.2-smooth1';
-import * as TF from './tunefigs.js?v=1.4.2-smooth1';
-import { figOf, unitOf } from './access.js?v=1.4.2-smooth1';
-import * as CB from './classbadges.js?v=1.4.2-smooth1';
-import { barsHtml } from './statbars.js?v=1.4.2-smooth1';
-import { levelLock, stamped } from './levelui.js?v=1.4.2-smooth1';
-import { BODIES } from './carbodies.js?v=1.4.2-smooth1';
-import { carById, bodyOf } from './data/cars.js?v=1.4.2-smooth1';
-import { SETUP } from './data/upgrades.js?v=1.4.2-smooth1';
-import { sweep } from './sweep.js?v=1.4.2-smooth1';
-import { NAME_BOARD, ROOM } from './garageroom.js?v=1.4.2-smooth1';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.5.2-t1';
+import * as ART from './art.js?v=1.5.2-t1';
+import * as G from './garage.js?v=1.5.2-t1';
+import * as TF from './tunefigs.js?v=1.5.2-t1';
+import { figOf, unitOf } from './access.js?v=1.5.2-t1';
+import * as CB from './classbadges.js?v=1.5.2-t1';
+import { barsHtml } from './statbars.js?v=1.5.2-t1';
+import { levelLock, stamped } from './levelui.js?v=1.5.2-t1';
+import { BODIES } from './carbodies.js?v=1.5.2-t1';
+import { carById, bodyOf } from './data/cars.js?v=1.5.2-t1';
+import { SETUP } from './data/upgrades.js?v=1.5.2-t1';
+import { sweep } from './sweep.js?v=1.5.2-t1';
+import { NAME_BOARD, ROOM } from './garageroom.js?v=1.5.2-t1';
 const fmt = (n) => Math.round(n).toLocaleString('en-US'), still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 const W = 420, H = 150;
+const TALL = { hat: [2.31, 1.11], bare: [1.52, 0.9] }, LONG = 2.64;
 export const make = (ui) => new Showroom(ui);
 class Showroom {
 constructor(ui) {
@@ -53,17 +54,18 @@ return `<div class="carcard sd tappable ${s.cur ? 'cur' : ''} ${s.mine ? '' : 'l
 sell(p, id, ask, fresh) { return G.canSell(p, id) && !fresh ? `<button class="btn small sell ${ask ? 'primary' : ''}" data-act="sellcar" data-car="${id}">${ask ? 'Sure?' : 'Sell'} <b class="num">${fmt(G.saleValue(p, id))}</b></button>` : ''; }
 cam(cam, W, H, left, y0, top, dt) {
 if (!this.on.clear) return;
-const g = this.g, c = g.stage, M = g.carMesh, f = document.querySelector('.gfoot'), y1 = (f ? f.getBoundingClientRect().top - top : H) - 4, v = this._v ||= new THREE.Vector3();
-if (this.body !== M.bodyId) { this.body = M.bodyId; this.high = this.crown(M); }
-const [hy, hr] = this.high, R = Math.hypot(M.B.L, M.B.W) / 2 * 0.97, r0 = Math.hypot(cam.position.x - c.x, cam.position.z - c.z), up = cam.position.y - c.y - r0 * 0.06, ux = (cam.position.x - c.x) / r0, uz = (cam.position.z - c.z) / r0;
+const g = this.g, c = g.stage, M = g.carMesh, f = document.querySelector('.gfoot'), now = performance.now(), opened = !this.at || now - this.when > 400, y1 = (f ? f.getBoundingClientRect().top - top : H) - 4, v = this._v ||= new THREE.Vector3();
+if (this.body !== M.bodyId) { this.body = M.bodyId; const T = M.hat && M.hat.visible ? TALL.hat : TALL.bare; this.high = this.crown(M).map((x, i) => Math.max(x, T[i])); }
+if (opened || this.vh !== H || y0 > this.y0 || y0 < this.y0 - H * 0.04) { this.y0 = y0 + (H < 500 ? 1 : H * 0.013); this.vh = H; } y0 = this.y0;
+const [hy, hr] = this.high, R = Math.max(LONG, Math.hypot(M.B.L, M.B.W) / 2) * 0.97, r0 = Math.hypot(cam.position.x - c.x, cam.position.z - c.z), up = cam.position.y - c.y - r0 * 0.06, ux = (cam.position.x - c.x) / r0, uz = (cam.position.z - c.z) / r0;
 const stand = (r) => { cam.position.set(c.x + ux * r, c.y + up + r * 0.06, c.z + uz * r); cam.lookAt(c.x, c.y + 0.55, c.z); cam.setViewOffset(W, H, 0, 0, W, H); cam.updateMatrixWorld();
 let l = 1e9, t = 1e9, rt = -1e9, b = -1e9; const at = (rr, y) => { for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; v.set(c.x + Math.sin(a) * rr, c.y + y, c.z + Math.cos(a) * rr).project(cam); const px = (v.x + 1) / 2 * W, py = (1 - v.y) / 2 * H; l = Math.min(l, px); rt = Math.max(rt, px); t = Math.min(t, py); b = Math.max(b, py); } };
 at(R, 0.02); at(R, 0.7); at(hr, hy); return { w: rt - l, t, b }; };
 let r = r0, s = stand(r); const w = left - 10, h = Math.max(60, y1 - y0);
 for (let i = 0; i < 4; i++) { const k = Math.max(s.w / w, (s.b - s.t) / h); if (k <= 1.004) break; r = Math.min(15.5, r * k); s = stand(r); }
 if (document.documentElement.classList.contains('short')) this.numbers(cam, W, left, v);
-const want = s.b - s.t > h ? y0 - s.t : s.t < y0 ? y0 - s.t : s.b > y1 ? y1 - s.b : 0, now = performance.now();
-if (!this.at || now - this.when > 400) this.at = { r, dy: want };
+const want = s.b - s.t > h ? y0 - s.t : s.t < y0 ? y0 - s.t : s.b > y1 ? y1 - s.b : 0;
+if (opened) this.at = { r, dy: want };
 this.when = now; const k = Math.min(1, dt * 6), A = this.at; A.r += (r - A.r) * k; A.dy += (want - A.dy) * k;
 stand(A.r); cam.setViewOffset(W, H, Math.round(W / 2 - left / 2), -Math.round(A.dy), W, H); cam.updateMatrixWorld();
 }

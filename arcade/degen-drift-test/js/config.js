@@ -1,5 +1,5 @@
 
-export const VERSION = '1.4.2-smooth1';
+export const VERSION = '1.5.2-t1';
 export const TEST_BUILD = true;
 export const GAME_URL = 'https://reimertek.com/arcade/degen-drift-13/';
 export const UI_FLAGS = { cityMap: 1, santaHat: 1, xmasTrees: 1 };
@@ -174,6 +174,7 @@ wipeSpeed: 0.8,
 scrapeTime: 0.18,
 },
 scoring: {
+onward: 1,
 minAngleDeg: 12,
 minSpeedKmh: 40,
 dropGrace: 0.55,

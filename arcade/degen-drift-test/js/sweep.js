@@ -1,5 +1,5 @@
 
-import { TEST_BUILD } from './config.js?v=1.4.2-smooth1';
+import { TEST_BUILD } from './config.js?v=1.5.2-t1';
 export const SWEEP = {
 padkeys: { on: 1, t: 'Arrow keys and a gamepad work every menu' },
 hover: { on: 1, t: 'Buttons light up under the mouse' },

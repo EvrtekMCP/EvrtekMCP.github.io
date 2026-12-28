@@ -1,11 +1,11 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.4.2-smooth1';
-import * as ART from './art.js?v=1.4.2-smooth1';
-import * as G from './garage.js?v=1.4.2-smooth1';
-import { sweep } from './sweep.js?v=1.4.2-smooth1';
-import { cosmetic } from './data/upgrades.js?v=1.4.2-smooth1';
-import { TURNTABLE, DISC } from './garageroom.js?v=1.4.2-smooth1';
-import { MIRROR_LAYER } from './floormirror.js?v=1.4.2-smooth1';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.5.2-t1';
+import * as ART from './art.js?v=1.5.2-t1';
+import * as G from './garage.js?v=1.5.2-t1';
+import { sweep } from './sweep.js?v=1.5.2-t1';
+import { cosmetic } from './data/upgrades.js?v=1.5.2-t1';
+import { TURNTABLE, DISC } from './garageroom.js?v=1.5.2-t1';
+import { MIRROR_LAYER } from './floormirror.js?v=1.5.2-t1';
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, ease = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -32,6 +32,7 @@ transmission: { at: (M, s) => [s * M.S.plan(0) * 0.6, M.S.shoulder(0) + 0.05, 0.
 exhaust: { at: pipe, az: Math.PI - 0.42, h: 0.16, r: 0.34, s: 0.24, n: 1.15, a: 0.62, life: 'puff' },
 nos: { at: pipe, az: Math.PI - 0.5, h: 0.2, r: 0.36, s: 0.27, n: 1.05, a: 0.62, life: 'puff' },
 };
+const SEEN = 'part:';
 export function make(g) { return new GarageFx(g); }
 class GarageFx {
 constructor(g) {
@@ -39,7 +40,14 @@ this.g = g; this.on = { buy: sweep('buyfx'), cam: sweep('partcam'), swap: sweep(
 this.t = 0; this.lv = 1; this.ring = 0; this.up = 9; this.push = 0; this.rate = 1; this.wants = null; this.hold = 0; this.shot = null; this.k = 1; this.pose = null;
 this.timers = []; this.gear();
 setTimeout(() => Promise.all([this.veil, this.ringM, this.hoop].map((m) => g.renderer.compileAsync(m, g.camera, g.scene).catch(() => {}))).then(() => { this.warm = 8; }), 700);
+this.show = null; if (this.on.cam) import('./parts/show.js?v=1.5.2-t1').then((m) => { this.show = new m.PartShow(this); }).catch(() => { });
 }
+own() { return [this.veil, this.ringM, this.hoop, this.belly]; }
+shotName(place) { return SEEN + place; }
+seen(shot = this.shot) { return !!shot && shot.startsWith(SEEN); }
+spec() { return this.seen() ? this.show.spec(this.shot.slice(SEEN.length)) : SHOTS[this.shot]; }
+plain(cat) { return SHOTS[cat] ? (cat === 'weight' && G.nextLevel(this.g.progress, cat) < 3 ? 'seats' : cat) : null; }
+partsReady() { const u = this.g.ui; if (u.name === 'garage') this.look(u.garageTab === 'perf' ? u.preview : null, true); }
 gear() {
 const mk = (geo, name, o, u, order) => { const m = new THREE.Mesh(geo, new THREE.ShaderMaterial(Object.assign({ uniforms: u, transparent: true, depthWrite: false, fog: false }, o))); m.name = name; m.frustumCulled = false; m.renderOrder = order; m.visible = false; this.g.room.root.add(m); return m; };
 this.uV = { k: { value: 1 } }; this.uR = { k: { value: 0 }, c: { value: new THREE.Color(...RING) } }; this.uH = { k: { value: 0 }, c: { value: new THREE.Color(...MEND) } };
@@ -73,6 +81,7 @@ return { name: nm ? nm.textContent : '', bars, credits: p.credits, rating: G.rat
 }
 bought(was, what) {
 const g = this.g, p = g.progress; if (was.keep && what.cat && (what.cat === was.keep || (what.cat === 'weight' && was.keep === 'seats'))) this.hold = 1.5;
+const inPlace = what.kind === 'part' && this.show && this.show.buy(what.cat, () => { if (!this.on.buy) return; this.stamp(was.name, 'FITTED', 'gold'); if (!still()) { this.sparks(what.cat, 0, this.show.spot()); this.flare(); } }); if (!inPlace && this.show) this.show.stop(true);
 if (!this.on.buy) return;
 if (g.loading) { setTimeout(() => { if (g.state === 'garage') this.bought(was, what); }, 80); return; }
 const el = g.ui.el, calm = still(); this.clock();
@@ -87,8 +96,8 @@ const f = b.querySelector('.sf'), a = was.bars[b.dataset.k], z = parseFloat(f.st
 const sd = b.querySelector('.sd'); if (n) { this.later(() => { sd.textContent = (n > 0 ? '+' : '−') + Math.abs(n); sd.classList.add(n > 0 ? 'up' : 'down', 'pop'); }, 0); this.later(() => { sd.textContent = ''; sd.className = 'sd'; }, 1900); }
 if (!calm) { f.style.width = a + '%'; this.later(() => { f.classList.add('grow'); f.style.width = z + '%'; }, 0); }
 }
-this.stamp(was.name, 'FITTED', 'gold');
-if (!calm) { this.sparks(what.cat); this.flare(); g.stage.ax = 9; this.kick = 0.16; }
+if (!inPlace) this.stamp(was.name, 'FITTED', 'gold');
+if (!calm && !inPlace) { this.sparks(what.cat); this.flare(); g.stage.ax = 9; this.kick = 0.16; }
 } else if (what.kind === 'repair') {
 const now = G.condition(p), full = now >= 100; this.stamp(full ? 'GOOD AS NEW' : 'PATCHED UP', now + '%', 'green', full ? null : was.cond);
 const b = el.querySelector('.repair b'); if (b) this.count(b, was.cond, now, calm);
@@ -136,41 +145,48 @@ const r = a.getBoundingClientRect(); if (r.right > q.left && r.top < q.bottom &&
 }, ms);
 this.later(() => d.classList.add('out'), 1250); this.later(() => d.remove(), 1500);
 }
-sparks(cat, f = 0) {
+sparks(cat, f = 0, at = null) {
 const g = this.g, S = SHOTS[cat]; if (!S || g.settings.smoke === 'min') return;
 const M = g.carMesh, c = g.stage, sn = Math.sin(c.psi), cs = Math.cos(c.psi), side = cs * Math.sin(EYE) - sn * Math.cos(EYE) > 0 ? 1 : -1;
-const q = f ? wheel(M, side, 1) : S.at(M, side), out = Math.abs(q[0]) > 0.5 ? q[0] + side * 0.16 : q[0], p = [c.x + cs * out + sn * q[2], c.y + q[1], c.z - sn * out + cs * q[2]], r = Math.random, k = g.near && g.near.on.impact && g.near.streaks;
+const q = at || (f ? wheel(M, side, 1) : S.at(M, side)), out = at ? q[0] : Math.abs(q[0]) > 0.5 ? q[0] + side * 0.16 : q[0], p = [c.x + cs * out + sn * q[2], c.y + q[1], c.z - sn * out + cs * q[2]], r = Math.random, k = g.near && g.near.on.impact && g.near.streaks;
 if (k) for (let i = 0; i < (g.quality.tier ? 34 : 18); i++) { const a = r() * 6.283, v = 1 + r() * 2.6; k.sparks.push({ p: [...p], v: [Math.cos(a) * v + Math.sin(EYE) * 1.5, 0.8 + r() * 2.8, Math.sin(a) * v + Math.cos(EYE) * 1.5], t: 0, life: 0.35 + r() * 0.55, y0: c.y }); }
 else if (g.sparks.aP) g.sparks.burst(p, -Math.sin(EYE), -Math.cos(EYE), 3, g.time, r);
 }
 mend(from, to) { this.uH.c.value.setRGB(...MEND); this.mendT = 0; this.mendAt = -1; this.dents = [from, to]; const M = this.g.carMesh; M.setDamage(from); this.dentKey = M.damageKey; }
-look(cat) {
-const g = this.g; if (!this.on.cam) return;
-const p = g.progress, n = cat ? G.nextLevel(p, cat) : 0; this.wants = cat && SHOTS[cat] ? (cat === 'weight' && n < 3 ? 'seats' : cat) : null; if (!cat) return; this.hold = 0;
+look(cat, again = false) {
+const g = this.g; if (!this.on.cam) return; this.rowsToo();
+if (cat && this.show && g.ui.garageTab === 'perf' && this.show.can(cat)) { if (again) g.stageCar(g.progress.car, g.ui.wear); this.hold = 0; this.show.look(cat); return; } if (this.show) { this.show.stop(!!cat); if (this.show.running()) return; } if (again) return;
+const p = g.progress, n = cat ? G.nextLevel(p, cat) : 0; this.wants = cat ? this.plain(cat) : null; if (!cat) return; this.hold = 0;
 const k = { brakes: 'brakes', suspension: 'ride', exhaust: 'exhaust', weight: 'carbon' }[cat];
 if (k && n) { const lk = G.looksOf(p, p.car); lk[k] = k === 'carbon' ? lk.carbon || n >= 3 : n; g.carMesh.setLook(lk); g.carMesh.setDamage(G.carState(p).damage); }
 }
-home(now) { this.wants = null; this.hold = 0; if (now) { this.shot = null; this.k = 1; this.pose = null; const c = this.g.stage; c.delta = c.wheelRot = c.ax = c.ay = 0; } }
+rowsToo() { if (this.show) for (const e of this.g.ui.el.querySelectorAll('.glist .part[data-was]:not([data-act])')) if (this.show.can(e.dataset.was)) { e.dataset.act = 'part'; e.dataset.cat = e.dataset.was; e.classList.add('tappable'); e.setAttribute('role', 'button'); } }
+home(now) { this.wants = null; this.hold = 0; if (now) { if (this.show) this.show.end(); this.shot = null; this.k = 1; this.pose = null; const c = this.g.stage; c.delta = c.wheelRot = c.ax = c.ay = 0; } }
 turn(dt) {
 const c = this.g.stage, R = TURNTABLE.rate;
 if (this.on.cam && this.g.ui.name !== 'garage') this.wants = null;
 this.hold = Math.max(0, this.hold - dt);
 const want = this.wants || (this.hold > 0 ? this.shot : null);
-if (want !== this.shot || (want && this.body !== this.g.carMesh.bodyId)) { this.shot = want; this.body = this.g.carMesh.bodyId; this.k = 0; this.t = 0; this.pose = this.last || null; if (want) this.aim(c.psi); this.stillLife(); }
+if (want !== this.shot || (want && this.body !== this.g.carMesh.bodyId)) { this.shot = want; this.body = this.g.carMesh.bodyId; this.k = 0; this.t = 0; this.pose = this.last || null; if (want) this.aim(c.psi); if (want || !this.wasSeen) this.stillLife(); this.wasSeen = this.seen(want); }
 if (this.k < 1) this.k = still() ? 1 : Math.min(1, this.k + dt / (this.shot ? this.len : 0.75));
-this.t += dt;
-if (this.shot) { this.rate = 0; return this.from + this.delta * ease(this.k) + Math.sin(this.t * 0.55) * 0.05 * ease(this.k) - c.psi; }
+this.t += dt; this.safe((S) => S.tick(dt, still()));
+if (this.shot) { this.rate = 0; return this.from + this.delta * ease(this.k) + (this.seen() && still() ? 0 : Math.sin(this.t * 0.55) * 0.05) * ease(this.k) - c.psi; }
 this.rate = Math.min(1, this.rate + dt * 1.2); this.push = Math.max(0, this.push - dt / 0.9);
 return (R * this.rate + 2.2 * this.push * this.push) * dt;
 }
 stillLife() { const c = this.g.stage; c.delta = c.wheelRot = c.ax = c.ay = 0; }
-aim(psi) { const S = SHOTS[this.shot], d = [1, -1].map((s) => wrap(EYE - s * S.az - psi)), i = Math.abs(d[0]) <= Math.abs(d[1]) ? 0 : 1; this.side = i ? -1 : 1; this.from = psi; this.delta = d[i]; this.len = 0.6 + 0.4 * Math.abs(d[i]) / Math.PI; }
+safe(f) {
+const S = this.show; if (!S) return null;
+try { return f(S); } catch (e) { if (!S.failed) console.warn('the garage\'s parts: ' + (e && e.message)); S.failed = true; try { S.drop(); } catch (x) { } S.on = false; S.cur = null; this.shot = this.wants = null; this.hold = 0; return null; }
+}
+aim(psi) { const S = this.spec(), d = [1, -1].map((s) => wrap(EYE - s * S.az - psi)), i = S.side ? (S.side > 0 ? 0 : 1) : Math.abs(d[0]) <= Math.abs(d[1]) ? 0 : 1; this.side = i ? -1 : 1; this.from = psi; this.delta = d[i]; this.len = 0.6 + (S.side ? 0.25 : 0.4) * Math.abs(d[i]) / Math.PI; }
 cam(cam, W, H, left, y0, top) {
 if (!this.on.cam) return;
 const ft = this.shot && document.querySelector('.gfoot'), y1 = ft ? ft.getBoundingClientRect().top - top : H;
 const c = this.g.stage, v = cam.view, F = this._f ||= new THREE.Vector3();
 let to = { e: cam.position.toArray(), l: [c.x, c.y + 0.55, c.z], fov: cam.fov, dx: v && v.enabled ? v.offsetX : 0, dy: v && v.enabled ? v.offsetY : 0 };
-if (this.shot) {
+if (this.seen()) to = this.safe((S) => S.frame(this.from + this.delta, EYE, W, H, left, y0, y1)) || to;
+else if (this.shot) {
 const S = SHOTS[this.shot], R = short() ? S.s : S.r, q = S.at(this.g.carMesh, this.side), psi = this.from + this.delta, sn = Math.sin(psi), cs = Math.cos(psi), ex = Math.sin(EYE), ez = Math.cos(EYE);
 const p = [c.x + cs * q[0] + sn * q[2], c.y + q[1], c.z - sn * q[0] + cs * q[2]], along = (p[0] - c.x) * ex + (p[2] - c.z) * ez, room = Math.max(90, y1 - y0);
 let d = Math.max(CLEAR - along, S.n || 1.7), tv = Math.max(R / (d * room / H), R * 1.25 / (d * (left / W) * (W / H))), max = Math.tan(20 * Math.PI / 180), min = Math.tan(9 * Math.PI / 180);
@@ -202,11 +218,11 @@ if (this.warm > 0 && !this.down && this.on.buy && !this.late) {
 const n = --this.warm; if (n === 6) this.veil.visible = true; else if (n === 4) this.ringM.visible = true; else if (n === 2) { this.uH.k.value = 0; this.hoop.visible = true; this.hoop.position.set(c.x, c.y, c.z); } else { if (n < 2 && this.mendT >= 0.75) this.hoop.visible = false; if (n === 0 && g.near && g.near.on.impact && g.near.streaks) g.near.streaks.spark([c.x, c.y + 0.5, c.z], [0, 0, 0], 0.05, { c: [0, 0, 0], y0: c.y }); }
 }
 const gl = M.parts.find((o) => o.name === 'glass'), seats = (this.shot === 'seats' || this.shot === 'transmission') && this.k > 0.4; if (gl && (this.open || seats) && gl.visible === seats) gl.visible = !seats; this.open = seats;
-{ const B = this.belly, on = !!this.shot && this.k > 0; if (on && B.parent !== M.body) { M.body.add(B); B.position.y = M.S.bot(0) - 0.012; B.position.z = (M.S.zF + M.S.zR) / 2; B.scale.set(M.B.W * 0.96, 1, M.S.zF - M.S.zR - 0.5); } B.visible = on; }
+{ const B = this.belly, on = !!this.shot && this.k > 0 && !(this.show && this.show.open && this.show.open.k.under > 0) || !!B.userData.warm; if (on && B.parent !== M.body) { M.body.add(B); B.position.y = M.S.bot(0) - 0.012; B.position.z = (M.S.zF + M.S.zR) / 2; B.scale.set(M.B.W * 0.96, 1, M.S.zF - M.S.zR - 0.5); } B.visible = on; }
 if (this.puffs) {
 const P = this.puffs, sn = Math.sin(c.psi), cs = Math.cos(c.psi), r = Math.random; P.t += dt; for (; P.n < P.t * 34 && P.n < 26; P.n++) { const q = wheel(M, P.n % 2 ? 1 : -1, 1), sd = P.n % 2 ? 1 : -1; g.smoke.emit(c.x + cs * q[0] + sn * (q[2] - 0.2), c.y + 0.15, c.z - sn * q[0] + cs * (q[2] - 0.2), -sn * (2.4 + r()) + cs * sd * (1 + r()), 0.2 + r() * 0.4, -cs * (2.4 + r()) - sn * sd * (1 + r()), P.c, 1.4 + r() * 0.8, g.time); } if (P.n >= 26) this.puffs = null;
 }
-const L = this.shot && !still() && this.k > 0.6 ? SHOTS[this.shot].life : null, t = this.t;
+const L = this.shot && !this.seen() && !still() && this.k > 0.6 ? SHOTS[this.shot].life : null, t = this.t;
 if (L === 'spin') c.wheelRot = (c.wheelRot || 0) + dt * 2.4;
 else if (L === 'steer') c.delta = Math.sin(t * 1.9) * 0.62;
 else if (L === 'bounce') { const b = t % 2.2; c.ax = b < 0.9 ? Math.sin(b * 14) * 7 * (1 - b / 0.9) : 0; }
@@ -216,6 +232,7 @@ const b = t % 2.4, go = b < 0.5; if (go && (this.puff = (this.puff || 0) + dt * 
 if (go !== this.popped) { this.popped = go; if (go && L === 'puff') M.flameT = 0.22; }
 }
 }
-reset() { this.busyNow = false; this.late = this.puffs = null; this.belly.visible = false; { const o = this.open && this.g.carMesh.parts.find((x) => x.name === 'glass'); if (o) o.visible = true; this.open = false; } this.home(true); this.lv = 1; this.ring = 0; this.up = 9; this.down = false; this.mendT = this.flareT = 9; this.push = 0; this.last = null; this.veil.visible = this.ringM.visible = this.hoop.visible = false; this.g.carMesh.halo.renderOrder = 6; for (const t of this.timers) clearTimeout(t); this.timers = []; if (this.el) this.el.textContent = ''; }
+leave() { if (this.show) this.show.leave(); }
+reset() { this.busyNow = false; this.leave(); this.late = this.puffs = null; this.belly.visible = false; { const o = this.open && this.g.carMesh.parts.find((x) => x.name === 'glass'); if (o) o.visible = true; this.open = false; } this.home(true); this.lv = 1; this.ring = 0; this.up = 9; this.down = false; this.mendT = this.flareT = 9; this.push = 0; this.last = null; this.veil.visible = this.ringM.visible = this.hoop.visible = false; this.g.carMesh.halo.renderOrder = 6; for (const t of this.timers) clearTimeout(t); this.timers = []; if (this.el) this.el.textContent = ''; }
 }
 

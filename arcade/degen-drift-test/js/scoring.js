@@ -1,5 +1,5 @@
 
-import { TUNING } from './config.js?v=1.4.2-smooth1';
+import { TUNING } from './config.js?v=1.5.2-t1';
 const DEG = 180 / Math.PI;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -26,7 +26,7 @@ export const camPoints = (kmh) => Math.max(0, Math.round(kmh)) * TUNING.scoring.
 export const camRef = (track, id) => (track.course.cams && track.course.cams[id]) || 120;
 export const camLap = (course) => (TUNING.scoring.cams > 0 ? (course.cams || []).reduce((a, k) => a + camPoints(k), 0) : 0);
 export class DriftScore {
-constructor(track) { this.track = track; this.events = []; this.steps = new Steps(); this.straights = true; this.zones = true; this.reset(); }
+constructor(track) { this.track = track; this.events = []; this.steps = new Steps(); this.straights = true; this.zones = true; this.onward = true; this.reset(); }
 reset() {
 this.total = 0;
 this.acc = 0;
@@ -49,6 +49,7 @@ chainLinks: 0, longDrift: 0, bestRow: 0, lostMost: 0, camSlides: 0,
 switchPts: 0, brushes: 0, brushPts: 0, bestBrush: 0, spins: 0, spinPts: 0,
 spinMoves: 0, spinBest: 0, spin720s: 0, spin1080s: 0, selfies: 0, selfiePts: 0 };
 this.linksNow = 0; this.driftM = 0;
+this.placeS = null; this.place = 0; this.peak = 0; this.fresh = true; this.closed = new Set();
 }
 get chainValue() { return Math.round(this.acc * this.mult); }
 raise(type, by) {
@@ -60,7 +61,7 @@ this.events.push({ type, mult: this.mult, add: this.mult - was });
 update(dt, car) {
 const Sc = TUNING.scoring, tr = this.track;
 const angle = Math.abs(car.beta) * DEG, kmh = car.speed * 3.6;
-this.angle = angle;
+this.angle = angle; this.follow(car);
 const sliding = angle >= Sc.minAngleDeg && kmh >= Sc.minSpeedKmh && car.u > 0;
 if (sliding) { this.dropT = 0; this.drifting = true; this.driftT += dt; this.driftM += car.speed * dt; if (this.driftM > this.stats.longDrift) this.stats.longDrift = this.driftM; this.stats.driftTime += dt; this.stats.maxAngle = Math.max(this.stats.maxAngle, angle); }
 else if (this.drifting) { this.dropT += dt; if (this.dropT > Sc.dropGrace) { this.drifting = false; this.driftT = 0; this.driftM = 0; this.bank('ended'); } }
@@ -71,18 +72,18 @@ else if (kn > this.kissSeen) {
 this.kissSeen = kn; this.stats.kisses++;
 const W = TUNING.wall, room = this.along >= this.kissAt + (W.kissGapM || 0);
 const paid = !(W.kissPay > 0) ? (this.acc > 0 && this.kissT >= W.kissGap ? W.kissPoints : 0)
-: this.zones && (this.acc > 0 || this.drifting) && kmh >= Sc.minSpeedKmh && this.kissT >= W.kissGap && room ? tens(W.kissPoints * speedFactor(kmh)) : 0;
+: this.zones && this.fresh && (this.acc > 0 || this.drifting) && kmh >= Sc.minSpeedKmh && this.kissT >= W.kissGap && room ? tens(W.kissPoints * speedFactor(kmh)) : 0;
 if (paid > 0) { this.acc += paid; this.kissT = 0; this.kissAt = this.along; this.stats.kissPaid += paid; }
 this.events.push({ type: 'kiss', points: paid, mult: this.mult });
 }
 const road = this.straights && (Sc.cams > 0 || Sc.swings > 0);
 if (road || this.zones) this.cover(car, kmh, sliding);
-const zn = this.zones ? tr.zoneAt(car.s) : null;
+const zn = this.zones ? tr.zoneAt(car.s) : null, shut = !this.fresh;
 let inZone = false, sweet = false, off = 0;
 if (zn) {
 const t = tr.zoneT(zn, car.s), half = tr.halfAt(car.trackI, 0);
 off = car.lat - tr.zoneLine(zn, t, half);
-inZone = Math.abs(off) <= zn.zoneHalf; sweet = Math.abs(off) <= zn.sweetHalf;
+inZone = !shut && Math.abs(off) <= zn.zoneHalf; sweet = !shut && Math.abs(off) <= zn.sweetHalf;
 }
 this.zoneNear = zn; this.inZone = inZone; this.sweet = sweet; this.offLine = off;
 this.rate = 0; this.speedF = 0;
@@ -110,7 +111,7 @@ st.tick(dt, car, sliding, inZone && this.drifting && sweet && !touching && fast)
 const live = this.acc > 0;
 if (live) {
 if (st.hold) { this.stats.holds++; this.raise('hold', Sc.holdStep); }
-if (st.swap && this.lastZoneId >= 0) {
+if (st.swap && this.lastZoneId >= 0 && this.fresh) {
 this.stats.switches++; this.raise('switch', Sc.switchStep);
 if (zn && Sc.switchPoints > 0) { const p = tens(Sc.switchPoints * speedFactor(kmh)); this.acc += p; this.stats.switchPts += p; this.events[this.events.length - 1].points = p; }
 }
@@ -126,6 +127,14 @@ if (this.linkOpen) {
 this.linkT -= dt;
 if (this.linkT <= 0) { this.linkT = 0; this.linkOpen = false; this.bank('window'); }
 }
+}
+follow(car) {
+const tr = this.track, was = this.placeS; this.placeS = car.s;
+if (!this.onward || !(TUNING.scoring.onward > 0)) { this.fresh = true; return; }
+if (was === null) return;
+const before = this.peak; this.place += tr.ds(was, car.s);
+if (this.place > before) { this.peak = this.place; for (const z of tr.zones || []) { const d = tr.ds(car.s, z.s1); if (d <= 0 && d > before - this.peak && this.place >= z.len) this.closed.add(z.id); } }
+this.fresh = this.place >= this.peak - (this.fresh ? 1 : 0);
 }
 cover(car, kmh, sliding) {
 const Sc = TUNING.scoring, tr = this.track, was = this.sWas;
@@ -154,7 +163,7 @@ this.events.push({ type: 'selfie', id: c.id, kmh, points: bonus, deg: Math.round
 }
 swing(kmh, live) {
 const Sc = TUNING.scoring;
-if (kmh < Sc.swingKmh || this.along < this.far - 1 || this.along < this.swingAt + Sc.swingGapM) return;
+if (kmh < Sc.swingKmh || !this.fresh || this.along < this.far - 1 || this.along < this.swingAt + Sc.swingGapM) return;
 this.swingAt = this.along; this.row++; this.stats.bestRow = Math.max(this.stats.bestRow, this.row);
 const pts = Sc.swingPoints * Math.min(this.row, Sc.swingRowMax) * speedFactor(kmh) * angleFactor(this.swingPeak);
 this.acc += pts; this.linkOpen = true; this.linkT = Sc.linkWindow;
@@ -163,7 +172,7 @@ if (this.lastZoneId < 0 || !live) this.events.push({ type: 'switch', mult: this.
 Object.assign(this.events[this.events.length - 1], { style: Math.round(pts), row: this.row });
 }
 brushStep(dt, car, kmh, ok) {
-const W = TUNING.wall, g = car.rearGap ?? Infinity, fresh = this.along >= this.far - 1;
+const W = TUNING.wall, g = car.rearGap ?? Infinity, fresh = this.fresh && this.along >= this.far - 1;
 if (ok && g > 0 && g <= W.brushGap && fresh && this.brushPts < W.brushMax && (this.brushM > 0 || this.along >= this.brushAt + (W.brushGapM || 0))) {
 const ds = car.speed * dt;
 this.brushPts = Math.min(W.brushMax, this.brushPts + W.brushPerM * (1 - g / W.brushGap) * speedFactor(kmh) * ds); this.brushM += ds; this.brushOut = 0;
@@ -201,6 +210,7 @@ if (Math.abs(wrapA(rel)) * DEG < Sc.spinCalmDeg) { if ((this.spinCalm += dt) > S
 if (this.spinTurns >= Sc.spinTurnsMax || Math.abs(this.spinSum) < 2 * Math.PI * (this.spinTurns + 1)) return;
 if (this.spinTurns === 0 && this.along < this.spinAt + Sc.spinGapM) { this.spinTurns = Sc.spinTurnsMax; return; }
 if (chain && (this.spinWall || this.spinBroke) && this.spinTurns >= 1) { this.spinTurns++; return; }
+if (this.place < this.peak - 15) { this.spinTurns = Sc.spinTurnsMax; return; }
 const turn = ++this.spinTurns; this.spinAt = this.along;
 let points;
 if (chain) {

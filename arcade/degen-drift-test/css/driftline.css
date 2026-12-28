@@ -73,6 +73,7 @@ html { font-size: clamp(13px, calc(0.55vw + 0.9 * var(--vh1, 1vh)), 19px); }
 .lt { display: block; height: 1.6rem; width: auto; max-width: 100%; filter: drop-shadow(0 0 0.55rem rgba(255,63,164,0.55)); }
 .hud { position: fixed; inset: var(--app-y) auto auto var(--app-x); width: var(--app-w); height: var(--app-h); pointer-events: none; z-index: 10; transition: opacity 0.3s; }
 .hud.off { opacity: 0; }
+html.roomload #screen { z-index: 55; opacity: 0.008; } html.roomload #screen * { pointer-events: none !important; }
 .rehearse { position: fixed; inset: 0; z-index: 55; overflow: hidden; opacity: 0.008; } .rehearse, .rehearse * { pointer-events: none !important; }
 .hud .num, .num { font-variant-numeric: tabular-nums; }
 .hud-top { position: absolute; top: calc(0.5rem + var(--st)); left: 50%; transform: translateX(-50%); text-align: center; line-height: 1; }
@@ -586,6 +587,20 @@ column-gap: 0.6rem; row-gap: 0.22rem; align-items: center; padding: 0.45rem 0.6r
 .title-wrap .lvrow { padding: 0.25rem 0.7rem 0.25rem 1.1rem; border-radius: 1rem; background: rgba(8,4,18,0.55); }
 .chead .lvrow { margin-left: auto; }
 .ghead .lvrow { margin-left: auto; gap: 0.55rem; } .ghead .lvbar { width: 5rem; }
+.lvrow .lvbar { width: 11.5rem; height: 1.3rem; border-radius: 0.5rem; background: rgba(8,4,18,0.8); box-shadow: inset 0 0 0 1px rgba(160,120,255,0.5); }
+.lvrow .lvbar i, .xpbar i { box-shadow: none; background: linear-gradient(90deg, #0e8fa8, #b0246f); }
+.lvbar > b, .xpbar > b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 0.3rem; font-size: 0.84rem; line-height: 1; letter-spacing: 0.02em; color: #fff; white-space: nowrap; text-shadow: 0 1px 2px #000, 0 0 3px rgba(0,0,0,0.8); }
+.lvbar em, .xpbar em { font-style: inherit; font-weight: 900; color: #7df3ff; } .lvbar u, .xpbar u { text-decoration: none; opacity: 0.86; }
+.lvnext { flex: none; display: inline-flex; margin-left: -0.35rem; opacity: 0.8; filter: saturate(0.75); }
+.xpline { display: flex; align-items: center; gap: 0.55rem; } .xpline .xpbar { flex: 1; min-width: 0; } .xpline .lvnext { margin-left: 0; }
+.xpline .xpbar { height: 1.35rem; border-radius: 0.5rem; background: rgba(8,4,18,0.8); box-shadow: inset 0 0 0 1px rgba(160,120,255,0.5); }
+.xpbar .now { background: linear-gradient(90deg, #b9730a, #eda51c); }
+.xpline .xpbar > b { justify-content: flex-start; padding-left: 0.55rem; }
+.xpgot { display: flex; flex-direction: column; align-items: flex-end; gap: 0.3rem; } .togo { font-size: 0.8rem; font-weight: 800; color: #ffe08a; white-space: nowrap; } .togo .num { font-size: inherit; }
+.ghead .lvrow { min-width: 0; } .ghead .lvrow > * { flex: none; } .ghead .lvrow .lvbar { flex: 0 1 9.6rem; min-width: 5rem; } .ghead > .lt, .ghead .credits { flex: none; }
+@media (max-width: 1100px) { :root:not(.short) .ghead .lvbar em { display: none; } } @media (max-width: 620px) { .short .xpline .xpbar > b { font-size: 0.7rem; padding-left: 0.4rem; } }
+.ghead .lvnext.wing, .short .xpline .lvnext.wing { display: none; } .xpline .lvnext.wing { margin-inline: 0.7rem; }
+.short .ghead .lvnext, .short .xpline em { display: none; } @media (max-width: 760px) { .short .ghead :is(.lvbar em, .lvshare), .short .xpline .lvnext { display: none; } .short .ghead .lvbar > b { font-size: 0.72rem; gap: 0.15rem; } }
 .lvr { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.15rem 0.5rem 0.15rem 0.3rem; border-radius: 0.6rem; border: 1px solid; align-self: flex-start; }
 .lvr .lt { height: 0.85rem; }
 .lvr.in { border-color: rgba(93,255,176,0.55); background: rgba(93,255,176,0.08); }
@@ -665,7 +680,7 @@ box-shadow: 0 0 1rem -0.35rem var(--c), inset 0 0 0.8rem -0.5rem var(--c); }
 .carcard .carbadge { width: 9.5rem; height: auto; }
 .duelres .rtag-art { width: 2.4rem; height: 2.4rem; vertical-align: middle; margin-right: 0.3rem; }
 .duelhud .rtag-art { width: 28px; height: 28px; vertical-align: middle; margin-right: 0.3rem; }
-.short .lvbar { width: 5rem; } .short .xpchips small { display: none; } .short .chip .lt { height: 0.8rem; }
+.short .lvrow .lvbar { width: 9.2rem; } .short .xpchips small { display: none; } .short .chip .lt { height: 0.8rem; }
 .short .stamp { width: 4rem; } .short .stamp.s0, .short .stamp.s2 { top: 0.1rem; } .short .stamp.s1, .short .stamp.s3 { top: 4.1rem; } .short .stamp.s2, .short .stamp.s3 { right: 4.7rem; }
 .short .lvcore { width: 6rem; height: 4.2rem; } .short .lvburst { width: 10rem; height: 10rem; }
 .short .lvtitle .lt { height: 1.7rem; } .short .lvitem .carbadge { width: 5.5rem; } .short .lvitem .art { width: 2.6rem; height: 2.6rem; }
@@ -817,7 +832,7 @@ button.lvitem { border: 1.5px solid rgba(160,120,255,0.4); border-radius: 0.9rem
 .fport { position: relative; display: block; overflow: hidden; flex: none; width: 5rem; height: 5rem; border-radius: 0.8rem; background: repeating-linear-gradient(115deg, color-mix(in srgb, var(--c1) 38%, #12061f) 0 9px, #1a0a30 9px 20px); border: 1.5px solid color-mix(in srgb, var(--c1) 70%, transparent); box-shadow: 0 0 1.1rem -0.2rem var(--c2), inset 0 0 1.4rem rgba(0,0,0,0.6); }
 .fport svg, .fport img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .slipbtn, .btn.slipbtn { background: linear-gradient(120deg, #ff8ac6, var(--pink) 60%, #b4127a); color: #23051a; border-color: transparent; display: inline-flex; align-items: center; gap: 0.45rem; box-shadow: 0 0 1.4rem -0.2rem rgba(255,63,164,0.8); }
-.duelhud.slips { border-color: var(--pink); box-shadow: 0 0 1.2rem -0.3rem var(--pink); } .duelhud.slips .dleg { color: #ffb3da; }
+.duelhud.slips { border-color: var(--pink); box-shadow: none; } .duelhud.slips::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 1.2rem -0.3rem var(--pink); pointer-events: none; will-change: transform; } .duelhud.slips .dleg { color: #ffb3da; }
 .btn.hold { position: relative; overflow: hidden; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .btn.hold > i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, rgba(255,255,255,0.3), rgba(255,255,255,0.65)); pointer-events: none; }
 .btn.hold > span, .btn.hold > small { position: relative; pointer-events: none; } .btn.hold > small { font-size: 0.6rem; letter-spacing: 0.08em; opacity: 0.85; font-weight: 800; }
@@ -1538,7 +1553,7 @@ html.sw-bigcontinue.short .ttop > * { width: 44px; height: 44px; min-width: 44px
 html.sw-bigcontinue.short .tico span { display: none; } html.sw-bigcontinue.short .tico svg { display: block; width: 22px; height: 22px; } html.sw-bigcontinue.short .ttop .tico::before { transform: none; border-radius: 0.8rem; background: linear-gradient(#1d0c3a, #10061f) padding-box, var(--edge) border-box; }
 html.sw-bigcontinue.short .tbig .lvrow { position: absolute; left: calc(12px + var(--sl)); top: calc(5px + var(--st)); gap: 7px; padding: 3px 3px 6px 10px; background: rgba(14,6,32,0.62); }
 html.sw-bigcontinue.short .tbig .lvrow .icon-btn { width: 44px; height: 44px; background: none; border-color: transparent; box-shadow: none; } html.sw-bigcontinue.short .tbig .lvrow .achbtn { width: auto; min-width: 44px; padding: 0 7px 0 4px; }
-html.sw-bigcontinue.short .tbig .lvbar { position: absolute; left: 48px; right: 12px; bottom: 5px; width: auto; height: 5px; }
+html.sw-bigcontinue.short .tbig .lvbar { position: absolute; left: 10px; right: 42px; bottom: 4px; width: auto; height: 16px; } html.sw-bigcontinue.short .tbig .lvrow .lvnext { position: absolute; right: 12px; bottom: 2px; margin: 0; } html.sw-bigcontinue.short .tbig .lvrow { padding-bottom: 22px; min-width: 164px; }
 html.sw-bigcontinue.short .tbig .champrow { position: absolute; left: calc(12px + var(--sl)); top: calc(63px + var(--st)); margin: 0; }
 html.sw-bigcontinue.short .tfoot { display: flex; justify-content: center; align-items: center; gap: 1.2rem; height: 14px; } html.sw-bigcontinue .tfoot { display: contents; }
 html.sw-bigcontinue.short .tbig .nosave { position: absolute; left: 50%; top: 40%; translate: -50% 0; }
