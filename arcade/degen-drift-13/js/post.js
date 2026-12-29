@@ -1,8 +1,8 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.5.2';
-import { QSTATE } from './quality.js?v=1.5.2';
-import { sweep } from './sweep.js?v=1.5.2';
-import { SAFE } from './glsafe.js?v=1.5.2';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.5.3';
+import { QSTATE } from './quality.js?v=1.5.3';
+import { sweep } from './sweep.js?v=1.5.3';
+import { SAFE } from './glsafe.js?v=1.5.3';
 export const PRE = { fn: null, lights: null };
 const PIC = sweep('speedblur') || sweep('sunshafts') || sweep('grade');
 export const NEAR = { on: false, fn: null, u: { tNear: { value: null }, tLight: { value: null }, uNear: { value: new THREE.Vector2() }, uBeamC: { value: new THREE.Color() }, uHeat: { value: new THREE.Vector4(0, 0, 1, 0) }, uNearT: { value: 0 }, uNearA: { value: 1 } } };
@@ -147,7 +147,7 @@ this.qa = new THREE.WebGLRenderTarget(...lv(1), o); this.qb = new THREE.WebGLRen
 this.w = w; this.h = h;
 }
 pass(mat, target) { this.quad.material = mat; this.r.setRenderTarget(target); this.r.render(this.scene, this.cam); }
-more() { return (this.asked ||= !PIC ? Promise.resolve() : import('./picture.js?v=1.5.2').then((m) => { const pic = new m.Picture(this); return this.link([pic.m], [pic.mMask, pic.mDraw]).then(() => { this.pic = pic; }); }).catch((e) => console.warn('picture.js: ' + e.message))); }
+more() { return (this.asked ||= !PIC ? Promise.resolve() : import('./picture.js?v=1.5.3').then((m) => { const pic = new m.Picture(this); return this.link([pic.m], [pic.mMask, pic.mDraw]).then(() => { this.pic = pic; }); }).catch((e) => console.warn('picture.js: ' + e.message))); }
 link(screen, target) {
 const r = this.r, was = r.getRenderTarget(), go = (list, rt) => { const s = new THREE.Scene(); for (const m of list) s.add(new THREE.Mesh(this.quad.geometry, m)); r.setRenderTarget(rt); return r.compileAsync(s, this.cam); };
 try { return Promise.all([go(screen, null), go(target, (this.any ||= new THREE.WebGLRenderTarget(1, 1)))]); } finally { r.setRenderTarget(was); }

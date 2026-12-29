@@ -1,12 +1,12 @@
 
-import * as P from './index.js?v=1.5.2';
-import { THREE, Part, Shown, GREEN, FINISH } from './kit.js?v=1.5.2';
-import { Opener } from './open.js?v=1.5.2';
-import { build } from './maker.js?v=1.5.2';
-import * as G from '../garage.js?v=1.5.2';
-import * as TX from '../textures.js?v=1.5.2';
-import { carById, bodyOf } from '../data/cars.js?v=1.5.2';
-import { DISC } from '../garageroom.js?v=1.5.2';
+import * as P from './index.js?v=1.5.3';
+import { THREE, Part, Shown, GREEN, FINISH } from './kit.js?v=1.5.3';
+import { Opener } from './open.js?v=1.5.3';
+import { build } from './maker.js?v=1.5.3';
+import * as G from '../garage.js?v=1.5.3';
+import * as TX from '../textures.js?v=1.5.3';
+import { carById, bodyOf } from '../data/cars.js?v=1.5.3';
+import { DISC } from '../garageroom.js?v=1.5.3';
 export const SIDE = -1;
 const L = P.PLACES, ALL = Object.keys(L), KINDS = ['cabin', 'wheel', 'under', 'bonnet'], CLEAR = 2.85, LAMPS = 3.45, RAD = Math.PI / 180;
 export const TIME = { beat: 0.7, draw: 0.5, least: 0.35, fill: 0.6, held: 1.6, own: 0.5, close: 0.5 };
@@ -28,7 +28,7 @@ swing(k) { if (k === this.k) return; this.k = k; this.each((x) => { for (const o
 dispose() { this.dead = true; this.each((x) => x.dispose()); this.s = []; }
 }
 class Maker {
-constructor() { this.n = 0; this.wait = new Map(); this.idle = []; try { this.w = new Worker(new URL('./maker.js?v=1.5.2', import.meta.url), { type: 'module' }); this.w.onmessage = (e) => { this.up = true; const { n, r, err } = e.data, f = this.wait.get(n); this.wait.delete(n); if (f) f.done(r, err); }; this.w.onerror = (e) => { if (e.preventDefault) e.preventDefault(); this.lost(); }; this.late = setTimeout(() => { if (!this.up) this.lost(); }, 8000); } catch (e) { this.lost(); } }
+constructor() { this.n = 0; this.wait = new Map(); this.idle = []; try { this.w = new Worker(new URL('./maker.js?v=1.5.3', import.meta.url), { type: 'module' }); this.w.onmessage = (e) => { this.up = true; const { n, r, err } = e.data, f = this.wait.get(n); this.wait.delete(n); if (f) f.done(r, err); }; this.w.onerror = (e) => { if (e.preventDefault) e.preventDefault(); this.lost(); }; this.late = setTimeout(() => { if (!this.up) this.lost(); }, 8000); } catch (e) { this.lost(); } }
 lost() { clearTimeout(this.late); if (this.w) this.w.terminate(); this.w = null; this.idle.push(...this.wait.values()); this.wait.clear(); }
 ask(j, done) { const n = ++this.n, o = { n, j, done }; if (!this.w) { this.idle.push(o); return; } this.wait.set(n, o); this.w.postMessage({ n, j }); }
 turn() { const o = this.idle.shift(); if (!o) return false; let r, err; try { r = build(o.j); } catch (e) { err = String(e && e.stack || e); } o.done(r, err); return true; }

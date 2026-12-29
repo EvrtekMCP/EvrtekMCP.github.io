@@ -1,9 +1,9 @@
 
-import * as ART from './art.js?v=1.5.2';
-import * as G from './garage.js?v=1.5.2';
-import { COURSES } from './courses/index.js?v=1.5.2';
-import { BODIES } from './carbodies.js?v=1.5.2';
-import { bodyOf } from './data/cars.js?v=1.5.2';
+import * as ART from './art.js?v=1.5.3';
+import * as G from './garage.js?v=1.5.3';
+import { COURSES } from './courses/index.js?v=1.5.3';
+import { BODIES } from './carbodies.js?v=1.5.3';
+import { bodyOf } from './data/cars.js?v=1.5.3';
 const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
 export const ON = !Q.has('test') || Q.has('onboard');
 let asked = false;

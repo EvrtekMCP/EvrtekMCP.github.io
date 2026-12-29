@@ -25,7 +25,7 @@ const o = this.over(), n = this.ui.name; if (o) return o.className;
 return n === 'courses' ? n + this.ui.region : n === 'course' ? n + this.g.cardCourse.id : n === 'pause' && this.g.pg ? 'pause' + (this.root.querySelector('.pgcard') ? 'card' : 'pg') : n || '';
 }
 list() {
-const all = [...(this.over() || this.root).querySelectorAll(WHAT)].filter((e) => !e.disabled && !e.matches(this.dev === 'pad' ? '.ver, .chit, .fsbtn' : '.ver, .chit'));
+const all = [...(this.over() || this.root).querySelectorAll(WHAT)].filter((e) => !e.disabled && !e.matches(this.dev === 'pad' ? '.ver, .chit, .fsbtn, .keysup #pname' : '.ver, .chit'));
 const out = [], known = new Map();
 for (const el of all) {
 if (!seen(el)) continue; const q = el.getBoundingClientRect();
@@ -47,7 +47,7 @@ const n = this.ui.name, lit = '.btn.primary:not(:disabled):not(.small)';
 return (n === 'worlds' && q('.cplate.cur', '.cplate:not(.locked)', '.wcard.cur', '.wcard'))
 || (n === 'courses' && q('.ccard.next', '.ccard.cur', '.ccard:not(.locked)', '.ccard'))
 || (n === 'slots' && q('.slot.main .slotgo', '.slotgo:not(:disabled)')) || (n === 'pick' && q('.pcol')) || (n === 'newgo' && q('.ngbtn'))
-|| (n === 'name' && (this.dev === 'pad' ? (this.ui.nameValue().trim() && q('[data-act="nameok"]:not(:disabled)')) || q('[data-act="nameskip"]') : q('#pname')))
+|| (n === 'name' && (this.dev === 'pad' ? q('.nk') || (this.ui.nameValue().trim() && q('[data-act="nameok"]:not(:disabled)')) || q('[data-act="nameskip"]') : q('#pname')))
 || (n === 'garage' && q('.glist .part.on', '.glist .rb .btn:not(:disabled)', '.glist .part.tappable', '.glist .sw')) || (n === 'shop' && q('.carcard.view')) || (n === 'tuning' && q('.glist input', '.glist button'))
 || (n === 'settings' && q('.tab.on', '.opt:not(.swopt) .seg .on')) || (n === 'ach' && q('.achfull [data-af="go"]', '.achcell.sel'))
 || q(lit, '.btn.cyan:not(.lvbrag)', '[data-back]', 'button:not(:disabled)');
@@ -130,6 +130,7 @@ press() {
 if (!this.wake()) { this.ui.skipCount(); return; }
 if (this.still()) { if (!this.ui.moments.up()) this.ui.skipCount(); return; }
 const el = this.sel; if (!el || !el.isConnected) return;
+if (text(el) && this.dev === 'pad') { this.ui.nameKeys(true); return; }
 if (text(el) || range(el)) return;
 el.classList.add('pressed'); setTimeout(() => el.classList.remove('pressed'), 110);
 el.click(); if (this.g.loading) { if (document.activeElement) document.activeElement.blur(); } else this.sync();
@@ -152,6 +153,7 @@ if (g.input.capturing) return;
 const take = () => { e.preventDefault(); e.navTook = true; this.dev = 'keys'; };
 if (ui.slips.up()) { if (e.repeat && go) { take(); e.stopImmediatePropagation(); } return; }
 if (c === 'Tab') { this.tabbed = true; this.dev = 'keys'; setTimeout(() => { this.tabbed = false; }, 0); return; }
+if (e.key.length === 1 && e.key !== ' ' && !text(e.target) && this.root.querySelector('.namekeys')) { const i = this.root.querySelector('#pname'); this.off(); i.focus(); i.setSelectionRange(i.value.length, i.value.length); this.dev = 'keys'; return; }
 const box = text(e.target), d = DIR[c];
 if (box && c !== 'ArrowUp' && c !== 'ArrowDown') return;
 if (d) {
@@ -177,6 +179,8 @@ if (g.input.capturing) { if (g.input.edge('PadB')) { const f = g.input.capturing
 this.sync();
 const a = g.input.edge('PadA') || (/^(start|title)$/.test(ui.name) && g.input.edge('PadPause'));
 if (p && (dir || a || (L && !was[0]) || (R && !was[1])) && this.dev !== 'pad') { this.dev = 'pad'; if (this.sel && this.sel.matches('.fsbtn')) { this.drop(); this.sync(); return; } }
+if (ui.name === 'name' && this.on && this.dev === 'pad' && !ui.keysShut && (dir || a)) { if (ui.nameKeys(true)) { this.heldDir = dir; this.next = Infinity; return; } }
+if (p && this.root.querySelector('.namekeys')) { if (g.input.edge('PadPause')) { ui.nameDone(); return; } if (g.input.edge('PadX')) { ui.nameKey('del'); this.tick(); } }
 if (this.holding) { if (A && this.holding.isConnected) return; this.synthKey(this.holding, 'keyup'); this.holding = null; }
 if (ui.slips.up()) { if (!this.foeT) this.foeT = now(); if (a && now() - this.foeT > 250 && performance.now() > (ui.slips.deafTo || 0)) ui.slips.end(); return; } this.foeT = 0;
 if (a) {

@@ -1,7 +1,7 @@
 
-import * as ART from './art.js?v=1.5.2';
-import { sweep } from './sweep.js?v=1.5.2';
-import { spd, KMH } from './access.js?v=1.5.2';
+import * as ART from './art.js?v=1.5.3';
+import { sweep } from './sweep.js?v=1.5.3';
+import { spd, KMH } from './access.js?v=1.5.3';
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
 const RING = 2 * Math.PI * 27;

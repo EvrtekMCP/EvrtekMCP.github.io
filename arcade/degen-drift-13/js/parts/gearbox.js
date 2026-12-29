@@ -1,7 +1,7 @@
 
-import { Part, lerp } from './kit.js?v=1.5.2';
-import { bar, bellows, mirrored } from './corner.js?v=1.5.2';
-import { lay, ringOf, teeth, add3 } from './underlay.js?v=1.5.2';
+import { Part, lerp } from './kit.js?v=1.5.3';
+import { bar, bellows, mirrored } from './corner.js?v=1.5.3';
+import { lay, ringOf, teeth, add3 } from './underlay.js?v=1.5.3';
 const PI = Math.PI, X = [1, 0, 0], Y = [0, 1, 0];
 const N = 36, G0 = 2 / N * PI * 2, WIN = [32, 36];
 function loft(P, fin, o, e, st, { col = 1, win = null, th = 0.011, cut = 'alu', step = 4 } = {}) {

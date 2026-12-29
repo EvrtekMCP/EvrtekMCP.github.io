@@ -1,8 +1,8 @@
 
-import { Part, lerp, sub, add3, unit } from './kit.js?v=1.5.2';
-import { PI, AX, IN, UP, CAL, EAR, YA, YT, ZT, cornerOf, mirrored, merge, arc, bar, bellows, shade, CAST, hoseAt } from './cornerkit.js?v=1.5.2';
-import { coilover } from './suspension.js?v=1.5.2';
-import { knuckle } from './angle.js?v=1.5.2';
+import { Part, lerp, sub, add3, unit } from './kit.js?v=1.5.3';
+import { PI, AX, IN, UP, CAL, EAR, YA, YT, ZT, cornerOf, mirrored, merge, arc, bar, bellows, shade, CAST, hoseAt } from './cornerkit.js?v=1.5.3';
+import { coilover } from './suspension.js?v=1.5.3';
+import { knuckle } from './angle.js?v=1.5.3';
 export { cornerOf, mirrored, merge, bar, bellows, shade, CAST };
 function arch(P, F) {
 const { tw, aW, k } = F, O = F.p(0, 0, 0);

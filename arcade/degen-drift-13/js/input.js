@@ -1,9 +1,9 @@
 
-import { view } from './fit.js?v=1.5.2';
-import { TUNING } from './config.js?v=1.5.2';
-import { sweep } from './sweep.js?v=1.5.2';
-import { lefty, thumbs } from './access.js?v=1.5.2';
-import { shapeStick } from './stick.js?v=1.5.2';
+import { view } from './fit.js?v=1.5.3';
+import { TUNING } from './config.js?v=1.5.3';
+import { sweep } from './sweep.js?v=1.5.3';
+import { lefty, thumbs } from './access.js?v=1.5.3';
+import { shapeStick } from './stick.js?v=1.5.3';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const ACTIONS = [
 ['left', 'Steer left', 'KeyA'], ['right', 'Steer right', 'KeyD'], ['up', 'Throttle', 'KeyW'], ['down', 'Brake / reverse', 'KeyS'],
@@ -216,6 +216,7 @@ const b = (i) => (gp.buttons[i] ? gp.buttons[i].value || (gp.buttons[i].pressed 
 thr = Math.max(thr, b(7)); brk = Math.max(brk, b(6)); hand = Math.max(hand, b(0), b(5)); if (b(1) > 0.5) nos = true;
 const prev = this.padPrev; const press = (i) => b(i) > 0.5 && !(prev[i] > 0.5);
 if (press(3)) this.edges.add('PadReset'); if (press(9)) this.edges.add('PadPause'); if (press(4)) this.edges.add('PadView'); if (press(0)) this.edges.add('PadA');
+if (press(2)) this.edges.add('PadX');
 if (press(1)) this.edges.add('PadB');
 this.padPrev = gp.buttons.map((x) => x.value || (x.pressed ? 1 : 0));
 }

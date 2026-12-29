@@ -1,7 +1,7 @@
 
-import { Part, lerp, sub, add3, unit } from './kit.js?v=1.5.2';
-import { PI, AX, IN, UP, CAL, EAR, YA, YT, ZT, cornerOf, mirrored, merge, turned, turnPt, bar, bellows, shade, CAST, hoseAt, rodEnd } from './cornerkit.js?v=1.5.2';
-import { brakes, hose } from './corner.js?v=1.5.2';
+import { Part, lerp, sub, add3, unit } from './kit.js?v=1.5.3';
+import { PI, AX, IN, UP, CAL, EAR, YA, YT, ZT, cornerOf, mirrored, merge, turned, turnPt, bar, bellows, shade, CAST, hoseAt, rodEnd } from './cornerkit.js?v=1.5.3';
+import { brakes, hose } from './corner.js?v=1.5.3';
 export const LOCK = [35, 45, 52, 60];
 const ARM = [0.2, 0.19, 0.185, 0.18];
 const FIN = [null, null, 'alu', 'gold'], TINT = [null, 'cyan', 'violet', null];

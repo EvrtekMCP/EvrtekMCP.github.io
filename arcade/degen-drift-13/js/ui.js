@@ -1,47 +1,47 @@
 
-import { VERSION, TEST_BUILD, cityMapOn } from './config.js?v=1.5.2';
-import { SWEEP, sweep, sweepSet, sweepTry } from './sweep.js?v=1.5.2';
-import { STORE, canSave } from './store.js?v=1.5.2';
-import { CARS, PRIZES, CLASSES, STARTERS, carById, bodyOf } from './data/cars.js?v=1.5.2';
-import { foeById, foeOn } from './data/foes.js?v=1.5.2';
-import { CATEGORIES, COSMETICS, SETUP, SETUP_TABS, category } from './data/upgrades.js?v=1.5.2';
-import { BODIES } from './carbodies.js?v=1.5.2';
-import { REGIONS, COURSES, DIFF_MAX } from './courses/index.js?v=1.5.2';
-import { REGION_TINT, courseList, worldList, pick, mapSvg, courseCard } from './courses/select.js?v=1.5.2';
-import * as G from './garage.js?v=1.5.2';
-import { ACTIONS, keyName, NOT, fixedElsewhere } from './input.js?v=1.5.2';
-import { viewIcon } from './hud.js?v=1.5.2';
-import * as ART from './art.js?v=1.5.2';
-import { Tips } from './tips.js?v=1.5.2';
-import { Ghost } from './ghost.js?v=1.5.2';
-import { Duel } from './duel/duelui.js?v=1.5.2';
-import { DUELS, RULES } from './duel/duel.js?v=1.5.2';
-import * as S from './duel/slips.js?v=1.5.2';
-import { SlipsUI, SLIP, HBAR } from './duel/slipsui.js?v=1.5.2';
-import { portraitHtml } from './duel/foeart.js?v=1.5.2';
-import { emit, tally } from './career.js?v=1.5.2';
-import { taps } from './loader.js?v=1.5.2';
-import { fsOK, isFs, toggleFs, iphoneHint } from './fit.js?v=1.5.2';
-import * as EM from './emblems.js?v=1.5.2';
-import { levelRow, verdictHtml, starLock, levelLock, xpBlock, reveal, Moments, levelUpHtml, stampsHtml, slamStamps, carBadge, rivalTag, stamped, rank, tierOf, lvHex, crest, regionName } from './levelui.js?v=1.5.2';
-import { Share } from './share.js?v=1.5.2';
-import * as CB from './classbadges.js?v=1.5.2';
-import { barsHtml } from './statbars.js?v=1.5.2';
-import { BARS } from './stats.js?v=1.5.2';
-import * as AX from './access.js?v=1.5.2';
-import * as TF from './tunefigs.js?v=1.5.2';
-import { complete } from './ach/engine.js?v=1.5.2';
-import { TROPHY } from './ach/live.js?v=1.5.2';
-import { activeSlot, SLOT_COUNT } from './slots.js?v=1.5.2';
-import { check as checkName, owner, NAME_MAX } from './playername.js?v=1.5.2';
-import * as ONB from './onboard.js?v=1.5.2';
+import { VERSION, TEST_BUILD, cityMapOn } from './config.js?v=1.5.3';
+import { SWEEP, sweep, sweepSet, sweepTry } from './sweep.js?v=1.5.3';
+import { STORE, canSave } from './store.js?v=1.5.3';
+import { CARS, PRIZES, CLASSES, STARTERS, carById, bodyOf } from './data/cars.js?v=1.5.3';
+import { foeById, foeOn } from './data/foes.js?v=1.5.3';
+import { CATEGORIES, COSMETICS, SETUP, SETUP_TABS, category } from './data/upgrades.js?v=1.5.3';
+import { BODIES } from './carbodies.js?v=1.5.3';
+import { REGIONS, COURSES, DIFF_MAX } from './courses/index.js?v=1.5.3';
+import { REGION_TINT, courseList, worldList, pick, mapSvg, courseCard } from './courses/select.js?v=1.5.3';
+import * as G from './garage.js?v=1.5.3';
+import { ACTIONS, keyName, NOT, fixedElsewhere } from './input.js?v=1.5.3';
+import { viewIcon } from './hud.js?v=1.5.3';
+import * as ART from './art.js?v=1.5.3';
+import { Tips } from './tips.js?v=1.5.3';
+import { Ghost } from './ghost.js?v=1.5.3';
+import { Duel } from './duel/duelui.js?v=1.5.3';
+import { DUELS, RULES } from './duel/duel.js?v=1.5.3';
+import * as S from './duel/slips.js?v=1.5.3';
+import { SlipsUI, SLIP, HBAR } from './duel/slipsui.js?v=1.5.3';
+import { portraitHtml } from './duel/foeart.js?v=1.5.3';
+import { emit, tally } from './career.js?v=1.5.3';
+import { taps } from './loader.js?v=1.5.3';
+import { fsOK, isFs, toggleFs, iphoneHint } from './fit.js?v=1.5.3';
+import * as EM from './emblems.js?v=1.5.3';
+import { levelRow, verdictHtml, starLock, levelLock, xpBlock, reveal, Moments, levelUpHtml, stampsHtml, slamStamps, carBadge, rivalTag, stamped, rank, tierOf, lvHex, crest, regionName } from './levelui.js?v=1.5.3';
+import { Share } from './share.js?v=1.5.3';
+import * as CB from './classbadges.js?v=1.5.3';
+import { barsHtml } from './statbars.js?v=1.5.3';
+import { BARS } from './stats.js?v=1.5.3';
+import * as AX from './access.js?v=1.5.3';
+import * as TF from './tunefigs.js?v=1.5.3';
+import { complete } from './ach/engine.js?v=1.5.3';
+import { TROPHY } from './ach/live.js?v=1.5.3';
+import { activeSlot, SLOT_COUNT } from './slots.js?v=1.5.3';
+import { check as checkName, owner, NAME_MAX } from './playername.js?v=1.5.3';
+import * as ONB from './onboard.js?v=1.5.3';
 export let M2 = null;
-export const MENUS2 = ['upright', 'settabs', 'slots2', 'pausecard'].some(sweep) ? import('./menus2.js?v=1.5.2').then((m) => { M2 = m; }) : null;
+export const MENUS2 = ['upright', 'settabs', 'slots2', 'pausecard'].some(sweep) ? import('./menus2.js?v=1.5.3').then((m) => { M2 = m; }) : null;
 const FS_ICON = ['<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>'];
 const fsLabel = () => (isFs() ? 'Leave full screen' : 'Full screen');
 const fsButton = () => (fsOK() ? `<button class="icon-btn fsbtn" data-act="fs" aria-label="${fsLabel()}" title="${fsLabel()}">${FS_ICON[isFs() ? 1 : 0]}</button>` : '');
 const HINT_KEY = 'driftline.fshint';
-const WB = sweep('worldback') ? import('./worldback.js?v=1.5.2').catch(() => null) : null;
+const WB = sweep('worldback') ? import('./worldback.js?v=1.5.3').catch(() => null) : null;
 const GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3h3.4l.5 2.6 1.9.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.9 2.6.5v3.4l-2.6.5-.8 1.9 1.5 2.2-2.4 2.4-2.2-1.5-1.9.8-.5 2.6h-3.4l-.5-2.6-1.9-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.9-2.6-.5v-3.4l2.6-.5.8-1.9-1.5-2.2 2.4-2.4 2.2 1.5 1.9-.8z" transform="translate(12 12) scale(0.86) translate(-12 -13.1)" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5.5L4.5 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const twoLines = (s) => { const w = s.split(' '); if (s.length < 13 || w.length < 2) return [s]; const cuts = w.slice(1).map((_, i) => [w.slice(0, i + 1).join(' '), w.slice(i + 1).join(' ')]), len = (c) => Math.max(c[0].length, c[1].length); return cuts.sort((a, b) => len(a) - len(b))[0]; };
@@ -49,7 +49,7 @@ const COIN = '<svg class="ico rcoin" viewBox="0 0 24 24" aria-hidden="true"><cir
 const HOME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5L12 4l8.5 7.5M6 10v9.5h4.5v-5h3v5H18V10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const hintGone = () => { try { return STORE.getItem(HINT_KEY) === '1'; } catch (e) { return false; } };
 let PZ = null;
-export const prizes = () => import('./prizes.js?v=1.5.2').then((m) => (PZ = m)).catch(() => (PZ = 0));
+export const prizes = () => import('./prizes.js?v=1.5.3').then((m) => (PZ = m)).catch(() => (PZ = 0));
 const GOARR = '<svg class="spgoar" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3l9 9-9 9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="square"/></svg>';
 const ROOMS = ['garage', 'shop', 'tuning'];
 const SHOW = ['shopcars', 'shopdrive', 'carclear', 'tunecards', 'swatches'].some(sweep);
@@ -71,7 +71,7 @@ const d = new Date(t); return MONTHS[d.getMonth()] + ' ' + d.getDate();
 }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let cityP = null, CITY = null;
-const cityMap = () => (cityP ||= Promise.all([import('./city/map.js?v=1.5.2'), new Promise((ok, no) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `css/citymap.css?v=${VERSION}`; l.onload = ok; l.onerror = (e) => { l.remove(); no(e); }; document.head.appendChild(l); })])
+const cityMap = () => (cityP ||= Promise.all([import('./city/map.js?v=1.5.3'), new Promise((ok, no) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `css/citymap.css?v=${VERSION}`; l.onload = ok; l.onerror = (e) => { l.remove(); no(e); }; document.head.appendChild(l); })])
 .then(([m]) => (CITY = m), (e) => { cityP = null; throw e; }));
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 const carName = (id) => { const c = carById(id); return c ? c.name : ''; };
@@ -148,6 +148,7 @@ if (!this.name || this.name === 'start' || this.busy || this.g.input.capturing) 
 if (/^(results|duel-)/.test(this.name) && performance.now() - this.shownAt < 900) return;
 { const h = this.el.querySelector('.achfull'); if (h) { h._end(); return; } }
 if (this.slips.up()) { if (performance.now() > (this.slips.deafTo || 0)) this.slips.end(); return; }
+if (this.nameKeys(false)) return;
 if (this.moments.up()) { this.moments.next(); return; }
 const b = this.el.querySelector('[data-back]');
 if (b && !b.disabled) this.tap(b);
@@ -194,6 +195,7 @@ break;
 }
 case 'pickback': if (!G.slotInfo(activeSlot()).filled) this.nameAsk(); else g.toTitle(); break;
 case 'nameok': { const v = this.nameValue(), c = checkName(v); if (!c.ok) { this.nameLive(c.why === 'empty' ? c.msg : null); break; } G.setName(g.progress, v); this.openPick('courses'); break; }
+case 'namekey': this.nameKey(d.k); break;
 case 'nameskip': G.setName(g.progress, null); this.openPick('courses'); break;
 case 'nameback': g.toStart(); if (sweep('slots2') && !G.slots().some((x) => x.filled)) break; this.slots('new'); break;
 case 'namesave': { const v = this.nameValue(), c = G.setName(g.progress, v); if (!c.ok) { this.nameLive(); break; } G.saveProgress(g.progress); g.sound.ui('buy'); this.settings(this.from); emit('name', { p: g.progress }); break; }
@@ -317,7 +319,7 @@ if (g.carMesh.bodyId === bodyOf(x.car)) { go(); return; }
 return this.busyWith('slot:' + n, () => g.busy('Bringing out the ' + carById(x.car).name, async () => go()));
 }
 nameAsk() {
-this.clear(); this.name = 'name'; this.g.backdrop(true, true);
+this.clear(); this.name = 'name'; this.keysShut = false; this.g.backdrop(true, true);
 const cur = this.g.progress.name || '';
 this.el.innerHTML = `<div class="sheet panel namesheet fp">
       <div class="nsign" aria-hidden="true"></div>
@@ -325,8 +327,26 @@ this.el.innerHTML = `<div class="sheet panel namesheet fp">
       <div class="nmsg" role="status" aria-live="polite"></div>
       <div class="pfoot"><button class="btn back" data-act="nameback" data-back>Back</button><span class="pgrow"></span><button class="btn" data-act="nameskip">Skip</button><button class="btn primary" data-act="nameok">Next</button></div></div>`;
 if (!this.g.input.touch) { const i = this.el.querySelector('#pname'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+this.nameLive(); const nav = this.g.nav; if (nav && nav.on && nav.dev === 'pad') this.nameKeys(true);
+}
+nameKeys(on) {
+const box = this.el.querySelector('.namebox'), up = this.el.querySelector('.namekeys'), nav = this.g.nav; if (!box || !!up === on) return false;
+if (on) {
+const key = (k, face, say) => `<button class="nk" data-act="namekey" data-k="${k === "'" ? '&#39;' : k}" aria-label="${say || k}">${face || k}</button>`;
+(box.closest('.namerow') || box).insertAdjacentHTML('afterend', `<div class="namekeys">${[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ'-"].map((k) => key(k, null, k === "'" ? 'Apostrophe' : k === '-' ? 'Hyphen' : k)).join('')}${key(' ', '<i class="nksp"></i>', 'Space')}${key('del', '<svg viewBox="0 0 24 16" width="22" height="15" aria-hidden="true"><path d="M8 1h14v14H8L1.5 8zM11.5 5l6 6m0-6l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>', 'Delete')}${[...'1234567890'].map((k) => key(k)).join('')}</div>`);
+this.el.querySelector('.sheet').classList.add('keysup'); if (nav) nav.select(this.el.querySelector('.nk'));
+} else {
+up.remove(); this.el.querySelector('.sheet').classList.remove('keysup'); this.keysShut = true;
+if (nav && nav.on) nav.select((this.name === 'name' && [...this.el.querySelectorAll(this.nameValue().trim() ? '[data-act="nameok"]' : '[data-act="nameskip"]')].find((b) => !b.disabled)) || this.el.querySelector('#pname'));
+}
+return true;
+}
+nameKey(k) {
+const i = this.el.querySelector('#pname'); if (!i) return; const v = i.value;
+if (k === 'del') i.value = v.slice(0, -1); else if ([...v].length >= NAME_MAX || (k === ' ' && (!v || v.endsWith(' ')))) return; else i.value = v + k;
 this.nameLive();
 }
+nameDone() { const b = this.el.querySelector('[data-act="nameok"], [data-act="namesave"]'); if (b && !b.disabled) this.tap(b); else if (b && b.dataset.act === 'namesave') this.nameKeys(false); }
 nameInput(cur, ph) { return `<input id="pname" type="text" value="${esc(cur)}" placeholder="${ph}" maxlength="24" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" aria-label="Your name"><span class="ncount num"></span>`; }
 nameValue() { const i = this.el.querySelector('#pname'); return i ? i.value : ''; }
 nameLive(say = null) {
@@ -629,7 +649,7 @@ if (todo.length) setTimeout(step, quiet() ? 40 : 200);
 };
 setTimeout(step, 650);
 }
-showroom() { return (this.srP ||= import('./showroom.js?v=1.5.2').then((M) => { this.sr = M.make(this); if (ROOMS.includes(this.name) && !this.busy) this[this.name](); }).catch(() => { this.srP = null; })); }
+showroom() { return (this.srP ||= import('./showroom.js?v=1.5.3').then((M) => { this.sr = M.make(this); if (ROOMS.includes(this.name) && !this.busy) this[this.name](); }).catch(() => { this.srP = null; })); }
 room(kind, car, chips, bars, foot, head, under, list, again) {
 const lv = G.levelOf(this.g.progress), wing = sweep('headfit') && lv >= 40 ? ` style="--wing:${Math.round(10 + Math.min(6, (lv - 40) / 10))}px"` : '';
 this.el.innerHTML = `<div class="garage${again ? ' again' : ''}" data-room="${kind}">

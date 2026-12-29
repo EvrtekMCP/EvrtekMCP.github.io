@@ -1,5 +1,5 @@
 
-import * as THREE from '../../vendor/three/three.module.min.js?v=1.5.2';
+import * as THREE from '../../vendor/three/three.module.min.js?v=1.5.3';
 export const on = (ctx) => !!ctx.full && ctx.tier >= 1;
 export const PLANS = {
 'aurora-ramp': {

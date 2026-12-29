@@ -1,7 +1,7 @@
 
-import { Part, PGeo, FINISH, lerp, sub, add3, cross, unit } from './kit.js?v=1.5.2';
-import { handbrake } from './handbrake.js?v=1.5.2';
-import { bare } from './strip.js?v=1.5.2';
+import { Part, PGeo, FINISH, lerp, sub, add3, cross, unit } from './kit.js?v=1.5.3';
+import { handbrake } from './handbrake.js?v=1.5.3';
+import { bare } from './strip.js?v=1.5.3';
 Object.assign(FINISH, {
 velour: ['matte', 'rubber', '#4d5168', 0.95], cloth0: ['matte', 'rubber', '#4d4e5b', 0.95], vinyl: ['matte', 'rubber', '#2c2b34', 0.7], boot: ['matte', 'rubber', '#2d2d33', 0.75], cfibre: ['matte', 'dark', '#1d1e26', 0.42], dial: ['matte', 'paint', '#e8e4d6', 0.6],
 ablue: ['rim', 'chrome', '#2f7dff', 0.1], bottle: ['paint', 'paint', '#0a2a9c', 0.07], mark: ['matte', 'paint', '#f4f1e6', 0.6], needle: ['matte', 'paint', '#ff3524', 0.6],

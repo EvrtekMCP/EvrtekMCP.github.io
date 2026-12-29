@@ -1,6 +1,6 @@
 
-import { Part, PGeo, FINISH, lerp, add3, unit } from './kit.js?v=1.5.2';
-import { lay } from './cabin.js?v=1.5.2';
+import { Part, PGeo, FINISH, lerp, add3, unit } from './kit.js?v=1.5.3';
+import { lay } from './cabin.js?v=1.5.3';
 Object.assign(FINISH, { hbred: ['matte', 'paint', '#e3281c', 0.45], hbpot: ['matte', 'paint', '#efecdf', 0.4], hbgrip: ['matte', 'rubber', '#2b2b31', 0.75], hbblack: ['matte', 'dark', '#26262c', 0.55] });
 const PI = Math.PI, range = (n, f) => Array.from({ length: n }, (_, k) => f(k));
 const sharp = (a) => a.flatMap((p, i) => (i && i < a.length - 1 ? [p, p] : [p]));

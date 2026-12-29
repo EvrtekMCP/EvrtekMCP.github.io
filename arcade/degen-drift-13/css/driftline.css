@@ -759,6 +759,11 @@ background: linear-gradient(180deg, rgba(14,6,32,0.95), rgba(26,10,52,0.95)) pad
 font-style: italic; letter-spacing: 0.16em; text-transform: uppercase; outline: none; box-shadow: inset 0 0 1rem -0.4rem rgba(54,242,255,0.5); }
 .namebox input::placeholder { color: rgba(169,156,200,0.5); }
 .namebox input:focus { box-shadow: inset 0 0 1rem -0.4rem rgba(54,242,255,0.7), 0 0 1.1rem -0.3rem rgba(255,63,164,0.75); }
+.namekeys { display: grid; grid-template-columns: repeat(10, 1fr); gap: 0.35rem; }
+.nk { position: relative; min-width: 0; height: 2.55rem; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 0.55rem; border: 1px solid rgba(160,120,255,0.38); background: rgba(14,6,32,0.82); color: #fff; font: inherit; font-size: 1.1rem; font-weight: 900; font-style: italic; cursor: pointer; --lr: 0.55rem; --ns: 1.12; }
+.nk.nsel { background: linear-gradient(135deg, #0e8fa8, #b0246f); z-index: 1; } .nk.pressed { background: #fff; color: #1a0a34; }
+.nksp { width: 1.15rem; height: 0.4rem; border: 2px solid currentColor; border-top: 0; border-radius: 0 0 2px 2px; }
+.short .namekeys { gap: 0.25rem; } .short .nk { height: 1.95rem; font-size: 0.95rem; } .short .keysup .nmsg:not(.on) { display: none; } .opt .namekeys { margin-top: 0.5rem; } .opt .nk { height: 2.1rem; font-size: 0.95rem; }
 .ncount { position: absolute; right: 0.9rem; font-size: 0.75rem; font-weight: 800; color: var(--dim); pointer-events: none; }
 .ncount.over { color: var(--bad); }
 .nmsg { min-height: 1.2rem; font-size: 0.85rem; font-weight: 800; color: var(--amber); text-align: center; }
