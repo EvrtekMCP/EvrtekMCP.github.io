@@ -1,6 +1,6 @@
 
-import { Part, PGeo, FINISH, lerp, sub, add3, cross, unit } from './kit.js?v=1.5.1';
-import { lay, forms, soft } from './cabin.js?v=1.5.1';
+import { Part, PGeo, FINISH, lerp, sub, add3, cross, unit } from './kit.js?v=1.5.2';
+import { lay, forms, soft } from './cabin.js?v=1.5.2';
 Object.assign(FINISH, {
 pan: ['matte', 'paint', '#595764', 0.42], cage: ['paint', 'paint', '#ff2a94', 0.14], strap: ['matte', 'paint', '#ff3fa4', 0.8], loom: ['matte', 'rubber', '#1c1c20', 0.7], wire: ['matte', 'paint', '#d8a21c', 0.6],
 bench: ['matte', 'rubber', '#30313b', 0.95],

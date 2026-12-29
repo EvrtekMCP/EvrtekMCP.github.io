@@ -1,9 +1,9 @@
 
-import { Part, lerp, sub, add3, unit } from './kit.js?v=1.5.1';
-import { shade } from './corner.js?v=1.5.1';
-import { familyOf, induceOf } from './bayplace.js?v=1.5.1';
-import { lay, place, mounts, manifold, tract, snail, band, piped, merge, RUSTY, HOT } from './engine.js?v=1.5.1';
-import * as BLOW from './blower.js?v=1.5.1';
+import { Part, lerp, sub, add3, unit } from './kit.js?v=1.5.2';
+import { shade } from './corner.js?v=1.5.2';
+import { familyOf, induceOf } from './bayplace.js?v=1.5.2';
+import { lay, place, mounts, manifold, tract, snail, band, piped, merge, RUSTY, HOT } from './engine.js?v=1.5.2';
+import * as BLOW from './blower.js?v=1.5.2';
 const PI = Math.PI, Y = [0, 1, 0], Z = [0, 0, 1], BACK = [0, 0, -1];
 export function one(P, t) {
 const { s, f, c, zk, big } = t, cc = add3(c, Z, zk); let G, n0;

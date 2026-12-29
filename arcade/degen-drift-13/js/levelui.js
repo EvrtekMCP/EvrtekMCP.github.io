@@ -1,13 +1,13 @@
 
-import { VERSION } from './config.js?v=1.5.1';
-import * as G from './garage.js?v=1.5.1';
-import * as EM from './emblems.js?v=1.5.1';
-import * as ART from './art.js?v=1.5.1';
-import { rank, tierOf, toneOf } from './ranks.js?v=1.5.1';
-import { REGIONS } from './courses/index.js?v=1.5.1';
-import { carById, bodyOf } from './data/cars.js?v=1.5.1';
-import * as CB from './classbadges.js?v=1.5.1';
-import { sweep } from './sweep.js?v=1.5.1';
+import { VERSION } from './config.js?v=1.5.2';
+import * as G from './garage.js?v=1.5.2';
+import * as EM from './emblems.js?v=1.5.2';
+import * as ART from './art.js?v=1.5.2';
+import { rank, tierOf, toneOf } from './ranks.js?v=1.5.2';
+import { REGIONS } from './courses/index.js?v=1.5.2';
+import { carById, bodyOf } from './data/cars.js?v=1.5.2';
+import * as CB from './classbadges.js?v=1.5.2';
+import { sweep } from './sweep.js?v=1.5.2';
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 export const stamped = (p) => `${p}?v=${VERSION}`;
 const pct = (f) => (Math.max(0, Math.min(1, f)) * 100).toFixed(1) + '%';
@@ -16,9 +16,12 @@ export const crest = (region, px = 28, cls = '') => `<img class="crest ${cls}" s
 export const carBadge = (id, locked = false, cls = '') => `<img class="carbadge ${cls}" src="${stamped(`art/cars/car-${bodyOf(id)}${locked ? '-locked' : ''}.svg`)}" width="240" height="132" alt="" draggable="false">`;
 export const rivalTag = (who, px = 28, cls = '') => `<img class="rtag-art ${cls}" src="${stamped(`art/rivals/tag-${who.toLowerCase().replace(/ /g, '-')}.svg`)}" width="${px}" height="${px}" alt="" draggable="false">`;
 export const stampImg = (name, cls = '') => `<img class="stamp ${cls}" src="${stamped(`art/stamps/stamp-${name}.svg`)}" alt="" draggable="false">`;
+const inBar = (I) => (I.max ? '<b class="num">MAX</b>' : `<b class="num"><em>XP</em>${fmt(I.into)}<u>/ ${fmt(I.need)}</u></b>`);
+const nextUp = (I, hex) => (I.max ? '' : `<span class="lvnext${I.level >= 39 ? ' wing' : ''}" aria-hidden="true">${rank(I.level + 1, hex)}</span>`);
+const said = (I) => (I.max ? `Level ${I.level}` : `Level ${I.level}, ${fmt(I.need - I.into)} XP to level ${I.level + 1}`);
 export function levelRow(p, { hex = 30, share = true, extra = '' } = {}) {
 const I = G.levelInfo(p.xp); if (I.level >= 70 && sweep('headfit')) hex = Math.round(hex * (I.level < 90 ? 0.9 : 0.77));
-return `<div class="lvrow">${rank(I.level, hex)}<div class="lvbar" aria-label="Level ${I.level}"><i style="width:${pct(I.frac)}"></i></div>${share ? `<button class="icon-btn lvshare" data-act="share" aria-label="Brag">${EM.share(22)}</button>` : ''}${extra}</div>`;
+return `<div class="lvrow">${rank(I.level, hex)}<div class="lvbar" role="img" aria-label="${said(I)}"><i style="width:${pct(I.frac)}"></i>${inBar(I)}</div>${nextUp(I, Math.round(hex * 0.72))}${share ? `<button class="icon-btn lvshare" data-act="share" aria-label="Brag">${EM.share(22)}</button>` : ''}${extra}</div>`;
 }
 export function verdictHtml(p, c, cls = '') {
 const v = G.verdict(G.rating(p), c.difficulty), f = G.fit(G.levelOf(p), c), n = Math.round(Math.abs(f.mult - 1) * 100);
@@ -48,24 +51,25 @@ if (!sweep('headfit') || L < 40) return `<span class="xprank">${rank(L, 34)}</sp
 const low = document.documentElement.classList.contains('short'), hex = low && L >= 90 ? 28 : 34, u = hex / 75, up = L < 70 ? 0 : (L < 90 ? 31 : 45) * u - (low ? 5 : 2), side = (38 + Math.min(6, Math.floor(L / 10) - 4) * 4) * u - (low ? 9 : 5);
 return `<span class="xprank" style="margin:${Math.max(0, Math.round(up))}px ${Math.max(0, Math.round(side))}px ${L < 90 ? 0 : Math.max(0, Math.round(up))}px">${rank(L, hex)}</span>`;
 };
+const toGo = (I) => (I.max ? '' : `<small class="togo"><b class="num">${fmt(I.need - I.into)}</b> to LV ${I.level + 1}</small>`);
 export function xpBlock(X) {
 const I = G.levelInfo(X.from);
 return `<div class="xpbox"><div class="xprow">${badge(I.level)}
-    <div class="xpmid"><div class="xpbar"><i style="width:${pct(I.frac)}"></i></div><div class="xpchips">${sweep('steady') ? chipsOf(X).map(chipHtml).join('').replace(/class="chip/g, 'class="wait chip') : ''}</div></div>
-    <span class="xpgain">${EM.xp(26)}<span class="xpn">${ART.title('+0', 'xpnum', 'cyan')}</span></span>
+    <div class="xpmid"><div class="xpline"><div class="xpbar"><i class="now" style="width:${pct(I.frac)}"></i><i class="had" style="width:${pct(I.frac)}"></i>${inBar(I)}</div>${nextUp(I, 24)}</div><div class="xpchips">${sweep('steady') ? chipsOf(X).map(chipHtml).join('').replace(/class="chip/g, 'class="wait chip') : ''}</div></div>
+    <span class="xpgot"><span class="xpgain">${EM.xp(26)}<span class="xpn">${ART.title('+0', 'xpnum', 'cyan')}</span></span>${toGo(I)}</span>
     <button class="icon-btn lvshare" data-act="share" aria-label="Brag">${EM.share(22)}</button></div></div>`;
 }
 export function reveal(ui, root, X, delay = 0) {
 const box = root.querySelector('.xpbox'); if (!box) return;
-const bar = box.querySelector('.xpbar i'), num = box.querySelector('.xpn'), chips = box.querySelector('.xpchips'); let bdg = box.querySelector('.xprank');
+const bar = box.querySelector('.xpbar .now'), had = box.querySelector('.xpbar .had'), num = box.querySelector('.xpn'), chips = box.querySelector('.xpchips'); let bdg = box.querySelector('.xprank');
 let L = G.levelInfo(X.from).level, upFired = false, ended = false;
 const climb = sweep('xpclimb'), kept = chipsOf(X), wait = [...chips.children], seen = new Set();
 const chipIn = (s) => { let c = wait[kept.indexOf(s)]; seen.add(s); if (c) c.classList.remove('wait'); else { chips.insertAdjacentHTML('beforeend', chipHtml(s)); c = chips.lastElementChild; } return c; };
 const show = (gain) => {
 const I = G.levelInfo(X.from + gain);
-bar.style.width = pct(I.frac); num.innerHTML = ART.title('+' + fmt(gain), 'xpnum', 'cyan');
+bar.style.width = pct(I.frac); if (I.level !== L) had.style.width = '0%'; for (const [q, h] of [['.xpbar > b', inBar(I)], ['.togo', toGo(I)]]) { const e = box.querySelector(q); if (e) e.outerHTML = h; } num.innerHTML = ART.title('+' + fmt(gain), 'xpnum', 'cyan');
 if (I.level !== L) {
-L = I.level; bdg.insertAdjacentHTML('afterend', badge(L)); bdg.remove(); bdg = box.querySelector('.xprank'); box.classList.remove('roll'); void box.offsetWidth; box.classList.add('roll');
+L = I.level; { const n = box.querySelector('.lvnext'); if (n) n.outerHTML = nextUp(I, 24); } bdg.insertAdjacentHTML('afterend', badge(L)); bdg.remove(); bdg = box.querySelector('.xprank'); box.classList.remove('roll'); void box.offsetWidth; box.classList.add('roll');
 if (climb) { if (!upFired && X.L1 > X.L0 && L >= X.L1) { upFired = true; ui.levelUp(X, X.L1); } }
 else if (!upFired) { upFired = true; ui.levelUp(X, L); } else ui.levelUpMore(L);
 }

@@ -1,10 +1,10 @@
 
-import * as P from './index.js?v=1.5.1';
-import { FINISH } from './kit.js?v=1.5.1';
-import * as TX from '../textures.js?v=1.5.1';
-import { bayOf } from './bayplace.js?v=1.5.1';
-import { BODIES, shapeOf } from '../carbodies.js?v=1.5.1';
-import { carById } from '../data/cars.js?v=1.5.1';
+import * as P from './index.js?v=1.5.2';
+import { FINISH } from './kit.js?v=1.5.2';
+import * as TX from '../textures.js?v=1.5.2';
+import { bayOf } from './bayplace.js?v=1.5.2';
+import { BODIES, shapeOf } from '../carbodies.js?v=1.5.2';
+import { carById } from '../data/cars.js?v=1.5.2';
 const shapes = new Map(), bodyOf = (id) => { if (!shapes.has(id)) shapes.set(id, { id, S: shapeOf(BODIES[id]), B: BODIES[id] }); return shapes.get(id); };
 export function build(j) {
 const D = P.PLACES[j.place], C = P.carOf(bodyOf(j.body), carById(j.car), j.have, j.show); C.noBrakes = true;

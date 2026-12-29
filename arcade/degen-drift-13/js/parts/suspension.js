@@ -1,6 +1,6 @@
 
-import { Part, add3 } from './kit.js?v=1.5.1';
-import { UP, cornerOf, mirrored, bar, bellows, shade, thread } from './cornerkit.js?v=1.5.1';
+import { Part, add3 } from './kit.js?v=1.5.2';
+import { UP, cornerOf, mirrored, bar, bellows, shade, thread } from './cornerkit.js?v=1.5.2';
 const RB = 0.0225;
 const reach = (F) => (F.arch + 0.008) / 0.413;
 export function strutTop(C) { const F = cornerOf(C); return { at: F.sAt(0.413 * reach(F)), r: 0.042 }; }

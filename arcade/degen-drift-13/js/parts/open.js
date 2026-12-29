@@ -1,6 +1,6 @@
 
-import { THREE, GREEN } from './kit.js?v=1.5.1';
-import { bayOf } from './bayplace.js?v=1.5.1';
+import { THREE, GREEN } from './kit.js?v=1.5.2';
+import { bayOf } from './bayplace.js?v=1.5.2';
 const EDGE = [0.62, 0.26, 1.7], SHELL = [0.34, 0.16, 1.0];
 const SKIN = /^(body|trim|glass|livery|pinstripe|decal)$/, FAR = 1e3;
 const ease = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;

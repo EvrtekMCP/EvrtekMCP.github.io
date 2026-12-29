@@ -1,7 +1,7 @@
 
-import { Part, FINISH, lerp, sub, add3, cross, unit } from './kit.js?v=1.5.1';
-import { Geo, Skin } from '../cargeo.js?v=1.5.1';
-import { bodyGeo } from '../carbody.js?v=1.5.1';
+import { Part, FINISH, lerp, sub, add3, cross, unit } from './kit.js?v=1.5.2';
+import { Geo, Skin } from '../cargeo.js?v=1.5.2';
+import { bodyGeo } from '../carbody.js?v=1.5.2';
 Object.assign(FINISH, { weave: ['paint', 'paint', '#1b1c22', 0.06], cedge: ['paint', 'paint', '#0d0d11', 0.1], pinplate: ['rim', 'chrome', '#c9ccd4', 0.2] });
 const H = 0.0045, TOW = 0.024, TRIS = 11000, PI = Math.PI, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const range = (n, f) => Array.from({ length: n }, (_, k) => f(k));

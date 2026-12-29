@@ -1,9 +1,9 @@
 
-import { Part, PGeo, lerp, sub, add3, unit } from './kit.js?v=1.5.1';
-import { bar, bellows, shade, CAST } from './corner.js?v=1.5.1';
-import { bayOf, familyOf, induceOf } from './bayplace.js?v=1.5.1';
-import * as VEE from './engine-vee.js?v=1.5.1';
-import * as ODD from './engine-odd.js?v=1.5.1';
+import { Part, PGeo, lerp, sub, add3, unit } from './kit.js?v=1.5.2';
+import { bar, bellows, shade, CAST } from './corner.js?v=1.5.2';
+import { bayOf, familyOf, induceOf } from './bayplace.js?v=1.5.2';
+import * as VEE from './engine-vee.js?v=1.5.2';
+import * as ODD from './engine-odd.js?v=1.5.2';
 const PI = Math.PI, X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], NEED = 0.43;
 export const IRON = [CAST * 0.92, CAST * 0.86, CAST * 0.8], RUSTY = [2.5, 1.75, 1.35], HOT = [1.5, 1.1, 0.95];
 const sym = (h) => [...h, ...h.slice().reverse().map(([x, y]) => [-x, y])];
