@@ -1,7 +1,7 @@
 
-import { Part, PGeo, lerp } from './kit.js?v=1.5.3';
-import { mirrored } from './corner.js?v=1.5.3';
-import { lay, curve, way, ringOf, add3, unit, sub } from './underlay.js?v=1.5.3';
+import { Part, PGeo, lerp } from './kit.js?v=1.5.4';
+import { mirrored } from './corner.js?v=1.5.4';
+import { lay, curve, way, ringOf, add3, unit, sub } from './underlay.js?v=1.5.4';
 const PI = Math.PI, X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], BACK = [0, 0, -1];
 const TI = [0.72, 0.72, 0.8], HEAT = [[1.35, 1.35, 1.4], [0.34, 0.62, 1.45], [1.05, 0.36, 1.05], [1.4, 0.92, 0.36]];
 const hash = (k, m) => { const v = Math.sin(k * 12.9898 + m * 78.233) * 43758.5453; return v - Math.floor(v); };

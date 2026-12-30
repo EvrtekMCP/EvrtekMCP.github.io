@@ -1,11 +1,11 @@
 
-import * as THREE from '../vendor/three/three.module.min.js?v=1.5.3';
-import * as ART from './art.js?v=1.5.3';
-import * as G from './garage.js?v=1.5.3';
-import { sweep } from './sweep.js?v=1.5.3';
-import { cosmetic } from './data/upgrades.js?v=1.5.3';
-import { TURNTABLE, DISC } from './garageroom.js?v=1.5.3';
-import { MIRROR_LAYER } from './floormirror.js?v=1.5.3';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.5.4';
+import * as ART from './art.js?v=1.5.4';
+import * as G from './garage.js?v=1.5.4';
+import { sweep } from './sweep.js?v=1.5.4';
+import { cosmetic } from './data/upgrades.js?v=1.5.4';
+import { TURNTABLE, DISC } from './garageroom.js?v=1.5.4';
+import { MIRROR_LAYER } from './floormirror.js?v=1.5.4';
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, ease = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -40,7 +40,7 @@ this.g = g; this.on = { buy: sweep('buyfx'), cam: sweep('partcam'), swap: sweep(
 this.t = 0; this.lv = 1; this.ring = 0; this.up = 9; this.push = 0; this.rate = 1; this.wants = null; this.hold = 0; this.shot = null; this.k = 1; this.pose = null;
 this.timers = []; this.gear();
 setTimeout(() => Promise.all([this.veil, this.ringM, this.hoop].map((m) => g.renderer.compileAsync(m, g.camera, g.scene).catch(() => {}))).then(() => { this.warm = 8; }), 700);
-this.show = null; if (this.on.cam) import('./parts/show.js?v=1.5.3').then((m) => { this.show = new m.PartShow(this); }).catch(() => { });
+this.show = null; if (this.on.cam) import('./parts/show.js?v=1.5.4').then((m) => { this.show = new m.PartShow(this); }).catch(() => { });
 }
 own() { return [this.veil, this.ringM, this.hoop, this.belly]; }
 shotName(place) { return SEEN + place; }

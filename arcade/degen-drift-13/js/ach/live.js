@@ -1,18 +1,18 @@
 
-import { VERSION } from '../config.js?v=1.5.3';
-import * as G from '../garage.js?v=1.5.3';
-import { activeSlot } from '../slots.js?v=1.5.3';
-import { on, emit, tally, most, count } from '../career.js?v=1.5.3';
-import { record } from '../duel/duelui.js?v=1.5.3';
-import { LIST } from './list.js?v=1.5.3';
-import * as E from './engine.js?v=1.5.3';
-import { sweep } from '../sweep.js?v=1.5.3';
+import { VERSION } from '../config.js?v=1.5.4';
+import * as G from '../garage.js?v=1.5.4';
+import { activeSlot } from '../slots.js?v=1.5.4';
+import { on, emit, tally, most, count } from '../career.js?v=1.5.4';
+import { record } from '../duel/duelui.js?v=1.5.4';
+import { LIST } from './list.js?v=1.5.4';
+import * as E from './engine.js?v=1.5.4';
+import { sweep } from '../sweep.js?v=1.5.4';
 const POP_MS = 3000;
 const LIVE = {}; for (const a of LIST) { const m = /^t:(maxMult|bestChain|chainLinks|bestRow)$/.exec(a.how); if (m) (LIVE[m[1]] ||= []).push(a); }
 export const TROPHY = '<svg class="ico trophy" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v6.5a5 5 0 0 1-10 0z" fill="url(#gGold)" stroke="#2a0a20" stroke-width="1"/><path d="M7 5H3.5v2A4 4 0 0 0 7.4 11M17 5h3.5v2a4 4 0 0 1-3.9 4" fill="none" stroke="#ffd36a" stroke-width="1.8"/><path d="M12 14.5v3.2M8 20.5h8l-1-2.8H9z" fill="#ffd36a" stroke="#ffd36a" stroke-width="1.4" stroke-linejoin="round"/></svg>';
 let kit = null, style = null;
 const css = () => (style ||= new Promise((ok) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `css/ach.css?v=${VERSION}`; l.onload = () => ok(true); l.onerror = () => { style = null; l.remove(); ok(false); }; document.head.appendChild(l); }));
-export function load() { return (kit ||= Promise.all([import('./icons.js?v=1.5.3'), import('./screen.js?v=1.5.3'), css()]).then(([icons, screen]) => ({ icons, screen })).catch((e) => { console.warn('achievements', e && e.message); kit = null; return null; })); }
+export function load() { return (kit ||= Promise.all([import('./icons.js?v=1.5.4'), import('./screen.js?v=1.5.4'), css()]).then(([icons, screen]) => ({ icons, screen })).catch((e) => { console.warn('achievements', e && e.message); kit = null; return null; })); }
 function popEl(k, a, at, all, place = '') { const el = document.createElement('div'); el.className = `achpop t${a.tier} at-${at}${place}`; el.setAttribute('role', 'status'); el.innerHTML = k.screen.popHtml(a, k.icons, at, all); return el; }
 export async function samples() { const k = await load(), L = Object.values(LIVE).flat(); return k ? [...L.map((a) => [a]), L].map((all) => { const el = popEl(k, all[0], 'run', all); el.removeAttribute('role'); return el; }) : []; }
 export class Achievements {

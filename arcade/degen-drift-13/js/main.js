@@ -1,48 +1,48 @@
 
-import * as AX from './access.js?v=1.5.3';
-import * as THREE from '../vendor/three/three.module.min.js?v=1.5.3';
-import { TUNING, VERSION } from './config.js?v=1.5.3';
-import { installFog, PAL, sunDir, refog, setLook, setDetail } from './look.js?v=1.5.3';
-import { Reflections, LIVE_SIZE, COURSE_SIZE, ROOM_SIZE } from './reflect.js?v=1.5.3';
-import { SHARED as PAINT, setWorldLight } from './carpaint.js?v=1.5.3';
-import { Track } from './track.js?v=1.5.3';
-import { COURSES, courseById } from './courses/index.js?v=1.5.3';
-import { DUELS } from './duel/duel.js?v=1.5.3';
-import { Car } from './car.js?v=1.5.3';
-import { DriftScore, camRef } from './scoring.js?v=1.5.3';
-import * as G from './garage.js?v=1.5.3';
-import { activeSlot, setActive } from './slots.js?v=1.5.3';
-import { STORE, PREFIX } from './store.js?v=1.5.3';
-import { STARTERS, carById, bodyOf } from './data/cars.js?v=1.5.3';
-import * as S from './duel/slips.js?v=1.5.3';
-import { countRun, tally, emit } from './career.js?v=1.5.3';
-import { Achievements } from './ach/live.js?v=1.5.3';
-import { isStock, isTuned } from './ach/engine.js?v=1.5.3';
-import { buildWorld } from './world.js?v=1.5.3';
-import { GarageRoom, ROOM_AT, ROOM, DISC, TURNTABLE, NAME_BOARD, SHOP_SIGN } from './garageroom.js?v=1.5.3';
-import { signLines } from './playername.js?v=1.5.3';
-import { CarMesh, WET_VP } from './carmesh.js?v=1.5.3';
-import { Surface } from './carsurface.js?v=1.5.3';
-import { Smoke, Skids, Sparks, SpeedLines } from './fx.js?v=1.5.3';
-import { ChaseCam, VIEWS } from './camera.js?v=1.5.3';
-import { sweetLight } from './sweetglow.js?v=1.5.3';
-import { Post } from './post.js?v=1.5.3';
-import { sweep } from './sweep.js?v=1.5.3';
-import { Quality, Pace, QSTATE } from './quality.js?v=1.5.3';
-import { Input } from './input.js?v=1.5.3';
-import { Sound } from './sound.js?v=1.5.3';
-import { UI, M2, MENUS2 } from './ui.js?v=1.5.3';
-import { Hud } from './hud.js?v=1.5.3';
-import { Debug, loadTuning } from './debug.js?v=1.5.3';
-import { appIcon } from './art.js?v=1.5.3';
-import { colour as classColour } from './classbadges.js?v=1.5.3';
-import { Loader, painted, noLine } from './loader.js?v=1.5.3';
-import { Rehearsal } from './rehearse.js?v=1.5.3';
-import { TipScreen } from './tips.js?v=1.5.3';
-import { stamped } from './levelui.js?v=1.5.3';
-import { view, onFit } from './fit.js?v=1.5.3';
-import { DIAG, installNanView, waitSafely } from './glsafe.js?v=1.5.3';
-import * as ONB from './onboard.js?v=1.5.3';
+import * as AX from './access.js?v=1.5.4';
+import * as THREE from '../vendor/three/three.module.min.js?v=1.5.4';
+import { TUNING, VERSION } from './config.js?v=1.5.4';
+import { installFog, PAL, sunDir, refog, setLook, setDetail } from './look.js?v=1.5.4';
+import { Reflections, LIVE_SIZE, COURSE_SIZE, ROOM_SIZE } from './reflect.js?v=1.5.4';
+import { SHARED as PAINT, setWorldLight } from './carpaint.js?v=1.5.4';
+import { Track } from './track.js?v=1.5.4';
+import { COURSES, courseById } from './courses/index.js?v=1.5.4';
+import { DUELS } from './duel/duel.js?v=1.5.4';
+import { Car } from './car.js?v=1.5.4';
+import { DriftScore, camRef } from './scoring.js?v=1.5.4';
+import * as G from './garage.js?v=1.5.4';
+import { activeSlot, setActive } from './slots.js?v=1.5.4';
+import { STORE, PREFIX } from './store.js?v=1.5.4';
+import { STARTERS, carById, bodyOf } from './data/cars.js?v=1.5.4';
+import * as S from './duel/slips.js?v=1.5.4';
+import { countRun, tally, emit } from './career.js?v=1.5.4';
+import { Achievements } from './ach/live.js?v=1.5.4';
+import { isStock, isTuned } from './ach/engine.js?v=1.5.4';
+import { buildWorld } from './world.js?v=1.5.4';
+import { GarageRoom, ROOM_AT, ROOM, DISC, TURNTABLE, NAME_BOARD, SHOP_SIGN } from './garageroom.js?v=1.5.4';
+import { signLines } from './playername.js?v=1.5.4';
+import { CarMesh, WET_VP } from './carmesh.js?v=1.5.4';
+import { Surface } from './carsurface.js?v=1.5.4';
+import { Smoke, Skids, Sparks, SpeedLines } from './fx.js?v=1.5.4';
+import { ChaseCam, VIEWS } from './camera.js?v=1.5.4';
+import { sweetLight } from './sweetglow.js?v=1.5.4';
+import { Post } from './post.js?v=1.5.4';
+import { sweep } from './sweep.js?v=1.5.4';
+import { Quality, Pace, QSTATE } from './quality.js?v=1.5.4';
+import { Input } from './input.js?v=1.5.4';
+import { Sound } from './sound.js?v=1.5.4';
+import { UI, M2, MENUS2 } from './ui.js?v=1.5.4';
+import { Hud } from './hud.js?v=1.5.4';
+import { Debug, loadTuning } from './debug.js?v=1.5.4';
+import { appIcon } from './art.js?v=1.5.4';
+import { colour as classColour } from './classbadges.js?v=1.5.4';
+import { Loader, painted, noLine } from './loader.js?v=1.5.4';
+import { Rehearsal } from './rehearse.js?v=1.5.4';
+import { TipScreen } from './tips.js?v=1.5.4';
+import { stamped } from './levelui.js?v=1.5.4';
+import { view, onFit } from './fit.js?v=1.5.4';
+import { DIAG, installNanView, waitSafely } from './glsafe.js?v=1.5.4';
+import * as ONB from './onboard.js?v=1.5.4';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const within = (p, ms = 2500) => Promise.race([p, new Promise((r) => setTimeout(r, ms))]);
 const FLAT = { grade: [0], tx: [0], tz: [1] };
@@ -58,7 +58,7 @@ function loadSettings() {
 const d = { throttle: 'buttons', steer: 'stick', pressure: 'auto', quality: 'auto', fps: false, sound: true };
 try { return Object.assign(d, JSON.parse(STORE.getItem(SKEY) || '{}')); } catch (e) { return d; }
 }
-const NEARJS = ['smoke', 'roadlight', 'trails', 'impact', 'flames', 'dust'].some(sweep) ? import('./near.js?v=1.5.3').catch(() => null) : null;
+const NEARJS = ['smoke', 'roadlight', 'trails', 'impact', 'flames', 'dust'].some(sweep) ? import('./near.js?v=1.5.4').catch(() => null) : null;
 class Game {
 async boot() {
 progressBar(0.05);
@@ -125,10 +125,10 @@ this.light = [1, 1, 1];
 this.time = 0; this.state = 'boot'; this.run = { time: 0, progress: 0, lapS: 0 };
 if (this.input.touch) this.input.mountTouch(document.getElementById('touch'));
 this.input.onPause = () => this.pause();
-if (sweep('unstick')) import('./unstick.js?v=1.5.3').then((M) => { this.unstick = new M.Unstick(this); }).catch(() => { });
-if (sweep('finish') || sweep('verdict')) import('./finish.js?v=1.5.3').then((M) => { this.fin = new M.Finish(this); }).catch(() => { });
-if (sweep('starline')) import('./starline.js?v=1.5.3').then((M) => { this.hud.attach(this.starline = new M.StarLine(this)); }).catch(() => { });
-if (sweep('count') || sweep('wrongway')) import('./racewords.js?v=1.5.3').then((M) => { this.words = new M.RaceWords(this); }).catch(() => { });
+if (sweep('unstick')) import('./unstick.js?v=1.5.4').then((M) => { this.unstick = new M.Unstick(this); }).catch(() => { });
+if (sweep('finish') || sweep('verdict')) import('./finish.js?v=1.5.4').then((M) => { this.fin = new M.Finish(this); }).catch(() => { });
+if (sweep('starline')) import('./starline.js?v=1.5.4').then((M) => { this.hud.attach(this.starline = new M.StarLine(this)); }).catch(() => { });
+if (sweep('count') || sweep('wrongway')) import('./racewords.js?v=1.5.4').then((M) => { this.words = new M.RaceWords(this); }).catch(() => { });
 this.bindGlobal();
 this.resize();
 this.car.reset(-8, 0); this.carMesh.update(this.car, [1, 1, 1], 0.016); this.cam.snap(this.car);
@@ -306,7 +306,7 @@ if (!this.ready || this.loading || this.pg || !activeSlot()) return false;
 if (G.needsPick(this.progress)) { this.ui.openPick('courses'); return false; }
 let pg = null;
 try {
-await this.busy('Opening the proving grounds', async (step) => { const M = await import('./proving/proving.js?v=1.5.3'); pg = await M.enter(this, step); });
+await this.busy('Opening the proving grounds', async (step) => { const M = await import('./proving/proving.js?v=1.5.4'); pg = await M.enter(this, step); });
 } catch (e) { console.error(e); this.ui.toast(noLine(e) ? 'No signal. Tap it again.' : 'That one stalled. Tap it again.'); return false; }
 if (pg) pg.start(opts);
 return !!pg;
@@ -424,7 +424,7 @@ if (!activeSlot() || e.key !== PREFIX + G.slotKeyOf() || !e.newValue || this.sta
 this.progress = G.loadProgress(); this.refreshCar();
 const U = this.ui, at = U.name; if (/^(garage|shop|tuning|worlds|courses)$/.test(at) && !G.needsPick(this.progress) && !U.slips.up() && !U.moments.up()) { U.preview = U.wear = U.sellAsk = U.newCar = null; U[at](); } else this.toTitle();
 });
-if (sweep('padkeys')) { let p = null; this.navLoad = () => (p ||= import('./menunav.js?v=1.5.3').then((m) => { this.nav = new m.MenuNav(this); }, () => { p = null; })); if (this.input.touch) addEventListener('keydown', this.navLoad); else setTimeout(this.navLoad, 0); }
+if (sweep('padkeys')) { let p = null; this.navLoad = () => (p ||= import('./menunav.js?v=1.5.4').then((m) => { this.nav = new m.MenuNav(this); }, () => { p = null; })); if (this.input.touch) addEventListener('keydown', this.navLoad); else setTimeout(this.navLoad, 0); }
 document.getElementById('pause-btn').addEventListener('click', () => { if (this.state === 'run' || this.state === 'countdown') this.pause(); });
 }
 resize() {
@@ -549,7 +549,7 @@ this.sound.setPaused(false);
 this.backdrop(true);
 }
 backdrop(on, bare = false) { if (this.bootEl) { this.bootEl.classList.toggle('away', !on); this.bootEl.classList.toggle('bare', on && bare); } }
-enterGarage(place = 'garage') { this.state = 'garage'; this.hud.show(false); this.showTouch(false); this.parkAtStart(); this.orbit = 0.6; this.garageDy = null; this.stage.psi = STAGE_PSI; this.room.setPlace(place); this.setRoom(true); if (!this.gfxP && (sweep('buyfx') || sweep('partcam') || sweep('carswap'))) this.gfxP = import('./garagefx.js?v=1.5.3').then((M) => { this.gfx = M.make(this); }).catch(() => { this.gfxP = null; }); }
+enterGarage(place = 'garage') { this.state = 'garage'; this.hud.show(false); this.showTouch(false); this.parkAtStart(); this.orbit = 0.6; this.garageDy = null; this.stage.psi = STAGE_PSI; this.room.setPlace(place); this.setRoom(true); if (!this.gfxP && (sweep('buyfx') || sweep('partcam') || sweep('carswap'))) this.gfxP = import('./garagefx.js?v=1.5.4').then((M) => { this.gfx = M.make(this); }).catch(() => { this.gfxP = null; }); }
 showTouch(on) { if (on) this.input.shownAt = performance.now(); const t = document.getElementById('touch'); if (this.input.touch) t.hidden = !on; this.hud.root.classList.toggle('pads', !!this.input.touch && on); }
 startRun() {
 this.ui.clear(); this.leavePick(); this.setRoom(false); this.stageCar(this.progress.car);
@@ -897,7 +897,7 @@ const info = this.renderer.info.render;
 this.fpsEl.textContent = `${(1000 / avg).toFixed(0)} fps  ${avg.toFixed(1)} ms (worst ${worst.toFixed(0)})\n${this.quality.name}  ${this.bufW || 0}x${this.bufH || 0}  x${this.renderer.getPixelRatio().toFixed(2)} (res ${(this.quality.scale * 100).toFixed(0)}%)  ${this.aaSamples ? 'AA ' + this.aaSamples + 'x' : 'no AA'}\ndraws ${info.calls}  tris ${(info.triangles / 1000).toFixed(0)}k\nreflections ${this.reflectInfo()}\n${this.healthInfo()}`;
 }
 async testHooks() {
-const { Autopilot } = await import('./autopilot.js?v=1.5.3');
+const { Autopilot } = await import('./autopilot.js?v=1.5.4');
 this.capture = params.has('capture');
 const g = this;
 const ensure = () => { if (!activeSlot()) { g.useSlot(1, !G.slotInfo(1).filled); if (g.ui.name === 'start') g.toTitle(); } };

@@ -16,7 +16,7 @@ button { font-family: inherit; color: inherit; touch-action: manipulation; curso
 .boot { position: fixed; inset: var(--app-y) auto auto var(--app-x); width: var(--app-w); height: var(--app-h); z-index: 50; transition: opacity 0.6s; overflow: hidden;
 background: linear-gradient(180deg, #120830 0%, #3b1466 34%, #a2306f 56%, #ff7a3c 64%, #2a0f3a 64.4%, #0b0618 100%); }
 .boot.done { opacity: 0; pointer-events: none; }
-.boot-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.boot-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 div.boot-art { background:
 radial-gradient(circle at 50% 63%, #ffd36a 0, #ff6a8a 9%, rgba(255,90,140,0) 10%),
 repeating-linear-gradient(180deg, transparent 0 18px, rgba(255,63,164,0.18) 18px 19px) 0 64% / 100% 36% no-repeat,
@@ -842,6 +842,7 @@ button.lvitem { border: 1.5px solid rgba(160,120,255,0.4); border-radius: 0.9rem
 .btn.hold > i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, rgba(255,255,255,0.3), rgba(255,255,255,0.65)); pointer-events: none; }
 .btn.hold > span, .btn.hold > small { position: relative; pointer-events: none; } .btn.hold > small { font-size: 0.6rem; letter-spacing: 0.08em; opacity: 0.85; font-weight: 800; }
 .btn.hold:not(.primary) > small { color: #ff8ea0; } .btn.hold.holding { scale: 0.98; }
+.btn.hold.armed { --ring: none; } .btn.hold.armed > span { color: #fff; } .btn.hold.armed::before { background: linear-gradient(100deg, #ff2d55, #ff7a2f) !important; border-color: #fff !important; box-shadow: 0 0 1.8rem 0.1rem rgba(255,80,90,0.85); }
 .stake { width: min(58rem, 96vw); padding: 1rem 1.2rem; background: linear-gradient(rgba(14,6,30,0.94), rgba(14,6,30,0.96)) padding-box, linear-gradient(120deg, var(--c1), var(--c2)) border-box; }
 .phead2 { display: flex; align-items: center; gap: 0.9rem; } .phead2 .lt.stwho { height: 1.9rem; } .phead2 .stline { margin: 0.3rem 0 0; font-style: italic; color: #f0dcff; font-size: 0.95rem; } .phead2 .stslip { margin-left: auto; }
 .sttable { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 0.8rem; align-items: stretch; margin-top: 0.8rem; }

@@ -1,7 +1,7 @@
 
-import { Part, lerp, unit } from './kit.js?v=1.5.3';
-import { bayOf } from './bayplace.js?v=1.5.3';
-import { range, CAST, RUST, ALU, flat as upright, along, rrect, loft, beltOn, pulley, hose, braided, roomOf, inCar, stand, blown, tank } from './engine-vee.js?v=1.5.3';
+import { Part, lerp, unit } from './kit.js?v=1.5.4';
+import { bayOf } from './bayplace.js?v=1.5.4';
+import { range, CAST, RUST, ALU, flat as upright, along, rrect, loft, beltOn, pulley, hose, braided, roomOf, inCar, stand, blown, tank } from './engine-vee.js?v=1.5.4';
 const PI = Math.PI, TAU = PI * 2, X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], F = upright();
 const mul = (c, k) => (Array.isArray(c) ? c.map((v) => v * k) : c * k);
 export function cone(P, pts, r, ax) {

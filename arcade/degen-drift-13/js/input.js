@@ -1,9 +1,9 @@
 
-import { view } from './fit.js?v=1.5.3';
-import { TUNING } from './config.js?v=1.5.3';
-import { sweep } from './sweep.js?v=1.5.3';
-import { lefty, thumbs } from './access.js?v=1.5.3';
-import { shapeStick } from './stick.js?v=1.5.3';
+import { view } from './fit.js?v=1.5.4';
+import { TUNING } from './config.js?v=1.5.4';
+import { sweep } from './sweep.js?v=1.5.4';
+import { lefty, thumbs } from './access.js?v=1.5.4';
+import { shapeStick } from './stick.js?v=1.5.4';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const ACTIONS = [
 ['left', 'Steer left', 'KeyA'], ['right', 'Steer right', 'KeyD'], ['up', 'Throttle', 'KeyW'], ['down', 'Brake / reverse', 'KeyS'],

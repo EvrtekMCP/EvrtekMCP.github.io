@@ -1,6 +1,6 @@
 
-import { THREE, PGeo, lerp, sub, add3, unit } from './kit.js?v=1.5.3';
-import { bayOf, familyOf } from './bayplace.js?v=1.5.3';
+import { THREE, PGeo, lerp, sub, add3, unit } from './kit.js?v=1.5.4';
+import { bayOf, familyOf } from './bayplace.js?v=1.5.4';
 const PI = Math.PI;
 export const ELEN = { four: 0.5, six: 0.72, v8: 0.6, v6: 0.47, rotary: 0.34, flat: 0.4 };
 const LAY = new Map();

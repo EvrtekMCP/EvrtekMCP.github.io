@@ -1,20 +1,20 @@
 
-import { brakes, hub } from './corner.js?v=1.5.3';
-import { coilover } from './suspension.js?v=1.5.3';
-import { knuckle, LOCK } from './angle.js?v=1.5.3';
-import { tire } from './tires.js?v=1.5.3';
-import * as CABIN from './cabin.js?v=1.5.3';
-import { diff, driveline } from './driveline.js?v=1.5.3';
-import { engine } from './engine.js?v=1.5.3';
-import { turbo } from './turbo.js?v=1.5.3';
-import { bay } from './bay.js?v=1.5.3';
-import { gearbox } from './gearbox.js?v=1.5.3';
-import { exhaust } from './exhaust.js?v=1.5.3';
-import { handbrake } from './handbrake.js?v=1.5.3';
-import { bare } from './strip.js?v=1.5.3';
-import { panels } from './panels.js?v=1.5.3';
-import { bayOf } from './bayplace.js?v=1.5.3';
-import { CARS as ALL, PRIZES } from '../data/cars.js?v=1.5.3';
+import { brakes, hub } from './corner.js?v=1.5.4';
+import { coilover } from './suspension.js?v=1.5.4';
+import { knuckle, LOCK } from './angle.js?v=1.5.4';
+import { tire } from './tires.js?v=1.5.4';
+import * as CABIN from './cabin.js?v=1.5.4';
+import { diff, driveline } from './driveline.js?v=1.5.4';
+import { engine } from './engine.js?v=1.5.4';
+import { turbo } from './turbo.js?v=1.5.4';
+import { bay } from './bay.js?v=1.5.4';
+import { gearbox } from './gearbox.js?v=1.5.4';
+import { exhaust } from './exhaust.js?v=1.5.4';
+import { handbrake } from './handbrake.js?v=1.5.4';
+import { bare } from './strip.js?v=1.5.4';
+import { panels } from './panels.js?v=1.5.4';
+import { bayOf } from './bayplace.js?v=1.5.4';
+import { CARS as ALL, PRIZES } from '../data/cars.js?v=1.5.4';
 const { shifter, seats, bottles, tub, seat } = CABIN;
 export const PLACES = {
 shifter: { cat: 'transmission', levels: [1], open: 'cabin', make: shifter, with: tub, clear: true, az: 1.66, el: 0.42, fill: 0.62 },

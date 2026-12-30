@@ -1,8 +1,8 @@
 
-import { Part, lerp, add3 } from './kit.js?v=1.5.3';
-import { bar } from './corner.js?v=1.5.3';
-import { lay, place, mounts, engine, merge, band } from './engine.js?v=1.5.3';
-import { fitted } from './turbo.js?v=1.5.3';
+import { Part, lerp, add3 } from './kit.js?v=1.5.4';
+import { bar } from './corner.js?v=1.5.4';
+import { lay, place, mounts, engine, merge, band } from './engine.js?v=1.5.4';
+import { fitted } from './turbo.js?v=1.5.4';
 const PI = Math.PI, X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
 export function bay(C, side = -1) {
 const P = new Part('bay'), L = lay(C), B = L.B, S = C.S, zw = (t) => B.at[2] + B.dir * t, h = (y) => y - B.at[1], top = (t, x = 0) => h(B.top(zw(t), x));

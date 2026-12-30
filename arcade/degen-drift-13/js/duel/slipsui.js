@@ -1,25 +1,27 @@
 
-import * as G from '../garage.js?v=1.5.3';
-import * as S from './slips.js?v=1.5.3';
-import * as ART from '../art.js?v=1.5.3';
-import * as EM from '../emblems.js?v=1.5.3';
-import * as CB from '../classbadges.js?v=1.5.3';
-import { BODIES } from '../carbodies.js?v=1.5.3';
-import { CATEGORIES } from '../data/upgrades.js?v=1.5.3';
-import { carById, bodyOf } from '../data/cars.js?v=1.5.3';
-import { FOES, foeById } from '../data/foes.js?v=1.5.3';
-import { COURSES, STAR_MAX } from '../courses/index.js?v=1.5.3';
-import { heroHtml, portraitHtml } from './foeart.js?v=1.5.3';
-import { rivalTag, stampImg, rank, starLock } from '../levelui.js?v=1.5.3';
-import { emit, tally, count } from '../career.js?v=1.5.3';
-import { sweep } from '../sweep.js?v=1.5.3';
+import * as G from '../garage.js?v=1.5.4';
+import * as S from './slips.js?v=1.5.4';
+import * as ART from '../art.js?v=1.5.4';
+import * as EM from '../emblems.js?v=1.5.4';
+import * as CB from '../classbadges.js?v=1.5.4';
+import { BODIES } from '../carbodies.js?v=1.5.4';
+import { CATEGORIES } from '../data/upgrades.js?v=1.5.4';
+import { carById, bodyOf } from '../data/cars.js?v=1.5.4';
+import { FOES, foeById } from '../data/foes.js?v=1.5.4';
+import { COURSES, STAR_MAX } from '../courses/index.js?v=1.5.4';
+import { heroHtml, portraitHtml } from './foeart.js?v=1.5.4';
+import { rivalTag, stampImg, rank, starLock } from '../levelui.js?v=1.5.4';
+import { emit, tally, count } from '../career.js?v=1.5.4';
+import { sweep } from '../sweep.js?v=1.5.4';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 const HOLD_MS = 1100;
+const byTap = (g) => !!(g.input && g.input.touch) && !(g.nav && g.nav.on);
+export const HWORD = (g, hold, tap) => (byTap(g) ? tap : hold);
 export const HBAR = () => (sweep('holdbtn') ? '<b class="hclip"><i></i></b>' : '<i></i>');
 let FT = null, asking = null;
-export const lettering = () => asking || (asking = import('./foetype.js?v=1.5.3').then((m) => m.ready.then(() => { FT = m; for (const e of document.querySelectorAll('.ftslot')) { const F = foeById(e.dataset.foe); if (F) e.outerHTML = m.compact(F, e.dataset.cls); } return m; })).catch(() => { asking = null; return null; }));
+export const lettering = () => asking || (asking = import('./foetype.js?v=1.5.4').then((m) => m.ready.then(() => { FT = m; for (const e of document.querySelectorAll('.ftslot')) { const F = foeById(e.dataset.foe); if (F) e.outerHTML = m.compact(F, e.dataset.cls); } return m; })).catch(() => { asking = null; return null; }));
 export function foeName(F, cls = '', tone = 'hot') { if (FT) return FT.compact(F, cls); lettering(); return `<span class="ftslot" style="display:contents" data-foe="${F.id}" data-cls="${cls}">${ART.title(F.who, cls, tone)}</span>`; }
 export const SLIP = (px = 18, cls = '') => `<svg class="slipic ${cls}" viewBox="0 0 24 24" width="${px}" height="${px}" aria-hidden="true"><g transform="rotate(-9 12 12)"><path d="M5 2h14v20H5z" fill="#ff8ac6" stroke="#2a0a20" stroke-width="1.3"/><path d="M5 2h14v4H5z" fill="#ff3fa4"/><path d="M7.5 9h9M7.5 12h6M7.5 15h9" stroke="#7a1450" stroke-width="1.5"/><path d="M8 19c2-2.4 2.6 1 4-.6s2 .4 4-1" stroke="#2a0a20" stroke-width="1.2" fill="none"/></g></svg>`;
 export const CARIC = (px = 18, cls = '') => `<svg class="caric ${cls}" viewBox="0 0 24 14" width="${px}" height="${Math.round(px * 14 / 24)}" aria-hidden="true"><path d="M1.5 10.6V8.1l2.4-.7 3.6-3.6h7.6l3.8 3.4 3.4.7.2 2.7z" fill="currentColor"/><path d="M8.4 5h3.2v2.6H6z M12.6 5h2.2l2.6 2.6h-4.8z" fill="#14062a" opacity="0.55"/><circle cx="6.6" cy="10.9" r="2.3" fill="#14062a" stroke="currentColor" stroke-width="1.4"/><circle cx="17.6" cy="10.9" r="2.3" fill="#14062a" stroke="currentColor" stroke-width="1.4"/></svg>`;
@@ -82,7 +84,7 @@ const strip = p.garage.length < 2 ? '' : `<div class="ststrip">${S.byValue(p).ma
 const owed = o.owed.length ? `<div class="stowed">${EM.lock(18)}${FOES.filter((f) => !f.boss).map((f) => `<i class="${S.beaten(p, f.id) ? 'got' : ''}">${rivalTag(f.id, 44)}</i>`).join('')}<b class="num">${FOES.length - 1 - o.owed.length}/${FOES.length - 1}</b></div>` : '';
 const none = !S.fitFor(p, F).length;
 const way = none ? `<div class="stway"><span class="stgap">${EM.lock(16)}<b class="num">−${fmt(o.short)}</b></span><button class="btn cyan" data-act="garage">${UP(18)}<span>Garage</span></button><button class="btn cyan" data-act="shop">${CARIC(22)}<span>Car shop</span></button></div>` : '';
-const btn = ok ? `<button class="btn primary hold" data-hold="race" aria-label="Hold to race for slips">${HBAR()}<span>Hold to race</span><small>Lose it and it's gone</small></button>`
+const btn = ok ? `<button class="btn primary hold" data-hold="race" aria-label="${HWORD(g, 'Hold to race for slips', 'Race for slips')}">${HBAR()}<span>${HWORD(g, 'Hold to race', 'Race for slips')}</span><small>Lose it and it's gone</small></button>`
 : lock ? `<button class="btn primary" disabled>${starLock(lock)}</button>` : `<button class="btn primary" disabled>${EM.lock(14)} ${o.short ? `<span class="num">${fmt(o.floor)}</span>` : 'Race'}</button>`;
 ui.el.innerHTML = `<div class="stake panel fp" style="--c1:${F.c1};--c2:${F.c2}"><div class="phead2">${portraitHtml(F, 'fport')}<div>${foeName(F, 'stwho')}<p class="stline">${esc(F.line)}</p></div>${SLIP(34, 'stslip')}</div>
       <div class="pbody">${needHtml(o.value, o.floor)}${owed}${way}${strip}<div class="sttable">
@@ -115,8 +117,20 @@ const k = Math.min(1, (now - t0) / ms); bar.style.width = (k * 100).toFixed(1) +
 if (k >= 1) { fired = true; b.classList.add('done'); this.g.sound.ui('bank'); done(); return; }
 raf = requestAnimationFrame(tick);
 };
+const word = b.querySelector('span'), was = word.textContent, said = b.getAttribute('aria-label'); let armed = 0, late = 0, wait = 0, down = false;
+const calm = () => { if (!armed || fired) return; armed = 0; clearTimeout(late); removeEventListener('pointerdown', away, true); word.textContent = was; if (said) b.setAttribute('aria-label', said); b.classList.remove('armed'); b.style.minWidth = ''; };
+const away = (e) => { if (!b.isConnected || !b.contains(e.target)) calm(); };
+const tapped = () => {
+clearTimeout(wait); wait = 0; if (fired || !b.isConnected || (this.ui.deaf && this.ui.deaf())) return;
+if (!armed) { armed = performance.now(); b.style.minWidth = b.offsetWidth + 'px'; word.textContent = 'Confirm'; b.setAttribute('aria-label', 'Confirm: ' + (said || was)); b.classList.add('armed'); this.g.sound.ui('click'); addEventListener('pointerdown', away, true); late = setTimeout(calm, 5000); return; }
+if (performance.now() - armed < 600) return;
+fired = true; clearTimeout(late); removeEventListener('pointerdown', away, true); b.classList.add('done'); this.g.sound.ui('bank'); done(true);
+};
+b.addEventListener('pointerup', (e) => { if (!down) return; down = false; const r = b.getBoundingClientRect(); if (e.clientX < r.left - 12 || e.clientX > r.right + 12 || e.clientY < r.top - 12 || e.clientY > r.bottom + 12) return; clearTimeout(wait); wait = setTimeout(tapped, 150); });
+b.addEventListener('pointercancel', () => { down = false; });
+b.addEventListener('click', () => { if (wait) tapped(); });
 const start = () => { if (t0 || fired) return; t0 = performance.now(); b.classList.add('holding'); this.g.sound.ui('click'); raf = requestAnimationFrame(tick); };
-b.addEventListener('pointerdown', (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (er) { } start(); });
+b.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' || e.pointerType === 'pen') { down = true; return; } e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (er) { } start(); });
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, stop);
 b.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); start(); } });
 b.addEventListener('keyup', stop); b.addEventListener('blur', stop);
