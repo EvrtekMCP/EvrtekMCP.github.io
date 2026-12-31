@@ -15,6 +15,8 @@ var TUNE_SPEC = [
   // ---- Ground movement: this group is the momentum model ------------------
   { g: 'Run', k: 'maxRun', l: 'Top speed', v: 410, min: 100, max: 720, s: 1, u: 'px/s',
     d: 'How fast he ends up going. Momentum lives in the two numbers below it.' },
+  { g: 'Run', k: 'runFast', l: 'Run held', v: 1.25, min: 1, max: 1.6, s: 0.01, u: '×',
+    d: 'How much faster he goes with the run button held.' },
   { g: 'Run', k: 'groundAccel', l: 'Acceleration', v: 3000, min: 200, max: 24000, s: 50, u: 'px/s²',
     d: 'Low is Mario — a wind-up. High is Mega Man — instant top speed.' },
   { g: 'Run', k: 'groundFriction', l: 'Friction', v: 3200, min: 200, max: 24000, s: 50, u: 'px/s²',

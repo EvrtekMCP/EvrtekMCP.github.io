@@ -10,7 +10,8 @@
 //
 //   d-pad or left stick   eight ways, as the touch stick is
 //   bottom button (A)     jump; choose, in a menu
-//   left button (X)       throw; so are the right shoulder and trigger
+//   left button (X)       throw
+//   right shoulder or trigger, held: he runs
 //   right button (B)      the special; back, in a menu
 //   top button (Y)        the special too: the thumb finds one of them
 //   Start                 pause
@@ -20,12 +21,12 @@
 // ---------------------------------------------------------------------------
 
 var PAD_ON = 0.42, PAD_OFF = 0.30;   // stick: starts counting past the first, stops under the second
-var PAD_JUMP = [0], PAD_TOSS = [2, 5, 7], PAD_SPEC = [1, 3], PAD_START = 9;
+var PAD_JUMP = [0], PAD_TOSS = [2], PAD_RUN = [5, 7], PAD_SPEC = [1, 3], PAD_START = 9;
 var PAD_REPEAT_FIRST = 0.38, PAD_REPEAT = 0.12;   // a held direction in a menu
 
 var Pad = {
   index: -1, on: false, kind: 'xbox',       // which pad, is it there, whose names its buttons have
-  jump: false, toss: false, spec: false, start: false, back: false,
+  jump: false, toss: false, spec: false, run: false, start: false, back: false,
   mj: false, ms: false, held: false,        // the two menu buttons; still down from the other side of a menu
   stick: false, x: 0, y: 0, navT: 0, menu: false
 };
@@ -66,7 +67,8 @@ function padFree(t) {
   if (Pad.jump) btnRelease(Input.jump, t);
   if (Pad.toss) btnRelease(Input.toss, t);
   if (Pad.spec) btnRelease(Input.drink, t);
-  Pad.jump = Pad.toss = Pad.spec = false;
+  if (Pad.run) btnRelease(Input.run, t);
+  Pad.jump = Pad.toss = Pad.spec = Pad.run = false;
   Input.px = Input.py = 0;
 }
 
@@ -87,28 +89,59 @@ function padFind() {
   return first;
 }
 
+// READ FAR MORE OFTEN THAN IT IS DRAWN (Evrtek, 2026-12-31: "The controllers seem to be losing inputs sometimes"). A pad has no events:
+// whatever is pressed and let go between two looks never happened. So padWatch looks every 4 ms, and each press carries its own time.
+// A screen that reads the pads itself takes them with padTake, which also has what came and went since it last looked.
+var PadWatch = { last: 0, latch: [], seen: false };
+function padWatch() {
+  if (!PadWatch.seen) return;
+  var now = performance.now() / 1000, l = navigator.getGamepads(), i, b, m;
+  for (i = 0; l && i < l.length; i++) if (l[i] && l[i].connected) { for (m = 0, b = 0; b < l[i].buttons.length && b < 17; b++) if (padAny(l[i], [b])) m |= 1 << b; PadWatch.latch[i] = PadWatch.latch[i] | m; }
+  padPoll(now, 0);
+}
+function padTake(g) {
+  var m = PadWatch.latch[g.index] | 0, b;
+  PadWatch.latch[g.index] = 0;
+  for (b = 0; b < g.buttons.length && b < 17; b++) if (padAny(g, [b])) m |= 1 << b;
+  return m;
+}
+// Which of the eight ways the stick is pushed, as [x, y].
+function padWay(ax, ay) {
+  var q = Math.round(Math.atan2(ay, ax) / (Math.PI / 4)) * (Math.PI / 4), x = Math.round(Math.cos(q)), y = Math.round(Math.sin(q));
+  // A thumb that runs sinks. Down to 40 degrees below level is still level, as on the touch stick: crawling and dropping have to be meant.
+  if (y > 0 && x !== 0 && ay < Math.abs(ax) * 0.84) y = 0;
+  return [x, y];
+}
+
 function padPoll(now, dt) {
+  // How long since the last look, whoever looked: a held direction in a menu counts by it.
+  dt = PadWatch.last && now > PadWatch.last && now - PadWatch.last < 0.25 ? now - PadWatch.last : dt; PadWatch.last = now;
+  if (navigator.getGamepads && !PadWatch.seen) PadWatch.seen = !!padFind();
+  if (typeof Flow !== 'undefined' && Flow.on && (flowTop() === 'join' || flowTop() === 'names')) return;      // those read them all themselves (duo-view.js)
+  if (Duo.on) { duoPads(now, dt); return; }
   var gp = padFind();
   if (!gp) {
     if (Pad.on) { padFree(now); Pad.on = false; Pad.index = -1; if (Input.last === 'pad') padLost(); }
     return;
   }
   if (!Pad.on || Pad.index !== gp.index) { padFree(now); Pad.on = true; Pad.index = gp.index; Pad.kind = padKind(gp.id); }
-
+  padRead(gp, now, dt);
+}
+function padRead(gp, now, dt) {
   // The stick locks to eight ways, like the touch stick, and has two edges: past
   // one it counts, under the other it stops, so a worn stick resting on the line
   // does not chatter.
   var ax = gp.axes[0] || 0, ay = gp.axes[1] || 0, len = Math.sqrt(ax * ax + ay * ay), x = 0, y = 0;
   Pad.stick = len > (Pad.stick ? PAD_OFF : PAD_ON);
   if (Pad.stick) {
-    var q = Math.round(Math.atan2(ay, ax) / (Math.PI / 4)) * (Math.PI / 4);
-    x = Math.round(Math.cos(q)); y = Math.round(Math.sin(q));
+    var way = padWay(ax, ay); x = way[0]; y = way[1];
   }
   if (padAny(gp, [14])) x = -1; else if (padAny(gp, [15])) x = 1;
   if (padAny(gp, [12])) y = -1; else if (padAny(gp, [13])) y = 1;
 
   var j = padAny(gp, PAD_JUMP), t = padAny(gp, PAD_TOSS), s = padAny(gp, PAD_SPEC), st = padAny(gp, [PAD_START]);
-  if (j || t || s || st || x || y) Input.last = 'pad';
+  var r = padAny(gp, PAD_RUN);
+  if (j || t || s || r || st || x || y) Input.last = 'pad';
 
   var menu = padInMenu();
   if (menu !== Pad.menu) {
@@ -134,6 +167,7 @@ function padPoll(now, dt) {
     if (j !== Pad.jump) { Pad.jump = j; if (j) btnPress(Input.jump, now); else btnRelease(Input.jump, now); }
     if (t !== Pad.toss) { Pad.toss = t; if (t) btnPress(Input.toss, now); else btnRelease(Input.toss, now); }
     if (s !== Pad.spec) { Pad.spec = s; if (s) btnPress(Input.drink, now); else btnRelease(Input.drink, now); }
+    if (r !== Pad.run) { Pad.run = r; if (r) btnPress(Input.run, now); else btnRelease(Input.run, now); }
     if (st && !Pad.start) padTap('Escape');
   }
   Pad.x = x; Pad.y = y; Pad.start = st;
@@ -166,11 +200,11 @@ function padRumble(power, secs) {
 // WHAT TO CALL A BUTTON, for a prompt: 'jump', 'toss', 'drink', 'ok', 'back',
 // 'pause', 'move', in the words of whatever he used last.
 var PAD_NAME = {
-  xbox: { jump: 'A', toss: 'X', drink: 'B', ok: 'A', back: 'B', pause: 'Menu', move: 'Stick' },
-  ps: { jump: 'Cross', toss: 'Square', drink: 'Circle', ok: 'Cross', back: 'Circle', pause: 'Options', move: 'Stick' },
-  nin: { jump: 'B', toss: 'Y', drink: 'A', ok: 'B', back: 'A', pause: '+', move: 'Stick' }
+  xbox: { jump: 'A', toss: 'X', drink: 'B', run: 'RB', ok: 'A', back: 'B', pause: 'Menu', move: 'Stick' },
+  ps: { jump: 'Cross', toss: 'Square', drink: 'Circle', run: 'R1', ok: 'Cross', back: 'Circle', pause: 'Options', move: 'Stick' },
+  nin: { jump: 'B', toss: 'Y', drink: 'A', run: 'R', ok: 'B', back: 'A', pause: '+', move: 'Stick' }
 };
-var KEY_NAME = { jump: 'Space', toss: 'J', drink: 'K', ok: 'Enter', back: 'Esc', pause: 'Esc', move: 'Arrows' };
+var KEY_NAME = { jump: 'Space', toss: 'J', drink: 'K', run: 'Shift', ok: 'Enter', back: 'Esc', pause: 'Esc', move: 'Arrows' };
 var TOUCH_NAME = { jump: 'JUMP', toss: 'THROW', drink: 'SPECIAL', ok: 'Tap', back: 'Back', pause: 'Pause', move: 'Stick' };
 
 function inputName(what) {

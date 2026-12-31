@@ -60,6 +60,54 @@ function shipLost(f) { return f.phase > 1 ? 4 : f.phase * 2 + (f.hp * 2 <= f.max
 function shipPart(f, i) { return f.parts && f.parts[i] && f.parts[i].alive && f.parts[i].kind === FOE_ENGINE && f.parts[i].owner === f && f.parts[i].n0 === i ? f.parts[i] : null; }
 function shipOnTop(f) { return P.ride !== null && P.ride === f.hull || P.y + P.h < f.y + 40 && Math.abs(P.x + P.w * 0.5 - f.x - f.w * 0.5) < f.w * 0.5; }
 
+// TWO CARRIERS (js/duo.js). It takes them in turn, an attack for each. Only in phase 1, which is won up there, whoever is on its back is the one
+// it deals with. P is him for this step.
+function shipHim(f) {
+  if ((f.s0 === 0 || f.s0 === 13) && f.wasS !== f.s0) f.whom = 1 - f.whom;
+  f.wasS = f.s0;
+  if (!duoIn(f.whom)) { duoUse(1 - f.whom); return; }
+  duoUse(f.whom);
+  if (f.phase || !duoIn(1 - f.whom) || shipOnTop(f)) return;
+  duoUse(1 - f.whom); if (!shipOnTop(f)) duoUse(f.whom);
+}
+// Is he off it, or either of the two? `free`: and not on his way up in a tube.
+function shipOff(f, free) {
+  if (!Duo.on) return !shipOnTop(f) && !(free && P.inside);
+  for (var k = 0, was = Duo.cur, off = false; k < 2; k++) if (duoIn(k)) { duoUse(k); if (!shipOnTop(f) && !(free && P.inside)) off = true; }
+  duoUse(was);
+  return off;
+}
+// The wind has whoever is in the air over its back, too.
+function shipBlow(f, dt) {
+  if (P.grounded || !shipOnTop(f) || P.knockT > 0 || P.inside) return;
+  var vx = P.vx, vy = P.vy; moveEntity(P, -f.facing * shipWind(f) * dt, 0); P.vx = vx; P.vy = vy;
+}
+// Two on a round back, and a surface is one straight line: it goes through the places of both, so each of them stands on the back where he is.
+// It leans over to that bit by bit, while the second one is still in the air, and the first one feels no jolt.
+function shipLine(f) {
+  var x = [0, 0], y = [0, 0], n = 0, one = -1, k, p, m = 0, was = Duo.cur;
+  for (k = 0; k < 2; k++) {
+    if (!duoIn(k)) continue;
+    duoUse(k); p = (P.x + P.w * 0.5 - f.x - f.w * 0.5) * f.yaw;
+    if (P.ride !== f.hull && (P.y + P.h > f.y + f.h || Math.abs(p) > f.w * 0.5 + TS * 5)) continue;
+    p = Math.max(-150, Math.min(180, p));
+    if (P.ride === f.hull) one = one < 0 ? n : 2;
+    x[n] = p; y[n++] = shipBack(p);
+  }
+  duoUse(was);
+  if (n === 2) {
+    if (Math.abs(x[1] - x[0]) > 24) m = (y[1] - y[0]) / (x[1] - x[0]);
+    else { p = (x[0] + x[1]) * 0.5; m = (shipBack(p + 12) - shipBack(p - 12)) / 24; }
+    m = Math.max(-0.8, Math.min(0.8, m));
+  }
+  f.bend = approach(f.bend || 0, m, 5 * STEP_DUO);
+  if (n < 2 && !f.bend) return null;
+  k = one === 1 ? 1 : 0;
+  f.bendX = n < 2 || one === 0 || one === 1 ? x[k] : (x[0] + x[1]) * 0.5;
+  f.bendY = n < 2 || one === 0 || one === 1 ? y[k] : (y[0] + y[1]) * 0.5;
+  return n ? f : null;
+}
+
 // It drops away at the end, so he who ran against it is not flung off the nose.
 function shipWind(f) { return f.num.wind * Math.max(0, Math.min(1, f.t0 / 0.3)); }
 
@@ -88,8 +136,10 @@ var TH_SHIPBACK = thingKind({
     var y = f.yaw, L = y > 0 ? -150 : 180, R = y > 0 ? 180 : -150;
     f.yaw = y > 0 ? 1 : -1;
     var top = shipBack(Math.max(-150, Math.min(180, (P.x + P.w * 0.5 - f.x - f.w * 0.5) * f.yaw)));
-    shipPoint(f, L, top); s.x0 = SHIP_XY[0]; s.y0 = SHIP_XY[1];
-    shipPoint(f, R, top); f.yaw = y; s.x1 = SHIP_XY[0]; s.y1 = SHIP_XY[1];
+    var two = Duo.on ? shipLine(f) : null;
+    shipPoint(f, L, two ? f.bendY + f.bend * (L - f.bendX) : top); s.x0 = SHIP_XY[0]; s.y0 = SHIP_XY[1];
+    shipPoint(f, R, two ? f.bendY + f.bend * (R - f.bendX) : top); f.yaw = y; s.x1 = SHIP_XY[0]; s.y1 = SHIP_XY[1];
+    if (two) { s.vx = f.vx; s.vy = f.vy; }                                            // what it does under them, and not how the other one's walk turns the line
     if (Math.abs(s.y0 - s.y1) < 1) s.y1 = s.y0;
     s.grip = f.s0 === 8 ? 0.12 : 1;
     s.push = f.s0 === 2 ? -f.facing * shipWind(f) : f.s0 === 8 ? -f.facing * 190 : 0;
@@ -200,7 +250,7 @@ var FOE_OVERNIGHT = foeKind({
   hp: function (f) { return [9, 10, 9][f.phase || 0]; },
   num: { rev: 0.9, gust: 1.45, wind: 372, open: 1.6, hatch: 0.8, crates: 7, drift: 190, list: 1.0, roll: 1.3, jaw: 0.95, rush: 820, passes: 2, pant: 1.7, rest: 0.4, wait: 1.0 },
   untouchable: function () { return true; },
-  revive: function (f) { f.lean = 0; f.yaw = f.faceHome; f.side = 1; f.hull = null; f.parts = [null, null, null, null, null]; f.lost = 0; f.facing = f.faceHome; f.s0 = 0; f.t0 = 1; },
+  revive: function (f) { f.lean = 0; f.yaw = f.faceHome; f.side = 1; f.hull = null; f.parts = [null, null, null, null, null]; f.lost = 0; f.facing = f.faceHome; f.s0 = 0; f.t0 = 1; f.whom = 1; f.wasS = -1; f.bend = 0; },
   // It dozes until the gate falls: blades still, lids half down. Then all four catch at once, and its back is there from that moment,
   // or whoever runs straight into the tube falls through it.
   enter: function (f) { f.s0 = f.phase > 1 ? 9 : 0; f.t0 = 0.6; shipParts(f); shipHull(f); foeSound(f, 'w09.rev'); feelShake(0.35); shipCough(f); },
@@ -216,9 +266,10 @@ var FOE_OVERNIGHT = foeKind({
     if (how !== 'part') return 'eat';
   },
   step: function (f, dt) {
+    if (Duo.on) shipHim(f);
     var mid = f.homeX + f.w * 0.5, base = f.homeY + f.h, px = P.x + P.w * 0.5, n = f.num, tail = -f.facing, up = f.phase === 0 ? -12 : 4, want, i, s, mx;
     shipParts(f); if (f.phase > 1 && f.s0 < 9) f.s0 = 9;
-    if (!f.phase && f.age % 84 === 0 && !shipOnTop(f) && !P.inside) for (i = 0; i < Things.n; i++) if (Things.a[i].kind === TH_TUBE && Math.abs(Things.a[i].x - mid) < TS * 16) { Things.a[i].v1 = 1; thingSfx(Things.a[i], 'w09.rattle'); }      // the way up knocks until he takes it
+    if (!f.phase && f.age % 84 === 0 && shipOff(f, true)) for (i = 0; i < Things.n; i++) if (Things.a[i].kind === TH_TUBE && Math.abs(Things.a[i].x - mid) < TS * 16) { Things.a[i].v1 = 1; thingSfx(Things.a[i], 'w09.rattle'); }      // the way up knocks until he takes it
     f.t0 -= dt; f.t1 += dt;
     var lost = f.phase > 1 ? 0 : shipLost(f);
     want = f.phase > 1 ? 0 : tail * (lost * 0.035 + (f.s0 === 3 ? 0.03 : 0));      // the tail hangs lower for every engine gone
@@ -235,10 +286,10 @@ var FOE_OVERNIGHT = foeKind({
       f.n1 += dt; if (f.n1 >= n.rev) { f.n1 = 0; f.s0 = 2; f.t0 = n.gust; foeSound(f, 'w09.gust'); feelShake(0.3); }
     } else if (f.s0 === 2) {
       f.vx = 0;
-      if (!P.grounded && shipOnTop(f) && P.knockT <= 0 && !P.inside) { s = P.vx; mx = P.vy; moveEntity(P, tail * shipWind(f) * dt, 0); P.vx = s; P.vy = mx; }
+      w9Each(shipBlow, f, dt);
       if (f.t0 <= 0) shipStall(f);
     } else if (f.s0 === 3) {
-      shipGo(f, f.phase && !shipOnTop(f) ? Math.max(mid - TS * 12, Math.min(mid + TS * 12, f.x + f.w * 0.5)) : f.x + f.w * 0.5, base + (f.phase ? shipLow(f, mid) : 6), 420, dt);
+      shipGo(f, f.phase && shipOff(f) ? Math.max(mid - TS * 12, Math.min(mid + TS * 12, f.x + f.w * 0.5)) : f.x + f.w * 0.5, base + (f.phase ? shipLow(f, mid) : 6), 420, dt);
       if (f.age % 34 === 0) foeSound(f, 'w09.choke');
       if (f.age % 6 === 0) { var e = shipPart(f, shipLost(f)); if (e) fxCloud(e.x + e.w * 0.5, e.y + (e.n0 < 2 ? 4 : e.h - 6), tail, 1, f.age % 12 ? '#3a3f55' : '#8b93a8'); }
       if (f.t0 <= 0) { f.s0 = 0; f.t0 = n.rest; }

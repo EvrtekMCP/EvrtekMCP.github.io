@@ -2062,6 +2062,7 @@ function audioTick(dt) {
 // the whole of why "there's no throw sound". It does not clear the flags
 // itself: the particles still have them next.
 function audioFromPlayer() {
+  if (Duo.on && !Duo.each) { duoEach(audioFromPlayer); return; }
   if (typeof P === 'undefined' || !audioReady()) return;
   // In the truck he is not drawn and not his own: stage.js puts him at the
   // door every step, and the "landings" that makes are the truck's business.

@@ -215,6 +215,7 @@ function hudStamp(c, x, y, W, H, u) {
 }
 
 function drawHudBar(c) {
+  if (Duo.on) { duoHud(c); return; }
   var w = Fit.cssW, h = HUD.h;
   var sl = Touch.safe.l || 0, sr = Touch.safe.r || 0;
 

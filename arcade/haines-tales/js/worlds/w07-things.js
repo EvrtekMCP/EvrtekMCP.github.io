@@ -86,7 +86,7 @@ var TH_WIND = thingKind({
     if (t.s2) windTick(dt);
     var warn = 0, blows = 0, c;
     // NOBODY WAITS FOR A GUST: it stirs when he comes near, and blows by the time a runner is in it.
-    if (!t.met && Math.max(t.x - P.x - P.w, P.x - t.x - t.w) < t.num.meet * TS && P.y + P.h > t.y - TS * 6 && P.y < t.y + t.h + TS * 6) { t.met = true; t.t0 = Math.max(0, t.clm - WIND_WARN); }
+    if (!t.met && (windMeets(t, P) || (Duo.on && duoIn(1 - Duo.cur) && windMeets(t, Duo.a[1 - Duo.cur].P)))) { t.met = true; t.t0 = Math.max(0, t.clm - WIND_WARN); }
     if (!t.met && !t.s0) c = 0;
     else if (t.s0) {                                               // driven
       t.t1 += dt;
@@ -122,6 +122,8 @@ var TH_WIND = thingKind({
   draw: function (t, cx, cy) { windDraw(t, cx, cy); }
 });
 
+function windMeets(t, p) { return Math.max(t.x - p.x - p.w, p.x - t.x - t.w) < t.num.meet * TS && p.y + p.h > t.y - TS * 6 && p.y < t.y + t.h + TS * 6; }
+
 // Letters, packages, the shots that say so (opts.wind) and the light enemies.
 // What is light and in another world's file is named here, not there.
 var WIND_LIGHT = { drone: 0.35, pigeon: 0.5 };
@@ -152,6 +154,36 @@ function windNoise(t, dt, warn, blows) {
   if (warn && t.s1 !== 1) { t.s1 = 1; sfx('w07.warn', x, y); }
   if (blows) { if (t.s1 !== 2) { t.s1 = 2; t.vt = 0; } t.vt -= dt; if (t.vt <= 0) { t.vt = 0.8; sfx('wind', x, y); } }
   if (!warn && !blows) t.s1 = 0;
+}
+
+// --- two carriers (js/duo.js) -------------------------------------------------
+
+// fn once for each of them who is there, as P, and back to the one whose turn it was. Alone: once.
+function w7Each(fn, a, b) {
+  if (!Duo.on) { fn(a, b); return; }
+  for (var was = Duo.cur, k = 0; k < 2; k++) if (duoIn(k)) { duoUse(k); fn(a, b); }
+  duoUse(duoStopped() ? Duo.rest : was);
+}
+// Is carrier k on this machine: his boots on it, or on the head of the one whose boots are?
+function w7Aboard(t, k) {
+  if (!duoIn(k)) return false;
+  var r = Duo.a[k].P.ride || (Duo.a[k].P.mateT > 0 && duoIn(1 - k) ? Duo.a[1 - k].P.ride : null);
+  return !!r && (r === t || r === t.half);
+}
+// It is about to set off: may it? With both on it at once; else what duoAll says. Alone, always.
+function w7Go(t, dt) {
+  if (Duo.on && w7Aboard(t, 0) && w7Aboard(t, 1)) { t.duoT = 0; return true; }
+  return duoAll(t, dt);
+}
+// Every step it is under way (away: it carries him off, dir: which way it goes). WHO WAS LEFT BEHIND comes after by parcel before he is a whole picture away: the edge
+// of the picture would hold the rider back for him, and the machine would go on without either. The parcel waits
+// for ground to stand on; and while the machine carries him off, for the end of that: he could not get back to where it came down.
+function w7Under(t, away, dir) {
+  if (!Duo.on) return;
+  var a = w7Aboard(t, 0), b = w7Aboard(t, 1), k = a ? 0 : 1;
+  if (!a && !b) return;
+  if (Duo.box.st === BOX_WAIT) Duo.box.t = Math.min(Duo.box.t, away ? 1.5 : 3.5);
+  if (a !== b && away && dir && duoIn(1 - k) && (Duo.a[k].P.x - Duo.a[1 - k].P.x) * dir > duoWide() - TS * 2) { duoGone(1 - k); duoUse(k); }
 }
 
 // --- what is seen of it -----------------------------------------------------
@@ -276,6 +308,7 @@ var TH_SAIL = thingKind({
   respawn: function (t) { if (!t.s1 && t.num.roll) sailBack(t); },
   step: function (t, dt) {
     if (t.s1) return;
+    w7Under(t, t.off === 2, 1);
     if (t.num.roll > 0) { sailRoll(t, dt); return; }
     var want = t.on ? t.num.speed : 0;
     if (t.num.windy && want) { windAt(t.x + t.w * 0.5, t.y + t.h * 0.5); want = Math.abs(want) * Wind.x; }
@@ -346,8 +379,8 @@ function sailBack(t) {
   var o = t.half; if (o) { o.x = o.px = t.x; o.y = o.py = t.y; o.sf.on = false; } t.sf.on = false;
 }
 function sailRoll(t, dt) {
-  var on = t.rider || P.ride === t || (t.half && P.ride === t.half), all = t.num.roll * 90, top = Math.abs(t.num.speed), L = t.w * 0.5, hx, gy = t.homeY + t.h, i, k, q;
-  if (t.off === 0) { if (on && P.grounded) { t.off = 1; t.offT = 0.5; } return; }   // a runner is across in 1.2 s
+  var on = Duo.on ? w7Aboard(t, 0) || w7Aboard(t, 1) : t.rider || P.ride === t || (t.half && P.ride === t.half), all = t.num.roll * 90, top = Math.abs(t.num.speed), L = t.w * 0.5, hx, gy = t.homeY + t.h, i, k, q;
+  if (t.off === 0) { if (on && (Duo.on || P.grounded) && w7Go(t, dt)) { t.off = 1; t.offT = 0.5; } return; }   // a runner is across in 1.2 s
   if (t.off === 1) {
     if (Math.floor(t.offT * 8) !== Math.floor((t.offT - dt) * 8)) { thingSfx(t, 'w07.creak'); fxChips(t.x + L, t.y + L, 2, '#88867c'); feelShake(0.08); }
     t.offT -= dt; t.x = t.homeX + (Math.floor(t.offT * 30) & 1 ? 2 : -2);
@@ -392,8 +425,9 @@ var TH_ROOF = thingKind({
   step: function (t, dt) {
     var n = t.num, legs = roofLegs(t), l;
     if (t.wt === null) { windAt(t.x + t.w * 0.5, t.y - TS); t.wt = Wind.t || 0; if (t.wt) windHush(t.wt); }
-    if (t.s0 === 0) { if (t.rider && P.grounded) { t.s0 = 1; t.t0 = 0.5; roofWind(t, legs[0], 0.5); } return; }      // half a second: a runner is still on it
+    if (t.s0 === 0) { if (t.rider && P.grounded && w7Go(t, dt)) { t.s0 = 1; t.t0 = 0.5; roofWind(t, legs[0], 0.5); } return; }      // half a second: a runner is still on it
     if (t.s0 === 3) return;
+    w7Under(t, true, t.v0 > 0 ? 1 : t.v0 < 0 ? -1 : 0);
     if (t.s0 === 1) {
       if (Math.floor(t.t0 * 7) !== Math.floor((t.t0 - dt) * 7)) { thingSfx(t, 'w07.creak'); fxChips(t.x + (Math.floor(t.t0 * 7) & 1 ? 20 : t.w - 20), t.y + 60, 2, '#d8b878'); feelShake(0.08); }
       t.t0 -= dt; t.y = t.homeY - (Math.floor(t.t0 * 24) & 1 ? 2 : 0);
@@ -464,6 +498,9 @@ var TH_SACK = thingKind({
   },
   step: function (t, dt) {
     if (t.rider) { t.t0 = 0.7; t.t1 += dt; } else { t.t0 -= dt; t.t1 = 0; }
+    // Two carriers: down there it waits for the other one too, unless he is up already.
+    if (Duo.on && t.t1 > 0.12 && !t.v0 && !t.v1 && !sackOver(t) && !w7Go(t, dt)) t.t1 = 0.12;
+    w7Under(t, false, 0);
     var end = t.num.dy * TS, go = t.rider && t.t1 > 0.12 ? end : t.t0 > 0 ? t.v0 : 0, was = t.v1;
     t.v1 = approach(t.v1, go === t.v0 ? 0 : (go > t.v0 ? 1 : -1) * t.num.speed * (t.rider ? 1 : 0.7), 900 * dt);
     // It slows down for the end instead of stopping dead under his boots.
@@ -488,6 +525,12 @@ var TH_SACK = thingKind({
   },
   draw: function (t, cx, cy) { sprDraw(bx, 'w07.hoist', t.v2 > 2 ? 1 : 0, Math.round(t.x - cx), Math.round(t.y - cy) + Math.round(t.v2), false); }
 });
+
+// Is one of them at the other end of its ropes, or nearer to that than to this one?
+function sackOver(t) {
+  for (var k = 0; k < 2; k++) if (duoIn(k) && (Duo.a[k].P.y + Duo.a[k].P.h - t.homeY) / (t.num.dy * TS || 1) > 0.5) return true;
+  return false;
+}
 
 if (typeof sfxAdd === 'function') {
   // The warning: a whistle in the grass that climbs for the whole second.

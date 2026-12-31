@@ -59,6 +59,21 @@ function waterOf(link, x) {
 function waterYat(t, k) { return t.homeY + (1 - k) * t.num.drop * TS; }
 function waterY(t) { return waterYat(t, t.v0); }
 
+// Is there a sea that has yet to come in for good? 5-1 ends over its own start, twelve tiles up, and from the first crate and one
+// another's heads two of them are up there in the first minute: so for two the stop is there when the sea is (pickupLive, js/world.js).
+function tideOut() {
+  for (var i = 0; i < Waters.n; i++) if (waterLive(Waters.a[i]) && Waters.a[i].num.at > 0 && Waters.a[i].v1 < 1) return true;
+  return false;
+}
+
+// Nor does a flag of the way home count before that (one that stands further back than one listed before it): as the latest of them all it
+// would put both back there with the sea out, and no flag after it would save.
+function tideShuts(i) {
+  if (!tideOut()) return false;
+  for (var j = 0; j < i; j++) if (Checks[j].x > Checks[i].x + TS) return true;
+  return false;
+}
+
 // Turn the tide: k is 0 low to 1 high, warn the seconds of notice.
 function tideTo(t, k, warn) {
   if (Math.abs(t.v1 - k) < 0.001) return;
@@ -84,7 +99,7 @@ var TH_WATER = thingKind({
   reset: function (t) {
     var i, first = true;
     for (i = 0; i < t.i; i++) if (Things.a[i].kind === TH_WATER) first = false;
-    if (first) { Waters.n = 0; Swim.on = false; Swim.cd = Swim.airT = 0; }      // he may have left the last level under water
+    if (first) { Waters.n = 0; swimEnd(); Swim.cd = Swim.airT = Swim2.cd = Swim2.airT = 0; }      // he may have left the last level under water
     if (Waters.n < WATER_MAX) Waters.a[Waters.n++] = t;
     t.n2 = 0; t.pace = 0;                                // pace: how long the way takes just now, if somebody else has the wheel (0: as the level says)
     tideSet(t, t.num.start);
@@ -97,7 +112,7 @@ var TH_WATER = thingKind({
   step: function (t, dt) {
     t.t2 += dt; t.on = t.v1 >= 0.5;
     if (P.checkI !== t.s1) { t.s1 = P.checkI; t.n0 = t.v0; t.n1 = t.v1; }
-    if (t.num.at > 0 && t.v1 < 1 && P.x > t.num.at * TS && Stage.phase === ST_PLAY) tideTo(t, 1);
+    if (t.num.at > 0 && t.v1 < 1 && waterPassed(t.num.at * TS) && Stage.phase === ST_PLAY) tideTo(t, 1);
     if (t.num.up > 0 && t.num.down > 0 && !t.s2) {
       t.t1 += dt;
       var high = t.v1 >= 0.5, stay = (high ? t.num.up : t.num.down) + t.num.secs;
@@ -118,19 +133,33 @@ var TH_WATER = thingKind({
   respawn: function (t) {
     if (t.num.up > 0 && t.num.down > 0) return;          // the clock does not care
     tideSet(t, t.n0); t.v1 = t.n1; if (t.n1 !== t.n0) { t.s0 = 2; t.n2 = 0; }
-    Swim.on = false;
+    swimEnd();
   },
   drawBack: function (t, cx, cy) { waterFar(t, cx, cy); },
   draw: function (t, cx, cy) { waterBack(t, cx, cy); },
   drawFront: function (t, cx, cy) { waterDraw(t, cx, cy); }
 });
 
+// WITH TWO CARRIERS (js/duo.js) the sea is one, and each of them is in it or not by himself: fn for both, and the turn goes back to
+// whoever had it. Alone, and for the paper copy, it is just fn.
+function w5Both(fn, a, b, c, d) {
+  if (!Duo.on || Decoy.swap) { fn(a, b, c, d); return; }
+  var was = Duo.cur, k;
+  for (k = 0; k < 2; k++) if (duoIn(k)) { duoUse(k); fn(a, b, c, d); }
+  duoUse(duoAny() ? was : Duo.rest);
+}
+function waterPassed(x) { return Duo.on ? (duoIn(0) && Duo.a[0].P.x > x) || (duoIn(1) && Duo.a[1].P.x > x) : P.x > x; }      // one of them is enough
+
+function waterHim(t, top, end, dt) {
+  var mid = P.x + P.w * 0.5, deep = (P.y + P.h - top) / P.h, S = swimOf();
+  if (mid >= t.x && mid <= t.x + t.w && P.y < end && top < end - 2) swimStep(t, top, deep, dt);
+  else if (S.t === t) S.on = false;
+}
 // What is in it this tick: him, his letters, theirs, his packages.
 function waterCatch(t, dt) {
   var top = waterY(t), end = t.y + t.h, i, m, k;
-  var mid = P.x + P.w * 0.5, deep = (P.y + P.h - top) / P.h;
-  if (mid >= t.x && mid <= t.x + t.w && P.y < end && top < end - 2) swimStep(t, top, deep, dt);
-  else if (Swim.t === t) Swim.on = false;
+  w5Both(waterHim, t, top, end, dt);
+  if (Duo.on && Duo.box.on) { waterParcel(t, top, end); waterLeft(t, dt); }
   k = Math.exp(-1.5 * dt);
   for (i = 0; i < Toss.n; i++) {
     m = Toss.a[i];
@@ -151,6 +180,39 @@ function waterCatch(t, dt) {
   }
 }
 
+// THE BIG PARCEL FLOATS, half of it out, and goes up and down with the tide: whoever swims has it at his head, and it never stands on the
+// bed under ten tiles of sea, nor hangs in the air when the sea has gone out from under it.
+function waterBed(x, row) { var v = tileAt(Math.floor(x / TS), row); return isBlocking(v) || v === ONEWAY; }
+function waterParcel(t, top, end) {
+  var b = Duo.box, mid = b.x + b.w * 0.5, bed, y;
+  if (b.st < BOX_FALL || b.st > BOX_STAND || mid < t.x || mid > t.x + t.w || b.y > end) return;
+  // Dropped where a swimmer has his head against a quay (it is taller than he is): out of the stone, or who jumps out of it is in there.
+  if (b.st === BOX_FALL && isBlocking(tileAt(Math.floor(mid / TS), Math.floor(b.y / TS)))) b.y = (Math.floor(b.y / TS) + 1) * TS;
+  // Falling, it means the ground it was sent to; standing or afloat, whatever is under it now.
+  for (bed = Math.floor(((b.st === BOX_FALL ? b.floor : b.y) + b.h - 4) / TS); bed < World.h && !waterBed(b.x + 4, bed) && !waterBed(mid, bed) && !waterBed(b.x + b.w - 4, bed); bed++);
+  y = bed * TS - b.h;
+  if (top < end - 2) y = Math.min(y, top - b.h * 0.5 + Math.sin(t.t2 * 1.9) * 2);
+  if (b.st !== BOX_FALL) {
+    if (b.y > y + 1 && blockedBox(b.x, Math.max(y, b.y - 6), b.w, b.h - 1)) y = b.y;      // something is built over it: it waits there
+    b.y = b.y > y ? Math.max(y, b.y - 6) : Math.min(y, b.y + 6);
+  }
+  if (b.st === BOX_FALL) {
+    if (b.y < y && b.y + 3.9 >= y && top < end - 2) waterSplash(mid, top, 1);
+    y = Math.max(y, b.y);                                  // let go under a deck, under water: it rises from there, it is not put up through the deck
+  }
+  b.floor = y; b.air = false;                                // it floats: nobody has to come and put it down somewhere better (duoBox)
+}
+
+// The parcel stands up on a bank or a deck, and he is down on the bed or in the water, too low to get back up there alone: after five
+// seconds of that, however he jumps at it, it is dropped again, where he is. A step that brings him near enough, and it stays.
+function waterLeft(t, dt) {
+  var b = Duo.box, mid = P.x + P.w * 0.5, low = P.y + P.h - b.y - b.h, firm = P.medium ? swimOf().deep < 1 : P.grounded;
+  if (b.st !== BOX_STAND || !duoIn(1 - b.who) || Duo.cur === b.who || mid < t.x || mid > t.x + t.w || low < TS * (firm ? 6.5 : 1.5)) { t.duoUp = 0; return; }
+  if (t.duoUp > 0 || firm) t.duoUp = (t.duoUp || 0) + dt;
+  if (t.duoUp < 5) return;
+  t.duoUp = 0; fxCloud(b.x + 28, b.y + 70, 1, 3); b.st = BOX_WAIT; b.t = 0.3; b.far = 0;
+}
+
 function waterSplash(x, y, hard) {
   if (typeof fxCloud !== 'function') return;
   var n = Math.round(3 + hard * 7);
@@ -164,35 +226,39 @@ function waterSplash(x, y, hard) {
 
 var SWIM = { from: 0.45, cap: 0.64, wade: 0.85, up: 78, down: 250, stroke: 385, push: 470, gap: 0.13, float: 0.26 };
 var Swim = { on: false, t: null, top: 0, deep: 0, cd: 0, airT: 0 };
+var Swim2 = { on: false, t: null, top: 0, deep: 0, cd: 0, airT: 0 };      // the second carrier's
+function swimOf() { return Duo.on && Duo.cur ? Swim2 : Swim; }            // his whose turn it is
+function swimEnd() { Swim.on = Swim2.on = false; }
 
 function swimStep(t, top, deep, dt) {
-  var was = Swim.on;
-  if (Swim.cd > 0) Swim.cd -= dt;
-  Swim.t = t; Swim.top = top; Swim.deep = deep;
-  Swim.on = deep > (was ? SWIM.from - 0.1 : SWIM.from);
-  if (Swim.on && !was) {
+  var S = swimOf(), was = S.on;
+  if (S.cd > 0) S.cd -= dt;
+  S.t = t; S.top = top; S.deep = deep;
+  S.on = deep > (was ? SWIM.from - 0.1 : SWIM.from);
+  if (S.on && !was) {
     waterSplash(P.x + P.w * 0.5, top, Math.min(1, Math.abs(P.vy) / 700)); sfx('waterIn', P.x, top);
     if (P.vy > 520) P.vy = 520;                          // the water takes the worst of a fall at once
-  } else if (!Swim.on && was && P.vy < -200) { waterSplash(P.x + P.w * 0.5, top, 0.6); sfx('waterOut', P.x, top); }
-  if (!Swim.on) return;
+  } else if (!S.on && was && P.vy < -200) { waterSplash(P.x + P.w * 0.5, top, 0.6); sfx('waterOut', P.x, top); }
+  if (!S.on) return;
   P.medium = SwimIn;
   P.airJumps = TUNE.airJumps | 0;                        // out of the water with both jumps in hand
   P.airCap = 0; P.onWall = false; P.wallCoyoteT = 0;
-  Swim.airT += dt;
-  if (deep > 1.02 && Swim.airT > 1.1) { Swim.airT = 0; for (var i = 0; i < 3; i++) puff(P.x + P.w * 0.5 + P.facing * 8, P.y + 14 - i * 5, P.facing * 10, -110, 1, '#d8f4ee'); }
+  S.airT += dt;
+  if (deep > 1.02 && S.airT > 1.1) { S.airT = 0; for (var i = 0; i < 3; i++) puff(P.x + P.w * 0.5 + P.facing * 8, P.y + 14 - i * 5, P.facing * 10, -110, 1, '#d8f4ee'); }
 }
 
 var SwimIn = {
-  cap: function (v) { return v * (Swim.deep < 0.8 && P.grounded ? SWIM.wade : SWIM.cap); },
+  cap: function (v) { return v * (swimOf().deep < 0.8 && P.grounded ? SWIM.wade : SWIM.cap); },
   jump: function (now, iy) {
+    var S = swimOf();
     P.onWall = false; P.wallCoyoteT = 0;
     if (!btnBuffered(Input.jump, now, TUNE.jumpBuffer)) return;
-    var out = P.y < Swim.top + 8;                        // his head is out: this one is a jump
+    var out = P.y < S.top + 8;                        // his head is out: this one is a jump
     if (out) { P.coyoteT = 0.05; P.dropThrough = false; return; }
     P.coyoteT = 0;
     if (P.grounded && P.dropThrough && playerOnPlank()) return;
-    if (Swim.cd > 0) return;                             // kept for a blink, not lost
-    Swim.cd = SWIM.gap;
+    if (S.cd > 0) return;                                // kept for a blink, not lost
+    S.cd = SWIM.gap;
     btnConsume(Input.jump);
     P.vy = iy > 0 && !P.grounded ? SWIM.stroke : -(P.grounded ? SWIM.push : SWIM.stroke);
     P.cut = true; P.grounded = false; P.ride = null; P.grip = 1;
@@ -200,16 +266,16 @@ var SwimIn = {
     sfx('w05.stroke', P.x, P.y);
   },
   fall: function (dt, iy) {
-    var want, rate;
+    var want, rate, S = swimOf();
     // On the bottom he stands, and runs, until he pushes off. But a sea that is coming in lifts him off his feet and takes him
     // up with it, unless he holds down: nobody is left behind at the bottom of a lock. (Not in the Harbour Master's room.)
-    var lift = iy <= 0 && Swim.deep > 1.3 && Swim.t.v2 < -20 && !Swim.t.s2;
+    var lift = iy <= 0 && S.deep > 1.3 && S.t.v2 < -20 && !S.t.s2;
     if (P.grounded && P.vy >= 0) { if (!lift) { P.vy = 60; return; } P.grounded = false; P.vy = -70; }
     if (iy > 0) want = SWIM.down;
     else {
       // Up, slower and slower, to where his head and shoulders are out; and there he bobs.
-      var rest = Swim.top - P.h * SWIM.float + Math.sin(Swim.t.t2 * 2.6) * 3;
-      want = Math.max(-SWIM.up, Math.min(SWIM.up, (rest - P.y) * 5)) + Swim.t.v2;
+      var rest = S.top - P.h * SWIM.float + Math.sin(S.t.t2 * 2.6) * 3;
+      want = Math.max(-SWIM.up, Math.min(SWIM.up, (rest - P.y) * 5)) + S.t.v2;
     }
     rate = P.vy > 0 && want < P.vy ? 6.5 : 2.9;
     P.vy += (want - P.vy) * Math.min(1, rate * dt);
@@ -217,7 +283,7 @@ var SwimIn = {
   clip: function (clip) {
     if (P.grounded || P.knockT > 0 || P.fxTossAnim > 0) return clip;
     if (P.vy < -170) return 'carrier.jump';
-    return Math.abs(P.vx) > 50 && Swim.deep > 0.8 ? 'carrier.crawl' : 'carrier.fall';
+    return Math.abs(P.vx) > 50 && swimOf().deep > 0.8 ? 'carrier.crawl' : 'carrier.fall';
   }
 };
 
@@ -523,6 +589,7 @@ var TH_VALVE = thingKind({
     if (t.t1 > 0) { t.t1 -= dt; t.v0 += t.v1 * dt * Math.max(0.15, t.t1 / 0.8); }
     if (t.n1 > 0) t.n1 -= dt;
     t.t2 += dt; t.s1 = t.n0; t.n0 = P.fxTossAnim;
+    if (Duo.on) valveHands(t);
     valveAsk(t, dt);
     if (t.on && t.t0 > 0) {
       var was = t.t0; t.t0 -= dt;
@@ -530,13 +597,19 @@ var TH_VALVE = thingKind({
       else if (t.t0 < 2 && Math.floor(was * 3) !== Math.floor(t.t0 * 3)) thingSfx(t, 'tallyTick');
     }
   },
-  zone: function (t) { if (t.n0 > t.s1) valveHit(t); },     // thrown from right against it
+  zone: function (t) { if (Duo.on ? t.hand[Duo.cur] > t.handWas[Duo.cur] : t.n0 > t.s1) valveHit(t); },     // thrown from right against it
   mail: function (t) { valveHit(t); return true; },
   mailFoot: function (t) { return Math.min(4, t.num.post | 0) * TS; },      // a letter against its pipe shakes the wheel round too: from the floor he throws lower than the wheel hangs
   blast: function (t) { valveHit(t); },
   draw: function (t, cx, cy) { valveDraw(t, Math.round(t.x - cx), Math.round(t.y - cy)); }
 });
 
+// Two of them: each has a throw of his own to be asked about. Never less than nothing, which is what a throw long past has left: he who
+// jumps out of the parcel at the wheel has it at nothing again, and that was more, and turned it.
+function valveHands(t) {
+  if (!t.hand) { t.hand = [0, 0]; t.handWas = [0, 0]; }
+  for (var k = 0; k < 2; k++) { t.handWas[k] = t.hand[k]; t.hand[k] = Math.max(0, Duo.a[k].P.fxTossAnim || 0); }
+}
 // He stands before it and does not know what it wants: after a second it shows him a letter over its lamp. n3 is how long he
 // has stood; only the picture reads it.
 function valveAsk(t, dt) {
@@ -745,6 +818,14 @@ var TH_SLICK = thingKind({
 // The Harbour Master's arm, practised. Its box is the slope it makes once it lies: the hinge at the high end, the tip at the low one.
 // s0: 0 up, 1 shaking, 2 falling, 3 down. t0 how long. A signal on its link brings it down as well.
 var GANG_FALL = 0.24;
+// Whoever runs is seen that much sooner: else he is at its foot before it is, and over the black water.
+function gangAsk(t, tip, d) {
+  var px = P.x + P.w * 0.5, near = t.num.near * TS * (P.runOn ? Math.max(1, Math.abs(P.vx) / TUNE.maxRun) : 1);
+  if (t.s0 === 0 && (tip - px) * d < near && (px - tip) * d < t.w && P.y + P.h > t.y - TS * 3 && P.y < t.y + t.h + TS * 3) { t.s0 = 1; t.t0 = 0; thingSfx(t, 'foeTell'); }
+}
+function gangHit(t, tip, d) {
+  if (Math.abs(P.x + P.w * 0.5 - tip) < TS * 1.4 && P.y + P.h > t.y + t.h - TS * 1.5 && P.y < t.y + t.h) playerHurt(15, -d);
+}
 var TH_GANGWAY = thingKind({
   id: 'gangway', name: 'Gangway (falls, and is run up)', w: 9, h: 7, stretch: 'xy',
   tip: 'Stands upright on the edge of something high. When he comes near its lower end it shakes, falls and stays: a slope to run up. Its box is the slope. Put the high end against ground of the same height; keep the lower end clear, it hits whoever stands there.',
@@ -757,18 +838,15 @@ var TH_GANGWAY = thingKind({
   respawn: function (t) { t.s0 = 0; t.t0 = 0; },
   signal: function (t, on) { if (on && t.s0 === 0) { t.s0 = 1; t.t0 = 0; thingSfx(t, 'foeTell'); } },
   step: function (t, dt) {
-    var d = t.num.dir, tip = d > 0 ? t.x : t.x + t.w, px = P.x + P.w * 0.5;
-    if (t.s0 === 0) {
-      if ((tip - px) * d < t.num.near * TS && (px - tip) * d < t.w && P.y + P.h > t.y - TS * 3 && P.y < t.y + t.h + TS * 3) { t.s0 = 1; t.t0 = 0; thingSfx(t, 'foeTell'); }
-      return;
-    }
+    var d = t.num.dir, tip = d > 0 ? t.x : t.x + t.w;
+    if (t.s0 === 0) { w5Both(gangAsk, t, tip, d); return; }      // either of them brings it down, and it stays down for both
     if (t.s0 === 3) return;
     t.t0 += dt;
     if (t.s0 === 1 && t.t0 >= t.num.tell) { t.s0 = 2; t.t0 = 0; }
     else if (t.s0 === 2 && t.t0 >= GANG_FALL) {
       t.s0 = 3; thingSfx(t, 'w05.slam'); feelShake(0.6); fxCloud(tip, t.y + t.h, 1, 4); fxCloud(tip, t.y + t.h, -1, 4);
       var w = waterTop(tip, t.y); if (w < t.y + t.h + 20) { waterSplash(tip - 20, w, 1); waterSplash(tip + 20, w, 1); }
-      if (Math.abs(px - tip) < TS * 1.4 && P.y + P.h > t.y + t.h - TS * 1.5 && P.y < t.y + t.h) playerHurt(15, -d);
+      w5Both(gangHit, t, tip, d);
     }
   },
   surface: function (t, s) {

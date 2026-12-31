@@ -117,6 +117,7 @@ function playerSpawn() {
   tossClear();
   nadeClear();
   if (typeof feelReset === 'function') feelReset();
+  if (Duo.on && !Duo.nest) duoSpawn();
 }
 
 function playerRefill() {
@@ -191,6 +192,7 @@ function playerDropOne() {
 // routed straight to playerRespawn() and cost nothing whatever, not a life, not
 // health, not even a counted death.
 function playerDie() {
+  if (Duo.on && duoDown()) return;             // the other one plays on (duo.js)
   // The story and the score run go down their own way (js/flow.js): no lives, half a second.
   if (typeof flowDeath === 'function' && flowDeath()) return;
   feelDeath();                 // the picture stays on where he fell for half a second (feel.js)
@@ -210,6 +212,7 @@ function playerDie() {
   }
   playerRespawn(false);
   playerRefill();
+  if (Duo.on) duoBack();
 }
 
 // Evrtek, 2026-09-20, having played it: "if you take lethal damage but have not
@@ -295,16 +298,16 @@ function tossAnimSecs() {
 // --- Thrown mail -----------------------------------------------------------
 // A fixed pool. Nothing is allocated once the game is running.
 
-var TOSS_MAX = 28;
+var TOSS_MAX = 28;                              // for one; two have as many each
 var Toss = { n: 0, a: [] };
 (function () {
-  for (var i = 0; i < TOSS_MAX; i++)
+  for (var i = 0; i < TOSS_MAX * 2; i++)
     Toss.a.push({ x: 0, y: 0, vx: 0, vy: 0, life: 0, spin: 0, spinV: 0,
       // What it is (powers.js): its kind, what it does to an enemy and to a block, its
       // gravity, how much bigger it is than a letter, and whether it goes on through
       // enemies, with who it has already been through.
       k: '', dmg: 1, bdmg: 1, g: 0, r: 0, pass: false, seen: new Uint8Array(FOE_MAX),
-      leg: 0, t: 0, aim: 0, ox: 0, oy: 0, roll: 0, dir: 1,
+      own: 0, leg: 0, t: 0, aim: 0, ox: 0, oy: 0, roll: 0, dir: 1,
       e: { x: 0, y: 0, w: 22, h: 22, vx: 0, vy: 0, grounded: false, hitX: 0, hitY: 0, dropThrough: false,
            ride: null, grip: 1, surfT: 0, airCap: 0, footDrop: 0, prevDrop: 0 } });
 })();
@@ -312,8 +315,9 @@ var Toss = { n: 0, a: [] };
 function tossClear() { Toss.n = 0; }
 
 function tossSpawn(spread) {
-  if (Toss.n >= TOSS_MAX) return null;
+  if (Toss.n >= (Duo.on ? TOSS_MAX * 2 : TOSS_MAX)) return null;
   var m = Toss.a[Toss.n++];
+  m.own = Duo.cur;                                      // whose it is
   var ax = P.aimX, ay = P.aimY;
   var ang = Math.atan2(ay, ax) + (spread || 0);
   var sp = TUNE.tossSpeed * (P.pwExpress ? TUNE.expressSpeed : 1);
@@ -377,6 +381,7 @@ function tossKill(i) {
 function tossStep(dt) {
   for (var i = 0; i < Toss.n; i++) {
     var m = Toss.a[i];
+    if (Duo.on) duoUse(m.own);
     m.life -= dt;
     if (m.life <= 0) { tossKill(i); i--; continue; }
     if (m.k && (m.k === 'heavy' ? heavyStep(m, dt) : mailSteer(m, dt))) { tossKill(i); i--; continue; }
@@ -510,9 +515,15 @@ function playerOnPlank() {
 }
 
 function playerStep(dt, now) {
+  if (Duo.on) { duoPlayers(dt, now); return; }           // the two of them (duo.js)
   P.medium = null;
   powersStep(dt);
   thingsStep(dt, now);                    // the lifts first, so one carries him rather than chasing him
+  playerMove(dt, now, true);
+}
+// P himself, one step. `alone`: his letters and packages with him; two carriers have theirs stepped once, for both.
+var RUN_MOST = 1.4;           // coffee and running together, against his walk-about speed
+function playerMove(dt, now, alone) {
   P.prevX = P.x; P.prevY = P.y;
   P.wasGrounded = P.grounded;
 
@@ -592,6 +603,9 @@ function playerStep(dt, now) {
   var atApex = !P.grounded && Math.abs(P.vy) < TUNE.apexSpeed;
   var canSteer = P.wallLockT <= 0 && P.knockT <= 0 && !stuckToWall;
   var fast = powerRun();                  // coffee, or the umbrella holding him back; 1 without either
+  // THE RUN (Evrtek, 2026-12-31): hold it and he goes faster. Begun in the air too, and once begun kept until he lands.
+  P.runOn = P.grounded ? Input.run.held && !P.crouch : P.runOn || Input.run.held;
+  if (P.runOn) fast = Math.max(fast, Math.min(RUN_MOST, fast * TUNE.runFast));
   var speedCap = TUNE.maxRun * fast * (P.crouch ? TUNE.crouchSpeed : 1);
   if (P.runCap > 0) { playerRush(dt); if (P.runCap > speedCap && ix * P.vx > 0 && !P.crouch) speedCap = P.runCap; }
   else if (P.ride && P.ride.sf.rush > 0) playerRush(dt);
@@ -613,6 +627,9 @@ function playerStep(dt, now) {
     P.vx = approach(P.vx, 0, f * dt);
   }
 
+  if (P.runOn && P.grounded && Math.abs(P.vx) > TUNE.maxRun * 1.1 && ((P.rushN = (P.rushN | 0) + 1) % 7) === 0 && typeof fxDust === 'function')
+    fxDust(P.x + P.w * 0.5, P.y + P.h + (P.footDrop || 0), P.vx > 0 ? -1 : 1, 1);
+
   // --- Jump --------------------------------------------------------------
   if (P.medium && !stageLocksInput() && P.knockT <= 0) P.medium.jump(now, iy);
   // One buffered press, resolved against ground, then wall, then air. Ground
@@ -620,7 +637,7 @@ function playerStep(dt, now) {
   if (!stageLocksInput() && P.knockT <= 0 && !surfaceHolds(P) && btnBuffered(Input.jump, now, TUNE.jumpBuffer)) {
     if (P.grounded || P.coyoteT > 0) {
       if (!P.dropThrough || !playerOnPlank()) {
-        P.vy = -TUNE.jumpVel * powerJump();
+        P.vy = -TUNE.jumpVel * powerJump() * (P.tramT > 0 ? duoSpring() : 1);
         P.grounded = false; P.coyoteT = 0; P.cut = false;
         P.fxJump = 1;
         surfaceLeave(P, true);            // with the speed of whatever he was standing on
@@ -640,7 +657,7 @@ function playerStep(dt, now) {
       if (TUNE.wallRefresh) P.airJumps = TUNE.airJumps | 0;
       P.fxWall = 1;
       btnConsume(Input.jump);
-    } else if (P.airJumps > 0) {
+    } else if (P.airJumps > 0 && !(Duo.on && duoAbove())) {
       if (TUNE.airJumpZero && P.vy > 0) P.vy = 0;
       P.vy = -TUNE.airJumpVel;
       P.airJumps--;
@@ -739,13 +756,12 @@ function playerStep(dt, now) {
     else playerRespawn(true);
   }
 
-  tossStep(dt);
-  nadeStep(dt);
+  if (alone) { tossStep(dt); nadeStep(dt); }
 
   P.state = P.knockT > 0 ? 'knock' : P.crouch ? 'crouch'
     : P.grounded ? 'ground' : P.sliding ? 'slide' : 'air';
 
-  playerAnim(dt);
+  if (!(P.mateT > TUNE.coyote && P.vy >= 0)) playerAnim(dt);        // on the other one's head duoStand moves his legs
 }
 
 // NO HOLE IS DEEPER THAN THE DEEPEST ONE OF 1-1. There it is 22 tiles from the lip to the foot of the picture and ten more out of sight: a
@@ -838,5 +854,5 @@ function playerAnim(dt) {
   animPlay(P.anim, clip, isThrow && P.tossReplay);
   P.tossReplay = false;
   // Stepped at the express rate so the pose keeps pace with the rate of fire.
-  animStep(P.anim, isThrow ? dt * tossRate() : dt);
+  animStep(P.anim, isThrow ? dt * tossRate() : P.runOn && clip === 'carrier.run' ? dt * Math.max(1, pace) : dt);
 }

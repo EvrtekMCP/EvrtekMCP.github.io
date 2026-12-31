@@ -19,11 +19,21 @@
 // The picture is one canvas at a quarter of the size: a sheet of dark with holes rubbed out of it, laid
 // over the finished picture. No pixel is touched one by one except once, when a hole's shape is first made.
 
-var W8 = { t: null, n: -1, lamps: [], darks: [], k: 0, now: 0, cv: null, holes: Object.create(null), fl: [], self: 4.6 };
+var W8 = { t: null, n: -1, lamps: [], darks: [], k: 0, now: 0, cv: null, holes: Object.create(null), fl: [], self: 4.6, men: 1, who: [{ x: 0, y: 0, r: 0 }, { x: 0, y: 0, r: 0 }] };
 (function () { for (var i = 0; i < 10; i++) W8.fl.push({ x: 0, y: 0, r: 0, t: 0, d: 1 }); })();
 var W8_LIT = 0.25;             // this much light counts as light
 var W8_MAIL = 88;              // how far a letter in the air shines, px
 var W8_INK = '#0c0c14';
+
+// Two carriers (js/duo.js): is it so for either of them? fn is asked with each of them as P, and whoever had the turn has it again afterwards.
+// Alone it is asked once.
+function w8Any(fn, a, b) {
+  if (!Duo.on) return fn(a, b);
+  var me = Duo.cur, yes = false, k;
+  for (k = 0; k < 2; k++) if (duoIn(k)) { duoUse(k); if (fn(a, b)) yes = true; }
+  duoUse(duoStopped() ? Duo.rest : me);
+  return yes;
+}
 
 // --- light, the rule ---------------------------------------------------------
 
@@ -99,7 +109,12 @@ var TH_DARK = thingKind({
     if (W8.darks[0] !== t) return;                     // one of them runs it for all
     W8.now += dt;
     for (var i = 0; i < W8.fl.length; i++) if (W8.fl[i].t > 0) W8.fl[i].t -= dt;
-    var d = darkAt(P.x + P.w * 0.5, P.y + P.h * 0.5), want = d ? d.num.deep : 0;
+    var d = darkAt(P.x + P.w * 0.5, P.y + P.h * 0.5), q, p, want;
+    if (Duo.on) for (d = null, i = 0; i < 2; i++) {    // one picture for two: as dark as it is round the one who is deeper in it
+      p = Duo.a[i].P; q = duoIn(i) ? darkAt(p.x + p.w * 0.5, p.y + p.h * 0.5) : null;
+      if (q && (!d || q.num.deep > d.num.deep)) d = q;
+    }
+    want = d ? d.num.deep : 0;
     if (d) W8.self = d.num.self;
     W8.k += Math.max(-dt * 1.6, Math.min(dt * 1.6, want - W8.k));
   },
@@ -138,10 +153,23 @@ function w8Rub(x, y, r, k) {
   g.drawImage(c, mx - h, my - h);
 }
 
+// Who carries a light, and where: he, or both of them, each with what his own Night Lamp gives. Who has been hit takes his down with him.
+function w8Men() {
+  var down = feelDying(), two = Duo.on && !down, k, s, o;
+  for (W8.men = 0, k = 0; k < (two ? 2 : 1); k++) {
+    if (two) { s = Duo.a[k]; if (s.hid || !(s.up || s.fall > 0)) continue; duoUse(k); }
+    o = W8.who[W8.men++];
+    o.x = down ? Feel.dx + Feel.dw * 0.5 : P.x + P.w * 0.5; o.y = down ? Feel.dy + Feel.dh * 0.5 : P.y + P.h * 0.45;
+    o.r = W8.self * TS * (typeof powerLight === 'function' ? powerLight() : 1);
+  }
+  if (two) duoRest();
+}
+
 function w8Paint(cx, cy) {
   var w = Math.ceil(view.w / 4) + 2, h = Math.ceil(view.h / 4) + 2, i, q, f, k, r;
   if (!W8.cv) { W8.cv = looksCanvas(w, h); W8.g = W8.cv.getContext('2d'); }
-  if (W8.cv.width !== w || W8.cv.height !== h) { W8.cv.width = w; W8.cv.height = h; }
+  if (Duo.on) { if (W8.cv.width < w || W8.cv.height < h) { W8.cv.width = Math.max(w, W8.cv.width); W8.cv.height = Math.max(h, W8.cv.height); } }      // the picture opens and closes all the time
+  else if (W8.cv.width !== w || W8.cv.height !== h) { W8.cv.width = w; W8.cv.height = h; }
   W8.ox = Math.floor(cx / 4); W8.oy = Math.floor(cy / 4);
   var g = W8.g, now = W8.now, deep = W8.k;
   g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
@@ -149,10 +177,8 @@ function w8Paint(cx, cy) {
   g.globalCompositeOperation = 'destination-out';
 
   // Him: paler than a lamp, and never less than three clear tiles.
-  var down = feelDying(), px = down ? Feel.dx + Feel.dw * 0.5 : P.x + P.w * 0.5, py = down ? Feel.dy + Feel.dh * 0.5 : P.y + P.h * 0.45;
-  r = W8.self * TS * (typeof powerLight === 'function' ? powerLight() : 1);
-  var r8 = r;
-  w8Rub(px, py, r, 0.8); w8Rub(px, py, r * 0.62, 0.45);
+  w8Men();
+  for (i = 0; i < W8.men; i++) { q = W8.who[i]; w8Rub(q.x, q.y, q.r, 0.8); w8Rub(q.x, q.y, q.r * 0.62, 0.45); }
 
   for (i = 0; i < W8.lamps.length; i++) {
     q = W8.lamps[i];
@@ -167,7 +193,14 @@ function w8Paint(cx, cy) {
   for (i = 0; i < World.checks.length; i++) w8Rub(World.checks[i].tx * TS + 16, World.checks[i].ty * TS - 30, 70, 0.7);
   for (i = 0; i < Things.n; i++) { q = Things.a[i]; if (q.def.id === 'plate') w8Rub(q.x + q.w * 0.5, q.y + q.h - 8, q.on ? 90 : 56, q.on ? 0.9 : 0.6); }
   if (pickupLive()) w8Rub(World.pickup.tx * TS, World.pickup.ty * TS - 50, 150, 0.9);
-  if (Stage.phase !== ST_PLAY) w8Rub(px, py - 20, 330, 1);
+  if (Stage.phase !== ST_PLAY) for (i = 0; i < W8.men; i++) w8Rub(W8.who[i].x, W8.who[i].y - 20, 330, 1);
+  // The parcel one of two comes back in is never in the dark, and neither is the arrow to it at the edge of the picture (duoBoxDraw).
+  if (Duo.on && Duo.box.on && Duo.box.st !== BOX_WAIT) {
+    q = Duo.box; k = q.x + q.w * 0.5; r = q.y + q.h * 0.5;
+    if (q.st === BOX_FALL) w8Rub(k, r - 70, 170, 0.9);
+    w8Rub(k, r, 120, 0.95);
+    w8Rub(cx + Math.max(40, Math.min(view.w - 40, k - cx)), cy + Math.max(60, Math.min(view.h - 40, r - cy)), 64, 0.95);
+  }
 
   // Whoever is winding up lights itself, in any dark: no blow ever comes unseen.
   for (i = 0; i < Foes.n; i++) {
@@ -183,7 +216,7 @@ function w8Paint(cx, cy) {
   bx.globalAlpha = 1;
 
   // The warmth of the lamps, and eyes: on top of the dark.
-  drawHalo(px - cx, py - cy, Math.round(r8 * 0.4) * 2, '#3c3020', 0.8);
+  for (i = 0; i < W8.men; i++) { q = W8.who[i]; drawHalo(q.x - cx, q.y - cy, Math.round(q.r * 0.4) * 2, '#3c3020', 0.8); }
   for (i = 0; i < W8.lamps.length; i++) {
     q = W8.lamps[i];
     if (q.v0 <= 0) continue;
@@ -400,7 +433,15 @@ function flapDrop(t) { t.s0 = 2; t.t0 = t.num.back; thingSfx(t, 'crumble'); fxCl
 // He is too light for it: it only clicks under him. His Echo, a second and a half later, weighs more, and everything
 // with its link is on while that stands there. t0: how much longer it stays down. s0: his own foot is on it.
 // With no Echo left to come by it takes him after all, for PLATE_ALONE seconds, or beating his past would shut him in.
+// Two carriers: an Echo comes by only where the one goes whom it follows. The other one has none, and the pedal takes him: he holds the
+// door for his partner, and nobody is ever left on the wrong side of it.
 var PLATE_ALONE = 6;
+function echoAfter(t, k) {     // is one awake near this pedal that follows carrier k?
+  for (var i = 0, f; i < Foes.n; i++) { f = Foes.a[i]; if (f.alive && f.kind === FOE_ECHO && f.s0 && f.who === k && Math.abs(f.homeX - t.x) <= 60 * TS) return true; }
+  return false;
+}
+// Two pedals of one door, and a man on each: the one that comes up must not shut it while the other is still down.
+function plateHeld(t) { for (var i = 0, q; i < Things.n; i++) { q = Things.a[i]; if (q !== t && q.def.id === 'plate' && q.link === t.link && q.on) return true; } return false; }
 function plateFeet(t, e) { return e.x < t.x + t.w && e.x + e.w > t.x && Math.abs(e.y + e.h - t.y - t.h) < 10; }
 var TH_PLATE = thingKind({
   id: 'plate', name: 'Ink pedal', w: 3, h: 1, stretch: 'x', link: 1,
@@ -413,15 +454,17 @@ var TH_PLATE = thingKind({
     // An echo asleep does not count: with his own beaten and the next one still a puddle further on, the pedal would only click for ever.
     var me = P.grounded && plateFeet(t, P), alone = true, i, f;
     if (t.t0 > 0) t.t0 -= dt;
+    if (Duo.on) for (me = alone = false, i = 0; i < 2; i++) if (duoIn(i) && Duo.a[i].P.grounded && plateFeet(t, Duo.a[i].P)) { me = true; if (!echoAfter(t, i)) alone = true; }
     for (i = 0; i < Foes.n; i++) {
       f = Foes.a[i]; if (!f.alive || f.kind !== FOE_ECHO || !f.s0 || Math.abs(f.homeX - t.x) > 60 * TS) continue;
-      alone = false; if (f.s0 === 2 && plateFeet(t, f)) t.t0 = t.num.stay + 0.02;
+      if (!Duo.on) alone = false;
+      if (f.s0 === 2 && plateFeet(t, f)) t.t0 = t.num.stay + 0.02;
     }
     if (me && alone) t.t0 = PLATE_ALONE;
     var on = t.t0 > 0;
     if (me && !t.s0 && !on) thingSfx(t, 'platform');
     t.s0 = me ? 1 : 0;
-    if (on !== t.on) { t.on = on; thingSignal(t.link, on); thingSfx(t, on ? 'switch' : 'platform'); if (on) fxRing(t.x + t.w * 0.5, t.y + t.h - 6, 40, '#a8b8d8'); }
+    if (on !== t.on) { t.on = on; if (on || !Duo.on || !plateHeld(t)) thingSignal(t.link, on); thingSfx(t, on ? 'switch' : 'platform'); if (on) fxRing(t.x + t.w * 0.5, t.y + t.h - 6, 40, '#a8b8d8'); }
     t.v0 = approach(t.v0, on ? 1 : t.s0 ? 0.35 : 0, dt * 12);
   },
   // A stamp pad in a brass tray with two soles pressed into it. They wait dry and dark; while it is down they are full and shine pale.

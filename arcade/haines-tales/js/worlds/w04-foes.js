@@ -179,6 +179,14 @@ var FOE_STAMPER = foeKind({
 // The box is the HAND. It hangs under a rail that reaches `leash` tiles to each
 // side of where it was placed, and carries him to the end it faces.
 // s0 0 following, 1 lamp lit, 2 dropping, 3 on the floor (open), 4 carrying, 5 going up, 6 limp (open)
+// With two: whoever is under it when it comes down is the one it takes, and it keeps hold of him, whoever else comes near. f.who: which.
+function grabberCan() { return P.invulnT <= 0 && P.ryeT <= 0 && P.hp > 0 && P.knockT <= 0; }
+function grabberStep(f, dt) {
+  var was = Duo.cur;
+  if (Duo.on && f.s0 === 4) { if (duoIn(f.who)) duoUse(f.who); else { f.s0 = 5; f.t0 = 1; } }
+  stepGrabber(f, dt);
+  duoUse(was);
+}
 function stepGrabber(f, dt) {
   var ready = w4Near(f, dt, 9, 14), N = f.num, c = f.x + f.w * 0.5, home = f.homeX + f.w * 0.5, leash = f.leash || N.rail * TS;
   if (f.s0 === 0) {
@@ -193,7 +201,8 @@ function stepGrabber(f, dt) {
   } else if (f.s0 === 2) {
     f.vx = 0; f.vy = Math.min(1250, f.vy + 6500 * dt); f.t0 += dt;
     f.dropThrough = f.y + f.h < P.y + P.h - 10;            // through the ledges over his head
-    if (P.invulnT <= 0 && P.ryeT <= 0 && P.hp > 0 && P.knockT <= 0 && aabbOverlap(P, f)) {
+    if (w4One(f, grabberCan)) {
+      if (Duo.on) f.who = Duo.cur;
       f.s0 = 4; f.t0 = 0; f.n0 = 0; f.v1 = Input.jump.held ? 1 : 0;
       playerUnride();
       foeSound(f, 'w04.grab'); feelHit(0.3, P.x + P.w * 0.5, P.y); fxPaper(P.x + P.w * 0.5, P.y + 20, 0, 5);
@@ -233,7 +242,7 @@ function grabberCarry(f, dt, to) {
 var FOE_GRABBER = foeKind({
   id: 'grabber', name: 'SORTER ARM', w: 1.4, h: 1.4, hp: 3, touch: 0, score: 200, flies: true, heavy: true, col: '#e07b2c',
   num: { speed: 260, tell: 0.9, stuck: 0.9, rest: 0.9, rail: 8 },
-  step: stepGrabber,
+  step: grabberStep,
   hit: function (f, how) {
     if (how === 'mail' && f.s0 === 1) { f.s0 = 6; f.t0 = 1.2; }                 // straight in the lens: it forgets what it was doing
     if (how === 'stomp') { if (f.s0 === 2 || f.s0 === 1) { f.s0 = 3; f.t0 = 0.9; } foeSound(f, 'spring'); }
@@ -377,6 +386,8 @@ var FOE_TAPER = foeKind({
 
 // --- Labeller --------------------------------------------------------------------
 // s0 0 hovering, 1 drawing back, 2 diving, 3 it stuck the floor (open), 4 off to find another sticker (open), 5 blind (open)
+function labellerCan() { return P.hp > 0 && P.ryeT <= 0; }
+function labellerStep(f, dt) { var was = Duo.cur; stepLabeller(f, dt); duoUse(was); }        // it sticks to whoever is in its way
 function stepLabeller(f, dt) {
   var ready = w4Near(f, dt, 9, 9), N = f.num, c = f.x + f.w * 0.5, m = f.y + f.h * 0.5, home = f.homeX, leash = f.leash || N.patch * TS, d;
   f.t1 += dt;
@@ -395,7 +406,7 @@ function stepLabeller(f, dt) {
     if (!on) { f.s0 = 2; d = Math.sqrt((f.v0 - c) * (f.v0 - c) + (f.v1 - m) * (f.v1 - m)) || 1; f.t0 = Math.min(1.1, d / N.dive + 0.12); f.vx = (f.v0 - c) / d * N.dive; f.vy = (f.v1 - m) / d * N.dive; foeSound(f, 'droneDive'); }
   } else if (f.s0 === 2) {
     f.t0 -= dt; f.dropThrough = f.y + f.h < f.v1;
-    if (P.hp > 0 && P.ryeT <= 0 && aabbOverlap(P, f)) {
+    if (w4One(f, labellerCan)) {
       var t = w4Spawn(TH_LABEL, { secs: N.label });
       if (t) { t.on = true; labelOn(t); }
       f.s0 = 4; f.t0 = 1.6; f.vx = -f.facing * 60; f.vy = -260;
@@ -418,7 +429,7 @@ function stepLabeller(f, dt) {
 var FOE_LABELLER = foeKind({
   id: 'labeller', name: 'LABELLER', w: 1.3, h: 1.3, hp: 2, touch: 0, score: 200, flies: true, col: '#f0d0a0',
   num: { speed: 150, tell: 0.85, dive: 600, stuck: 1, label: 4, wait: 1.1, patch: 6 },
-  step: stepLabeller,
+  step: labellerStep,
   hit: function (f, how) {
     if (how === 'mail' && f.s0 === 1) { f.s0 = 5; f.t0 = 2; foeSound(f, 'w04.label'); }            // its own sticker across the eyes
     if (how === 'stomp') { if (f.s0 <= 2) f.s0 = 4; f.t0 = Math.max(f.t0, 0.8); }
@@ -464,10 +475,7 @@ function stepStack(f, dt) {
   } else if (f.s0 === 2) {
     f.t0 += dt;
     var a = Math.min(1, f.t0 / N.fall); a = a * a * Math.PI * 0.5;
-    for (i = 1; i <= n * 2; i++) {
-      var r = i * TS * 0.5, qx = mid + Math.sin(a) * r * f.facing, qy = foot - 14 - Math.cos(a) * r;
-      if (P.x < qx + 13 && P.x + P.w > qx - 13 && P.y < qy + 13 && P.y + P.h > qy - 13) { playerHurt(N.hurt, f.facing); break; }
-    }
+    w4Each(stackFalls, f, a, n);
     if (f.t0 >= N.fall) {
       stackSpill(f, n - 1);
       f.s0 = 3; f.t0 = N.boots; stackFit(f, stackTall(0));
@@ -481,11 +489,21 @@ function stepStack(f, dt) {
   } else {
     // Up it stands again, but never inside him or a ceiling.
     f.t0 -= dt; f.facing = w4Dir(f);
-    var h = stackTall(f.hp), him = P.x < f.x + f.w + 10 && P.x + P.w > f.x - 10 && P.y < foot && P.y + P.h > foot - h - 6;
+    var h = stackTall(f.hp), him; StackIn = 0; w4Each(stackIn, f, foot, h); him = StackIn;
     if (f.t0 <= 0 && !him && !blockedBox(f.x, foot - h, f.w, h - 2)) { f.s0 = 0; f.t0 = N.wait; f.n0 = f.hp; stackFit(f, h); foeSound(f, 'w04.box'); puff(mid, foot - h * 0.5, 0, -60, 6, W4_PAP[3]); }
   }
   foeGravity(f, dt, TUNE.dogGravity);
 }
+// On him, anywhere along the tower as it comes over (a: how far over).
+function stackFalls(f, a, n) {
+  var mid = f.x + f.w * 0.5, foot = f.y + f.h;
+  for (var i = 1; i <= n * 2; i++) {
+    var r = i * TS * 0.5, qx = mid + Math.sin(a) * r * f.facing, qy = foot - 14 - Math.cos(a) * r;
+    if (P.x < qx + 13 && P.x + P.w > qx - 13 && P.y < qy + 13 && P.y + P.h > qy - 13) { playerHurt(f.num.hurt, f.facing); break; }
+  }
+}
+var StackIn = 0;
+function stackIn(f, foot, h) { if (P.x < f.x + f.w + 10 && P.x + P.w > f.x - 10 && P.y < foot && P.y + P.h > foot - h - 6) StackIn = 1; }
 // What fell stays as a stair: one, then two on top of each other, away from the boots.
 function stackSpill(f, n) {
   for (var i = 0; i < n; i++) {

@@ -16,6 +16,7 @@ var Input = {
   jump: Btn(),
   toss: Btn(),
   drink: Btn(),
+  run: Btn(),                    // held: he runs
   // Keyboard and touch write their own halves so neither can clear the other.
   kx: 0, ky: 0,
   tx: 0, ty: 0,
@@ -78,12 +79,15 @@ var KEY_DOWN = { KeyS: 1, ArrowDown: 1 };
 var KEY_JUMP = { Space: 1 };   // Space alone: W and Up aim now
 var KEY_TOSS = { KeyJ: 1, KeyZ: 1 };
 var KEY_DRINK = { KeyK: 1, KeyX: 1 };
+var KEY_RUN = { ShiftLeft: 1, ShiftRight: 1, KeyL: 1 };
 
 var keyDown = Object.create(null);
 
+// Whose buttons the keyboard has: with two of them it is one's alone (duo.js).
+function keyIn() { return Duo.on ? Duo.keys >= 0 ? Duo.a[Duo.keys].Input : Duo.deaf || Input : Input; }
 function keyAxes() {
-  Input.kx = (keyDown.right ? 1 : 0) - (keyDown.left ? 1 : 0);
-  Input.ky = (keyDown.down ? 1 : 0) - (keyDown.up ? 1 : 0);
+  keyIn().kx = (keyDown.right ? 1 : 0) - (keyDown.left ? 1 : 0);
+  keyIn().ky = (keyDown.down ? 1 : 0) - (keyDown.up ? 1 : 0);
 }
 
 function installKeyboard(hooks) {
@@ -101,13 +105,14 @@ function installKeyboard(hooks) {
     else handled = false;
     if (KEY_UP[e.code]) { keyDown.up = 1; handled = true; }
     if (KEY_DOWN[e.code]) { keyDown.down = 1; handled = true; }
-    if (KEY_JUMP[e.code]) { btnPress(Input.jump, t); handled = true; }
-    if (KEY_TOSS[e.code]) { btnPress(Input.toss, t); handled = true; }
-    if (KEY_DRINK[e.code]) { btnPress(Input.drink, t); handled = true; }
+    if (KEY_JUMP[e.code]) { btnPress(keyIn().jump, t); handled = true; }
+    if (KEY_TOSS[e.code]) { btnPress(keyIn().toss, t); handled = true; }
+    if (KEY_DRINK[e.code]) { btnPress(keyIn().drink, t); handled = true; }
+    if (KEY_RUN[e.code]) { btnPress(keyIn().run, t); handled = true; }
     if (e.code === 'KeyR') { hooks.respawn(); handled = true; }
     if (e.code === 'Tab' || e.code === 'Escape' || e.code === 'KeyP') { hooks.toggleMenu(); handled = true; }
     if (e.code === 'F2') { hooks.tuning(); handled = true; }      // the knobs, for whoever is building this
-    if (handled) { Input.last = 'keys'; keyAxes(); e.preventDefault(); }
+    if (handled) { keyIn().last = 'keys'; keyAxes(); e.preventDefault(); }
   }, { passive: false });
 
   window.addEventListener('keyup', function (e) {
@@ -116,9 +121,10 @@ function installKeyboard(hooks) {
     if (KEY_RIGHT[e.code]) keyDown.right = 0;
     if (KEY_UP[e.code]) keyDown.up = 0;
     if (KEY_DOWN[e.code]) keyDown.down = 0;
-    if (KEY_JUMP[e.code]) btnRelease(Input.jump, t);
-    if (KEY_TOSS[e.code]) btnRelease(Input.toss, t);
-    if (KEY_DRINK[e.code]) btnRelease(Input.drink, t);
+    if (KEY_JUMP[e.code]) btnRelease(keyIn().jump, t);
+    if (KEY_TOSS[e.code]) btnRelease(keyIn().toss, t);
+    if (KEY_DRINK[e.code]) btnRelease(keyIn().drink, t);
+    if (KEY_RUN[e.code]) btnRelease(keyIn().run, t);
     keyAxes();
   });
 
@@ -126,7 +132,7 @@ function installKeyboard(hooks) {
   window.addEventListener('blur', function () {
     var t = performance.now() / 1000;
     keyDown.left = keyDown.right = keyDown.up = keyDown.down = 0;
-    btnRelease(Input.jump, t); btnRelease(Input.toss, t); btnRelease(Input.drink, t);
+    btnRelease(keyIn().jump, t); btnRelease(keyIn().toss, t); btnRelease(keyIn().drink, t); btnRelease(keyIn().run, t);
     keyAxes();
   });
 }

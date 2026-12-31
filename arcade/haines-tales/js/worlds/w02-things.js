@@ -13,6 +13,32 @@
 // Moving parts have no painted sheet yet, so they are drawn here in the world's colours. w2Art() takes the
 // painted clip the moment it exists.
 
+// --- two carriers (js/duo.js) --------------------------------------------------
+// fn for him, or for each of the two, with P the one it is asked about. True if it was true for one. After it P is whoever it was before.
+function w2Each(fn, a, b) {
+  if (!Duo.on) return !!fn(a, b);
+  var was = Duo.cur, hit = false;
+  for (var k = 0; k < 2; k++) {
+    if (!duoIn(k)) continue;
+    duoUse(k);
+    if (fn(a, b)) hit = true;
+    if (duoStopped()) return hit;                         // that was the last of them: he stays the one, as everywhere
+  }
+  duoUse(was);
+  return hit;
+}
+// Is carrier k on machine t? Standing on the other one's head he is, and with `air` also in a jump over it.
+function w2Over(t, k, air) {
+  var p = Duo.a[k].P;
+  return duoIn(k) && (p.ride === t || ((air || p.mateT > 0) && p.x + p.w > t.x && p.x < t.x + t.w && p.y + p.h < t.y + 6 && p.y + p.h > t.y - TS * 7));
+}
+function w2Both(t, air) { return Duo.on && w2Over(t, 0, air) && w2Over(t, 1, air); }
+// May it set off? What duoAll says, and one on the other one's head counts as on it.
+function w2All(t, dt) {
+  if (w2Both(t)) { t.duoT = 0; return true; }
+  return duoAll(t, dt);
+}
+
 // --- drawing helpers ---------------------------------------------------------
 var W2_INK = '#1c1626';
 var W2 = {
@@ -74,6 +100,8 @@ var TH_WINDAWNING = thingKind((function () {
   d.respawn = function (t) { if (t.num.near > 0 && t.x > P.x + TS * t.num.near) { t.s2 = 1; t.n1 = 1; } };
   d.signal = function (t, on) { t.on = on; t.s2 = on ? 0 : 1; };
   d.step = function (t, dt) {
+    // Two in it, and one ran off its end in the middle of the dip: the other one is still to be thrown.
+    if (Duo.on && t.rider && t.s0 !== 1 && t.n1 < W2_SHUT) { t.s0 = 1; t.t0 = 0; t.sf.grip = 0; t.sf.hold = true; }
     a.step(t, dt);
     if (t.s2 === 2 && t.n1 >= 1) { t.y -= 260 * dt; if (t.y < t.homeY - TS * 24) t.gone = true; return; }     // rolled up and hoisted away: the truck needs the room
     if (t.s2 && t.num.near > 0 && Math.abs(P.x + P.w * 0.5 - t.x - t.w * 0.5) < t.num.near * TS) t.s2 = 0;
@@ -268,7 +296,7 @@ function w2DriveReset(t) {
   t.v0 = len > 0 ? len / t.num.speed + 0.18 : 0;
   t.v1 = (t.v0 + t.num.wait) * 2;
   t.t0 = t.num.phase * t.v1;
-  t.on = t.num.go !== 1;
+  t.on = t.num.go !== 1; t.duoT = 0;
   w2DrivePut(t);
 }
 function w2DrivePut(t) {
@@ -276,14 +304,18 @@ function w2DrivePut(t) {
   if (t.num.go === 2 && t.v1) t.t0 = t.t0 % (t.v1 * 0.5);
   platformPut(t);
 }
-function w2DriveStep(t, dt) { if (t.on && t.v0) { t.t0 += dt; w2DrivePut(t); } t.n0 = t.x - t.px; }
-function w2DriveGo(t, e) {
-  if (e !== P || t.on || t.num.go !== 1) return;
+function w2DriveStep(t, dt) {
+  if (Duo.on && t.rider && !t.on) w2DriveGo(t, P, dt);                // somebody stands on it and waits for the other one
+  if (t.on && t.v0) { t.t0 += dt; w2DrivePut(t); }
+  t.n0 = t.x - t.px;
+}
+function w2DriveGo(t, e, dt) {
+  if (e !== P || t.on || t.num.go !== 1 || !w2All(t, dt)) return;
   t.on = true; thingSfx(t, 'w02.floatgo');
   thingSignal(t.link, true);
 }
 // He died: one that only goes once is waiting for him again.
-function w2DriveBack(t) { if (t.num.go === 1) { t.on = false; t.t0 = 0; w2DrivePut(t); } }
+function w2DriveBack(t) { if (t.num.go === 1) { t.on = false; t.t0 = 0; t.duoT = 0; w2DrivePut(t); } }
 
 var TH_FLOAT = thingKind({
   id: 'float', name: 'Parade float', w: 10, h: 2, stretch: 'x',
@@ -297,11 +329,7 @@ var TH_FLOAT = thingKind({
   step: function (t, dt) {
     w2DriveStep(t, dt);
     t.v2 += t.n0;                                                     // how far the wheels have turned
-    if (t.num.smash) {                                                // its front tier is real: he can run on it as he likes, it keeps him aboard while it drives
-      if (t.rider) t.s2 = 1; else if (P.grounded || P.y + P.h > t.y + 8) t.s2 = 0;
-      var most = t.x + t.w - 44 - P.w - (t.rider ? t.n0 : 0);
-      if (t.s2 && t.n0 > 0 && P.x > most) P.x = most;
-    }
+    if (t.num.smash) { w2Each(w2FloatFront, t); if (Duo.on && t.on) w2FloatLeft(t); }
     if (t.num.smash && t.n0) {                                        // whatever is piled up in the road: straight through it
       var col = Math.floor((t.n0 > 0 ? t.x + t.w : t.x) / TS), hit = false;
       for (var r = Math.floor(t.y / TS); r * TS < t.y + t.h; r++) if (tileAt(col, r) === BREAK) { blockHit(col, r, 99); hit = true; }
@@ -321,6 +349,22 @@ var TH_FLOAT = thingKind({
   },
   draw: function (t, cx, cy) { w2FloatDraw(t, Math.round(t.x - cx), Math.round(t.y - cy)); }
 });
+
+// Its front tier is real: he can run on it as he likes, it keeps him aboard while it drives. s2: who is aboard, 1 and 2.
+function w2FloatFront(t) {
+  var me = 1 << Duo.cur, on = P.ride === t;
+  if (on) t.s2 |= me; else if ((P.grounded && !(P.mateT > 0)) || P.y + P.h > t.y + 8) t.s2 &= ~me;      // (not on the other one's head)
+  var most = t.x + t.w - 44 - P.w - (on ? t.n0 : 0);
+  if (t.s2 & me && (t.n0 > 0 || (Duo.on && !t.on && t.duoT > 0)) && P.x > most) P.x = most;      // and while it waits for the other one: alone it is off before he gets there
+}
+// It drives off with one of them and the other one is left standing: the edge of the picture would push the rider off its back. The one
+// left behind is sent after him by parcel instead.
+function w2FloatLeft(t) {
+  for (var k = 0; k < 2; k++) {
+    if (!duoIn(k) || !duoIn(1 - k) || Duo.a[k].P.ride !== t || t.s2 >> (1 - k) & 1) continue;
+    if (t.n0 && (Duo.a[k].P.x - Duo.a[1 - k].P.x) * (t.n0 > 0 ? 1 : -1) > duoWide() - TS * 2) { duoGone(1 - k); duoUse(k); }
+  }
+}
 
 function w2Bunches(t, x, y, n) {
   var C = [[W2.red, W2.redL], [W2.gold, W2.goldL], [W2.teal, W2.tealL]];
@@ -409,7 +453,7 @@ var TH_DRUM = thingKind({
   signal: function (t, on) { if (on && t.num.go === 1) t.on = true; },
   step: function (t, dt) { w2DriveStep(t, dt); if (t.t2 > 0) t.t2 -= dt; },
   surface: function (t, s) { s.x0 = t.x + 4; s.x1 = t.x + t.w - 4; s.y0 = s.y1 = t.y; s.bounce = Math.sqrt(2 * TUNE.gravity * t.num.rise * TS) * 0.9; return true; },
-  land: function (t, e) { t.t2 = 0.3; w2DriveGo(t, e); thingSfx(t, 'w02.drum'); fxRing(t.x + t.w * 0.5, t.y, 46, W2.creamL); },
+  land: function (t, e) { t.t2 = 0.3; w2DriveGo(t, e, 0.8); thingSfx(t, 'w02.drum'); fxRing(t.x + t.w * 0.5, t.y, 46, W2.creamL); },
   draw: function (t, cx, cy) {
     var x = Math.round(t.x - cx), y = Math.round(t.y - cy), w = t.w, h = t.h, i, f = t.t2 > 0.22 ? 1 : t.t2 > 0 ? 2 : 0, d = f === 1 ? 6 : f === 2 ? -((Math.floor(t.t2 * 30) & 1) * 4) : 0;
     if (w2Art('w02.drum', f, x + w / 2, y, 22)) return;      // the skin is on row 22 of the sheet, its foot 64 below
@@ -438,8 +482,8 @@ var TH_LIFT = thingKind({
     home: { def: 2, min: 0, max: 20, step: 0.5, name: 'Goes home when empty for (s, 0 never)' },
     stay: { def: 0, min: 0, max: 1, step: 1, name: 'Stops where he gets off (0 or 1; 0: it runs on without him)' }
   },
-  reset: function (t) { t.v0 = Math.max(TS, Math.sqrt(t.num.dx * t.num.dx + t.num.dy * t.num.dy) * TS); },
-  respawn: function (t) { t.s0 = 0; t.n0 = 0; t.v1 = 0; t.x = t.homeX; t.y = t.homeY; },
+  reset: function (t) { t.v0 = Math.max(TS, Math.sqrt(t.num.dx * t.num.dx + t.num.dy * t.num.dy) * TS); t.duoT = 0; },
+  respawn: function (t) { t.s0 = 0; t.n0 = 0; t.v1 = 0; t.duoT = 0; t.x = t.homeX; t.y = t.homeY; },
   signal: function (t, on) { if (on && t.s0 === 0) w2LiftRing(t); else if (!on && t.s0 === 3) { t.s0 = 4; } },
   mail: function (t, m) { if (t.s0 === 0) w2LiftRing(t); return false; },
   step: function (t, dt) {
@@ -448,7 +492,13 @@ var TH_LIFT = thingKind({
     if (t.s0 === 0) { t.s1 = 0; if (t.rider) { t.s1 = 1; w2LiftRing(t); } return; }
     if (t.s0 === 1) {
       if (t.s1 && !t.rider) { t.s0 = 0; return; }                     // he only ran across it
-      t.t0 += dt; if (t.t0 >= t.num.wait) { t.s0 = 2; t.t0 = 0; } return; }
+      t.t0 += dt; if (t.t0 < t.num.wait) return;
+      if (Duo.on && t.s1) {                                           // it waits for the other one, and when he is on it, as long again
+        var both = w2Both(t, true);
+        if (both && t.n1) { t.n1 = 0; t.t0 = 0; return; }
+        if (!both && !duoAll(t, dt)) { t.n1 = 1; return; }
+      }
+      t.s0 = 2; t.t0 = 0; t.n1 = 0; return; }
     if (t.s0 === 3) {
       t.t0 = t.rider ? 0 : t.t0 + dt;
       if (t.num.home > 0 && t.t0 > t.num.home) { t.s0 = 4; t.t0 = 0; thingSfx(t, 'w02.bell'); }
@@ -465,8 +515,7 @@ var TH_LIFT = thingKind({
     t.x = t.homeX + t.num.dx * TS * t.n0; t.y = t.homeY + t.num.dy * TS * t.n0;
     if (t.n0 === to) {
       t.v1 = 0; t.t0 = 0; t.s0 = t.s0 === 2 ? 3 : 0; thingSfx(t, 'platform'); t.s1 = 0;
-      var under = P.y + P.h - t.y;                                   // he waited down in its pit: it comes in under his feet, not round his knees
-      if (!t.s0 && P.grounded && under > 0 && under <= TS + 2 && P.x + P.w > t.x && P.x < t.x + t.w) { P.y = t.y - P.h; P.vy = 0; }
+      if (!t.s0) w2Each(w2LiftUnder, t);
     }
     else if (t.s0 === 4 && t.rider) t.s0 = 2;                          // he jumped back on: up again
   },
@@ -502,7 +551,12 @@ var TH_LIFT = thingKind({
     if (!w2Art('w02.liftbell', 0, mid + sw, y - 131, 2)) w2Pix(W2_BELL, W2_BELLPAL, mid - 12 + sw, y - 128, 3, false);
   }
 });
-function w2LiftRing(t) { t.s0 = 1; t.t0 = 0; t.t2 = 0.5; thingSfx(t, 'w02.bell'); }
+// He waited down in its pit: it comes in under his feet, not round his knees.
+function w2LiftUnder(t) {
+  var under = P.y + P.h - t.y;
+  if (P.grounded && under > 0 && under <= TS + 2 && P.x + P.w > t.x && P.x < t.x + t.w) { P.y = t.y - P.h; P.vy = 0; }
+}
+function w2LiftRing(t) { t.s0 = 1; t.t0 = 0; t.n1 = 0; t.t2 = 0.5; thingSfx(t, 'w02.bell'); }
 
 // ===========================================================================
 // A SPARE TROLLEY, waiting to be collected.  s0 1: collected

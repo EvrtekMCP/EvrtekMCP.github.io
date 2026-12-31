@@ -418,8 +418,7 @@ var FOE_FOREMAN = foeKind({
         var x = f.x + f.w * 0.5 + f.facing * TS * 1.9, foot = f.y + f.h;
         foeSound(f, 'w10.thump'); foeSound(f, 'w10.bell'); feelShake(0.45); fxRing(x, foot - 8, 56, W10.goldL);
         for (var i = 0; i < 4; i++) fxCloud(f.x + f.w * 0.5 + f.facing * (20 + i * 22), foot - 4, f.facing, 1);
-        var a = f.facing > 0 ? f.x + f.w * 0.5 : f.x + f.w * 0.5 - TS * n.reach;
-        if (P.x < a + TS * n.reach && P.x + P.w > a && P.y + P.h > foot - TS * 1.1 && P.y < foot + 8) playerHurt(n.hurt, f.facing);
+        w10Each(foremanBlow, f);
       }
     } else {
       f.vx = 0; f.t0 -= dt;
@@ -474,6 +473,11 @@ var FOE_FOREMAN = foeKind({
     thBox(x + d * 26 - 8, f.s0 === 1 || f.s0 === 2 ? y - 96 : y - 44, 16, 18, W10.gold, W10.goldL, W10.goldD);
   }
 });
+// In front of him, from his middle as far as the bell reaches. Everybody who stands there (js/duo.js: two of them).
+function foremanBlow(f) {
+  var n = f.num, foot = f.y + f.h, a = f.facing > 0 ? f.x + f.w * 0.5 : f.x + f.w * 0.5 - TS * n.reach;
+  if (P.x < a + TS * n.reach && P.x + P.w > a && P.y + P.h > foot - TS * 1.1 && P.y < foot + 8) playerHurt(n.hurt, f.facing);
+}
 function foremanMine() { var c = 0, i; for (i = 0; i < Foes.n; i++) if (Foes.a[i].alive && Foes.a[i].kind === FOE_TRIPLICATE && Foes.a[i].v === 'memo') c++; return c; }
 function foremanRing(f) {
   foeSound(f, 'w10.bell'); feelShake(0.2);
@@ -487,7 +491,7 @@ function foremanRing(f) {
   // Behind him, on ground: never between the two of them, never on top of the player.
   for (var k = 3; k >= -3; k--) {
     var x = f.x + f.w * 0.5 - f.facing * k * TS, y = w10Floor(x, f.y + f.h, 1);
-    if (k && y >= 0 && Math.abs(x - P.x) > TS * 4 && !blockedBox(x - 28, y - 84, 56, 80)) { f.v0 = x; f.n0 = y; f.t2 = 0.9; foeSound(f, 'w10.slide'); f.v1 = 0.01; return; }
+    if (k && y >= 0 && w10Far(x, TS * 4) && !blockedBox(x - 28, y - 84, 56, 80)) { f.v0 = x; f.n0 = y; f.t2 = 0.9; foeSound(f, 'w10.slide'); f.v1 = 0.01; return; }
   }
   f.n1 = 0;
 }

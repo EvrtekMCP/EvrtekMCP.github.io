@@ -23,6 +23,12 @@ function w7Told(f) { return f.tellDur > 0 ? Math.max(0, 1 - f.tellT / f.tellDur)
 function w7Wind(f) { return windAt(f.x + f.w * 0.5, f.y + f.h * 0.5); }
 // Is he on the screen with it, more or less? Nothing here starts before that.
 function w7Near(f, tiles) { return Math.abs(P.x + P.w * 0.5 - f.x - f.w * 0.5) < TS * tiles && Math.abs(P.y - f.y) < TS * 11; }
+// Two carriers: is x off the picture, whose edges are never far from them?
+function w7Off(x) {
+  var p = Duo.a[0].P, q = Duo.a[1].P;
+  if (!duoIn(0)) p = q; else if (!duoIn(1)) q = p;
+  return x < Math.min(p.x, q.x) - TS * 18 || x > Math.max(p.x, q.x) + TS * 18;
+}
 // The first ground under a point, px, or -1.
 function w7Floor(x, y, tiles) {
   var tx = Math.floor(x / TS), ty = Math.floor(y / TS);
@@ -70,7 +76,7 @@ var FOE_HEDGE = foeKind({
     foeGravity(f, dt, g);
     if (f.s0 === 2) f.landT = 0;
     // Past the end of its beat and out of his sight, it is back where it was put.
-    if (Math.abs(f.x - f.homeX) > (f.leash || TS * 30) && !w7Near(f, 18) && Math.abs(P.x - f.homeX) > TS * 18) { f.x = f.px = f.homeX; f.y = f.py = f.homeY; f.vx = f.vy = 0; f.s0 = 0; }
+    if (Math.abs(f.x - f.homeX) > (f.leash || TS * 30) && (Duo.on ? w7Off(f.x) && w7Off(f.homeX) : !w7Near(f, 18) && Math.abs(P.x - f.homeX) > TS * 18)) { f.x = f.px = f.homeX; f.y = f.py = f.homeY; f.vx = f.vy = 0; f.s0 = 0; }
   },
   hit: function (f, how) {
     if (how === 'mail') {                                    // it sticks: heavier, slower, and one twig fewer
@@ -186,12 +192,14 @@ function vaneBalls(f, dt) {
     if (s.o !== VANE_BALL || s.owner !== f || s.sent) continue;
     var gy = w7Floor(s.x, s.y, 3); if (gy > 0) s.y += (gy - 20 - s.y) * 0.2;          // it rolls: down a step, up a rise
     // A little early: the engine would spend a shot without harm in it on the same touch.
-    var r = s.r + Math.abs(s.vx) * dt + 2;
-    if (s.life <= 0 || P.ryeT > 0 || s.x + r < P.x || s.x - r > P.x + P.w || s.y + r < P.y || s.y - r > P.y + P.h) continue;
-    var d = s.vx > 0 ? 1 : -1;
-    playerUnride(); P.vx = d * s.gust; P.vy = -335; P.grounded = false; P.wallLockT = 0.3; P.airX = 0; P.airCap = s.gust; P.cut = true;
-    s.life = 0; fxCloud(s.x, s.y, d, 6, '#e8e4f4'); fxRing(s.x, s.y, 34, '#e8e4f4'); sfx('w07.throw', s.x, s.y); feelHit(0.3, s.x, s.y);
+    if (s.life > 0) w7Each(vaneCatch, s, s.r + Math.abs(s.vx) * dt + 2);
   }
+}
+function vaneCatch(s, r) {
+  if (P.ryeT > 0 || s.x + r < P.x || s.x - r > P.x + P.w || s.y + r < P.y || s.y - r > P.y + P.h) return;
+  var d = s.vx > 0 ? 1 : -1;
+  playerUnride(); P.vx = d * s.gust; P.vy = -335; P.grounded = false; P.wallLockT = 0.3; P.airX = 0; P.airCap = s.gust; P.cut = true;
+  s.life = 0; fxCloud(s.x, s.y, d, 6, '#e8e4f4'); fxRing(s.x, s.y, 34, '#e8e4f4'); sfx('w07.throw', s.x, s.y); feelHit(0.3, s.x, s.y);
 }
 function vaneBall(s, cx, cy) {
   var x = Math.round(s.x - cx), y = Math.round(s.y - cy), d = s.vx > 0 ? 1 : -1, a = s.age * 13 * d, i;

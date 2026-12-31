@@ -62,10 +62,11 @@ var FOE_INSPECTOR = foeKind({
     return 'inspector.move';
   }
 });
+function inspHit(f, x, feet) { if (w03Hits(x, feet - 44, x + 36, feet + 4)) playerHurt(12, f.facing); }
 function inspPunch(f) {
   var w = f.num.hole * TS, x = f.facing > 0 ? f.x + f.w + 2 : f.x - 2 - w, feet = f.y + f.h, r = 34;
   foeSound(f, 'w03.punch'); feelHit(0.3, x + w * 0.5, feet);
-  if (w03Hits(f.facing > 0 ? x - 2 : x + w - r, feet - 44, f.facing > 0 ? x + r : x + w + 2, feet + 4)) playerHurt(12, f.facing);
+  w03Each(inspHit, f, f.facing > 0 ? x - 2 : x + w - r, feet);
   if (w03Punch(x, feet, f.num.hole, f.num.holeSecs)) { fxPaper(x + w * 0.5, feet - 6, f.facing, 8); fxChips(x + w * 0.5, feet, 5, W3.steel); }
 }
 
@@ -107,12 +108,14 @@ var FOE_COUPLER = foeKind({
   }
 });
 var COUP_JAMMED = foeMerge(foeDef(FOE_COUPLER), { brim: COUP_OPEN - COUP_SHUT });
+function coupHit(f) {
+  if (!w03Hits(f.x + 2, f.y - 14, f.x + f.w - 2, f.n0)) return;
+  P.onHat = -1;
+  if (playerHurt(f.num.bite, w03Dx(f) >= 0 ? 1 : -1)) P.vy = -620;
+}
 function coupSnap(f) {
   foeSound(f, 'w03.snap'); feelHit(0.3, f.x + f.w * 0.5, f.y); fxSpark(f.x + f.w * 0.7, f.y + 14, f.facing, 7);
-  if (w03Hits(f.x + 2, f.y - 14, f.x + f.w - 2, f.n0)) {
-    P.onHat = -1;
-    if (playerHurt(f.num.bite, w03Dx(f) >= 0 ? 1 : -1)) P.vy = -620;
-  }
+  w03Each(coupHit, f);
   for (var i = 0; i < Foes.n; i++) { var g = Foes.a[i]; if (g !== f && g.alive && !g.def.boss && g.kind !== FOE_COUPLER && aabbOverlap(f, g)) foeHurt(g, 3, 1, 'snap'); }
 }
 
@@ -218,7 +221,7 @@ var FOE_SIGNAL = foeKind({
       if (!foeTell(f, f.num.tell)) { f.s0 = 1; f.t0 = f.num.hold; foeSound(f, 'w03.arm'); feelHit(0.12, f.x + f.w * 0.5, f.y + f.h); if (!f.s1) for (var k = -1; k < 2; k += 2) fxDust(f.x + f.w * 0.5 + k * 54, f.y + f.h, k, 3); }
     } else {
       f.t0 -= dt;
-      if (f.t0 < f.num.hold - 0.06) sigTouch(f);
+      if (f.t0 < f.num.hold - 0.06) w03Each(sigTouch, f);
       if (f.t0 <= 0) { f.s0 = 0; f.s1 ^= 1; foeSound(f, 'w03.lamp'); }
     }
     foeGravity(f, dt, TUNE.dogGravity);

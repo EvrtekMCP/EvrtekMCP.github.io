@@ -95,7 +95,8 @@ function resizeView(cssW, cssH) {
   var aspect = cssW / Math.max(1, cssH);
   var w = Math.round(vh * Math.max(ASPECT_MIN, Math.min(ASPECT_MAX, aspect)));
   if (w % 2) w++;                               // even width keeps halves whole
-  view.w = w; view.h = vh;
+  view.w = view.ew = w; view.h = view.eh = vh;
+  if (Duo.on) { duoSize(aspect); return; }
   back.width = view.w; back.height = view.h;
   bx.imageSmoothingEnabled = false;
 }
@@ -186,6 +187,7 @@ function camZoneX(z, fx) {
 }
 
 function camSnap() {
+  if (Duo.on && !DuoCam.pass) { duoCam(0, true); return; }
   var mid = camMid(), z = camZoneAt(mid);
   var max = (z && z.lead !== undefined ? z.lead : TUNE.camLead) * TS;
   Cam.zone = z;
@@ -203,6 +205,7 @@ function camSnap() {
 // Zoom changes the size of the backbuffer, so it moves in steps of 1/64 and only
 // when a zone asks for it.
 function camZoom(want, dt) {
+  if (Duo.on) { duoZoomStep(want, dt); return; }
   if (Cam.zoom === want) return;
   var was = Cam.zoom, d = want - was, step = dt * 0.45;
   Cam.zoom = Math.abs(d) <= step ? want : was + (d > 0 ? step : -step);
@@ -214,6 +217,7 @@ function camZoom(want, dt) {
 }
 
 function camStep(dt) {
+  if (Duo.on && !DuoCam.pass) { duoCam(dt, false); return; }
   Cam.prevX = Cam.x; Cam.prevY = Cam.y;
   var mid = camMid(), feet = P.y + P.h, z = camZoneAt(mid);
   if (z !== Cam.zone) { Cam.zone = z; Cam.soft = 0; }           // a new rule is eased into
@@ -351,6 +355,7 @@ function partsStep(dt) {
 }
 
 function drainFx() {
+  if (Duo.on && !Duo.each) { duoEach(drainFx); return; }
   var mid = P.x + P.w * 0.5, u = TS / 16;   // launch speeds were authored at TS = 16
   if (P.fxLand) { feelLand(P.impact); P.fxLand = 0; }
   if (P.fxJump) { feelJump(P.fxJump === 2); P.fxJump = 0; }
@@ -1041,12 +1046,15 @@ function drawPlayer(cx, cy, alpha) {
   // the middle of the feet so art can be any size without moving the hitbox.
   // Squash and stretch: a pixel or three, about the soles of his feet.
   var sq = Math.max(-5, Math.min(5, Feel.sq)), bent = Math.abs(sq) >= 0.8;
+  var trod = P.trodT > 0 ? 1 - (1 - squashShape(P.trodT)) * 0.7 : 1;      // the other one came down on him
+  if (Duo.on && P.mateT > 0) y += duoSink();                             // and stands on a head that gives
+  if (trod !== 1) bent = true;
   if (bent) {
     bx.save();
-    bx.translate(x + w * 0.5, y + h); bx.scale(1 + sq / 58, 1 - sq / 80); bx.translate(-x - w * 0.5, -y - h);
+    bx.translate(x + w * 0.5, y + h); bx.scale((1 + sq / 58) * (1 + (1 - trod) * 0.7), (1 - sq / 80) * trod); bx.translate(-x - w * 0.5, -y - h);
   }
   if (P.ryeT > 0) drawRye(x, y, w, h, f);
-  if (!sprDrawAnim(bx, P.anim, x + w * 0.5, y + h, f < 0)) { drawPlayerBody(x, y, w, h, f); drawPlayerAura(x, y, w, h); }
+  if (!sprDrawAnim(bx, P.anim, x + w * 0.5, y + h, f < 0, P.pal)) { drawPlayerBody(x, y, w, h, f); drawPlayerAura(x, y, w, h); }
   if (bent) bx.restore();
 }
 
@@ -1075,7 +1083,7 @@ function drawDying(cx, cy) {
   if (Feel.dpit) return;
   var a = Feel.deadOver ? 1 : 1 - Feel.dead / Feel.deadMax;
   var x = Math.round(Feel.dx - cx), y = Math.round(Feel.dy - cy);
-  if (!sprDraw(bx, 'carrier.die', Math.min(5, Math.floor(a * 9)), x + Feel.dw * 0.5, y + Feel.dh, Feel.dface < 0))
+  if (!sprDraw(bx, 'carrier.die', Math.min(5, Math.floor(a * 9)), x + Feel.dw * 0.5, y + Feel.dh, Feel.dface < 0, P.pal))
     drawPlayerBody(x, y, Feel.dw, Feel.dh, Feel.dface);
 }
 
@@ -1857,6 +1865,13 @@ function foeWhite(f) {
   return t - f.whiteT < 0.1 ? 0.45 : 0;
 }
 
+// How tall something is that was jumped on, t seconds before it is itself again: flat, held for a moment, up past itself, and still.
+function squashShape(t) {
+  var k = Math.min(1, t / SQUASH);
+  if (k > 0.7) return 0.6;
+  if (k > 0.4) return 0.6 + (0.7 - k) / 0.3 * 0.5;
+  return 1 + Math.sin(k / 0.4 * Math.PI * 1.5) * (k / 0.4) * -0.1;
+}
 function drawFoe(f, cx, cy) {
   var tell = foeTelling(f), white = foeWhite(f);
   var mx = f.x - cx + f.w * 0.5, foot = f.y - cy + f.h, shaped = false;
@@ -1873,7 +1888,7 @@ function drawFoe(f, cx, cy) {
     }
   } else if (f.squashT > 0) {
     // Down hard, then a little too tall, then itself again.
-    var k = f.squashT / 0.22, s = k > 0.45 ? 0.62 + (1 - k) * 0.3 : 1 + Math.sin(k / 0.45 * Math.PI) * 0.1;
+    var s = squashShape(f.squashT);
     if (f.def.boss) s = 1 + (s - 1) * 0.3;              // a giant gives a little, he does not go flat
     bx.save(); shaped = true;
     bx.translate(Math.round(mx), Math.round(foot)); bx.scale(1 + (1 - s) * 0.7, s); bx.translate(-Math.round(mx), -Math.round(foot));
@@ -2336,14 +2351,15 @@ function renderWorld(alpha) {
   if (!late) drawTruck(cx, cy);
   drawThings(cx, cy, alpha);
   drawItems(cx, cy);
-  drawDecoy(cx, cy);
+  if (Duo.on) duoEach(drawDecoy, cx, cy); else drawDecoy(cx, cy);
   drawFoes(cx, cy);
   if (late) drawTruck(cx, cy);
   drawParts(cx, cy);
   drawToss(cx, cy);
   drawNades(cx, cy);
   drawShots(cx, cy);
-  if (Stage.shown) { drawPowersBack(cx, cy, alpha); drawPlayer(cx, cy, alpha); if (!feelDying()) drawPowers(cx, cy, alpha); }
+  if (Duo.on) duoDraw(cx, cy, alpha);
+  else if (Stage.shown) { drawPowersBack(cx, cy, alpha); drawPlayer(cx, cy, alpha); if (!feelDying()) drawPowers(cx, cy, alpha); }
   looksLight('scene');
   drawThingsFront(cx, cy, alpha);
   drawSceneryFront(cx, cy);

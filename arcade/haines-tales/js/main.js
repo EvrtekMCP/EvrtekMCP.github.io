@@ -13,6 +13,7 @@ var MAX_CATCHUP = 5;
 
 var game, ui, ux;
 var Fit = { scale: 1, ox: 0, oy: 0, cssW: 0, cssH: 0, dpr: 1 };
+var Redraw = true;          // the canvas was resized since it was last drawn
 var acc = 0, lastT = 0, fps = 60, fpsT = 0, fpsN = 0, frameMs = 0;
 
 function hooks() {
@@ -36,17 +37,20 @@ function hooks() {
 function fitView() {
   var cssW = Fit.cssW, cssH = Fit.cssH;
   resizeView(cssW, cssH);
-  var scale = Math.min(cssW / view.w, cssH / view.h);
+  var scale = Math.min(cssW / view.ew, cssH / view.eh);
   Fit.scale = scale;
   Fit.ox = (cssW - view.w * scale) * 0.5;
   Fit.oy = (cssH - view.h * scale) * 0.5;
-  game.style.width = (view.w * scale) + 'px';
-  game.style.height = (view.h * scale) + 'px';
+  game.style.width = (game.width * scale) + 'px';
+  game.style.height = (game.height * scale) + 'px';
+  // With two of them the canvas is always as big as the widest picture, and only its corner is used.
+  game.style.clipPath = game.width > view.w || game.height > view.h ? 'inset(0 ' + ((game.width - view.w) * scale) + 'px ' + ((game.height - view.h) * scale) + 'px 0)' : '';
   game.style.left = Fit.ox + 'px';
   game.style.top = Fit.oy + 'px';
 }
 
 function layout() {
+  Redraw = true;
   var cssW = window.innerWidth, cssH = window.innerHeight;
   // A container can report zero during its own first layout pass. Sizing the
   // canvas to nothing there leaves a blank page that never recovers.
@@ -158,23 +162,29 @@ function frame(t) {
   if (!(dt > 0)) dt = STEP;
   if (dt > 0.25) dt = 0.25;            // a backgrounded tab must not teleport
 
+  // SIXTY A SECOND, ALL OF IT (Evrtek, 2026-12-31): the steps, the pictures and what the buttons do. A picture is drawn when a step was
+  // taken and shows exactly that step, on a faster screen too. A 60 Hz screen never ticks quite evenly; it gets one step a tick.
+  if (Math.abs(dt - STEP) < 0.0025) dt = STEP;
   padPoll(performance.now() / 1000, dt);
   acc += dt;
   var steps = 0;
-  while (acc >= STEP && steps < MAX_CATCHUP) { simulate(STEP); acc -= STEP; steps++; }
+  while (acc >= STEP - 0.0005 && steps < MAX_CATCHUP) { simulate(STEP); acc -= STEP; steps++; }
   if (steps === MAX_CATCHUP) acc = 0;  // stop trying to catch up; drop the time
+  fpsT += dt;
+  if (!steps && !Redraw) return;
+  Redraw = false;
 
   if (flowCovers()) {
     flowDraw(bx);
     ux.clearRect(0, 0, Fit.cssW, Fit.cssH);   // no HUD, no touch pad, over a screen of its own
   } else {
-    var cam = renderWorld(acc / STEP);
+    var cam = renderWorld(1);
     flowOver(bx);                             // whatever is open on top of the level
     drawOverlay(cam);
   }
 
   frameMs = performance.now() - t0;
-  fpsN++; fpsT += dt;
+  fpsN++;
   if (fpsT >= 0.5) { fps = fpsN / fpsT; fpsN = 0; fpsT = 0; }
 }
 
@@ -251,6 +261,7 @@ function boot() {
   playerSpawn();
   P.lives = TUNE.startLives | 0;
   P.score = 0;
+  if (free && q.duo !== undefined) { duoStart([{ kind: 'keys', index: 0, name: 'keys' }, { kind: 'pad', index: 0, name: 'xbox' }]); duoSpawn(); }      // ?level=..&duo: for trying things out
   foesReset();
   itemsReset();
   checkReset(false);
@@ -259,6 +270,7 @@ function boot() {
   Touch.on = touchShouldShow();
   menuBuild();
   installKeyboard(hooks());
+  setInterval(padWatch, 4);
   installTouch(ui, hooks());
 
   layout();

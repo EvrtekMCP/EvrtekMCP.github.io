@@ -21,6 +21,23 @@ var W10 = { ink: '#141c3c', blue: '#26346b', sky: '#7c98d0', line: '#14121e', re
 function w10Pose(f, cx, cy, clip, frame, dx, dy, flip) {
   return sprDraw(bx, clip, frame, Math.round(f.x - cx) + f.w * 0.5 + (dx || 0), Math.round(f.y - cy) + f.h + (dy || 0), flip === undefined ? f.facing < 0 : flip, f.def.pal);
 }
+// Two carriers (js/duo.js): fn for him, or for each of the two who is on his feet, with P the one it is asked about.
+function w10Each(fn, a, b) {
+  if (!Duo.on) { fn(a, b); return; }
+  var was = Duo.cur;
+  for (var k = 0; k < 2 && !duoStopped(); k++) if (duoIn(k)) { duoUse(k); fn(a, b); }
+  if (!duoStopped()) duoUse(duoIn(was) ? was : 1 - was);
+}
+// Nobody within d px of x, up or down does not matter.
+function w10Far(x, d) {
+  if (!Duo.on) return Math.abs(x - P.x) > d;
+  for (var k = 0; k < 2; k++) if (duoIn(k) && Math.abs(x - Duo.a[k].P.x) <= d) return false;
+  return true;
+}
+// P stands up on a counter, or on the other one's head, and is wanted down here: through it he goes.
+function w10Down(foot) {
+  if (P.grounded && foot - P.y - P.h > TS * 0.75 && !blockedBox(P.x, P.y + 6, P.w, P.h)) { playerUnride(); P.y += 6; P.grounded = false; }
+}
 // Where the ground is under (x, y), px, looking no further than `rows` tiles; y itself if there is none.
 function w10Floor(x, y, rows) {
   var tx = Math.floor(x / TS), ty = Math.floor(y / TS), s = surfaceBelow(x, y - 2, rows * TS), r;
@@ -78,13 +95,14 @@ var TH_MIRRORWALL = thingKind({
 });
 
 // --- tape -----------------------------------------------------------------------
-// s0 0 tight, 1 cut. v0, v1 how far it bulges and how fast. n1 how far the posts go on down to the floor.
+// s0 0 tight, 1 cut. s1 which side he is on (of two, the first one), s2 the second one. v0, v1 how far it bulges and how fast. n1 how far the posts go on down to the floor.
 function tapeCut(t, x, y) {
   if (t.s0) return;
   t.s0 = 1; t.t0 = 0; sfx('w10.snip', t.x + 16, t.y + t.h * 0.5);
   fxChips(x, y, 6, W10.red); fxPaper(x, y, 0, 5, W10.redL); feelHit(0.12, x, y);
   if (t.link) thingSignal(t.link, true);
 }
+function tapeSide(p, t, was) { return p.x + p.w <= t.x + 8 ? -1 : p.x >= t.x + 24 ? 1 : was; }
 var TH_TAPE = thingKind({
   id: 'tape', name: 'Red tape', w: 1, h: 3, stretch: 'y',
   tip: 'Red tape between two posts. It throws him back; a letter or a blast cuts it. Three high he can jump it. Hang it two tiles off the floor and he can slide under.',
@@ -94,12 +112,13 @@ var TH_TAPE = thingKind({
   step: function (t, dt) {
     t.t0 += dt; if (t.t1 > 0) t.t1 -= dt;
     t.v1 += (-t.v0 * 900 - t.v1 * 16) * dt; t.v0 += t.v1 * dt;
-    if (P.x + P.w <= t.x + 8) t.s1 = -1; else if (P.x >= t.x + 24) t.s1 = 1;
+    if (Duo.on) { t.s1 = tapeSide(Duo.a[0].P, t, t.s1); t.s2 = tapeSide(Duo.a[1].P, t, t.s2); }
+    else t.s1 = tapeSide(P, t, t.s1);
     if (t.s0 && t.num.back && t.t0 > t.num.back && thingClear(t.x, t.y, t.w, t.h)) { t.s0 = 0; t.t0 = 0; t.v1 = 260; thingSfx(t, 'w10.twang'); }
   },
   zone: function (t) {
     if (t.s0 || P.x + P.w <= t.x + 8 || P.x >= t.x + 24) return;
-    var side = t.s1 || (P.vx > 0 ? -1 : 1), x = side < 0 ? t.x + 8 - P.w : t.x + 24, v = Math.abs(P.vx);
+    var side = (Duo.on && Duo.cur ? t.s2 : t.s1) || (P.vx > 0 ? -1 : 1), x = side < 0 ? t.x + 8 - P.w : t.x + 24, v = Math.abs(P.vx);
     if (!blockedBox(x, P.y, P.w, P.h)) P.x = x;
     if (P.vx * side <= 0) { P.vx = side * Math.min(260, 60 + v * 0.55); P.runCap = 0; }
     if (v > 60 && t.t1 <= 0) { t.t1 = 0.25; t.v1 = -side * Math.min(520, 160 + v); thingSfx(t, 'w10.twang'); fxDust(P.x + P.w * 0.5, P.y + P.h, side, 3); }
@@ -216,6 +235,10 @@ var TH_RUBBER = thingKind({
   }
 });
 
+function stileWants(t) {
+  var c = P.x + P.w * 0.5, d = (t.x + 16 - c) * t.num.dir, near = P.y < t.y + t.h && P.y + P.h > t.y;
+  if (t.num.dir !== 0 && near && d > -(16 + P.w * 0.5) && d < TS * 1.9 && P.vx * t.num.dir >= -20) t.s1 = 1;
+}
 function stileCells(t) { for (var r = 0; r < t.h / TS; r++) thingSolid(t.tx, t.ty + r, !t.s0); }
 var TH_TURNSTILE = thingKind({
   id: 'turnstile', name: 'Turnstile', w: 1, h: 4, stretch: '',
@@ -225,8 +248,8 @@ var TH_TURNSTILE = thingKind({
   signal: function (t, on) { t.on = on; },
   step: function (t, dt) {
     if (t.t0 > 0) t.t0 -= dt;
-    var c = P.x + P.w * 0.5, d = (t.x + 16 - c) * t.num.dir, near = P.y < t.y + t.h && P.y + P.h > t.y;
-    var want = t.on || (t.num.dir !== 0 && near && d > -(16 + P.w * 0.5) && d < TS * 1.9 && P.vx * t.num.dir >= -20) ? 1 : 0;
+    t.s1 = 0; w10Each(stileWants, t);
+    var want = t.on || t.s1 ? 1 : 0;
     if (want === t.s0 || (!want && !thingClear(t.x, t.y, t.w, t.h))) return;
     t.s0 = want; t.t0 = 0.12; stileCells(t); thingSfx(t, 'w10.stile');
   },
@@ -534,6 +557,12 @@ var TH_BACKRING = thingKind({
 // --- littledoor -----------------------------------------------------------------
 // Shut while there is a boss to be beaten (or a link to be turned on). W10.scene is what is left of the ending he
 // watches first (w10-boss.js); this counts it down, because the door is what it leads to.
+// Two of them, and one has gone up to it: the other one comes too. Down from wherever he stands, and the door is held as long as the hall is wide.
+function doorBoth(t, dt) {
+  var s = Duo.a[1 - Duo.rest], q = s.P, up = t.y + t.h - q.y - q.h > 3;
+  if (s.up && (up || (!s.hid && Math.abs(q.x + q.w * 0.5 - Stage.endX) > 8)) && (t.t2 += dt) < 4.5) { s.hid = false; Duo.wait = Math.min(Duo.wait, 2); }      // right over the door is not in it yet
+  w10Each(w10Down, t.y + t.h);
+}
 var TH_LITTLEDOOR = thingKind({
   id: 'littledoor', name: 'The little door', w: 3, h: 4, stretch: '', exit: true, behind: true,
   tip: 'The last door of the game. It opens when the boss is beaten, or with its link, or at once if there is neither. Walking in ends the level.',
@@ -542,6 +571,7 @@ var TH_LITTLEDOOR = thingKind({
   step: function (t, dt) {
     if (W10.scene > 0) {
       if (Stage.phase === ST_PLAY) Stage.lock = true;
+      if (Duo.on && Duo.box.on && Duo.box.st === BOX_WAIT) Duo.box.t = 0;      // no parachute comes down into this: after it
       W10.scene -= dt;
       if (W10.party > 0) {                               // all the mail that never went out, over the roof
         W10.party -= dt; t.n0++;
@@ -551,13 +581,14 @@ var TH_LITTLEDOOR = thingKind({
       if (W10.scene <= 0 && Stage.phase === ST_PLAY) Stage.lock = false;
       return;
     }
+    if (Duo.on && Stage.phase === ST_LEAVE && Stage.shown) doorBoth(t, dt);
     var open = World.arena ? World.bossDone : t.link ? t.on : true;
     if (open && !t.s0) { t.s0 = 1; t.t0 = 0; thingSfx(t, 'w10.door'); fxStar(t.x + 48, t.y + 40, 8, '#ffe8a0'); }
     t.t0 += dt; t.v0 = approach(t.v0, t.s0 ? 1 : 0, dt * 1.6);
   },
   zone: function (t) {
     var c = t.x + t.w * 0.5;
-    if (t.s0 && t.t0 > 0.5 && P.grounded && Stage.phase === ST_PLAY && Math.abs(P.x + P.w * 0.5 - c) < 22) stageLeave(c);
+    if (t.s0 && t.t0 > 0.5 && P.grounded && Stage.phase === ST_PLAY && Math.abs(P.x + P.w * 0.5 - c) < 22) { if (Duo.on) Duo.rest = Duo.cur; stageLeave(c); }      // he is the one who goes in first
   },
   draw: function (t, cx, cy) {
     var x = Math.round(t.x - cx) + t.w / 2, y = Math.round(t.y - cy) + t.h, i, k = t.v0;

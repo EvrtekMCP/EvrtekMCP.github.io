@@ -498,8 +498,8 @@ function arenaStep() {
   var a = World.arena;
   if (!a || World.bossDone) return;
   // Sealed, and he is outside it: he died in there and came back to a flag.
-  if (a.sealed) { if (P.x + P.w < a.gateTx * TS) arenaReopen(); return; }
-  if (P.x + P.w * 0.5 < a.enterTx * TS) return;
+  if (a.sealed) { if (Duo.on ? duoAllBefore(a.gateTx * TS) : P.x + P.w < a.gateTx * TS) arenaReopen(); return; }
+  if (Duo.on ? !duoAllPast(a.enterTx * TS) : P.x + P.w * 0.5 < a.enterTx * TS) return;       // two: when both are through
   arenaFlag(a);
   a.sealed = true; a.gateT = Things.now;                 // when it began to fall (drawGate, js/looks.js)
   for (var y = a.gateTop; y <= a.gateBot; y++) {
@@ -542,7 +542,8 @@ function pickup(tx, ty, near) { World.pickup = { tx: tx, ty: ty, near: near | 0 
 // door and the truck takes you home. So the pickup is inert, and not drawn,
 // until the boss is beaten: then the room opens and the pickup is where the
 // level ends (bossBeaten, enemy.js). With no pickup, beating him ends it.
-function pickupLive() { return !!World.pickup && (!World.arena || World.bossDone); }
+// Two carriers, and a level that comes home over its own start (5-1): it is there when the sea is in (tideOut, js/worlds/w05-things.js).
+function pickupLive() { return !!World.pickup && (!World.arena || World.bossDone) && !(Duo.on && World.pickup.near && tideOut()); }
 
 // Where the truck parks for it: the middle of the marker's column and the top
 // of the ground it stands on (ty is the ground row, the way the spawn's and a

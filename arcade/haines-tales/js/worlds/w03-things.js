@@ -74,6 +74,12 @@ function w03HoleAt(x, y) {
   }
   return false;
 }
+// Once for him; with two carriers once for each who is there (js/duo.js), and then back to the one whose turn it was.
+function w03Each(fn, a, b, c) {
+  if (!Duo.on) { fn(a, b, c); return; }
+  for (var was = Duo.cur, k = 0; k < 2; k++) if (duoIn(k)) { duoUse(k); fn(a, b, c); }
+  duoUse(was);
+}
 function w03Near(t, tiles) { return P.x + P.w > t.x - tiles * TS && P.x < t.x + t.w + tiles * TS; }
 
 // --- carriage ----------------------------------------------------------------
@@ -83,6 +89,7 @@ function w03Near(t, tiles) { return P.x + P.w > t.x - tiles * TS && P.x < t.x + 
 //   s0  0 coupled, 1 rolling, 2 there, 3 about to come off, 4 falling behind, 5 gone
 //   n1  how far it has gone, px; v0 its speed; n0 how much has been bitten off its left end
 //   v1 v2  the springs: how far they are pressed down, and how fast that moves
+// With two carriers also: s0 6 coming back up to be coupled on again, 7 driving back to where it set off (carriageDuo).
 //   t0  the state's clock; t1 rattling; t2 counts down to coming off
 var TH_CARRIAGE = thingKind({
   id: 'carriage', name: 'Train carriage', w: 16, h: 5, stretch: 'x',
@@ -101,10 +108,11 @@ var TH_CARRIAGE = thingKind({
   },
   stand: true,
   behind: function (t) { return !!t.num.back; },
-  reset: function (t) { t.v1 = t.v2 = t.wild = 0; carriagePut(t); },
+  firm: function (t) { return !t.num.drop && (t.s0 === 2 || t.s0 === 0 && !t.num.dx); },        // it stays: a parcel may come down on it (js/duo.js)
+  reset: function (t) { t.v1 = t.v2 = t.wild = 0; t.duoT = 0; carriagePut(t); },
   respawn: function (t) {
     var i, back = t.x - t.homeX;
-    t.s0 = 0; t.n1 = 0; t.v0 = 0; t.n0 = 0; t.t0 = t.t1 = t.t2 = 0; t.on = false; t.v1 = t.v2 = t.wild = 0;
+    t.s0 = 0; t.n1 = 0; t.v0 = 0; t.n0 = 0; t.t0 = t.t1 = t.t2 = 0; t.on = false; t.v1 = t.v2 = t.wild = 0; t.duoT = 0;
     carriagePut(t); t.px = t.x; t.py = t.y;
     for (i = 0; i < Foes.n; i++) if (Foes.a[i].alive && Foes.a[i].ride === t) { Foes.a[i].x -= back; Foes.a[i].px = Foes.a[i].x; }
   },
@@ -112,10 +120,11 @@ var TH_CARRIAGE = thingKind({
   signal: function (t, on) { if (on) { t.on = true; if (!t.num.dx) carriageFree(t); } },
   step: function (t, dt) {
     if (t.t1 > 0) t.t1 -= dt;
-    if (t.t2 > 0) { t.t2 -= dt; if (t.t2 <= 0) carriageFree(t); }
+    if (Duo.on) carriageDuo(t, dt);
+    if (t.t2 > 0 && !(Duo.on && carriageStays(t, dt))) { t.t2 -= dt; if (t.t2 <= 0) carriageFree(t); }
     var far = t.num.dx * TS, dir = far < 0 ? -1 : 1, left;
     if (t.s0 === 0) {
-      if (far && (t.link ? t.on : !t.num.near || (w03Near(t, t.num.near) && Math.abs(P.y - t.y) < TS * 14))) {
+      if (far && (t.link ? t.on : !t.num.near || (w03Near(t, t.num.near) && Math.abs(P.y - t.y) < TS * 14)) && !(Duo.on && carriageWaits(t, dt))) {
         t.s0 = 1; t.v0 = 0; thingSfx(t, 'w03.couple'); t.t1 = 0.25;
       }
     } else if (t.s0 === 1) {
@@ -157,7 +166,7 @@ function carriagePut(t) {
   t.x = t.homeX + t.n1 + Math.sin(now * 1.5) * (t.num.slide + t.wild * 6);
   // a cart is lower than its box: its deck is half a tile down, so its wheels stand on the row below
   t.y = t.homeY + ((t.num.look | 0) === 4 ? TS / 2 : 0) + Math.min(0, -a + a * Math.sin(now * 2.9 - t.homeX * 0.0011) + Math.max(-6, Math.min(6, t.v1)))
-    + (t.s0 === 4 ? 260 * t.t0 * t.t0 : 0);            // off the hook: back, and down the bank
+    + (t.s0 === 4 || t.s0 === 6 ? 260 * t.t0 * t.t0 : 0);            // off the hook: back, and down the bank
 }
 // Off the hook: a second of rattling and sparks, then it falls behind. Returns false if it already has.
 function carriageFree(t) {
@@ -166,7 +175,70 @@ function carriageFree(t) {
   return true;
 }
 // Half a second off its hook it is falling faster than he is: it carries nobody any more.
-function carriageLost(t) { return t.s0 === 4 && t.t0 > 0.5; }
+function carriageLost(t) { return (t.s0 === 4 || t.s0 === 6) && t.t0 > 0.5; }
+
+// TWO CARRIERS ON A TRAIN. Nobody is left behind by it.
+//   One that drives away from them stands till both are on it, or on the ones that drive with it.
+//   One that comes off its hook under the first one holds till the other one, close behind, is over too.
+//   And whoever is left behind all the same: what drove off comes back for him, and what fell behind comes back up and is coupled on again.
+function carriageOver(k, x0, x1, y) { var p = Duo.a[k].P, feet = p.y + p.h; return duoIn(k) && p.x + p.w > x0 && p.x < x1 && feet > y - TS * 6 && feet < y + 8; }
+var W3_WITH = { a: 0, b: 0, first: null };
+function carriageWith(t) {                                             // from where to where the ones reach that drive with this one, and the first of them: it decides for all
+  var w = W3_WITH, i, c;
+  w.a = t.x; w.b = t.x + t.w; w.first = null;
+  for (i = 0; i < Things.n; i++) {
+    c = Things.a[i];
+    if (c.kind !== TH_CARRIAGE || c.num.dx !== t.num.dx || c.num.speed !== t.num.speed || c.homeY !== t.homeY || Math.abs(c.homeX - t.homeX) > TS * 60) continue;
+    w.a = Math.min(w.a, c.x); w.b = Math.max(w.b, c.x + c.w); if (!w.first) w.first = c;
+  }
+  return w;
+}
+function carriageWaits(t, dt) {
+  if (t.num.dx < 0 || t.num.away || t.link || !duoIn(0) || !duoIn(1)) return false;       // towards them, or only a picture
+  var w = carriageWith(t), n = 0, far = false, k, p;
+  if (w.first !== t) return w.first.s0 === 0;
+  for (k = 0; k < 2; k++) {
+    p = Duo.a[k].P;
+    if (carriageOver(k, w.a, w.b, t.y)) n++;
+    else if (p.x + p.w < w.a - TS * 16 || p.x > w.b || Math.abs(p.y + p.h - t.y) > TS * 10) far = true;      // too far back, or past it already
+  }
+  if (n === 2 || far) { t.duoT = 0; return false; }
+  t.duoT += n ? dt : dt * 0.4;                                         // four seconds with one of them on it, ten with none
+  if (t.duoT < 4) return true;
+  t.duoT = 0; return false;
+}
+function carriageStays(t, dt) {
+  for (var k = 0, p, d; k < 2; k++) {
+    if (!duoIn(k) || !duoIn(1 - k)) continue;
+    p = Duo.a[k].P; d = t.x - p.x - p.w * 0.5;
+    if (d > -8 && d < TS * 16 && Math.abs(p.y + p.h - t.y) < TS * 8 && t.duoT < 5) { t.duoT += dt; return true; }
+  }
+  return false;
+}
+function carriageDuo(t, dt) {
+  var k, p, feet, want = false, w;
+  if (t.s0 === 5 && t.num.drop || t.s0 === 4 && t.num.drop && t.t0 > 2.2) {
+    for (k = 0; k < 2; k++) { p = Duo.a[k].P; feet = p.y + p.h; if (duoIn(k) && p.grounded && p.x < t.homeX && p.x > t.homeX - TS * 32 && Math.abs(feet - t.homeY) < TS * 5) want = true; }
+    if (want) { t.s0 = 6; t.t0 = 1.9; t.duoT = 0; t.n0 = 0; }
+  } else if (t.s0 === 6) {
+    t.t0 = Math.max(0, t.t0 - dt); t.n1 = -150 * t.t0 * t.t0;
+    if (!t.t0) { t.s0 = 0; t.n1 = t.v0 = t.t2 = 0; t.t1 = 0.25; thingSfx(t, 'w03.couple'); }
+  } else if (t.s0 === 2 && t.num.dx > 6 && !t.num.away && !t.link) {      // fewer tiles than that he jumps
+    w = carriageWith(t);
+    if (w.first !== t) { if (w.first.s0 === 7) { t.s0 = 7; t.v0 = 0; } return; }
+    for (k = 0; k < 2; k++) {
+      if (carriageOver(k, w.a, w.b, t.y)) { t.duoT = 0; return; }
+      p = Duo.a[k].P;                                                  // by the height he last stood at: whoever hops about while he waits is waiting too
+      if (duoIn(k) && p.x + p.w < w.a - TS * 6 && p.x > w.a - (t.num.dx + 16) * TS && Math.abs(p.footY - t.homeY) < TS * 4) want = true;
+    }
+    t.duoT = want ? t.duoT + dt : 0;
+    if (t.duoT > 1.2) { t.s0 = 7; t.duoT = 0; t.v0 = 0; thingSfx(t, 'w03.couple'); t.t1 = 0.25; }
+  } else if (t.s0 === 7) {
+    t.v0 = approach(t.v0, Math.min(t.num.speed, Math.sqrt(2 * 420 * t.n1) + 8), 420 * dt);
+    t.n1 = Math.max(0, t.n1 - t.v0 * dt);
+    if (t.n1 < 0.5) { t.n1 = t.v0 = t.duoT = 0; t.s0 = 0; thingSfx(t, 'w03.couple'); }
+  }
+}
 function carriageAt(x, y, reach) {
   for (var i = 0; i < Things.n; i++) {
     var t = Things.a[i];
@@ -184,7 +256,7 @@ function carriageDraw(t, x, y) {
   bx.save();
   if (cut > 0) { bx.beginPath(); bx.rect(x + cut, y - 40, w - cut + 40, 260); bx.clip(); }
   // the wheels stay on their rails while the rest of it rides on its springs
-  var turn = (Things.now * 30 + t.tx) + t.x / 12, i, c = null, name = look === 4 ? 'w03.cart' : 'w03.carriage', low = t.s0 === 4 ? 0 : Math.max(0, Math.round(t.homeY + (look === 4 ? TS / 2 : 0) - t.y));
+  var turn = (Things.now * 30 + t.tx) + t.x / 12, i, c = null, name = look === 4 ? 'w03.cart' : 'w03.carriage', low = t.s0 === 4 || t.s0 === 6 ? 0 : Math.max(0, Math.round(t.homeY + (look === 4 ? TS / 2 : 0) - t.y));
   if (sprHas(name)) c = SPR.clips[name];
   if (c && look === 4) {                                               // its deck is 15 px down in the picture: that is the line he runs on
     if (low) { bx.save(); bx.beginPath(); bx.rect(x - 4, y + 6 + low, w + 8, 40); bx.clip(); cartRow(c, Math.floor(turn / 2) & 1, x, y + low - 15, w); bx.restore(); }
@@ -305,7 +377,7 @@ function cartCode(x, y, w, turn) {
 var COACH_ROOF = [0, 1, 2, 1], COACH_BITS = [['w03.bunks', 2, 9, 1], ['w03.table', 2, 5, 1], ['w03.pigeonholes', 2, 6, 1], ['w03.stove', 1, 9, 2]];
 var TH_COACH = thingKind({
   id: 'coach', name: 'Carriage, cut open', w: 16, h: 7, stretch: 'xy', stand: true,
-  behind: function (t) { return !(t.host && t.host.s0 === 4); },      // off the hook it falls past the rails on our side: never through them
+  behind: function (t) { return !(t.host && (t.host.s0 === 4 || t.host.s0 === 6)); },      // off the hook it falls past the rails on our side: never through them
   tip: 'The inside of a carriage. The top edge is its roof, the bottom edge the floor: put it on a train carriage and it goes where that goes, uncoupled or not. Down and jump drops him through the roof.',
   props: { look: { def: 0, min: 0, max: 3, step: 1, name: 'Inside (0 sleeper, 1 dining, 2 mail, 3 kitchen)' } },
   reset: function (t) { t.host = null; },
@@ -317,6 +389,7 @@ var TH_COACH = thingKind({
     t.x = t.homeX + c.x - c.homeX; t.y = t.homeY + c.y - c.homeY - t.n1; t.s0 = c.s0 === 5 ? 5 : 0;
   },
   surface: function (t, s) { if (t.s0 === 5 || (t.host && carriageLost(t.host))) return false; s.x0 = t.x; s.x1 = t.x + t.w; s.y0 = s.y1 = t.y; return true; },
+  firm: function (t) { return !!t.host && t.host.def.firm(t.host); },
   land: function (t, e, speed) { if (t.host) t.host.def.land(t.host, e, speed); },
   draw: function (t, cx, cy) { if (t.s0 !== 5) coachDraw(t, Math.round(t.x - cx), Math.round(t.y - cy)); }
 });
@@ -386,7 +459,8 @@ var TH_TUNNEL = thingKind({
   reset: function (t) { t.t0 = Math.max(0, t.num.every - 0.8); },
   respawn: function (t) { tunnelShut(t, 0, 0); t.s0 = 0; t.t0 = Math.max(0, t.num.every - 0.8); },
   step: function (t, dt) {
-    var mid = P.x + P.w * 0.5, here = mid > t.x - TS * 3 && mid < t.x + t.w + TS * 3;
+    var mid = P.x + P.w * 0.5, here = mid > t.x - TS * 3 && mid < t.x + t.w + TS * 3, back = mid;
+    if (Duo.on) { here = tunnelTwo(t); mid = W3_TWO.r; back = W3_TWO.l; }
     t.t1 += dt;
     if (t.s0 === 0) {
       if (!here) { tunnelShut(t, 0, 0); return; }
@@ -400,15 +474,34 @@ var TH_TUNNEL = thingKind({
       t.n0 -= t.num.speed * dt;
       var end = t.n0 + t.num.long * t.num.speed;
       tunnelOver(t, Math.max(t.x, t.n0), Math.min(t.x + t.w, end));
-      if (end < Math.max(t.x, mid - TS * 22)) { t.s0 = 0; t.t0 = 0; tunnelShut(t, 0, 0); }
+      if (end < Math.max(t.x, back - TS * 22)) { t.s0 = 0; t.t0 = 0; tunnelShut(t, 0, 0); }
     }
   },
   drawBack: tunnelBack,
-  draw: function (t, cx, cy) { tunnelDraw(t, cx, cy); }
+  draw: function (t, cx, cy) { tunnelDraw(t, cx, cy); },
+  // The other one's parcel is taller than the tunnel is high, and comes down from above it: the brick goes in front of it.
+  drawFront: function (t, cx, cy) {
+    var b = Duo.box, low = Math.round(t.y + t.h - cy) - TUN_GAP * TS;
+    if (!Duo.on || !b.on || t.s0 !== 2 || b.y + b.h > t.y + t.h + TS || b.y + b.h < t.y - TS * 9) return;
+    bx.save(); bx.beginPath(); bx.rect(Math.round(b.x - cx) - 70, 0, b.w + 140, low); bx.clip(); tunnelDraw(t, cx, cy); bx.restore();
+  }
 });
 
-function tunnelOver(t, a, b) {
-  var floor = t.y + t.h, low = floor - TUN_GAP * TS, i, f;
+// With two: is one of them at it, and who is furthest on and furthest back. It comes from outside the picture, however much of it there is.
+var W3_TWO = { l: 0, r: 0 };
+function tunnelTwo(t) {
+  var here = false, l = 1e9, r = -1e9, k, x;
+  for (k = 0; k < 2; k++) {
+    if (!duoIn(k)) continue;
+    x = Duo.a[k].P.x + Duo.a[k].P.w * 0.5; l = Math.min(l, x); r = Math.max(r, x);
+    if (x > t.x - TS * 3 && x < t.x + t.w + TS * 3) here = true;
+  }
+  if (l > r) l = r = P.x + P.w * 0.5;
+  if (typeof Cam !== 'undefined' && view.eh) { r = Math.max(r, Cam.x + view.w - TS * 17); l = Math.min(l, Cam.x + TS * 20); }
+  W3_TWO.l = l; W3_TWO.r = r; return here;
+}
+function tunnelHim(t, a, b) {
+  var floor = t.y + t.h, low = floor - TUN_GAP * TS;
   if (b > a && P.x + P.w > a && P.x < b && P.y < low - 2 && P.y + P.h > t.y && P.y + P.h < floor + 8) {
     // Too tall: it takes his cap, and he is flat now whether he meant to be or not.
     if (playerHurt(t.num.hurt, -1)) { feelHit(0.5, P.x + P.w * 0.5, low); fxChips(P.x + P.w * 0.5, low, 5, W3.maroonL); sfx('w03.crash', P.x, P.y); }
@@ -416,6 +509,10 @@ function tunnelOver(t, a, b) {
       P.y += P.h - crouchHeight(); P.h = crouchHeight(); P.crouch = true; P.vy = Math.max(P.vy, 0);
     } else { P.vy = Math.max(P.vy, 60); P.x -= 1; }
   }
+}
+function tunnelOver(t, a, b) {
+  var floor = t.y + t.h, low = floor - TUN_GAP * TS, i, f;
+  w03Each(tunnelHim, t, a, b);
   for (i = 0; i < Foes.n; i++) {                       // it asks everybody the same question
     f = Foes.a[i];
     if (!f.alive || f.def.boss || f.def.ducks || f.x + f.w <= a || f.x >= b || f.y >= low - 2 || f.y + f.h > floor + 8 || f.y + f.h < t.y) continue;
@@ -423,8 +520,14 @@ function tunnelOver(t, a, b) {
     f.tunnelN = t.n1;
     foeHurt(f, 1, -1, 'tunnel'); f.stunT = Math.max(f.stunT, 1.2); f.tellT = 0;
   }
-  var tx = Math.floor((P.x + P.w * 0.5) / TS);
-  tunnelShut(t, Math.max(Math.ceil(a / TS), tx - 4), Math.min(Math.floor(b / TS), tx + 5));
+  var tx = Math.floor((P.x + P.w * 0.5) / TS), to = tx;
+  if (Duo.on) { tx = Math.floor(Math.max(a, tunnelFirst(-1)) / TS); to = Math.floor(Math.min(b, tunnelFirst(1)) / TS); }
+  tunnelShut(t, Math.max(Math.ceil(a / TS), tx - 4), Math.min(Math.floor(b / TS), to + 5));
+}
+// Over both of them, and over whatever is between: where the one further back is (-1), or the one further on (1).
+function tunnelFirst(d) {
+  for (var k = 0, x = null, m; k < 2; k++) if (duoIn(k)) { m = Duo.a[k].P.x + Duo.a[k].P.w * 0.5; if (x === null || (m - x) * d > 0) x = m; }
+  return x === null ? P.x + P.w * 0.5 : x;
 }
 // The ceiling round him, as real as brick while it is there: he crawls until it has passed.
 function tunnelShut(t, c0, c1) {
@@ -452,7 +555,11 @@ function tunnelBack(t, cx, cy) {
   for (x = roll + 110; x < b; x += 260) if (x > a) { bx.globalAlpha = 0.16; w03Puff(x, y, 40, '#f0a840'); bx.globalAlpha = 1; thR('#6c4418', x - 34, y - 2, 60, 4); thR('#f0a840', x - 16, y - 3, 30, 6); thR(W3.lampL, x - 6, y - 3, 14, 6); }
   bx.restore();
 }
-function tunnelRopes(t, cx) { return Math.round(Math.min(t.x + t.w, P.x + TS * 19) - cx - Math.max(0, t.t0 - t.num.warn * 0.35) * t.num.speed * 1.25); }
+function tunnelRopes(t, cx) {
+  var from = P.x;
+  if (Duo.on) { tunnelTwo(t); from = W3_TWO.r; }
+  return Math.round(Math.min(t.x + t.w, from + TS * 19) - cx - Math.max(0, t.t0 - t.num.warn * 0.35) * t.num.speed * 1.25);
+}
 // The brick over the opening: half an arch at either end, their outer edges at a and b, and a flat crown between them, all of it cut from the one sheet
 // (its brick is 154 wide, the first 24 columns of the arch are as good as level, and rows 7 to 26 are plain wall). Nothing hangs past the tunnel's end.
 function tunnelMouth(a, b, low, open) {
@@ -608,7 +715,7 @@ var TH_PUNCHHOLE = thingKind({
   respawn: function (t) { if (t.s1 && t.s0) holeShut(t); },
   step: function (t, dt) {
     if (!t.s0) return;
-    if (t.host) { t.x = t.host.x + t.v0; t.y = t.host.y; if (t.host.s0 === 5) { t.s0 = 0; t.host = null; return; } holeDrop(t, P); for (var i = 0; i < Foes.n; i++) if (Foes.a[i].alive && !Foes.a[i].def.flies) holeDrop(t, Foes.a[i]); }
+    if (t.host) { t.x = t.host.x + t.v0; t.y = t.host.y; if (t.host.s0 === 5) { t.s0 = 0; t.host = null; return; } w03Each(holeHim, t); for (var i = 0; i < Foes.n; i++) if (Foes.a[i].alive && !Foes.a[i].def.flies) holeDrop(t, Foes.a[i]); }
     if (!t.s1) return;
     t.t0 -= dt;
     if (t.t0 < 0.7) t.s0 = 2;
@@ -641,6 +748,7 @@ function holeShut(t) {
   for (var c = 0; c < t.w / TS; c++) for (var r = 0; r < 2; r++) if (t.n0 & (1 << (c * 2 + r))) World.t[wIdx(t.tx + c, t.ty + r)] = SOLID;
   t.n0 = 0; t.s0 = 0; t.host = null;
 }
+function holeHim(t) { holeDrop(t, P); }
 function holeDrop(t, e) {
   var mid = e.x + e.w * 0.5;
   if (e.ride !== t.host || mid < t.x + 7 || mid > t.x + t.w - 7) return;

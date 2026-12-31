@@ -158,7 +158,7 @@ var TH_UPDRAFT = thingKind({
     off: { def: 1.6, min: 0.5, max: 8, step: 0.1, name: 'Rests for (s)' },
     phase: { def: 0, min: 0, max: 1, step: 0.05, name: 'Starts this far round (0 to 1)' }
   },
-  reset: function (t) { t.t0 = t.num.phase * (t.num.on + t.num.off); t.v0 = 1; t.on = true; },
+  reset: function (t) { t.t0 = t.num.phase * (t.num.on + t.num.off); t.v0 = 1; t.on = true; t.men = null; },
   step: function (t, dt) {
     t.t0 += dt; t.t1 += dt;
     var want = 1, was = t.on;
@@ -166,12 +166,14 @@ var TH_UPDRAFT = thingKind({
     t.v0 = approach(t.v0, want, dt * 4);
     if (t.t2 > 0) t.t2 -= dt;
     if (t.t1 - t.n1 > 0.1) t.v1 = 0;                                                 // he has left it
+    if (t.men) for (var k = 0; k < 2; k++) if (t.t1 - t.men[k].n1 > 0.1) t.men[k].v1 = 0;
   },
   zone: function (t, dt) {
+    var m = !Duo.on ? t : (t.men || (t.men = [{ n1: 0, v1: 0 }, { n1: 0, v1: 0 }]))[Duo.cur];      // two of them: each has stood in it for a time of his own
     // On his feet at the foot of it, a net under him: after 0.4 s it takes him. Whoever runs through four tiles of it is out by then.
     if (t.on && P.grounded && !P.ride && !P.inside && P.knockT <= 0 && Input.y <= 0 && P.y + P.h - t.y > TS * 3.5) {
-      t.n1 = t.t1; t.v1 += dt;
-      if (t.v1 > 0.4) { t.v1 = 0; P.grounded = false; P.coyoteT = 0; P.vy = -200; }
+      m.n1 = t.t1; m.v1 += dt;
+      if (m.v1 > 0.4) { m.v1 = 0; P.grounded = false; P.coyoteT = 0; P.vy = -200; }
     }
     if (!t.on || P.grounded || P.ride || P.inside || P.knockT > 0 || P.vy < -t.num.lift - 60) return;
     if (t.t2 <= 0) { thingSfx(t, 'w09.lift'); }
@@ -270,6 +272,23 @@ var TH_PROPELLER = thingKind({
 //       the mouth, 4 he has just been shot out and still flies along the line
 //   t0  the clock of that.  t1 the clock it turns by.  t2 deaf to him until 0
 //   v0  the angle it is drawn at.  v1 its rattle, 0 to 1.  n0 where the bulge is
+//
+// TWO CARRIERS (js/duo.js): it takes both, one after the other or both at once, each on his own clock and each let out by his own jump.
+// What the tube remembers of a man (s0, t0, t2, n0, v2) is then on a slip of his, and not on the tube; tubeMan says which.
+function tubeMan(t) {
+  if (!Duo.on) return t;
+  if (!t.men) t.men = [{ k: 0, s0: 0, t0: 0, t2: 0, n0: 0, v2: 0, go: -1 }, { k: 1, s0: 0, t0: 0, t2: 0, n0: 0, v2: 0, go: -1 }];
+  return t.men[Duo.cur];
+}
+// Of the two, the one the tube is seen to be busy with: just shot out, looking out of it, on his way.
+var TUBE_SHOWS = [0, 2, 1, 3, 4];
+function tubeShown(t) {
+  if (!Duo.on || !t.men) return t;
+  var a = t.men[0], b = t.men[1];
+  return TUBE_SHOWS[b.s0] > TUBE_SHOWS[a.s0] ? b : a;
+}
+function tubeBusy(t) { return Duo.on ? !!t.men && t.men[0].s0 + t.men[1].s0 > 0 : t.s0 !== 0; }
+function tubeIn(t, st) { return Duo.on ? !!t.men && (t.men[0].s0 === st || t.men[1].s0 === st) : t.s0 === st; }
 var TUBE_PIPE = 950;            // px/s along a pipe
 var TUBE_R = 34;                // from the middle of a mouth to its rim, px
 var TubeNet = { stale: true, lines: Object.create(null) };
@@ -287,8 +306,8 @@ var TH_TUBE = thingKind({
     wait: { def: 0, min: 0, max: 1, step: 1, name: 'Waits for jump (1 yes)' },
     pipe: { def: 0, min: 0, max: 99, step: 1, name: 'Pipe number (0 none)' }
   },
-  reset: function (t) { TubeNet.stale = true; t.hung = undefined; t.v0 = -tubeDir(t) * Math.PI / 4; },
-  respawn: function (t) { t.s0 = 0; t.t2 = 0; t.v1 = 0; },
+  reset: function (t) { TubeNet.stale = true; t.hung = undefined; t.men = null; t.v0 = -tubeDir(t) * Math.PI / 4; },
+  respawn: function (t) { t.s0 = 0; t.t2 = 0; t.v1 = 0; t.men = null; },
   step: tubeStep,
   mail: function (t, m) {                                   // a letter goes the same way he does
     var o = tubeNext(t), a = tubeDir(o) * Math.PI / 4, v = TUNE.tossSpeed;
@@ -363,58 +382,67 @@ function tubePin(t, x, y) {
 
 function tubeStep(t, dt) {
   t.t1 += dt;
-  if (t.t2 > 0) t.t2 -= dt;
   t.v1 = Math.max(0, t.v1 - dt * 2.2);
   var want = -tubeDir(t) * Math.PI / 4, off = Math.atan2(Math.sin(want - t.v0), Math.cos(want - t.v0));
   t.v0 += off * Math.min(1, dt * 16);
-  if (Math.abs(t.num.turn) && Math.floor(t.t1 / t.num.beat) !== t.s2) { t.s2 = Math.floor(t.t1 / t.num.beat); if (t.s0 === 3) thingSfx(t, 'w09.click'); }
+  if (Math.abs(t.num.turn) && Math.floor(t.t1 / t.num.beat) !== t.s2) { t.s2 = Math.floor(t.t1 / t.num.beat); if (tubeIn(t, 3)) thingSfx(t, 'w09.click'); }
+  if (!Duo.on) { tubeCarry(t, t, dt); return; }
+  for (var k = 0; k < 2; k++) {
+    if (!duoIn(k)) { if (t.men && t.men[k].s0) { t.men[k].s0 = 0; t.men[k].t2 = 0.5; } continue; }      // t2 may be his height still (below): it would be deaf to him for good
+    duoUse(k); tubeCarry(t, tubeMan(t), dt);
+  }
+}
+// One man and the tube. m: what it knows of him.
+function tubeCarry(t, m, dt) {
+  if (m.t2 > 0) m.t2 -= dt;
   var x = tubeX(t), y = tubeY(t), a, L, o;
-  if ((t.s0 >= 1 && t.s0 <= 3) && P.inside !== t) t.s0 = 0;            // he died, or was put somewhere else
-  if (t.s0 === 0) {
-    if (P.inside || t.t2 > 0 || stageLocksInput() || P.hp <= 0) return;
+  if ((m.s0 >= 1 && m.s0 <= 3) && P.inside !== t) { m.s0 = 0; if (Duo.on) m.t2 = 0.5; }      // he died, or was put somewhere else
+  if (m.s0 === 0) {
+    if (P.inside || m.t2 > 0 || stageLocksInput() || P.hp <= 0) return;
     if (P.x > t.x + t.w + 4 || P.x + P.w < t.x - 4 || P.y > t.y + t.h + 2 || P.y + P.h < t.y - 2) return;
-    t.s0 = 1; t.t0 = 0; t.n0 = 0; t.v1 = 1;
-    t.v2 = P.x + P.w * 0.5; t.t2 = P.y + P.h * 0.5;                    // where he came from
-    thingSfx(t, 'w09.gulp'); fxDust(t.v2, t.t2, x > t.v2 ? 1 : -1, 4, '#ffffff');
-    tubePin(t, t.v2, t.t2);
+    m.s0 = 1; m.t0 = 0; m.n0 = 0; t.v1 = 1;
+    m.v2 = P.x + P.w * 0.5; m.t2 = P.y + P.h * 0.5;                    // where he came from
+    thingSfx(t, 'w09.gulp'); fxDust(m.v2, m.t2, x > m.v2 ? 1 : -1, 4, '#ffffff');
+    tubePin(t, m.v2, m.t2);
     return;
   }
-  t.t0 += dt;
-  if (t.s0 === 1) {
-    a = Math.min(1, t.t0 / 0.12);
-    tubePin(t, t.v2 + (x - t.v2) * a, t.t2 + dt + (y - t.t2 - dt) * a); t.t2 += dt;   // t2 is his y here, so it is not counted down
+  m.t0 += dt;
+  if (m.s0 === 1) {
+    a = Math.min(1, m.t0 / 0.12);
+    tubePin(t, m.v2 + (x - m.v2) * a, m.t2 + dt + (y - m.t2 - dt) * a); m.t2 += dt;   // t2 is his y here, so it is not counted down
     if (a < 1) return;
-    t.t2 = 0; t.t0 = 0; L = tubeLine(t); t.s0 = L ? 2 : 3;
-  } else if (t.s0 === 2) {
+    m.t2 = 0; m.t0 = 0; m.go = -1; L = tubeLine(t); m.s0 = L ? 2 : 3;
+  } else if (m.s0 === 2) {
     L = tubeLine(t); o = tubeNext(t);
-    t.n0 = t.t0 * Math.max(TUBE_PIPE, tubeLen(L, t.n1, o.n1));                       // never longer than a second in the dark
-    var p = tubeAlong(L, t.n1, o.n1, t.n0);
+    m.n0 = m.t0 * Math.max(TUBE_PIPE, tubeLen(L, t.n1, o.n1));                       // never longer than a second in the dark
+    var p = tubeAlong(L, t.n1, o.n1, m.n0);
     tubePin(t, p[0], p[1]);
     thingSfx(t, 'w09.rattle');
-    if (t.n0 < tubeLen(L, t.n1, o.n1)) return;
-    t.s0 = 0; t.t2 = 0.5; o.s0 = 3; o.t0 = 0; o.v1 = 1; tubePin(o, tubeX(o), tubeY(o));
-  } else if (t.s0 === 3) {
+    if (m.n0 < tubeLen(L, t.n1, o.n1)) return;
+    m.s0 = 0; m.t2 = 0.5; m = tubeMan(o); m.s0 = 3; m.t0 = 0; m.go = -1; o.v1 = 1; tubePin(o, tubeX(o), tubeY(o));
+  } else if (m.s0 === 3) {
     tubePin(t, x, y);
-    var jump = t.t0 > 0.1 && surfaceJumpWaiting(), waits = t.num.turn || t.num.wait;
+    var jump = m.t0 > 0.1 && surfaceJumpWaiting(), waits = t.num.turn || t.num.wait;
     if (surfaceJumpWaiting()) btnConsume(Input.jump);
-    if (t.t0 > (waits ? 3.75 : t.num.hold - 0.25)) t.v1 = Math.max(t.v1, 0.5);
-    if (jump || t.t0 >= (waits ? 4 : t.num.hold)) tubeShoot(t);
-  } else if (t.s0 === 4) {
+    if (m.t0 > (waits ? 3.75 : t.num.hold - 0.25)) t.v1 = Math.max(t.v1, 0.5);
+    if (jump || m.t0 >= (waits ? 4 : t.num.hold)) { if (!Duo.on) tubeShoot(t, tubeDir(t)); else if (m.go < 0) m.go = tubeDir(t); }
+    if (Duo.on && m.go >= 0) { o = t.men[1 - Duo.cur]; if (o.s0 !== 4 || o.t0 > 0.1) { a = m.go; m.go = -1; tubeShoot(t, a); } }     // both at once: not into each other's back, but the way he meant
+  } else if (m.s0 === 4) {
     // Along the line for as long as it is straight, half a second at the most.
-    var gone = t.t0 * t.num.speed;
-    if (P.inside || P.hitX || P.hitY === 1 || P.knockT > 0 || P.ride || P.grounded || gone >= t.num.far * TS || t.t0 >= 0.5 ||
-        (t.t0 > 0.08 && surfaceJumpWaiting() && !tubeLeads(t))) { t.s0 = 0; surfaceCap(P); return; }
+    var gone = m.t0 * t.num.speed;
+    if (P.inside || P.hitX || P.hitY === 1 || P.knockT > 0 || P.ride || P.grounded || gone >= t.num.far * TS || m.t0 >= 0.5 ||
+        (m.t0 > 0.08 && surfaceJumpWaiting() && !tubeLeads(t, m.n0))) { m.s0 = 0; surfaceCap(P); return; }
     if (surfaceJumpWaiting()) btnConsume(Input.jump);
-    P.vx = Math.cos(t.n0) * t.num.speed; P.vy = Math.sin(t.n0) * t.num.speed;
-    P.wallLockT = 0.03;
+    P.vx = Math.cos(m.n0) * t.num.speed; P.vy = Math.sin(m.n0) * t.num.speed;
+    P.wallLockT = 0.03; if (Duo.on) P.flungAt = Things.now;                          // the edge of the picture does not stop him in mid air (duoEdges)
     tubeBreaks(P.vx * dt, P.vy * dt);
-    if ((Math.floor(t.t0 * 60) & 1) === 0) fxDust(P.x + P.w * 0.5, P.y + P.h * 0.5, 0, 1, '#ffffff');
+    if ((Math.floor(m.t0 * 60) & 1) === 0) fxDust(P.x + P.w * 0.5, P.y + P.h * 0.5, 0, 1, '#ffffff');
   }
 }
 
 // Does this shot end in another tube? Then a second press on the way, by reflex, does not throw him out of the line.
-function tubeLeads(t) {
-  var c = Math.cos(t.n0), s = Math.sin(t.n0), i, o, dx, dy, d;
+function tubeLeads(t, way) {
+  var c = Math.cos(way), s = Math.sin(way), i, o, dx, dy, d;
   for (i = 0; i < Things.n; i++) {
     o = Things.a[i]; if (o.kind !== TH_TUBE || o === t) continue;
     dx = tubeX(o) - tubeX(t); dy = tubeY(o) - tubeY(t); d = dx * c + dy * s;
@@ -431,9 +459,9 @@ function tubeBreaks(dx, dy) {
   if (n) feelShake(0.2);
 }
 
-function tubeShoot(t) {
-  var d = tubeDir(t), a = -d * Math.PI / 4, i;
-  t.s0 = 4; t.t0 = 0; t.t2 = 0.35; t.n0 = a; t.v0 = a; t.v1 = 1;
+function tubeShoot(t, d) {
+  var a = -d * Math.PI / 4, i, m = tubeMan(t);
+  m.s0 = 4; m.t0 = 0; m.t2 = 0.35; m.n0 = a; t.v0 = a; t.v1 = 1;
   playerUnride(); btnConsume(Input.jump);
   P.vx = Math.cos(a) * t.num.speed; P.vy = Math.sin(a) * t.num.speed;
   if (Math.abs(P.vx) < 1) P.vx = 0;
@@ -452,11 +480,13 @@ function tubeShoot(t) {
 // THE LINE HE WILL FLY, dust in the air: straight first, then the arc of somebody
 // who lets go of the stick. The same sums as the flight itself.
 function tubeLineDraw(t, cx, cy) {
-  if (t.s0 === 4 || t.x + t.w < cx - TS * 12 || t.x > cx + view.w + TS * 12) return;
-  var a = -tubeDir(t) * Math.PI / 4, near = Math.abs(P.x - t.x) + Math.abs(P.y - t.y), v = t.num.speed;
+  var st = tubeShown(t).s0;
+  if (st === 4 || t.x + t.w < cx - TS * 12 || t.x > cx + view.w + TS * 12) return;
+  var a = -tubeDir(t) * Math.PI / 4, near = Math.abs(P.x - t.x) + Math.abs(P.y - t.y), v = t.num.speed, q;
+  if (Duo.on && duoIn(1 - Duo.cur)) { q = Duo.a[1 - Duo.cur].P; near = Math.min(near, Math.abs(q.x - t.x) + Math.abs(q.y - t.y)); }
   var x = tubeX(t) + Math.cos(a) * 46, y = tubeY(t) + Math.sin(a) * 46, vx = Math.cos(a) * v, vy = Math.sin(a) * v;
   var left = Math.min(t.num.far * TS, v * 0.5) - 46, h = 1 / 60, tick = t.t1 * 34 % 10, step = 0, dots = 0, i, i0, l = 10 - tick;
-  var strong = t.s0 === 3 ? 1 : near < TS * 14 ? 1 : 0.8;
+  var strong = st === 3 ? 1 : near < TS * 14 ? 1 : 0.8;
   for (i = 0; i < 70 && dots < 26; i++) {
     if (left > 0) left -= v * h;
     else { vy += (vy < 0 ? TUNE.gravity : TUNE.fallGravity) * (Math.abs(vy) < TUNE.apexSpeed ? TUNE.apexGravity : 1) * h; i0 = TUNE.airFriction * h; vx = Math.abs(vx) <= i0 ? 0 : vx - (vx > 0 ? i0 : -i0); }
@@ -493,7 +523,10 @@ function tubePipeDraw(t, cx, cy) {
     for (k = -1; k < 2; k += 2) { x0 = q[i + k][0] - q[i][0]; y0 = q[i + k][1] - q[i][1]; if (Math.abs(x0) > 4 && Math.abs(y0) > 4) b = 1; else if (Math.abs(x0) > Math.abs(y0)) d = x0 < 0 ? -1 : 1; else e = y0 < 0 ? -1 : 1; }
     if (b) sprDraw(bx, 'w09.m.pipe.ball', 0, q[i][0] - cx, q[i][1] - cy); else if (d && e) sprDraw(bx, 'w09.m.pipe.bend', (d < 0 ? 1 : 0) + (e < 0 ? 2 : 0), q[i][0] - cx, q[i][1] - cy);
   }
-  for (k = 0; k < L.a.length; k++) if (L.a[k].s0 === 2) { var p = tubeAlong(L, L.a[k].n1, tubeNext(L.a[k]).n1, L.a[k].n0); tubeBulge(p[0] - cx, p[1] - cy); }
+  for (k = 0; k < L.a.length; k++) for (i = 0; i < (Duo.on ? 2 : 1); i++) {
+    a = Duo.on ? L.a[k].men && L.a[k].men[i] : L.a[k];
+    if (a && a.s0 === 2) { var p = tubeAlong(L, L.a[k].n1, tubeNext(L.a[k]).n1, a.n0); tubeBulge(p[0] - cx, p[1] - cy); }
+  }
   if (t.n1 === L.way.length - 1 && Things.now - L.bump < 0.05) tubeBulge(L.bx - cx, L.by - cy);     // a rider of another kind (w09-foes.js)
 }
 function tubeBulge(x, y) { sprDraw(bx, 'w09.m.pipe.bulge', 0, x, y + ((Math.floor(Things.now * 30) & 1) ? 2 : -2)); }
@@ -526,23 +559,24 @@ function tubeHung(t, cx, cy) {
 
 function tubeDraw(t, cx, cy) {
   var x = Math.round(tubeX(t) - cx), y = Math.round(tubeY(t) - cy), shake = t.v1 > 0.05 ? Math.round(Math.sin(t.t1 * 70) * t.v1 * 1.6) * 2 : 0;
-  var a = t.v0, step = Math.round(-a / (Math.PI / 8)), kick = t.s0 === 4 ? Math.max(0, 0.16 - t.t0) * 60 : t.s0 === 3 ? -Math.min(5, t.t0 * 22) : 0;
+  var m = tubeShown(t), a = t.v0, step = Math.round(-a / (Math.PI / 8)), kick = m.s0 === 4 ? Math.max(0, 0.16 - m.t0) * 60 : m.s0 === 3 ? -Math.min(5, m.t0 * 22) : 0;
   step = (step % 16 + 16) % 16;
   x += shake - Math.round(Math.cos(a) * kick); y -= Math.round(Math.sin(a) * kick);
-  tubeHim(t, x, y, a, cx, cy);
+  if (!Duo.on) tubeHim(t, t, x, y, a, cx, cy, 0);
+  else if (t.men) { for (var k = 0; k < 2; k++) if (duoIn(k)) { duoUse(k); tubeHim(t, t.men[k], x, y, a, cx, cy, tubeIn(t, 3) && t.men[0].s0 === t.men[1].s0 ? k * 22 - 11 : 0); } duoRest(); }
   sprDraw(bx, t.num.turn || t.num.wait ? 'w09.m.tube.waits' : 'w09.m.tube', step, x, y);        // bands of silver, or red ones: those wait for him
 }
 // His head out of the mouth while he waits, or all of him getting smaller on the way in.
-function tubeHim(t, x, y, a, cx, cy) {
-  if (P.inside !== t || t.s0 === 2) return;
+function tubeHim(t, m, x, y, a, cx, cy, side) {      // side: how far over he leans when the other one looks out beside him
+  if (P.inside !== t || m.s0 === 2) return;
   bx.save();
-  if (t.s0 === 1) {
-    var k = 1 - 0.75 * Math.min(1, t.t0 / 0.12);
-    bx.translate(Math.round(P.x + P.w * 0.5 - cx), Math.round(P.y + P.h * 0.5 - cy)); bx.rotate(t.t0 * 9); bx.scale(k, k);
-    sprDraw(bx, 'carrier.fall', 0, 0, 40, P.facing < 0);
+  if (m.s0 === 1) {
+    var k = 1 - 0.75 * Math.min(1, m.t0 / 0.12);
+    bx.translate(Math.round(P.x + P.w * 0.5 - cx), Math.round(P.y + P.h * 0.5 - cy)); bx.rotate(m.t0 * 9); bx.scale(k, k);
+    sprDraw(bx, 'carrier.fall', 0, 0, 40, P.facing < 0, P.pal);
   } else {
     bx.beginPath(); bx.translate(x, y); bx.rotate(a + Math.PI / 2); bx.rect(-40, -96, 80, 96 - TUBE_R + 6); bx.clip();
-    sprDraw(bx, 'carrier.crouch', 0, 0, 14 - Math.min(16, t.t0 * 130), P.facing < 0);
+    sprDraw(bx, 'carrier.crouch', 0, side, 14 - Math.min(16, m.t0 * 130), P.facing < 0, P.pal);
   }
   bx.restore();
 }
@@ -573,6 +607,7 @@ var TH_GONDOLA = thingKind({
 //   s0  0 afloat, 1 creaking, 2 going down, 3 out of sight, 4 on its way up again
 //   t0  the clock of that (below 0: another part of the same ship goes first)
 //   v0  how far down it is, px.  v1 how fast
+//   s1  1 while it waits for the other carrier (js/duo.js, duoAll): lamps flickering, and that is all
 var TH_HULK = thingKind({
   id: 'hulk', name: 'Sinking ship', w: 12, h: 3, stretch: 'x',
   tip: 'A tired airship. The moment he lands on it, it creaks and smokes, and then it goes down, faster and faster. A while later it comes up again. Ships with the same link number are parts of one: landing on any of them starts them all, each after its own delay.',
@@ -583,18 +618,20 @@ var TH_HULK = thingKind({
     back: { def: 1.5, min: 0, max: 20, step: 0.5, name: 'Comes up after (s)' },
     delay: { def: 0, min: 0, max: 20, step: 0.1, name: 'Its turn comes after (s)' }
   },
-  signal: function (t, on) { if (on && t.s0 === 0) { t.s0 = 1; t.t0 = -t.num.delay; } },
+  signal: function (t, on) { if (on && (t.s0 === 0 || t.s1)) { t.s0 = 1; t.s1 = 0; t.t0 = -t.num.delay; } },
   land: function (t, e, speed) {
     if (e !== P) return;
     if (t.s0 === 4) { t.s0 = 2; t.v1 = 30; }
+    else if (t.s0 === 0 && Duo.on) { t.s0 = t.s1 = 1; t.t0 = t.duoT = 0; }
     else if (t.s0 === 0) { if (t.link) thingSignal(t.link, true); else { t.s0 = 1; t.t0 = 0; } }
     if (speed > 200) t.v2 = 5;
   },
-  respawn: function (t) { t.s0 = 0; t.t0 = t.v0 = t.v1 = t.v2 = 0; t.x = t.homeX; t.y = t.homeY; },
+  respawn: function (t) { t.s0 = t.s1 = 0; t.t0 = t.v0 = t.v1 = t.v2 = 0; t.x = t.homeX; t.y = t.homeY; },
   step: function (t, dt) {
     var mid = t.x + t.w * 0.5, i;
     t.t2 += dt; t.v2 = approach(t.v2, 0, 26 * dt);
-    if (t.s0 === 1) {
+    if (t.s1) { if (duoAll(t, dt)) { if (t.link) thingSignal(t.link, true); else t.s1 = 0; } }
+    else if (t.s0 === 1) {
       var was = t.t0; t.t0 += dt;
       if (was <= 0 && t.t0 > 0) { thingSfx(t, 'foeTell'); feelShake(0.1); fxChips(mid, t.y + 20, 6, W9.silver[2]); }
       if (t.t0 > 0 && Math.floor(t.t0 * 60) % 8 === 0) fxCloud(t.x + t.w * (0.15 + 0.7 * ((t.t0 * 7.3) % 1)), t.y + 40, 0, 1, '#6c6480');

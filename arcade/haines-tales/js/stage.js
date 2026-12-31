@@ -236,7 +236,7 @@ function stageStep(dt) {
     case ST_PLAY:
       if (Stage.away >= 0) Stage.away += dt;
       // The one ending a level can have without a boss in it.
-      if (Stage.pickupDue || stagePickupReached()) { Stage.pickupDue = false; stagePickup(); }
+      if (Stage.pickupDue || (Duo.on ? duoPickup() : stagePickupReached())) { Stage.pickupDue = false; stagePickup(); }
       break;
 
     case ST_OUTRO_DRIVE:
@@ -260,6 +260,7 @@ function stageStep(dt) {
         P.vx = P.facing * TUNE.maxRun * 0.55;
       } else {
         P.vx = 0;
+        if (Duo.on && Stage.t > 0.38 && !duoAboard()) Stage.t = 0.38;      // the door is held for the other one
         if (Stage.t > 0.4) {
           Stage.shown = false;
           Stage.door = Math.max(0, 1 - (Stage.t - 0.4) / TUNE.truckDoor);
@@ -277,6 +278,7 @@ function stageStep(dt) {
       if (Stage.shown) {
         var lx = Stage.endX - P.x - P.w * 0.5;
         if (Math.abs(lx) > 6 && Stage.t < 1.5) { P.facing = lx > 0 ? 1 : -1; P.vx = P.facing * TUNE.maxRun * 0.45; }
+        else if (Duo.on && !duoAboard()) P.vx = 0;
         else { P.vx = 0; Stage.shown = false; Stage.t = 0; }
       } else if (Stage.t > STAGE_LEAVE && !Level.over) {
         Level.over = true; Level.reason = 'DELIVERED';
@@ -293,7 +295,8 @@ function stageStep(dt) {
       if (Stage.t > 2.6 && typeof tallyEnd === 'function') tallyEnd('DELIVERED');
       break;
   }
+  if (Duo.on) duoStage(dt);
 }
 
 // The carrier gets no say while the truck has him.
-function stageLocksInput() { return Stage.lock; }
+function stageLocksInput() { return Stage.lock || (Duo.on && Duo.a[Duo.cur].hid); }

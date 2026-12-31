@@ -14,6 +14,9 @@
 // After every round the counter stands open and all of it sags: then letters count. The bells at both ends of the hall are
 // for service: ring one and it has to open, whatever it was about to do.
 //
+// TWO CARRIERS (js/duo.js): the stamp and the letters go for them by turns, a blow asks both of them, and either of them can hand over
+// the letter; it hangs over the one who is nearer to the door. In the last scene the other one stands on the far side of the desk.
+//
 // s0  0 waiting, 1 winding up, 2 doing it, 3 open for business (hit it), 4 the letter is handed over, 5 the little door is open
 // n0  which round of this phase, n1 which blow of the round, v0 v1 where a stamp comes down, t1 until a bell counts again
 
@@ -23,7 +26,8 @@ var HO_ROUNDS = [                                        // [what, how long it w
   [[['L', 0.9], ['H', 0.8], ['S', 0.75], ['L', 0.7]], [['H', 0.9], ['L', 0.75], ['S', 0.75], ['H', 0.7]]],
   [[['S', 0.9], ['L', 0.8], ['H', 0.75], ['S', 0.75]], [['L', 0.9], ['S', 0.75], ['H', 0.75], ['L', 0.7]]]
 ];
-var HO = { q: 0, qt: 0, sx: 0, sy: 0, hot: 0, l: 0, r: 0, foot: 0, mid: 0, hit: false };
+var HO = { q: 0, qt: 0, sx: 0, sy: 0, hot: 0, l: 0, r: 0, foot: 0, mid: 0, hit: 0,       // hit: who has had this blow, 1 the first carrier, 2 the second
+  who: 0, to: 0, has: 0, ox: 0, oy: 0 };                 // of two: whose turn it is, who the next letter is for, who has the last one, and how far it still is on its way to him
 var HO_LOW = [8, 32], HO_HIGH = [54, 150];               // the tapes, px over the floor: from, to. On his knees he is 48 tall
 var HO_FALL = 0.14, HO_LOCK = 0.34;
 var HO_READ = 7.2, HO_END = 10.2;                        // she has read it; the hall is his again
@@ -39,6 +43,33 @@ function hoOpen(f, secs) {
   f.s0 = 3; f.t0 = secs; f.tellT = 0;
   sfx('w10.counter', HO.mid, HO.foot - 60); fxCloud(HO.mid - 60, HO.foot - 6, -1, 3); fxCloud(HO.mid + 60, HO.foot - 6, 1, 3);
 }
+// Two of them. P is the one whose turn it is, for the whole of a blow; when he goes down in it, the other one, for the next.
+function hoWho(f) { if (Duo.on) duoUse(duoIn(HO.who) ? HO.who : 1 - HO.who); }
+// The next blow is wound up: the other one's turn, if it is one that looks for somebody.
+function hoTurn(f) {
+  var b = hoBlow(f)[0];
+  if (Duo.on && duoIn(0) && duoIn(1) && (b === 'S' || b === 'R')) { HO.who = 1 - HO.who; duoUse(HO.who); }
+  hoAim(f, P.x + P.w * 0.5);
+}
+function hoUnder(f, y) {                                 // the stamp comes down: is he under it?
+  var him = P.x + P.w * 0.5, me = 1 << Duo.cur;
+  if (HO.hit & me || Math.abs(him - f.v0) >= 46 + P.w * 0.5 - 6 || P.y + P.h <= y - 54 || P.y >= y) return;
+  HO.hit |= me; playerHurt(f.num.stamp, him < f.v0 ? -1 : 1);
+}
+function hoLashed(f, h) {                                // the tape goes out from the middle: has it got him?
+  var him = P.x + P.w * 0.5, me = 1 << Duo.cur, reach = Math.min(1, f.t0 / 0.12) * (HO.r - HO.mid);
+  if (HO.hit & me || Math.abs(him - HO.mid) >= reach || P.y + P.h <= HO.foot - h[1] || P.y >= HO.foot - h[0] || P.invulnT > 0) return;
+  HO.hit |= me; playerHurt(f.num.tape, him < HO.mid ? -1 : 1);
+}
+function hoAtDoor() { return P.grounded && Math.abs(P.x + P.w * 0.5 - HO.mid) < 40 && P.y + P.h > HO.foot - 30 && P.hp > 0; }
+// Two of them, and one letter: it goes over to the one who is nearer to the door.
+function hoCarry(f, dt) {
+  var k = HO.has, p, q, e = Math.exp(-7 * dt);
+  HO.ox *= e; HO.oy *= e;
+  p = Duo.a[k].P; q = Duo.a[1 - k].P;
+  if (!duoIn(1 - k) || (duoIn(k) && Math.abs(q.x + q.w * 0.5 - HO.mid) > Math.abs(p.x + p.w * 0.5 - HO.mid) - (f.s0 === 5 ? 8 : TS * 4))) return;
+  HO.has = 1 - k; HO.ox += p.x - q.x; HO.oy += p.y - q.y;
+}
 function hoDoor(f, secs) { f.s0 = 5; f.t0 = secs; f.tellT = 0; sfx('w10.door', HO.mid, HO.foot - 60); fxStar(HO.mid, HO.foot - 90, 6, '#ffe8a0'); }
 
 var HO_RET = { dmg: 25, r: 12, life: 6, back: true, backDmg: 2, thru: false, draw: w10Returned };
@@ -47,7 +78,7 @@ var HO_NOPE = { dmg: 0, r: 2, life: 1.6, g: 520, draw: function (s, cx, cy) { bx
 var HO_SPOT = [[-122, 196], [122, 196], [-62, 236], [62, 236]];
 function hoServe(x, y, tx, ty, late) {
   var s = shotFire(x, y, (tx - x) / 0.4, (ty - y) / 0.4, 0, HO_RET);
-  if (s) { if (late) { s.vx = s.vy = 0; s.age = 0.4; } sfx('w10.flap', x, y); }
+  if (s) { s.to = HO.to; HO.to = 1 - HO.to; if (late) { s.vx = s.vy = 0; s.age = 0.4; } sfx('w10.flap', x, y); }
 }
 // Out of the counter, a moment in the air, then at him.
 function hoMail(f) {
@@ -56,27 +87,31 @@ function hoMail(f) {
     if (s.o !== HO_RET || s.sent || s.spin < 0) continue;
     if (s.age >= 0.4 && s.age < 0.75) { s.vx = s.vy = 0; }
     else if (s.age >= 0.75) {
+      if (Duo.on) duoUse(duoIn(s.to) ? s.to : 1 - s.to);              // one for him, one for the other one
       var dx = P.x + P.w * 0.5 - s.x, dy = P.y + P.h * 0.45 - s.y, d = Math.max(1, Math.sqrt(dx * dx + dy * dy));
       s.vx = dx / d * f.num.mail || 1; s.vy = dy / d * f.num.mail; s.spin = -1e6;                   // aimed once: from here it flies straight
       sfx('boxSpit', s.x, s.y);
     }
   }
+  hoWho(f);
 }
 
 var FOE_HEADOFFICE = foeKind({
   id: 'headoffice', name: 'HEAD OFFICE', w: 8, h: 8.5, boss: true, phases: 4, phaseGap: 1.5, gentle: true, flies: true, heavy: true, col: '#e8e2d2', touch: 0, score: 8000,
   hp: function (f) { return f.phase === 3 ? 1 : f.phase === 1 ? 25 : 15; },
   num: { wait: 0.35, open: 2.0, bell: 1.5, bellEvery: 14, mail: 450, door: 3.2, stamp: 32, tape: 30, burn: 3.4, fire: 18, post: 2 },
-  revive: function (f) { f.t0 = 0.6; HO.q = 0; HO.hit = false; hoRoom(f); },
-  enter: function (f) { hoRoom(f); f.s0 = 0; f.t0 = 0.5; f.n0 = f.n1 = 0; f.t1 = 0; HO.q = 0; hoWipe(); sfx('w10.strike'); feelShake(0.6); },
+  revive: function (f) { f.t0 = 0.6; HO.q = HO.hit = 0; hoRoom(f); },
+  enter: function (f) { hoRoom(f); f.s0 = 0; f.t0 = 0.5; f.n0 = f.n1 = 0; f.t1 = 0; HO.q = HO.ox = HO.oy = 0; hoWipe(); if (Duo.on) HO.has = duoNear(HO.mid, HO.foot); sfx('w10.strike'); feelShake(0.6); },
   phaseUp: function (f) {
-    f.s0 = 0; f.t0 = 0.5; f.n0 = f.n1 = 0; f.tellT = 0; HO.q = 0; hoWipe();
+    f.s0 = 0; f.t0 = 0.5; f.n0 = f.n1 = 0; f.tellT = 0; HO.q = HO.ox = HO.oy = 0; hoWipe(); if (Duo.on) HO.has = duoNear(HO.mid, HO.foot);
     for (var i = -2; i <= 2; i++) { fxChips(HO.mid + i * 44, HO.foot - 150 - (i & 1) * 60, 5, '#e8e2d2'); fxPaper(HO.mid + i * 40, HO.foot - 270, i < 0 ? -1 : 1, 5); }
     sfx(f.phase === 3 ? 'w10.quake' : 'w10.strike');
   },
   step: function (f, dt) {
+    hoWho(f);
     var n = f.num, b, i, k, him = P.x + P.w * 0.5;
     hoRoom(f);
+    if (Duo.on && f.phase === 3 && f.s0 !== 4) hoCarry(f, dt);
     f.x = f.homeX; f.y = f.homeY; f.vx = f.vy = 0;
     if (f.t1 > 0) f.t1 -= dt;
     if (HO.hot > 0) HO.hot -= dt;
@@ -94,14 +129,14 @@ var FOE_HEADOFFICE = foeKind({
     if (f.s0 === 0) {
       f.t0 -= dt;
       if (f.t0 <= 0) {
-        f.s0 = 1; f.tellT = 0; HO.hit = false; hoAim(f, him);
+        f.s0 = 1; f.tellT = 0; HO.hit = 0; hoTurn(f);
         hoPost(f);
       }
     } else if (f.s0 === 1) {
       b = hoBlow(f);
-      if (f.tellT > HO_LOCK) hoAim(f, him);
+      if (f.tellT > HO_LOCK && (!Duo.on || duoIn(HO.who))) hoAim(f, him);
       if (!foeTell(f, b[1])) {
-        f.s0 = 2; f.t0 = 0; HO.hit = false; HO.sx = 0;
+        f.s0 = 2; f.t0 = 0; HO.hit = HO.sx = 0;
         if (b[0] === 'S') sfx('w10.drop', f.v0, f.v1 - 100);
         else if (b[0] === 'R') sfx('w10.counter', HO.mid, HO.foot);
         else { sfx('w10.lash'); feelShake(0.2); }
@@ -110,7 +145,7 @@ var FOE_HEADOFFICE = foeKind({
       b = hoBlow(f)[0]; f.t0 += dt;
       if (b === 'S') {
         var y = hoStampY(f), low = f.t0 >= HO_FALL;
-        if (!HO.hit && f.t0 < HO_FALL + 0.2 && Math.abs(him - f.v0) < 46 + P.w * 0.5 - 6 && P.y + P.h > y - 54 && P.y < y) { HO.hit = true; playerHurt(n.stamp, him < f.v0 ? -1 : 1); if (!f.s1) return; }
+        if (f.t0 < HO_FALL + 0.2) { w10Each(hoUnder, f, y); if (!f.s1) return; }
         if (low && !HO.sx) {
           HO.sx = 1; sfx('w10.slam', f.v0, f.v1); feelShake(0.6); feelHit(0.3, f.v0, f.v1);
           for (i = -1; i <= 1; i += 2) { fxCloud(f.v0 + i * 44, f.v1 - 4, i, 4); fxDust(f.v0 + i * 40, f.v1, i, 5, W10.redL); }
@@ -122,8 +157,7 @@ var FOE_HEADOFFICE = foeKind({
         if (HO.sx < 4 && k >= HO.sx) { i = him < HO.mid ? HO.sx : HO.sx ^ 1; HO.sx++; hoServe(HO.mid, HO.foot - 72, HO.mid + HO_SPOT[i][0], HO.foot - HO_SPOT[i][1], false); }
         if (f.t0 > 2.9) hoNext(f);
       } else {
-        var h = b === 'L' ? HO_LOW : HO_HIGH, reach = Math.min(1, f.t0 / 0.12) * (HO.r - HO.mid);
-        if (!HO.hit && f.t0 < 0.42 && Math.abs(him - HO.mid) < reach && P.y + P.h > HO.foot - h[1] && P.y < HO.foot - h[0] && P.invulnT <= 0) { HO.hit = true; playerHurt(n.tape, him < HO.mid ? -1 : 1); if (!f.s1) return; }
+        if (f.t0 < 0.42) { w10Each(hoLashed, f, b === 'L' ? HO_LOW : HO_HIGH); if (!f.s1) return; }
         if (f.t0 > 0.62) hoNext(f);
       }
     } else if (f.s0 === 3) {
@@ -132,7 +166,11 @@ var FOE_HEADOFFICE = foeKind({
       if (f.t0 <= 0) { f.s0 = 0; f.t0 = n.wait; f.n1 = 0; f.n0++; sfx('w10.shut', HO.mid, HO.foot - 60); }
     } else if (f.s0 === 5) {
       f.t0 -= dt;
-      if (P.grounded && Math.abs(him - HO.mid) < 40 && P.y + P.h > HO.foot - 30 && P.hp > 0) { hoHand(f); return; }
+      for (k = 0; k < (Duo.on ? 2 : 1); k++) {
+        if (Duo.on) { if (!duoIn(k)) continue; duoUse(k); }
+        if (hoAtDoor()) { hoHand(f); return; }
+      }
+      hoWho(f);
       if (f.t0 <= 0) { f.s0 = 0; f.t0 = n.wait; f.n1 = 0; f.n0++; sfx('w10.shut', HO.mid, HO.foot - 60); }
     } else hoScene(f, dt);
   },
@@ -184,7 +222,7 @@ function hoPost(f) { if (f.phase > 1 && !(f.n1 & 1) && HO.q < f.num.post) { HO.q
 function hoStampY(f) { return f.t0 < HO_FALL ? f.v1 - 250 * (1 - f.t0 / HO_FALL) : f.v1; }
 function hoNext(f) {
   var r = HO_ROUNDS[f.phase]; r = r[f.n0 % r.length];
-  if (++f.n1 < r.length) { f.s0 = 1; f.tellT = 0; hoAim(f, P.x + P.w * 0.5); hoPost(f); return; }
+  if (++f.n1 < r.length) { f.s0 = 1; f.tellT = 0; hoTurn(f); hoPost(f); return; }
   if (f.phase === 3) hoDoor(f, f.num.door + Math.min(2, f.n0) * 0.8); else hoOpen(f, f.num.open);
 }
 
@@ -192,7 +230,8 @@ function hoNext(f) {
 function hoHand(f) {
   f.s0 = 4; f.t0 = 0; Shots.n = 0; HO.q = 0; hoWipe();
   W10.scene = HO_END; Stage.lock = true; P.vx = 0; P.runCap = 0;
-  HO.sx = P.x + P.w * 0.5; HO.sy = P.y - 22; HO.hit = false;
+  HO.sx = P.x + P.w * 0.5; HO.sy = P.y - 22; HO.hit = 0;
+  if (Duo.on) { HO.who = HO.has = Duo.cur; Duo.a[1 - Duo.cur].P.vx = 0; }      // from here on it is about him
   musicStop();
   sfx('letterGet');
 }
@@ -204,7 +243,19 @@ function hoScene(f, dt) {
   P.vx = f.t0 < 1.2 && Math.abs(to) > 5 ? (to > 0 ? 150 : -150) : 0; Shots.n = 0; f.safeT = 1; if (P.grounded) P.facing = P.x + P.w * 0.5 < HO.mid - 4 ? 1 : P.x + P.w * 0.5 > HO.mid + 4 ? -1 : P.facing;
   for (i = 0; i < HO_BEATS.length; i++) if (was < HO_BEATS[i][0] && f.t0 >= HO_BEATS[i][0]) sfx(HO_BEATS[i][1], HO.mid, HO.foot - 40);
   if (f.t0 > 5.6 && f.age % 9 === 0) fxStar(HO.mid + ((f.age * 53) % 90) - 45, HO.foot - 80 - (f.age * 31) % 60, 1, '#ffe8a0');
+  if (Duo.on) hoOther(f);
   if (f.t0 >= HO_READ) { f.phase = f.def.phases - 1; f.hp = 0; foeBeaten(f, 0); }
+}
+// The other one comes down from wherever he is and stands on the far side of the desk, so that she has one on each side of her.
+function hoOther(f) {
+  var k = 1 - HO.who, to;
+  if (!duoIn(k)) return;
+  duoUse(k);
+  w10Down(HO.foot);
+  to = HO.mid + (HO.sx > HO.mid + 8 ? -62 : 62) - P.x - P.w * 0.5;
+  P.vx = f.t0 < 4.5 && Math.abs(to) > 5 ? (to > 0 ? 1 : -1) * (Math.abs(to) > TS * 3 ? 270 : 150) : 0;
+  if (P.vx || P.grounded) P.facing = P.vx ? (to > 0 ? 1 : -1) : P.x + P.w * 0.5 < HO.mid ? 1 : -1;
+  duoUse(HO.who);
 }
 function hoDirector(t) { return t < 0.5 ? 0 : t < 1.35 ? 1 : t < 2.2 ? 2 : t < 3.0 ? 4 : t < 5.6 ? 5 : t < 6.1 ? 1 : 3; }
 
@@ -292,7 +343,8 @@ function hoOver(f, cx, cy) {
       bx.globalAlpha = 0.35; bx.fillStyle = '#ffd880'; bx.beginPath(); bx.moveTo(mid - 54, foot); bx.lineTo(mid + 54, foot); bx.lineTo(mid + 72, foot + 9); bx.lineTo(mid - 72, foot + 9); bx.fill(); bx.globalAlpha = 1;
     }
     if (f.s0 !== 4) {                                     // the letter with no stamp and no address: he has it out
-      x = P.x + P.w * 0.5 - cx; y = P.y - 26 + Math.sin(a * 0.09) * 4 - cy;
+      t = Duo.on ? Duo.a[HO.has].P : P;
+      x = t.x + t.w * 0.5 + HO.ox - cx; y = t.y - 26 + HO.oy + Math.sin(a * 0.09) * 4 - cy;
       drawHalo(x, y, 44, '#f8b440', 0.8); hoLetter(x, y, Math.sin(a * 0.05) * 0.1);
       if (f.s0 === 5) for (i = 1; i < 7; i++) { t = ((i + a * 0.05) % 7) / 7; bx.globalAlpha = 1 - t * 0.6; thR('#ffe8a0', Math.round(x + (mid - x) * t) - 2, Math.round(y + (foot - 80 - y) * t - Math.sin(t * Math.PI) * 26) - 2, 5, 5); }
       bx.globalAlpha = 1;

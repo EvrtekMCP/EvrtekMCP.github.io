@@ -15,6 +15,8 @@
 //
 // His arena is part of him: thirty tiles, six lamps, two ledges. design/worlds/w08.md has it as rows of tiles.
 //
+// Two carriers (js/duo.js): he goes for them by turns, and keeps to the one he has begun with (f.turn); what comes down hits whoever is under it.
+//
 // s0  0 drifting, 1 the hand goes up, 2 it is down, 3 letters circle, 4 they are off, 5 breathing in,
 //     6 gone in the dark, 7 caught in the light
 // s2 which attack is next, t0 the clock of the state, t1 until light can startle him again, t2 how long he stays
@@ -47,6 +49,7 @@ function dlNext(f) {
     for (i = 0; i < W8.lamps.length; i++) if (W8.lamps[i].on) lit++;
     if (!lit) a = 'hand';                              // nothing to blow out
   }
+  if (Duo.on && (a === 'hand' || a === 'ring')) { f.turn = f.turn ? 0 : 1; if (!duoIn(f.turn)) f.turn = 1 - f.turn; duoUse(f.turn); }
   if (a === 'hand') { f.s0 = 1; f.facing = P.x + P.w * 0.5 >= w8Mid(f) ? 1 : -1; f.n0 = P.x + P.w * 0.5; }
   else if (a === 'ring') {
     f.s0 = 3;
@@ -62,12 +65,39 @@ function dlNext(f) {
 function dlVanish(f, secs) {
   var b = dlRoom(f), px = P.x + P.w * 0.5, side = px > (b.l + b.r) * 0.5 ? -1 : 1;
   f.bombs = 0; f.s0 = 6; f.t0 = secs; f.n0 = px + side * (f.phase === 2 ? 6 + (f.s2 * 5) % 4 : 7) * TS; f.t2 = 0;
+  if (Duo.on) f.n0 = dlFree(f, b);
+}
+// With two in the room he comes out where neither of them stands: the place he meant, or the nearest to it with room round it.
+function dlFree(f, b) {
+  for (var i = 0, x, k, ok; i < 24; i++) {
+    x = f.n0 + (i & 1 ? -1 : 1) * ((i + 1) >> 1) * TS;
+    if (x < b.l + 96 || x > b.r - 96) continue;
+    for (ok = true, k = 0; k < 2; k++) if (duoIn(k) && Math.abs(Duo.a[k].P.x + Duo.a[k].P.w * 0.5 - x) < TS * 4) ok = false;
+    if (ok) return x;
+  }
+  return f.n0;
 }
 function dlBlowOut(f) {        // the nearest first
   for (var i = 0; i < W8.lamps.length; i++) { var q = W8.lamps[i]; if (q.on) q.v1 = 0.05 + Math.abs(lampX(q) - w8Mid(f)) / 900; }
 }
 
+// What can be hit can hit: in the light he is solid, and nobody walks through him unharmed.
+function dlBrush(f) {
+  var d = P.x + P.w * 0.5 - w8Mid(f);
+  if (Math.abs(d) < DL_BODY + P.w * 0.5 && P.y + P.h > f.homeY + f.h - DL_SEAL - 40) playerHurt(f.num.brush, d >= 0 ? 1 : -1);
+}
+function dlStruck(f) {         // under the hand on its way down
+  var px = P.x + P.w * 0.5;
+  if (Math.abs(px - f.n0) < 40 + P.w * 0.5 && P.y + P.h > f.homeY + f.h - 310 * (1 - (f.t0 - f.num.rest) / 0.16)) playerHurt(f.num.hurt, px >= f.n0 ? 1 : -1);
+}
 function dlStep(f, dt) {
+  if (!Duo.on) { dlGoes(f, dt); return; }
+  var me = Duo.cur;
+  if (f.s0 > 0 && f.s0 < 5 && duoIn(f.turn | 0)) duoUse(f.turn | 0);
+  dlGoes(f, dt);
+  duoUse(duoStopped() ? Duo.rest : me);
+}
+function dlGoes(f, dt) {
   var n = f.num, px = P.x + P.w * 0.5, mid = w8Mid(f), foot = f.homeY + f.h, sealY = foot - DL_SEAL, i, q, was = f.v0 > 0.5;
   w8List();
   f.y = f.homeY; f.grounded = false; f.vy = 0; f.vx = 0;
@@ -83,8 +113,8 @@ function dlStep(f, dt) {
     f.s0 = 7; f.t0 = n.caught; f.t1 = 4.5; sfx('w08.sizzle', mid, sealY); fxStar(mid, sealY, 8, '#fff0a8'); feelHit(0.3, mid, sealY);
   }
 
-  // What can be hit can hit: in the light he is solid, and nobody walks through him unharmed. Blinded, he only cowers.
-  if (solid && f.v0 > 0.7 && f.s0 !== 7 && Math.abs(px - mid) < DL_BODY + P.w * 0.5 && P.y + P.h > sealY - 40) playerHurt(n.brush, px >= mid ? 1 : -1);
+  // Blinded, he only cowers.
+  if (solid && f.v0 > 0.7 && f.s0 !== 7) w8Any(dlBrush, f);
 
   // He does not stand there to be read to the end: so many letters, and he slips away, and the next thing out of the dark is his hand.
   if (f.bombs >= n.bear[f.phase] && f.bombs < DL_CROSS && (f.s0 === 0 || (f.s0 === 3 && foeTelling(f) < 0.5))) { dlVanish(f, n.hide); f.bombs = DL_CROSS; }
@@ -104,7 +134,7 @@ function dlStep(f, dt) {
   } else if (f.s0 === 2) {
     f.t0 -= dt;
     if (f.t0 > n.rest) {                               // on its way down
-      if (Math.abs(px - f.n0) < 40 + P.w * 0.5 && P.y + P.h > foot - 310 * (1 - (f.t0 - n.rest) / 0.16)) playerHurt(n.hurt, px >= f.n0 ? 1 : -1);
+      w8Any(dlStruck, f);
     } else if (f.t0 + dt > n.rest) {                    // the step it lands
       sfx('w08.slam', f.n0, foot); feelShake(0.6); feelHit(0.4, f.n0, foot);
       fxDust(f.n0, foot, 1, 6); fxDust(f.n0, foot, -1, 6); fxCloud(f.n0 + 30, foot, 1, 4); fxCloud(f.n0 - 30, foot, -1, 4); fxPaper(f.n0, foot - 20, 0, 8);

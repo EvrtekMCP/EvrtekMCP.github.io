@@ -46,7 +46,17 @@ function exSet(f) {
   f.n1 = a.length ? a[0].homeX : f.homeX + f.w;
 }
 function exDo(f, s) { f.s0 = s; f.t0 = 0; f.tellT = 0; }
-function exNext(f) { f.n0++; exDo(f, EX_IDLE); }
+function exNext(f) { f.n0++; exDo(f, EX_IDLE); if (Duo.on) f.who = 1 - f.who; }
+// WITH TWO CARRIERS it goes for one of them, and the next time for the other: if it always took the nearer one, the other could stand far off and throw.
+// Where each of them has been lately it knows of both.
+function exWho(f) {
+  if (f.who !== 0 && f.who !== 1) f.who = Duo.cur;
+  if (!duoIn(f.who)) f.who = 1 - f.who;
+  if (!f.stay2) f.stay2 = [Duo.a[0].P.x, Duo.a[1].P.x];
+  for (var k = 0; k < 2; k++) if (k !== f.who) f.stay2[k] = exShadow(f.stay2[k], Duo.a[k].P.x);
+  duoUse(f.who); f.stayX = f.stay2[f.who];
+}
+function exShadow(at, x) { return Math.max(x - TS * 6, Math.min(x + TS * 6, at + (x - at) * 0.25 * STEP_DUO)); }
 function exFrontOf(f, x) { return x - f.w; }                    // f.x when its front is at x
 
 var FOE_EXPRESS = foeKind({
@@ -60,7 +70,7 @@ var FOE_EXPRESS = foeKind({
   revive: function (f) { f.facing = 1; f.s0 = EX_IN; },
   untouchable: function (f) { return !f.s1; },
   enter: function (f) {
-    exSet(f); exDo(f, f.phase ? EX_CHANGE : EX_IN); f.s2 = f.phase ? 1 : 0; f.t1 = 0; f.n0 = 0; f.facing = 1; f.stayX = P.x;
+    exSet(f); exDo(f, f.phase ? EX_CHANGE : EX_IN); f.s2 = f.phase ? 1 : 0; f.t1 = 0; f.n0 = 0; f.facing = 1; f.stayX = P.x; f.stay2 = null;
     f.x = f.px = exFrontOf(f, f.n1 - TS * 17); f.y = f.py = f.homeY;
     sfx('w03.whistle'); feelShake(0.4);
     if (World.mat && World.arena && typeof SURF_W03_ROOF !== 'undefined') for (var y = World.arena.gateTop; y <= World.arena.gateBot; y++) World.mat[wIdx(World.arena.gateTx, y)] = SURF_W03_ROOF;
@@ -69,7 +79,7 @@ var FOE_EXPRESS = foeKind({
     f.x = f.px = f.homeX; f.y = f.py = f.homeY; f.vx = f.vy = 0; f.s1 = 0; f.hurtT = f.flash = f.tellT = 0;
     exDo(f, EX_IN); f.n0 = 0; exSet(f);
   },
-  phaseUp: function (f) { exDo(f, EX_CHANGE); f.s2 = 0; f.tellT = 0; f.n0 = 0; f.stayX = P.x; },
+  phaseUp: function (f) { exDo(f, EX_CHANGE); f.s2 = 0; f.tellT = 0; f.n0 = 0; f.stayX = P.x; f.stay2 = null; },
   step: stepExpress,
   hit: function (f, how) {
     if (f.s0 === EX_IN || f.s0 === EX_CHANGE) return 'block';
@@ -92,10 +102,13 @@ var FOE_EXPRESS = foeKind({
 
 function stepExpress(f, dt) {
   var n = f.num, roof = exRoof(f), want = f.n1 - 10, speed = 260, s, x;
+  if (Duo.on) exWho(f);
   f.t0 += dt; f.facing = 1; f.vx = f.vy = 0; f.grounded = false;
   w03Coals();
   f.stayX = Math.max(P.x - TS * 6, Math.min(P.x + TS * 6, (f.stayX || P.x) + (P.x - (f.stayX || P.x)) * 0.25 * dt));                                     // a slow shadow of him: it is under him only when he has been in one place
-  exCatch(f, roof);
+  if (Duo.on) f.stay2[f.who] = f.stayX;
+  w03Each(exCatch, f, roof);
+  if (Duo.on) w03Each(exInside);
   if (((f.age) % 14) === 0) exSmoke(f);
   if (f.t2 > 0) f.t2 -= dt;
 
@@ -103,7 +116,7 @@ function stepExpress(f, dt) {
   else if (f.s0 === EX_IDLE) {
     if (f.t0 >= n.idle) {
       var list = EX_LISTS[f.phase]; s = list[f.n0 % list.length];
-      if (s === EX_OPEN) exOpen(f); else { exDo(f, s); if (s === EX_RAM) { f.t2 = n.tell; f.v1 = exReach(f); } if (s === EX_LOW || s === EX_HIGH) sfx('w03.whistle', f.x + f.w, f.y); }
+      if (s === EX_OPEN) exOpen(f); else { exDo(f, s); if (s === EX_RAM) { f.v1 = exReach(f); f.more = Duo.on ? exMore(f) : 0; f.t2 = n.tell + f.more; } if (s === EX_LOW || s === EX_HIGH) sfx('w03.whistle', f.x + f.w, f.y); }
     }
   }
 
@@ -111,7 +124,7 @@ function stepExpress(f, dt) {
   else if (f.s0 === EX_RAM) {
     want -= 46; speed = 90;
     exRattle(f, roof);
-    if (!foeTell(f, n.tell)) {
+    if (!foeTell(f, n.tell + f.more)) {
       exDo(f, EX_LUNGE); f.v0 = f.n1 + f.v1;
       sfx('w03.ram'); feelShake(0.9);
     }
@@ -179,6 +192,11 @@ function exReach(f) {
   if (him > f.num.far * TS || !last) return least;
   return Math.max(least, Math.min(him, last.homeX + last.w - TS * 4 - f.n1));
 }
+// A bite at the far one goes over the near one too, and he has all that roof to run: so much longer it winds up.
+function exMore(f) {
+  var k = 1 - f.who, left = duoIn(k) ? f.n1 + f.v1 + 20 - Duo.a[k].P.x : 0;
+  return Math.max(0, Math.min(1.7, left / (TUNE.maxRun * 0.9) - 0.7));
+}
 // The end of the roof goes into its mouth. It never eats past the carriage the next phase starts on, but it still bites there.
 function exTake(f, roof) {
   var a = exCars(), next = f.phase < 2 ? a[exFirst(f.phase + 1, a.length)] : null, to = Math.max(f.n1, Math.min(f.v0, next ? next.homeX : f.n1)), i;
@@ -225,17 +243,24 @@ function exCatch(f, roof) {
   var free = f.s0 === EX_CHANGE && f.s2 === 1;                         // on the way back to the fight a fall is a lift: he has paid for this round once
   if (!free) P.invulnT = 0;                                            // every fall has its price: one that came soon after a hit was free, and he could live down there
   if (!free) playerHurt(15, 1);
-  if (P.y < roof + TS * 3) return;                                     // that was the last of him, and he is somewhere else now
+  if (P.y < roof + TS * 3 || (Duo.on && !Duo.a[Duo.cur].up)) return;   // that was the last of him, and he is somewhere else now
   playerUnride();
   P.y = roof + TS * 4.3; P.vy = -1180; P.vx = (best - mid) / 0.86; P.airCap = Math.abs(P.vx); P.cut = true; P.knockT = Math.abs(best - mid) > TS * 12 ? 0.82 : 0.5; P.invulnT = Math.max(P.invulnT, 1.3);
   P.airJumps = TUNE.airJumps | 0;
   sfx('stomp', P.x, P.y); fxSpark(mid, P.y + P.h, 0, 12); fxDust(mid, P.y + P.h, 1, 5); fxDust(mid, P.y + P.h, -1, 5); feelShake(0.4);
 }
 
+// From the other one's head a jump goes over his door, which is only ten rows high with the sky above it: and out there he stood shut out till the
+// fight was over. While it is down it stops him at any height. (Both before it: they are back at the flag, and it opens.)
+function exInside() {
+  var a = World.arena, x = a ? (a.gateTx + 1) * TS : 0;
+  if (a && a.sealed && P.x < x && !duoAllBefore(a.gateTx * TS) && !blockedBox(x, P.y, P.w, P.h)) { P.x = x; if (P.vx < 0) P.vx = 0; }
+}
+
 function exAnim(f) {
   var n = f.num;
   if (!f.s1) return 'express.run';
-  if (f.s0 === EX_RAM) { f.rate = w03Rate('express.ram', 0.4, n.tell); return 'express.ram'; }
+  if (f.s0 === EX_RAM) { f.rate = w03Rate('express.ram', 0.4, n.tell + f.more); return 'express.ram'; }
   if (f.s0 === EX_LUNGE) { f.rate = 0.2; return 'express.ram'; }
   if (f.s0 === EX_LOW || f.s0 === EX_HIGH) { f.rate = w03Rate('express.whistle', 0.4, n.tell); return 'express.whistle'; }
   if (f.s0 === EX_JET) { f.rate = 0.6; return 'express.whistle'; }

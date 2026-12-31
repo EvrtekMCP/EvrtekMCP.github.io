@@ -311,12 +311,14 @@ function sprPalRules(pal) {
     var a = sprRgb(k), b = sprRgb(pal[k]);
     out.push({ from: a, to: b, a: sprHsl(a[0], a[1], a[2]), b: sprHsl(b[0], b[1], b[2]) });
   }
+  out.exact = pal.exact;                         // these colours and no others like them
   return out;
 }
 // One colour through the swap. Returns null when no entry is about it.
 function sprSwap(r, g, b, rules) {
   var i, c, best = null, bd = 1e9;
   for (i = 0; i < rules.length; i++) if (rules[i].from[0] === r && rules[i].from[1] === g && rules[i].from[2] === b) return rules[i].to;
+  if (rules.exact) return null;
   var p = sprHsl(r, g, b);
   for (i = 0; i < rules.length; i++) {
     c = rules[i];

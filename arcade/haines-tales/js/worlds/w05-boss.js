@@ -19,12 +19,15 @@
 // `valve` with the water's link number in the middle, two crates and a bell
 // buoy. design/worlds/w05.md has it as rows of tiles.
 //
+// TWO CARRIERS: an arm and a charge are each for one of them (HM.prey, whoever was nearer as it began) and stay his; they hurt
+// whoever is under them. The wheel comes free when the one he charged at has got out of the way, whatever became of the other.
+//
 // He is drawn from HM.fy, where his feet are, not from his box: swimming, the
 // box is only head and belly, so that there is a way over him and a way under.
 // ---------------------------------------------------------------------------
 
 var HM_THINK = 0, HM_SLAM = 1, HM_INK = 2, HM_AIM = 3, HM_DASH = 4, HM_OPEN = 5, HM_WHEEL = 6, HM_DRY = 7;
-var HM = { hello: 0, boss: null, water: null, valve: null, arm: [null, null], fy: 0, floor: 0, turn: 0, left: 0, lane: 0, dashes: 0, wasOn: false, caught: 0, missed: false, hold: 0, inked: false };
+var HM = { hello: 0, boss: null, water: null, valve: null, arm: [null, null], fy: 0, floor: 0, turn: 0, left: 0, lane: 0, dashes: 0, wasOn: false, caught: 0, missed: false, hold: 0, inked: false, prey: 0, safe: 0 };
 var HM_MID = 0.42, HM_TALL = 247, HM_HEAD = 138;          // the share of high water that is "middle"; his height; how much of it, from the top, is head
 var HM_FLUSH = { '#b5532f': '#f0a050' };
 
@@ -37,6 +40,7 @@ var TH_HMARM = thingKind({
   step: function (t, dt) {
     if (t === HM.arm[0] && HM.hello > 0 && HM.boss) hmHello(HM.boss, dt);          // here: he himself stands still until his bar is full
     if (t === HM.arm[0]) hmHoldStep(dt);
+    if (t === HM.arm[0] && Duo.on) hmParcel();
     t.t0 += dt; t.t2 += dt; if (t.s0 === 3 && t.t0 > 0.3) t.s0 = 0;
   },
   surface: function (t, s) {
@@ -54,6 +58,17 @@ var TH_HMARM = thingKind({
     if (t === HM.arm[0] && f && f.alive && f.s0 === HM_AIM) hmLane(f, cx, cy);      // here, because a foe winding up is drawn in a small frame of its own
   }
 });
+
+// The one an arm or a charge is meant for has the turn. Gone before it came: then it is for the other one.
+function hmPrey(f) {
+  if (!Duo.on) return;
+  if (duoIn(HM.prey)) duoUse(HM.prey); else if (f.s0 !== HM_DASH) HM.prey = Duo.cur;
+}
+// While he stands with his back to the wall, the big parcel comes down in front of him and not behind him.
+function hmParcel() {
+  var f = HM.boss, b = Duo.box;
+  if (f && f.alive && f.s1 && f.phase < 2 && b.on && b.st === BOX_FALL && b.x + b.w > f.x - TS) b.x = f.x - TS * 2 - b.w;
+}
 
 function hmArm(f, i) {
   var a = HM.arm[i], k;
@@ -120,8 +135,12 @@ function hmHello(f, dt) {
   }
 }
 
+function hmSlapped(a, n) {
+  if (P.x + P.w > a.n0 - 58 && P.x < a.n0 + 58 && P.y + P.h > a.n1 - 60 && P.y < a.n1 + 46) playerHurt(n.slam, P.x + P.w * 0.5 < a.n0 ? -1 : 1);
+}
 // An arm hangs over him, then falls. n0: 0 starting, 1 up, 2 falling, 3 landed.
 function hmSlam(f, dt) {
+  if (f.n0 === 0) HM.prey = Duo.cur; else hmPrey(f);
   var n = f.num, a = hmArm(f, HM.turn & 1), px = P.x + P.w * 0.5, i, t;
   if (!a) { hmOpen(f, 1.5); return; }
   if (f.n0 === 0) { f.n0 = 1; a.s0 = 1; a.s1 = 0; a.t0 = 0; a.n0 = Math.min(f.x + f.w * 0.5 - TS * 5, px); a.n1 = hmFoot(a.n0, P.y + P.h - 6); animPlay(f.anim, 'harbourmaster.slam', true); }
@@ -141,7 +160,7 @@ function hmSlam(f, dt) {
     fxCloud(a.n0, a.n1, 1, 5); fxCloud(a.n0, a.n1, -1, 5);
     if (waterTop(a.n0) < HM.floor - 8) { waterSplash(a.n0 - 30, a.n1, 1); waterSplash(a.n0 + 30, a.n1, 1); }
     for (i = 0; i < Things.n; i++) { t = Things.a[i]; if (t.kind === TH_FLOATER && t.x < a.n0 + 60 && t.x + t.w > a.n0 - 60) t.v1 += 210; }
-    if (P.x + P.w > a.n0 - 58 && P.x < a.n0 + 58 && P.y + P.h > a.n1 - 60 && P.y < a.n1 + 46) playerHurt(n.slam, P.x + P.w * 0.5 < a.n0 ? -1 : 1);
+    w5Both(hmSlapped, a, n);
   }
   if (f.n0 === 3 && f.t0 <= 0) {
     if (HM.left > 0) { a.s0 = 3; a.t0 = 0; HM.turn ^= 1; f.n0 = 0; } else hmOpen(f, f.phase === 0 ? n.open : n.open1);
@@ -166,7 +185,8 @@ function hmInk(f, dt) {
 function hmInkDrift(dt) {
   for (var i = 0; i < Shots.n; i++) {
     var s = Shots.a[i]; if (s.o !== HM_INKSHOT || s.sent) continue;
-    var want = Math.max(-75, Math.min(75, (P.y + P.h * 0.35 - s.y) * 1.1)) + Math.sin(s.age * 4 + i * 2) * 34;
+    var p = Duo.on ? Duo.a[duoNear(s.x, s.y)].P : P;       // each at whoever is nearer to it
+    var want = Math.max(-75, Math.min(75, (p.y + p.h * 0.35 - s.y) * 1.1)) + Math.sin(s.age * 4 + i * 2) * 34;
     s.vy += (want - s.vy) * Math.min(1, 3 * dt);
   }
 }
@@ -182,7 +202,16 @@ function hmSwimBox(f) {
   if (HM.lane && f.s0 !== HM_OPEN) { f.y = Math.max(f.y, Math.min(HM.floor - 100, top + 78)); f.h = Math.max(60, HM.fy - f.y); }
 }
 
+// Caught: hurt since he started, or he was still blinking from the last time and stayed in the way.
+function hmInWay(f) { return P.invulnT > 0 && P.x < f.x + f.w && P.x + P.w > f.x && P.y < f.y + f.h && P.y + P.h > f.y; }
+function hmCaught(f) {
+  if (!Duo.on) return P.hits > -HM.caught - 1 || hmInWay(f);
+  if (!duoIn(HM.prey)) return true;                         // their hits are counted together, so with two it is his blinking that began anew
+  var hurt = P.invulnT > HM.safe; HM.safe = P.invulnT;
+  return hurt || hmInWay(f);
+}
 function hmSwim(f, dt) {
+  if (f.s0 !== HM_THINK) hmPrey(f);
   var n = f.num, wall = hmWalls(f), top = hmTop();
   // The plug has been pulled: down he comes with it.
   if (HM.valve && !HM.valve.s2 && HM.valve.on !== HM.wasOn) {
@@ -192,15 +221,15 @@ function hmSwim(f, dt) {
   if (f.s0 === HM_THINK) {
     f.vx = 0; f.t0 -= dt; f.facing = f.x > (wall.l + wall.r) * 0.5 ? -1 : 1;
     HM.lane = P.y + P.h * 0.5 > top + 96 ? 1 : 0;           // he goes for where he is
+    HM.prey = Duo.cur;
     if (f.t0 <= 0 && (!HM.water || HM.water.s0 === 0 || HM.water.v0 > 0.8)) hmState(f, HM_AIM);      // the last of the sea comes in while he aims
   } else if (f.s0 === HM_AIM) {
     hmArm(f, 0);
     f.vx = -f.facing * 26;                                  // backing off, at the height he will come at
-    if (!foeTell(f, n.aim)) { hmState(f, HM_DASH); f.v0 = 0; HM.caught = -P.hits - 1; foeSound(f, 'w05.dash'); feelShake(0.3); }
+    if (!foeTell(f, n.aim)) { hmState(f, HM_DASH); f.v0 = 0; HM.caught = -P.hits - 1; HM.safe = P.invulnT; foeSound(f, 'w05.dash'); feelShake(0.3); }
   } else if (f.s0 === HM_DASH) {
     f.v0 = approach(f.v0, n.dash, 1700 * dt); f.vx = f.facing * f.v0;
-    // Caught: hurt since he started, or he was still blinking from the last time and stayed in the way.
-    if (HM.caught < 0 && (P.hits > -HM.caught - 1 || (P.invulnT > 0 && P.x < f.x + f.w && P.x + P.w > f.x && P.y < f.y + f.h && P.y + P.h > f.y))) HM.caught = 1;
+    if (HM.caught < 0 && hmCaught(f)) HM.caught = 1;
     if ((f.age % 3) === 0) puff(f.x + f.w * (f.facing > 0 ? 0.1 : 0.9), f.y + 20 + (f.age * 31 % 110), -f.facing * 60, -30, 2, '#d8f4ee');
     if (f.facing > 0 ? f.x >= wall.r - 1 : f.x <= wall.l + 1) {
       f.vx = 0; feelShake(0.5); foeSound(f, 'w05.slam'); HM.dashes++;
@@ -228,6 +257,7 @@ function hmDry(f, dt) {
   if (f.t0 <= 0) hmState(f, HM_WHEEL);
 }
 
+function hmOut(f) { if (P.knockT > 0 && P.vx > 0 && P.x + P.w > f.x + f.w * 0.5) P.vx = -P.vx; }
 function hmStep(f, dt) {
   var n = f.num;
   hmInkDrift(dt);
@@ -240,7 +270,7 @@ function hmStep(f, dt) {
   if (f.phase === 2) { hmSwim(f, dt); return; }
   f.vx = f.vy = 0; f.facing = -1; HM.fy = HM.floor; hmStand(f);
   // His back is to the wall. Whoever is hurt behind his middle is thrown out in front of him, not deeper in, where there is no way out.
-  if (P.knockT > 0 && P.vx > 0 && P.x + P.w > f.x + f.w * 0.5) P.vx = -P.vx;
+  w5Both(hmOut, f);
   if (f.s0 === HM_THINK) {
     f.t0 -= dt; if (f.t0 > 0) return;
     // Low: one arm the first time, two from then on. Middle: ink, arms, ink, arms.

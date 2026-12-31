@@ -19,6 +19,18 @@ function w9Pose(f, clip, frame) {
 }
 function w9Near(f, x, y) { return Math.abs(P.x + P.w * 0.5 - f.x - f.w * 0.5) < x * TS && Math.abs(P.y + P.h * 0.5 - f.y - f.h * 0.5) < y * TS; }
 
+// TWO CARRIERS (js/duo.js). P is the one an enemy goes for; what is asked of both is asked here.
+// One of them down is no lost life: the race runs on and the geese fly on with the other one. Only when both were down is it begun again.
+function w9Half() { return Duo.on && (!Duo.a[0].up || !Duo.a[1].up); }
+// The one who is further on in a race is the one the race is against: P from here on, until the next enemy has its turn.
+function w9First(face) { if (Duo.on && duoIn(0) && duoIn(1)) duoUse((Duo.a[1].P.x - Duo.a[0].P.x) * face > 0 ? 1 : 0); }
+// fn for each who is there, as P, and then P is who he was.
+function w9Each(fn, f, dt) {
+  if (!Duo.on) { fn(f, dt); return; }
+  for (var k = 0, was = Duo.cur; k < 2; k++) if (duoIn(k)) { duoUse(k); fn(f, dt); }
+  duoUse(was);
+}
+
 if (typeof sfxAdd === 'function') {
   sfxAdd('w09.rope', [0.1, 0.2, 1], function (t, B) { tone('triangle', 520, 240, 0.08, 0.16, t, B); hiss('bandpass', 900, 400, 3, 0.10, 0.12, t, B); });
   sfxAdd('w09.sand', [0.08, 0.2, 1], function (t, B) { hiss('lowpass', 700, 160, 0.8, 0.16, 0.36, t, B); tone('sine', 120, 60, 0.10, 0.28, t, B); });
@@ -108,6 +120,7 @@ function riderHome(f) {
 function riderSmells(f, L) {
   if (!L) return w9Near(f, 13, 10);
   for (var i = 0; i < L.a.length; i++) if (Math.abs(P.x - L.a[i].x) < TS * 13 && Math.abs(P.y - L.a[i].y) < TS * 10) return true;
+  if (Duo.on && duoIn(1 - Duo.cur)) { var p = Duo.a[1 - Duo.cur].P; for (i = 0; i < L.a.length; i++) if (Math.abs(p.x - L.a[i].x) < TS * 13 && Math.abs(p.y - L.a[i].y) < TS * 10) return true; }
   return false;
 }
 function riderAt(f, x, y) { f.x = x - f.w * 0.5; f.y = y - f.h * 0.5; }
@@ -134,7 +147,7 @@ var FOE_TUBERIDER = foeKind({
       if (f.t1 >= tubeLen(L, t.n1, o.n1)) { f.tube = o; f.s0 = 2; o.v1 = 1; }
     } else if (f.s0 === 2) {
       a = t ? -tubeDir(t) * Math.PI / 4 : f.faceHome < 0 ? Math.PI : 0;
-      if (t && (P.inside === t || t.s0 !== 0)) { riderAt(f, mx, my); f.n0 = a; return; }      // his turn first
+      if (t && (P.inside === t || tubeBusy(t))) { riderAt(f, mx, my); f.n0 = a; return; }      // his turn first
       var go = foeTell(f, f.num.tell), k = go ? foeTelling(f) : 1;
       if (t) { t.v1 = 0.35 + 0.65 * k; if (!t.num.turn) f.n0 = a; else if (k < 0.1) f.n0 = a; } else f.n0 = a;
       riderAt(f, mx + Math.cos(f.n0) * (10 + 26 * k), my + Math.sin(f.n0) * (10 + 26 * k));
@@ -195,6 +208,24 @@ function magnetBend(f, m, dt, k) {
   var w = Math.sqrt(m.vx * m.vx + m.vy * m.vy) || 1;
   m.vx *= v / w; m.vy *= v / w;                                           // turned, not sped up
 }
+function magnetPull(f, dt) {
+  var dx = P.x + P.w * 0.5 - f.x - f.w * 0.5, dy = P.y + P.h * 0.5 - f.y - f.h * 0.8;
+  if (!w9Near(f, f.num.reach, 6) || P.inside || P.knockT > 0 || Math.abs(dx) <= 6 || P.ryeT > 0) return;
+  var vx = P.vx, vy = P.vy;                                // like a belt under him: he can run out of it
+  moveEntity(P, -(dx > 0 ? 1 : -1) * f.num.force * dt, 0); P.vx = vx; P.vy = vy;
+  if (!P.grounded && dy > 0) P.vy -= 380 * dt;
+  if (f.age % 5 === 0) fxDust(P.x + P.w * 0.5, P.y + P.h * 0.5, dx > 0 ? -1 : 1, 1, '#c8ecf0');
+}
+// The string of sparks that has him. cx: the picture's place.
+var MagnetAt = [0, 0];
+function magnetString(f) {
+  if (!w9Near(f, f.num.reach, 6) || P.inside) return;
+  for (var i = 0, j, cx = MagnetAt[0], cy = MagnetAt[1], mx = f.x + f.w * 0.5 - cx, my = f.y + f.h * 0.8 - cy; i < 9; i++) {
+    var u = (i + (f.t1 * 5) % 1) / 9, hx = P.x + P.w * 0.5 - cx, hy = P.y + P.h * 0.45 - cy;
+    j = Math.sin(u * 3.14) * Math.sin(f.age * 0.5 + i * 2) * 9; bx.globalAlpha = 1;
+    thR(W9.ink, Math.round(hx + (mx - hx) * u) - 4, Math.round(hy + (my - hy) * u + j) - 4, 8, 8); thR(i & 1 ? '#c8ecf0' : '#ffffff', Math.round(hx + (mx - hx) * u) - 2, Math.round(hy + (my - hy) * u + j) - 2, 4, 4);
+  }
+}
 var FOE_MAGNET = foeKind({
   id: 'magnet', name: 'MAGNET CRANE', w: 1.8, h: 2, hp: 4, touch: 12, score: 150, flies: true, heavy: true, col: '#c9d2da',
   num: { tell: 0.95, pull: 2, rest: 1.15, wait: 1.1, reach: 7.5, force: 170, bend: 5200, drift: 55 },
@@ -216,12 +247,7 @@ var FOE_MAGNET = foeKind({
     } else if (f.s0 === 1) { if (!foeTell(f, f.num.tell)) { f.s0 = 2; f.t0 = f.num.pull; } if (f.age % 22 === 0) foeSound(f, 'w09.hum'); }
     else if (f.s0 === 2) {
       if (f.age % 22 === 0) foeSound(f, 'w09.hum');
-      if (w9Near(f, f.num.reach, 6) && !P.inside && P.knockT <= 0 && Math.abs(dx) > 6 && P.ryeT <= 0) {
-        var vx = P.vx, vy = P.vy;                          // like a belt under him: he can run out of it
-        moveEntity(P, -(dx > 0 ? 1 : -1) * f.num.force * dt, 0); P.vx = vx; P.vy = vy;
-        if (!P.grounded && dy > 0) P.vy -= 380 * dt;
-        if (f.age % 5 === 0) fxDust(P.x + P.w * 0.5, P.y + P.h * 0.5, dx > 0 ? -1 : 1, 1, '#c8ecf0');
-      }
+      w9Each(magnetPull, f, dt);
       if (f.t0 <= 0) magnetDrop(f);
     } else {
       if (f.age % 10 === 0) fxCloud(f.x + f.w * 0.5, f.y + 6, f.age % 20 ? 1 : -1, 1, '#ffffff');       // hot, and gasping
@@ -254,12 +280,7 @@ var FOE_MAGNET = foeKind({
       for (j = -4; j <= 4; j++) thR(W9.ink, Math.round(mx + s * r * Math.cos(j * 0.13)) - 4, Math.round(my + r * Math.sin(j * 0.13)) - 4, 8, 10);
       for (j = -4; j <= 4; j++) thR(j & 1 ? '#7ec3e6' : '#ffffff', Math.round(mx + s * r * Math.cos(j * 0.13)) - 2, Math.round(my + r * Math.sin(j * 0.13)) - 2, 4, 6);
     }
-    // and the string of sparks that has him
-    if (on && w9Near(f, f.num.reach, 6) && !P.inside) for (i = 0; i < 9; i++) {
-      var u = (i + (f.t1 * 5) % 1) / 9, hx = P.x + P.w * 0.5 - cx, hy = P.y + P.h * 0.45 - cy;
-      j = Math.sin(u * 3.14) * Math.sin(f.age * 0.5 + i * 2) * 9; bx.globalAlpha = 1;
-      thR(W9.ink, Math.round(hx + (mx - hx) * u) - 4, Math.round(hy + (my - hy) * u + j) - 4, 8, 8); thR(i & 1 ? '#c8ecf0' : '#ffffff', Math.round(hx + (mx - hx) * u) - 2, Math.round(hy + (my - hy) * u + j) - 2, 4, 4);
-    }
+    if (on) { MagnetAt[0] = cx; MagnetAt[1] = cy; w9Each(magnetString, f, 0); }
     bx.globalAlpha = 1;
   },
   over: function (f, cx, cy) {
@@ -311,6 +332,18 @@ function gooseCall(L) {
     g.lead = L; g.s1 = k; g.hp = g.maxHp = 1; g.x = g.px = GOOSE_XY[0]; g.y = g.py = GOOSE_XY[1]; g.homeX = g.x; g.homeY = g.y;
   }
 }
+// Two of them, and the geese that go a long way: is one still coming, or has only one of the two got on? They wait for him, four seconds at the most.
+function gooseRides(k) { var h = Duo.a[k].P.onHat; return h >= 0 && h < Foes.n && Foes.a[h].kind === FOE_GOOSE; }
+function gooseShort(L) {
+  if (!Duo.on || !duoIn(0) || !duoIn(1)) return false;
+  var a = Duo.a[0].P, b = Duo.a[1].P, was = Duo.cur, near = 0, k;
+  if (Math.abs(a.x - b.x) > TS * 16 || Math.abs(a.y - b.y) > TS * 10) return false;
+  for (k = 0; k < 2; k++) { duoUse(k); if (w9Near(L, L.num.hold, 9)) near++; }
+  duoUse(was);
+  if (near === 2 && gooseRides(0) === gooseRides(1)) return false;
+  if (!L.waitT) L.waitT = Things.now;
+  return Things.now - L.waitT < 4;
+}
 var FOE_GOOSE = foeKind({
   id: 'goose', name: 'GOOSE FORMATION', w: 1.6, h: 1.1, hp: 3, flies: true, col: '#f7ead0', stomp: 'solid', ride: true, brim: 5,
   num: { tell: 0.95, speed: 300, turn: 1.0, far: 18, near: 15, out: 0, hold: 0 },
@@ -326,7 +359,8 @@ var FOE_GOOSE = foeKind({
   step: function (f, dt) {
     var L = f.lead, i;
     f.grounded = false;
-    for (i = 0; i < Foes.n; i++) if (P.onHat === i && Foes.a[i].kind === FOE_GOOSE) f.t2 = f.age;      // he is, or just was, on one of us
+    if (Duo.on) { if (gooseRides(0) || gooseRides(1)) f.t2 = f.age; }
+    else for (i = 0; i < Foes.n; i++) if (P.onHat === i && Foes.a[i].kind === FOE_GOOSE) f.t2 = f.age;      // he is, or just was, on one of us
     if (L) {
       if (f.s0 === 9) { f.t0 -= dt; f.vy -= 220 * dt; f.x += f.vx * dt; f.y += f.vy * dt; if (f.age % 9 === 0) fxPaper(f.x + f.w * 0.5, f.y + 10, 0, 1, '#ffffff'); if (f.t0 <= 0) { f.alive = false; f.dieT = 0; } return; }
       if (!L.alive || L.kind !== FOE_GOOSE) { f.s0 = 9; f.t0 = 1.5; f.vx = f.facing * 280; f.vy = -90; return; }
@@ -338,6 +372,7 @@ var FOE_GOOSE = foeKind({
       return;
     }
     // The leader.
+    if (f.v1 >= 0 && f.v1 !== P.deaths && w9Half()) f.v1 = P.deaths;
     if (f.v1 !== P.deaths) {                                       // the first time, or he has died since: form up again
       if (f.v1 >= 0) { f.x = f.px = f.homeX; f.y = f.py = f.homeY; f.facing = f.faceHome; f.s0 = f.n0 = 0; f.v0 = f.homeY; }
       f.v1 = P.deaths; f.t0 = 0;
@@ -352,8 +387,8 @@ var FOE_GOOSE = foeKind({
     } else if (f.s0 === 1 || f.s0 === 3) {
       f.vx = 0; if (f.age % 18 === 0) foeSound(f, 'w09.honk');
       if (!foeTell(f, f.s0 === 1 ? f.num.tell : f.num.turn)) {
-        if (f.num.hold && !side && !w9Near(f, f.num.hold, 9)) { f.tellT = 0.02; f.tellAge = f.age; }     // ready, and waiting for him
-        else { f.s0 = 2; foeSound(f, 'w09.honk'); }
+        if (f.num.hold && !side && (!w9Near(f, f.num.hold, 9) || gooseShort(f))) { f.tellT = 0.02; f.tellAge = f.age; }     // ready, and waiting for him
+        else { f.s0 = 2; f.waitT = 0; foeSound(f, 'w09.honk'); }
       }
     } else {
       f.facing = side ? -f.faceHome : f.faceHome; f.vx = approach(f.vx, f.facing * (!side && f.num.out || f.num.speed), 900 * dt);
@@ -401,10 +436,12 @@ var FOE_RIVAL = foeKind({
   },
   revive: function (f) {
     // What he had taken goes back to where it lay, or a second try would find nothing.
-    if (f.loot && f.loot.length && f.lootAt === P.deaths - 1) for (var i = 0; i < f.loot.length; i++) itemSpawn(f.loot[i].x, f.loot[i].y, f.loot[i].kind, false);
+    if (f.loot && f.loot.length && (f.lootAt === P.deaths - 1 || Duo.on && f.lootAt === P.deaths - 2)) for (var i = 0; i < f.loot.length; i++) itemSpawn(f.loot[i].x, f.loot[i].y, f.loot[i].kind, false);
     f.loot = []; f.v0 = rivalFlag(f); f.lootAt = P.deaths;
   },
   step: function (f, dt) {
+    if (f.lootAt !== P.deaths && w9Half()) f.lootAt = P.deaths;
+    if (f.s0) w9First(f.faceHome);
     if (f.lootAt !== P.deaths) { foeRevive(f); f.awake = true; return; }          // the player fell: back to the start
     var face = f.faceHome, c = f.x + f.w * 0.5, feet = f.y + f.h, px = P.x + P.w * 0.5, ahead = (c - px) * face, i, it, q;
     if (f.t0 > 0) f.t0 -= dt;

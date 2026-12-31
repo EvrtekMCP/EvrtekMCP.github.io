@@ -118,8 +118,8 @@ function stepSorter(f, dt) {
   sorterParcels(f, z, dt);
   sorterLevers(f, z);
   // Nobody gets past him, and close to the mouth is close to the mouth.
-  var edge = f.facing < 0 ? f.x + 6 - P.w : f.x + f.w - 6;
-  if ((f.facing < 0 ? P.x > edge : P.x < edge) && P.y + P.h > f.y + 20) { moveX(P, Math.max(-14, Math.min(14, edge - P.x))); }
+  w4Each(sorterEdge, f);
+  if (Duo.on) sorterPost(f);
 
   if (f.s0 === 0) {
     f.t0 -= dt;
@@ -143,8 +143,7 @@ function stepSorter(f, dt) {
   } else if (f.s0 === 6) { if (!foeTell(f, N.tell + 0.1)) { f.s0 = 7; f.t0 = N.suck; } }
   else if (f.s0 === 7) {
     f.t0 -= dt;
-    var far = Math.abs(P.x - f.x) < TS * 26;
-    if (far && P.knockT <= 0 && P.hp > 0) moveX(P, -f.facing * N.pull * dt * (P.grounded ? 1 : 0.8));
+    w4Each(sorterPull, f, dt);
     if ((f.age % 26) === 0) sfx('w04.suck', f.x, f.y + f.h);
     if ((f.age & 3) === 0) { m = 200 + (f.age * 37) % 420; fxPaper(sorterMouthX(f) + f.facing * m, sorterMouthY(f) - 60 + (f.age * 23) % 90, -f.facing, 1); }
     if (f.t0 <= 0) sorterRest(f);
@@ -173,7 +172,7 @@ function stepSorter(f, dt) {
     if (f.t0 <= 0) {
       sfx('w04.press', f.x, f.y + f.h); feelShake(0.4);
       fxCloud(sorterMouthX(f), f.y + f.h - 20, f.facing, 8);
-      if (Math.abs(P.x + P.w * 0.5 - sorterMouthX(f)) < TS * 6 && P.hp > 0) { P.vx = f.facing * 560; P.vy = Math.min(P.vy, -240); P.grounded = false; }     // a gust, not a blow
+      w4Each(sorterGust, f);
       for (i = 0; i < z.n; i++) z.belts[i].n1 = 0;
       f.t1 = 0.3; if (!SORT_FEED[ph][z.feed % SORT_FEED[ph].length][1]) z.feed++;      // the next one is striped again
       sorterRest(f); if (ph === 2) { f.s0 = 6; z.act = 3; f.t1 = 2.2; }                      // and draws a deep breath
@@ -190,6 +189,23 @@ function stepSorter(f, dt) {
     }
   }
   foeGravity(f, dt, TUNE.dogGravity);
+}
+// What it does to him by being there, by breathing in, and by slamming its panel: to each of them, if they are two.
+function sorterEdge(f) {
+  var edge = f.facing < 0 ? f.x + 6 - P.w : f.x + f.w - 6;
+  if ((f.facing < 0 ? P.x > edge : P.x < edge) && P.y + P.h > f.y + 20) { moveX(P, Math.max(-14, Math.min(14, edge - P.x))); }
+}
+function sorterPull(f, dt) {
+  var far = Math.abs(P.x - f.x) < TS * 26;
+  if (far && P.knockT <= 0 && P.hp > 0) moveX(P, -f.facing * f.num.pull * dt * (P.grounded ? 1 : 0.8));
+}
+function sorterGust(f) {
+  if (Math.abs(P.x + P.w * 0.5 - sorterMouthX(f)) < TS * 6 && P.hp > 0) { P.vx = f.facing * 560; P.vy = Math.min(P.vy, -240); P.grounded = false; }     // a gust, not a blow
+}
+// The big parcel with the other one in it never comes down behind him or on him: nobody gets past him to touch it.
+function sorterPost(f) {
+  var b = Duo.box, x = f.facing < 0 ? f.x - 60 - b.w : f.x + f.w + 60;
+  if (b.on && b.st > BOX_WAIT && b.st < BOX_OPEN && (f.facing < 0 ? b.x > x : b.x < x)) b.x = x;
 }
 // How it says good day: a parcel is lying at its mouth, it swallows that, and both hands come down. So he has seen it eat before it hits.
 function sorterHello(f, z, dt) {
@@ -267,11 +283,14 @@ function sorterReach(f, z, k) {
 }
 function sorterRaise(f, z, i) {
   var h = z.hands[i];
+  if (Duo.on) h.who = i ? 1 - z.hands[0].who : Duo.cur;       // two hands and two of them: one for each
   h.s = 1; h.t = 0; h.x = P.x + P.w * 0.5; h.ty = f.y + f.h; h.y = f.y - 40; h.hx = f.x + f.w * 0.5 + (i ? -1 : 1) * f.facing * 120; h.lock = false;
   sorterAim(f, h);
 }
+// Who it is after: with two, the one it was raised for, as long as he is there.
+function sorterMan(k) { return Duo.on && duoIn(k) ? Duo.a[k].P : P; }
 function sorterAim(f, h) {
-  var lo = f.facing < 0 ? World.arena ? (World.arena.gateTx + 2) * TS : 0 : f.x + f.w + 40, hi = f.facing < 0 ? f.x - 40 : World.px;
+  var P = sorterMan(h.who), lo = f.facing < 0 ? World.arena ? (World.arena.gateTx + 2) * TS : 0 : f.x + f.w + 40, hi = f.facing < 0 ? f.x - 40 : World.px;
   h.x = Math.max(lo, Math.min(hi, P.x + P.w * 0.5));
   var y = w4Floor(h.x, P.y + P.h - 6);
   if (y > 0) h.ty = y;
@@ -300,11 +319,14 @@ function sorterHands(f, z, dt) {
       if (h.t >= N.tell) { h.s = 2; h.t = 0; h.hx = h.x; h.y0 = h.y; foeSound(f, 'w04.drop'); }
     } else if (h.s === 2) {
       var u = Math.min(1, h.t / 0.11); h.y = h.y0 + (h.ty - h.y0) * u * u;
-      if (P.x < h.x + 44 && P.x + P.w > h.x - 44 && P.y < h.y && P.y + P.h > h.y - 70 && P.y + P.h < h.ty + 24) playerHurt(N.dmg, P.x + P.w * 0.5 < h.x ? -1 : 1);
+      w4Each(sorterHits, f, h);
       if (u >= 1) sorterSlap(f, z, h);
     } else if (h.s === 3) { if (h.t > 0.65) { h.s = 4; h.t = 0; } }
     else { h.y += (f.y - 30 - h.y) * Math.min(1, dt * 9); h.hx += (f.x + f.w * 0.5 + (i ? -1 : 1) * f.facing * 110 - h.hx) * Math.min(1, dt * 9); if (h.t > 0.4) h.s = 0; }
   }
+}
+function sorterHits(f, h) {
+  if (P.x < h.x + 44 && P.x + P.w > h.x - 44 && P.y < h.y && P.y + P.h > h.y - 70 && P.y + P.h < h.ty + 24) playerHurt(f.num.dmg, P.x + P.w * 0.5 < h.x ? -1 : 1);
 }
 function sorterSlap(f, z, h) {
   h.s = 3; h.t = 0; h.y = h.ty;
@@ -346,6 +368,7 @@ var SORT_SHOT = { dmg: 22, r: 16, life: 3.4, back: true, backDmg: 1, thru: true,
   w4Parcel(x - (q ? 14 : 18), y - (q ? 16 : 13), q ? 28 : 36, q ? 32 : 26, 0, 1);
 } };
 function sorterSpit(f) {
+  var P = sorterMan(f.sorter.shots & 1);                     // at each of them in turn
   var x = sorterMouthX(f) + f.facing * 40, y = sorterMouthY(f), dx = P.x + P.w * 0.5 - x, dy = P.y + P.h * 0.45 - y, d = Math.sqrt(dx * dx + dy * dy) || 1;
   if (dx * f.facing < 40) { dx = f.facing * 40; d = Math.sqrt(dx * dx + dy * dy); }
   shotFire(x, y, dx / d * f.num.shot, dy / d * f.num.shot, 0, SORT_SHOT);

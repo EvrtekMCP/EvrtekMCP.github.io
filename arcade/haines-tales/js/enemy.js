@@ -182,7 +182,7 @@ function foeSize(kind, f, v) {
 
 function foeMaxHp(kind, v, phase) {
   var f = foeAsk(kind, v, phase);
-  return foeVal(f.def.hp, f) | 0;
+  return Math.round((foeVal(f.def.hp, f) | 0) * (Duo.on && f.def.boss ? DUO_BOSS : 1));
 }
 function foeTouchDamage(kind, v) { var f = foeAsk(kind, v); return foeVal(f.def.touch, f) | 0; }
 function foeScore(f) {
@@ -454,10 +454,11 @@ function shotsStep(dt) {
     }
     if (landed && s.kind === 1) bossBombLanded(s);   // a bomb on the ground: every Nth is a bot
     if (landed && s.o.land) s.o.land(s);
-    if (!gone && !s.sent && P.invulnT <= 0 && P.ryeT <= 0 &&
-        s.x + s.r >= P.x && s.x - s.r <= P.x + P.w && s.y + s.r >= P.y && s.y - s.r <= P.y + P.h) {
+    if (!gone && !s.sent && (Duo.on ? duoShot(s) : P.invulnT <= 0 && P.ryeT <= 0 &&
+        s.x + s.r >= P.x && s.x - s.r <= P.x + P.w && s.y + s.r >= P.y && s.y - s.r <= P.y + P.h)) {
       playerHurt(s.dmg, s.vx >= 0 ? 1 : -1);
       gone = true;
+      if (Duo.on) duoRest();
     }
     // A blow that killed him clears the pool under this loop.
     if (i >= Shots.n) break;
@@ -1690,6 +1691,7 @@ function foeUntouchable(f) {
 }
 
 function foesStep(dt) {
+  if (Duo.on) { duoFoes(dt); return; }
   var fdt = dt * powerSlow();
   FoeDt = fdt;
   for (var i = 0; i < Foes.n; i++) if (!decoyLures(Foes.a[i], i, fdt)) foeStep(Foes.a[i], fdt);
@@ -1698,7 +1700,10 @@ function foesStep(dt) {
   foeSolidCheck();
   foeBounceCheck();
   arenaStep();
+  foesTouch();
+}
 
+function foesTouch() {
   // Touching one hurts. Checked after everything has moved, so it cannot depend
   // on which of the two happened to be updated first.
   if (P.invulnT > 0 || P.knockT > 0 || P.ryeT > 0) return;
@@ -1720,6 +1725,7 @@ function foesStep(dt) {
 // Solid from above and only from above, checked after everything has moved. The
 // Postmaster's cap was the first: cornered against a wall you can always go UP,
 // and that is the whole difference between a hard fight and an unfair one.
+var SQUASH = 0.34;           // seconds an enemy (or the other carrier) is out of shape after somebody came down on its head
 function foeSolidCheck() {
   var was = P.onHat;
   P.onHat = -1;
@@ -1733,6 +1739,7 @@ function foeSolidCheck() {
     var rides = f.def.ride && was === i;                 // already on it: it may sink away under him
     if ((wasFeet <= top + 6 && feet >= top) || (rides && Math.abs(feet - top) < TS * 0.75)) {
       if (rides && f.x !== f.px) moveEntity(P, f.x - f.px, 0);
+      if (was !== i && P.vy > 200) f.squashT = SQUASH;     // landed on: it gives a little
       P.y = top - P.h;
       P.vy = 0;
       P.grounded = true;
@@ -1774,7 +1781,7 @@ function foeBounce(f) {
   P.fxStomp = 1;
 
   f.safeT = 0.2;
-  f.squashT = 0.22;
+  f.squashT = SQUASH;
   f.awake = true; f.seen = true; f.forgetT = TUNE.dogForget;
   var stun = f.def.stun === null ? (f.def.boss ? 0 : TUNE.stompStun) : f.def.stun;
   if (f.def.hit && f.def.hit(f, 'stomp', 0, 0)) stun = 0;   // it shrugged that off

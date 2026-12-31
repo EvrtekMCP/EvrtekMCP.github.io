@@ -54,6 +54,14 @@ function w6Floor(x, y, reach) {
   for (var d = 0; d <= reach; d += TS * 0.5) if (tileAt(Math.floor(x / TS), Math.floor((y + d) / TS)) !== EMPTY) return true;
   return false;
 }
+// TWO CARRIERS: an enemy's step has the one it is after as P (duoTarget, js/duo.js). What reaches out and touches is asked for both: is it
+// true of one of them? P is the same one again afterwards.
+function w6Either(fn, a, b, c, d) {
+  if (!Duo.on) return fn(a, b, c, d);
+  for (var k = 0, was = Duo.cur, yes = false; k < 2; k++) if (duoIn(k)) { duoUse(k); if (fn(a, b, c, d)) yes = true; }
+  duoUse(was);
+  return yes;
+}
 // Something heavy going through the others: they pay for it.
 function w6Bowl(f, x, y, w, h, dmg, dir) {
   for (var i = 0; i < Foes.n; i++) {
@@ -100,8 +108,7 @@ var FOE_SNOWROLLER = foeKind({
       f.vt -= dt; if (f.vt <= 0) { f.vt = 0.3; foeSound(f, 'w06.roll'); if (f.hp > 6) feelShake(0.12); }
       if (f.hp >= 5) { snowBurst(f.x + f.facing * 10, f.y, f.w, f.h - 6, f.facing); w6Bowl(f, f.x, f.y, f.w, f.h, 3, f.facing); }
       // He is round: past the corner of his box is a miss.
-      var r = f.h * 0.46, qx = Math.max(P.x - f.x - f.w * 0.5, 0, f.x + f.w * 0.5 - P.x - P.w), qy = Math.max(P.y - f.y - f.h * 0.5, 0, f.y + f.h * 0.5 - P.y - P.h);
-      if (qx * qx + qy * qy > r * r) f.safeT = Math.max(f.safeT, 0.02);
+      if (!w6Either(rollerRound, f)) f.safeT = Math.max(f.safeT, 0.02);
       var past = -w6Mid(f) * f.facing;
       if (f.hitX === f.facing && f.t0 > 0.1) {                          // a wall: off comes the snow
         foeSound(f, 'w06.burst'); w6Puff(f.x + f.w * 0.5 + f.facing * f.w * 0.4, f.y + f.h * 0.5, f.hp, -f.facing); feelHit(0.3, f.x, f.y);
@@ -145,6 +152,10 @@ var FOE_SNOWROLLER = foeKind({
     w6Ball(mx, foot - r, r, 0); w6Ball(mx, foot - f.h * 0.72, r * 0.7, 0); thR(W6.ink, mx - 8, foot - f.h - 6, 16, 10); thR('#c87820', mx + f.facing * 4, foot - f.h * 0.72, f.facing * 12, 3);
   }
 });
+function rollerRound(f) {
+  var r = f.h * 0.46, qx = Math.max(P.x - f.x - f.w * 0.5, 0, f.x + f.w * 0.5 - P.x - P.w), qy = Math.max(P.y - f.y - f.h * 0.5, 0, f.y + f.h * 0.5 - P.y - P.h);
+  return qx * qx + qy * qy <= r * r;
+}
 function rollerStop(f) { f.hp = Math.max(1, Math.min(f.hp, f.n0)); f.s0 = 3; f.t0 = f.num.rest; rollerFit(f); }
 
 // --- Skier ---------------------------------------------------------------------
@@ -257,7 +268,7 @@ var FOE_PLOUGH = foeKind({
       f.vt -= dt; if (f.vt <= 0) { f.vt = 0.26; foeSound(f, 'w06.engine'); }
       var lw = 18 + 30 * f.v0, lh = 24 + 34 * f.v0, lx = f.facing > 0 ? f.x + f.w : f.x - lw;
       if (f.age % 4 === 0) fxDust(lx + lw * 0.5 + f.facing * lw * 0.5, foot, f.facing, 2, '#ffffff');
-      if (P.invulnT <= 0 && P.ryeT <= 0 && P.x < lx + lw && P.x + P.w > lx && P.y < foot && P.y + P.h > foot - lh + 6) { playerHurt(foeVal(f.def.touch, f) | 0, f.facing); w6Puff(lx + lw * 0.5, foot - lh * 0.5, 4, f.facing); }
+      w6Either(ploughLoad, f, lx, lw, lh);
       fx = f.x + f.w * 0.5 + f.facing * (f.w * 0.5 + 10);
       var edge = f.grounded && !w6Floor(fx, foot, TS * 0.8);
       if (edge || f.hitX === f.facing || f.t0 <= 0) {
@@ -301,6 +312,14 @@ var FOE_PLOUGH = foeKind({
     thR(W6.ink, x + 4, foot - 16, f.w - 8, 16); thBox(x + 8, y + 8, f.w - 16, f.h - 22, '#f8b440', '#ffe8a0', '#c87820'); thR(W6.ink, d > 0 ? x + f.w - 8 : x, y + 4, 8, f.h - 4); thR('#b4bcc8', d > 0 ? x + f.w - 6 : x + 2, y + 6, 4, f.h - 8);
   }
 });
+
+// The snow in front of its blade: is he in it?
+function ploughLoad(f, lx, lw, lh) {
+  var foot = f.y + f.h;
+  if (P.invulnT > 0 || P.ryeT > 0 || P.x >= lx + lw || P.x + P.w <= lx || P.y >= foot || P.y + P.h <= foot - lh + 6) return false;
+  playerHurt(foeVal(f.def.touch, f) | 0, f.facing); w6Puff(lx + lw * 0.5, foot - lh * 0.5, 4, f.facing);
+  return true;
+}
 
 // --- Icicle row ----------------------------------------------------------------------
 // Each one is an enemy of its own, hung on the ceiling above where it is placed;

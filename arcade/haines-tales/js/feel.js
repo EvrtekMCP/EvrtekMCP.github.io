@@ -64,6 +64,7 @@ function feelHit(power, x, y) {
   if (!Feel.on || !(power > 0) || !feelNear(x, y)) return;
   if (power > 1) power = 1;
   if (TUNE.hitPause) Feel.hold = Math.max(Feel.hold, Math.round(FEEL_PAUSE_MAX * power));
+  if (Duo.on) Feel.hold = Math.min(Feel.hold, 3);           // one is hit, both would stand still: keep it short
   feelShake(power);
   if (x !== undefined) {
     fxSpark(x, y, 0, 2 + Math.round(power * 9));
@@ -175,6 +176,7 @@ function feelHold(dt) {
     // HIS INPUT IS NEVER SWALLOWED. A buffered press counts its age in real
     // time, and time is standing still, so the press stands still with it.
     inputHold(dt);
+    if (Duo.on) { duoUse(1 - Duo.cur); inputHold(dt); duoRest(); }
     feelFreeze();
     return true;
   }
@@ -185,6 +187,7 @@ function feelHold(dt) {
 // two have to be the same place, or he and the camera tremble while they wait.
 function feelFreeze() {
   P.prevX = P.x; P.prevY = P.y;
+  if (Duo.on) { var q = Duo.a[1 - Duo.cur].P; q.prevX = q.x; q.prevY = q.y; Duo.box.py = Duo.box.y; }
   if (typeof Cam !== 'undefined') { Cam.prevX = Cam.x; Cam.prevY = Cam.y; }
 }
 

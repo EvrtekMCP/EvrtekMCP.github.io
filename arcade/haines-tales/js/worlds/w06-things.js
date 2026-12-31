@@ -11,6 +11,9 @@
 //   round      the end of a stretch that starts again (the Plough King's piste)
 //
 // Speed itself is a slope's `rush` (js/things.js, playerRush in js/player.js).
+//
+// TWO CARRIERS (js/duo.js): a machine's step is given one of them as P, so whatever here touches, throws or moves somebody asks for both.
+// The avalanche is after the last of them, the piste goes round when the last of them has passed.
 
 var W6 = { ink: '#1a1c34', deep: '#7fb2d9', shade: '#a8cce8', snow: '#cfe6f5', white: '#ffffff',
            ice0: '#2c5c94', ice1: '#4c94c4', ice2: '#8cd0e4', ice3: '#d8f8f8',
@@ -67,7 +70,7 @@ var TH_KICKER = thingKind({
   },
   step: function (t, dt) {
     if (t.t0 > 0) t.t0 -= dt;
-    if (P.ride === t) kickerGo(t, P, dt);
+    if (Duo.on) kickerBoth(t, dt); else if (P.ride === t) kickerGo(t, P, dt);
     for (var i = 0; i < Foes.n; i++) if (Foes.a[i].alive && Foes.a[i].ride === t) kickerGo(t, Foes.a[i], dt);
   },
   surface: function (t, s) {
@@ -75,7 +78,7 @@ var TH_KICKER = thingKind({
     s.x0 = t.x; s.x1 = t.x + t.w; s.y0 = up ? foot : top; s.y1 = up ? top : foot;
     s.vx = s.vy = 0; s.oneway = false;
     // A press on the ramp is meant for the lip: it waits (and his knees bend).
-    s.hold = P.ride === t && P.vx * t.num.dir > 200 && !P.crouch;
+    s.hold = Duo.on ? kickerHolds : P.ride === t && P.vx * t.num.dir > 200 && !P.crouch;
     return true;
   },
   mail: function (t, m) { return m.y > surfTop(t.sf, m.x, 0) + 2; },
@@ -113,6 +116,26 @@ function kickerGo(t, e, dt) {
   if (him) { P.runCap = Math.max(P.runCap, Math.abs(P.vx)); P.fxJump = 1; feelHit(0.12, lip, t.y + t.h); }
   thingSfx(t, 'w06.kick');
   fxCloud(lip, t.y + t.h - t.w * 0.5, -d, 4, W6.white); fxDust(lip, t.y + t.h - t.w * 0.5, -d, 4, W6.snow);
+}
+function kickerHolds(e) { return e.vx * e.ride.num.dir > 200 && !e.crouch; }      // with two on it, each for himself
+// Two of them: each is thrown when HE comes to the lip. Whoever is still on the ramp keeps the turn, or the one throw would be given to both (duoThrown).
+// A big one (boost 1.6 and up) throws him further than the widest picture. He went the right way, so it is not he who is lost out there: the one
+// who stayed is sent after him. n0: who is in the air from it, a bit for each.
+function kickerBoth(t, dt) {
+  var k, on = -1, a, b;
+  for (k = 0; k < 2; k++) {
+    if (!duoIn(k)) { t.n0 &= ~(1 << k); continue; }
+    duoUse(k);
+    if (P.ride === t) { kickerGo(t, P, dt); if (P.ride === t) on = k; else if (t.num.boost >= 1.6) t.n0 |= 1 << k; }
+    else if (P.grounded || P.ride) t.n0 &= ~(1 << k);
+  }
+  if (t.n0 && duoIn(0) && duoIn(1)) {
+    k = (Duo.a[0].P.x - Duo.a[1].P.x) * t.num.dir > 0 ? 0 : 1; a = Duo.a[k].P; b = Duo.a[1 - k].P;
+    if (t.n0 >> k & 1 && (Math.abs(a.x - b.x) > duoWide() - TS || Math.abs(a.y + a.h - b.y - b.h) > duoHigh() + TS * 1.5)) { duoGone(1 - k); on = -1; }
+  }
+  if (on >= 0) duoUse(on);
+  a = Duo.box;                                            // and a parcel comes down before the ramp, not in it
+  if (a.on && a.st === BOX_FALL && !a.t && a.x < t.x + t.w && a.x + a.w > t.x && Math.abs(a.floor + a.h - t.y - t.h) < TS * 2) a.x = t.num.dir > 0 ? t.x - a.w - 6 : t.x + t.w + 6;
 }
 
 // --- snowwall: in the way ----------------------------------------------------
@@ -182,8 +205,7 @@ var TH_SNOWGAP = thingKind({
     t.v0 = Math.min(1, t.v0 + dt / 0.4);
     if (t.v0 < 1) return;
     t.s0 = 2;
-    // He was down there: up with the snow, not inside it.
-    if (P.x < t.x + t.w && P.x + P.w > t.x && P.y + P.h > t.y && P.y < t.y + t.h) { P.y = t.y - P.h; P.vy = Math.min(P.vy, 0); }
+    if (Duo.on) duoEach(snowgapLift, t); else snowgapLift(t);
     for (var ty = t.ty; ty < t.ty + t.h / TS; ty++) for (var tx = t.tx; tx < t.tx + t.w / TS; tx++) thingSolid(tx, ty, true);
   },
   draw: function (t, cx, cy) {
@@ -209,6 +231,8 @@ var TH_SNOWGAP = thingKind({
     for (i = 10; i < w - 8; i += 22) w6Ball(x + i, top + 14 + (i % 3) * 7, 5 + (i % 4), 1);
   }
 });
+// He was down there: up with the snow, not inside it.
+function snowgapLift(t) { if (P.x < t.x + t.w && P.x + P.w > t.x && P.y + P.h > t.y && P.y < t.y + t.h) { P.y = t.y - P.h; P.vy = Math.min(P.vy, 0); } }
 function snowgapFill(t) {
   if (t.s0) return false;
   t.s0 = 1; t.v0 = 0; thingSfx(t, 'w06.fill');
@@ -245,20 +269,18 @@ var TH_AVALANCHE = thingKind({
     if (P.x > t.homeX + TS * 2 && P.x < t.homeX + (t.num.ends - 4) * TS) avalancheLoose(t);
   },
   step: function (t, dt) {
-    if (t.s0 === 0) { if (!t.link && P.x > t.homeX && P.x < t.homeX + TS * 12) avalancheLoose(t); return; }
+    if (Duo.on) avalancheLast();
+    if (t.s0 === 0) { if (!t.link && P.x > t.homeX && P.x < t.homeX + TS * (Duo.on ? 40 : 12)) avalancheLoose(t); return; }
     if (t.s0 === 3) { t.v0 += dt * 300; if (t.v0 > 1600) t.v0 = 1600; return; }       // down past the foot of the tallest view
     t.t0 += dt; t.t1 -= dt;
     if (t.t1 <= 0) { t.t1 = 0.42; sfx('w06.rumble', t.x, P.y); feelShake(Math.max(0.08, 0.4 - Math.max(0, P.x - t.x) / (TS * 40))); }
     if (t.s0 === 1) { t.x = P.x - t.num.lead * TS; t.px = t.x; if (t.t0 >= 1) t.s0 = 2; }
     else {
       t.x += t.num.speed * dt;
-      t.x = Math.max(t.x, P.x - t.num.keep * TS);
-      if (P.x < t.x + 26 && P.x + P.w > t.x - TS * 30) {
-        if (t.num.dmg > 0 && P.invulnT <= 0 && P.ryeT <= 0) {
-          playerHurt(t.num.dmg, 1);
-          if (P.hp > 0 && P.knockT > 0) { P.vx = Math.max(620, t.num.speed + 240); P.vy = -560; P.airCap = P.runCap = P.vx; }
-        } else if (P.knockT <= 0) P.vx = Math.max(P.vx, t.num.speed + 80);         // carried on its crest
-      }
+      // The last one down, it has a long way to the other one: it makes up for it at a speed that can be seen coming.
+      t.x = Math.max(t.x, Duo.on ? Math.min(P.x - t.num.keep * TS, t.x + 600 * dt) : P.x - t.num.keep * TS);
+      if (Duo.on) { duoEach(avalancheHits, t); if (duoStopped()) return; avalancheLast(); avalancheParcel(t); }
+      else avalancheHits(t);
       if (t.x > t.homeX + t.num.ends * TS) { t.s0 = 3; feelShake(0.5); }
     }
     t.y = t.py = P.y;
@@ -270,6 +292,30 @@ var TH_AVALANCHE = thingKind({
   },
   drawFront: function (t, cx, cy) { if (t.s0) avalancheDraw(t, Math.round(t.x - cx), cy); }
 });
+function avalancheHits(t) {
+  if (P.x >= t.x + 26 || P.x + P.w <= t.x - TS * 30) return;
+  if (t.num.dmg > 0 && P.invulnT <= 0 && P.ryeT <= 0) {
+    playerHurt(t.num.dmg, 1);
+    if (P.hp > 0 && P.knockT > 0) { P.vx = Math.max(620, t.num.speed + 240); P.vy = -560; P.airCap = P.runCap = P.vx; }
+  } else if (P.knockT <= 0) P.vx = Math.max(P.vx, t.num.speed + 80);         // carried on its crest
+}
+// Two of them: it is after the last one, and he is P. So it comes loose when both have passed it, and comes up behind both.
+function avalancheLast() { if (duoIn(0) && duoIn(1)) duoUse(Duo.a[0].P.x <= Duo.a[1].P.x ? 0 : 1); }
+// A parcel it has gone over is dropped again, ahead of it; one that is on its way down comes in time.
+function avalancheParcel(t) {
+  var b = Duo.box;
+  parcelRun();
+  if (!b.on || b.st === BOX_WAIT || b.st === BOX_OPEN || b.x + b.w > t.x) return;
+  w6Puff(b.x + b.w * 0.5, b.y + b.h * 0.5, 6, 0); b.st = BOX_WAIT; b.t = 0.3; b.far = 0;
+}
+// WHERE NOBODY CAN STOP, a parcel that takes two seconds to come down is dropped again and again behind his back. So it starts only as
+// high up as leaves it down when he gets there. Asked every step; it acts on the one in which the parcel sets off.
+function parcelRun() {
+  var b = Duo.box, p, d;
+  if (!b.on || b.st !== BOX_FALL || b.t > 0 || !duoIn(1 - b.who)) return;
+  p = Duo.a[1 - b.who].P; d = b.x + b.w * 0.5 - p.x - p.w * 0.5;
+  if (p.vx * d > 0 && Math.abs(p.vx) > 250) b.y = b.py = Math.max(b.y, b.floor - 220 * Math.abs(d / p.vx));
+}
 function avalancheLoose(t) { t.s0 = 1; t.t0 = 0; t.t1 = 0; t.x = t.px = P.x - t.num.lead * TS; t.v0 = 0; }
 // Spent, it slumps: a heap of round lumps, lower towards its front, never a wall with its top sawn off. d: px from the front.
 function avalancheCrest(d, sink) {
@@ -283,7 +329,8 @@ function avalancheDraw(t, x, cy) {
     // The picture leans, its foot out in front, and is laid over and over from the top of the view to the bottom. Every piece therefore starts
     // where the one above it ended, and at his own height the front is where it is said to be, whatever piece he is beside. All pieces show the
     // same moment, or the lumps would not meet where one is laid on the next. Behind it, leaning alike, rolls what has come down already.
-    var c = SPR.clips['w06.avalanche'], b = SPR.clips['w06.avbody'], f = Math.floor(a * (c.fps || 8)) % c.frames, n = Math.floor(cy / c.h), at = P.y + P.h, LEAN = 100, L, k, q;
+    var c = SPR.clips['w06.avalanche'], b = SPR.clips['w06.avbody'], f = Math.floor(a * (c.fps || 8)) % c.frames, n = Math.floor(cy / c.h), at, LEAN = 100, L, k, q;
+    if (Duo.on) avalancheLast(); at = P.y + P.h; if (Duo.on) duoRest();
     if (sink) { bx.save(); bx.beginPath(); for (k = -((x % 4 + 4) % 4); k < x + 160; k += 4) bx.rect(k, q = avalancheCrest(k - x, sink), 4, Math.max(0, h - q)); bx.clip(); }
     for (i = n * c.h - cy; i + sink > 0; i -= c.h) n--;
     for (; i < h; i += c.h, n++) {
@@ -332,9 +379,12 @@ var TH_ICEFALL = thingKind({
   signal: function (t, on) { if (on && !t.s0) { t.s0 = 1; thingSfx(t, 'w06.crack'); } },
   step: function (t, dt) {
     if (t.s0 === 0) {
-      if (t.num.speed > 0 && !t.link && P.x + P.w > t.x - 3 && P.x < t.x + t.w + 3 && P.y + P.h > t.y && P.y < t.y + t.h) {
+      if (t.num.speed > 0 && !t.link) {
         // A kick sets it off. So does pushing against it for a moment, or he would stand before a shut door and never learn what it is.
-        t.t0 = P.grounded ? (Input.x * (t.x - P.x) > 0 ? t.t0 + dt : 0) : 1;
+        var how = -1, k;
+        if (!Duo.on) how = icefallTouch(t); else for (k = 0; k < 2; k++) if (duoIn(k)) { duoUse(k); how = Math.max(how, icefallTouch(t)); }
+        if (how < 0) return;
+        t.t0 = how === 2 ? 1 : how ? t.t0 + dt : 0;
         if (t.t0 > 0.35) { t.s0 = 1; t.t0 = 0; sfx('w06.crack', P.x, P.y); }
       }
       return;
@@ -395,6 +445,12 @@ var TH_ICEFALL = thingKind({
     }
   }
 });
+
+// Is he at it? -1 no, 0 he only stands there, 1 he pushes, 2 he is on it.
+function icefallTouch(t) {
+  if (P.x + P.w <= t.x - 3 || P.x >= t.x + t.w + 3 || P.y + P.h <= t.y || P.y >= t.y + t.h) return -1;
+  return !P.grounded ? 2 : Input.x * (t.x - P.x) > 0 ? 1 : 0;
+}
 
 // --- chair: a chairlift ------------------------------------------------------
 var W6_LIFT = ThingKinds[TH_PLATFORM];
@@ -509,16 +565,34 @@ var TH_ROUND = thingKind({
   props: { back: { def: 60, min: 20, max: 300, step: 1, name: 'Back (tiles)' }, up: { def: 0, min: -60, max: 60, step: 1, name: 'And up (tiles)' } },
   step: function (t, dt) {
     if (World.slipY) World.slipY = approach(World.slipY, 0, Math.max(26, Math.abs(World.slipY) * 0.35) * dt);      // the far hills drift home, too slowly to see
-    if (P.x < t.x || P.ride || P.hp <= 0 || !bossesUp()) return;
+    if (Duo.on ? !roundBoth(t) : P.x < t.x || P.ride || P.hp <= 0 || !bossesUp()) return;
     roundShift(-t.num.back * TS, -t.num.up * TS);
   }
 });
+// Two of them: when the LAST one has passed. The first is never further on than the picture is wide, and as far as that the second copy goes.
+// Also before the fight, when one of them has run on alone while the other one comes by post: else he would be at the end of the run, and the boss not there yet.
+function roundBoth(t) {
+  if (World.bossDone || duoStopped() || !World.arena && !bossesUp()) return false;
+  for (var k = 0; k < 2; k++) if (duoIn(k) && Duo.a[k].P.x < t.x) return false;
+  return true;
+}
+// One of the two, moved. What he stood on has its double there too, and he is on that now.
+function roundMan(s, dx, dy) {
+  var p = s.P, r = p.ride, i, t;
+  p.x += dx; p.y += dy; p.prevX += dx; p.prevY += dy; p.safeX += dx; p.safeY += dy; p.footY += dy; s.gy += dy;
+  if (r) for (p.ride = null, i = 0; i < Things.n && !p.ride; i++) { t = Things.a[i]; if (t.def === r.def && t.sf.on && Math.abs(t.x - r.x - dx) < 1 && Math.abs(t.y - r.y - dy) < 1) p.ride = t; }
+  for (i = 0; s.up && i < 24 && blockedBox(p.x, p.y, p.w, p.h); i++) p.y -= 4;
+}
 function roundShift(dx, dy) {
   var i, a, move = function (o) { o.x += dx; o.y += dy; };
-  move(P); P.prevX += dx; P.prevY += dy; P.safeX += dx; P.safeY += dy;
+  if (Duo.on) {
+    for (i = 0; i < 2; i++) roundMan(Duo.a[i], dx, dy);
+    a = Duo.box; if (a.on) { move(a); a.py += dy; a.floor += dy; }
+    if (typeof DuoCam !== 'undefined') { DuoCam.px += dx; DuoCam.pf += dy; }
+  } else { move(P); P.prevX += dx; P.prevY += dy; P.safeX += dx; P.safeY += dy; }
   for (i = 0; i < Foes.n; i++) {
     a = Foes.a[i];
-    if (!a.def.boss && !a.summoned) continue;
+    if (!a.def.boss && !a.summoned || Duo.on && a.def.boss && !a.s1) continue;
     move(a); a.px += dx; a.py += dy; a.ride = null;
     if (a.def.moved) a.def.moved(a, dx, dy);
   }

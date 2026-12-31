@@ -182,12 +182,13 @@ function itemsStep(dt, now) {
       it.bob += TUNE.itemBobRate * dt;
       it.y = it.homeY + Math.sin(it.bob) * TUNE.itemBob;
     }
-    powerPulls(it, dt);
-    if (aabbOverlap(P, it)) {
+    if (Duo.on) duoEach(powerPulls, it, dt); else powerPulls(it, dt);
+    if (Duo.on ? duoTouch(it) : aabbOverlap(P, it)) {
       puff(it.x + it.w * 0.5, it.y + it.h * 0.5, 0, -50 * (TS / 16), 8, PAL.itemGlow);
       itemApply(it.kind, it.paid);
       if (it.kind === IT_LETTER && typeof flowLetter === 'function') flowLetter(it.n);
       itemKill(i); i--;
+      if (Duo.on) duoRest();
     }
   }
 }
@@ -243,12 +244,14 @@ function checkStep(dt) {
       if (c.flag < 1) c.flag = Math.min(1, c.flag + dt * 3.5);
       continue;
     }
+    if (Duo.on && tideShuts(i)) continue;                    // two, up there too early: js/worlds/w05-things.js
     // The flag he starts at is up before he comes. It counts and it saves like any other, but he has not reached anything: no chime, no
     // jingle, no sparkle.
     var home = checkHome(c);
     if (home) c.flag = 1;
-    if (aabbOverlap(P, c)) {
+    if (Duo.on ? duoTouch(c) : aabbOverlap(P, c)) {
       c.hit = true; P.flapped = false;
+      if (Duo.on) { duoRest(); Duo.a[0].P.flapped = Duo.a[1].P.flapped = false; }
       // THE LATEST IN THE LEVEL'S LIST WINS. Walking back to raise a flag you
       // skipped must not move your respawn behind one you have already reached.
       // By list and not by how far right it is, so a level can climb or double back.

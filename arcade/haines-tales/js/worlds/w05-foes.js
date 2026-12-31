@@ -214,6 +214,13 @@ function eelClear(f, m, far) {
   for (var s = 16; s <= far; s += 16) { var p = eelAt(f, m, s); if (isBlocking(tileAt(Math.floor(p.x / TS), Math.floor(p.y / TS)))) return Math.max(28, s - 14); }
   return far;
 }
+function eelBite(f, m) {
+  if (P.invulnT > 0 || P.knockT > 0) return;
+  for (var i = 0, p; i < f.n0; i += 14) {
+    p = eelAt(f, m, i);
+    if (p.x > P.x - 6 && p.x < P.x + P.w + 6 && p.y > P.y - 6 && p.y < P.y + P.h + 6) { playerHurt(15, P.x + P.w * 0.5 < p.x ? -1 : 1); return; }
+  }
+}
 
 var FOE_EEL = foeKind({
   id: 'eel', name: 'PIPE EEL', w: 1, h: 0.9, hp: 3, score: 180, flies: true, heavy: true, stun: 0, col: '#2c6e6b',
@@ -222,7 +229,7 @@ var FOE_EEL = foeKind({
   vars: { up: { name: 'PIPE EEL, UPWARD' } },
   revive: function (f) { f.n0 = 10; f.t0 = f.num.wait; eelBox(f); },
   step: function (f, dt) {
-    var n = f.num, m = eelMouth(f), up = eelUp(f), seen = w5Seen(f, dt, n.reach + 1), i, p;
+    var n = f.num, m = eelMouth(f), up = eelUp(f), seen = w5Seen(f, dt, n.reach + 1);
     var dx = P.x + P.w * 0.5 - m.x, dy = P.y + P.h * 0.5 - m.y, front = up ? Math.abs(dx) < TS * 4 : dx * m.dx > -TS && Math.abs(dy) < TS * 4;
     f.vx = f.vy = 0; f.facing = f.faceHome;
     if (f.s0 === 0) {
@@ -249,10 +256,7 @@ var FOE_EEL = foeKind({
     } else { f.n0 = approach(f.n0, 0, 200 * dt); f.t0 -= dt; if (f.t0 <= 0) { f.s0 = 0; f.t0 = 0; } }
     eelBox(f);
     // Bent, its box is only the head. The rest of it bites as well.
-    if (f.v0 && f.s0 >= 2 && f.s0 <= 4 && P.invulnT <= 0 && P.knockT <= 0) for (i = 0; i < f.n0; i += 14) {
-      p = eelAt(f, m, i);
-      if (p.x > P.x - 6 && p.x < P.x + P.w + 6 && p.y > P.y - 6 && p.y < P.y + P.h + 6) { playerHurt(15, P.x + P.w * 0.5 < p.x ? -1 : 1); break; }
-    }
+    if (f.v0 && f.s0 >= 2 && f.s0 <= 4) w5Both(eelBite, f, m);
   },
   hit: function (f, how) {
     if (how === 'blast') { f.s0 = 3; f.t0 = 1.5; f.n0 = Math.max(f.n0, Math.min(eelClear(f, eelMouth(f), 96), 96)); foeSound(f, 'w05.zap'); return; }   // out it falls, limp
@@ -326,22 +330,27 @@ function eelPaint(f, cx, cy) {
 // --- BELL BUOY ----------------------------------------------------------------------------
 // s0: 0 bobbing, 1 tipping over, 2 it rings, 3 getting its breath. t1 how far the ring has got, 0 to 1.
 
+function buoyRode(f) { return P.onHat >= 0 && Foes.a[P.onHat] === f; }
+function buoyRidden(f) { return Duo.on ? (duoIn(0) && Foes.a[Duo.a[0].P.onHat] === f) || (duoIn(1) && Foes.a[Duo.a[1].P.onHat] === f) : buoyRode(f); }
+// The ring has got this far: it throws whoever it meets, each of them once (n0, a bit for each).
+function buoyRing(f, n) {
+  var bx0 = f.x + f.w * 0.5, by = f.y + 6, nx = Math.max(P.x, Math.min(P.x + P.w, bx0)), ny = Math.max(P.y, Math.min(P.y + P.h, by)), one = Duo.on && Duo.cur ? 2 : 1;
+  var d = Math.sqrt((nx - bx0) * (nx - bx0) + (ny - by) * (ny - by));
+  if (f.n0 & one || d >= n.ring * TS * Math.min(1, f.t1)) return;
+  f.n0 |= one;
+  var dir = buoyRode(f) ? (P.facing < 0 ? 1 : -1) : P.x + P.w * 0.5 < bx0 ? -1 : 1;
+  if (playerHurt(n.dmg, dir)) { P.onHat = -1; P.vy = -470; P.vx = dir * 390; P.airJumps = TUNE.airJumps | 0; }
+}
 var FOE_BUOY = foeKind({
   id: 'buoy', name: 'BELL BUOY', w: 1.6, h: 2.3, hp: 4, touch: 0, score: 150, heavy: true, stomp: 'solid', brim: -8, wake: 1100, col: '#a03038',
   num: { wait: 2.0, tell: 1.02, ring: 2.3, rest: 0.95, dmg: 10 },
   revive: function (f) { f.t0 = f.num.wait * 0.6; },
   step: function (f, dt) {
-    var n = f.num, seen = w5Seen(f, dt, 12), rode = P.onHat >= 0 && Foes.a[P.onHat] === f;
+    var n = f.num, seen = w5Seen(f, dt, 12), rode = buoyRidden(f);
     f.v1 = approach(f.v1, rode ? 7 : 0, 60 * dt);
     if (f.s0 === 2) {
       f.t1 += dt / 0.3;
-      var bx0 = f.x + f.w * 0.5, by = f.y + 6, nx = Math.max(P.x, Math.min(P.x + P.w, bx0)), ny = Math.max(P.y, Math.min(P.y + P.h, by));
-      var d = Math.sqrt((nx - bx0) * (nx - bx0) + (ny - by) * (ny - by));
-      if (!f.n0 && d < n.ring * TS * Math.min(1, f.t1)) {
-        f.n0 = 1;
-        var dir = rode ? (P.facing < 0 ? 1 : -1) : P.x + P.w * 0.5 < bx0 ? -1 : 1;
-        if (playerHurt(n.dmg, dir)) { P.onHat = -1; P.vy = -470; P.vx = dir * 390; P.airJumps = TUNE.airJumps | 0; }
-      }
+      w5Both(buoyRing, f, n);
       if (f.t1 >= 1.4) { f.s0 = 3; f.t0 = n.rest; }
     }
     if (!w5Float(f, dt, 20 + f.v1)) {                          // aground: it leans on its side and says nothing
@@ -389,11 +398,25 @@ var FOE_BUOY = foeKind({
 function anglerTip(f) { return { x: f.x + f.w * 0.5 + f.facing * (f.s0 === 1 ? -22 : 40), y: f.y + (f.s0 === 1 ? -4 : 10) }; }
 function anglerRest(f, t) { f.s0 = 5; f.t0 = t || f.num.rest; }
 
+// WITH TWO CARRIERS the hook takes whoever it meets, and from then on it is about him (vt: his number and one) until he is off it,
+// whoever is nearer. The other one's letter frees him as well as his own.
+function anglerBite(f) {
+  if (f.s0 !== 2 || P.invulnT > 0 || P.knockT > 0 || P.ryeT > 0 || f.n0 <= P.x - 13 || f.n0 >= P.x + P.w + 13 || f.n1 <= P.y - 11 || f.n1 >= P.y + P.h + 9) return;
+  f.s0 = 3; f.t0 = 1.5; f.t1 = 0; f.vt = Duo.cur + 1; P.onHat = -1; foeSound(f, 'w05.reel'); feelHit(0.3, f.n0, f.n1);
+}
+function anglerHis(f) {
+  if (!Duo.on || Decoy.swap || f.s0 !== 3) return;
+  if (duoIn(f.vt - 1)) duoUse(f.vt - 1); else anglerRest(f);
+}
+function anglerFree(f) {                       // he keeps his speed
+  P.airCap = Math.max(P.airCap, Math.abs(P.vx)); P.vy = Math.min(P.vy, -260);
+}
 var FOE_ANGLER = foeKind({
   id: 'angler', name: 'ANGLER', w: 1.8, h: 2.2, hp: 5, score: 250, heavy: true, stun: 0.9, wake: 1100, col: '#f8b440',
   num: { wait: 0.7, tell: 1.02, air: 0.62, g: 1300, reel: 560, rest: 1.05, reach: 9.5, dmg: 15 },
   revive: function (f) { f.t0 = f.num.wait; },
   step: function (f, dt) {
+    anglerHis(f);
     var n = f.num, seen = w5Seen(f, dt, n.reach), px = P.x + P.w * 0.5, py = P.y + P.h * 0.45, tip, i, d;
     f.vx *= 0.9;
     if (f.s0 === 0) {
@@ -412,9 +435,7 @@ var FOE_ANGLER = foeKind({
         f.v1 += n.g * dt; f.n0 += f.v0 * dt; f.n1 += f.v1 * dt;
         if (isBlocking(tileAt(Math.floor(f.n0 / TS), Math.floor(f.n1 / TS)))) { f.t1 = 0.25; f.t0 = 0.25; foeSound(f, 'w05.ding'); }
         for (i = 0; i < Toss.n; i++) if (Math.abs(Toss.a[i].x - f.n0) < 22 && Math.abs(Toss.a[i].y - f.n1) < 22) { tossKill(i); f.s0 = 4; f.s2 = 1; foeSound(f, 'w05.cast'); break; }
-        if (f.s0 === 2 && P.invulnT <= 0 && P.knockT <= 0 && P.ryeT <= 0 && f.n0 > P.x - 13 && f.n0 < P.x + P.w + 13 && f.n1 > P.y - 11 && f.n1 < P.y + P.h + 9) {
-          f.s0 = 3; f.t0 = 1.5; f.t1 = 0; P.onHat = -1; foeSound(f, 'w05.reel'); feelHit(0.3, f.n0, f.n1);
-        }
+        w5Both(anglerBite, f);
       }
       if (f.s0 === 2 && f.t0 <= 0) { f.s0 = 4; f.s2 = 0; }
     } else if (f.s0 === 3) {
@@ -438,7 +459,11 @@ var FOE_ANGLER = foeKind({
     if (!w5Float(f, dt, 12)) foeGravity(f, dt, TUNE.dogGravity);
   },
   hit: function (f, how) {
-    if (f.s0 === 3) { foeSound(f, 'w05.snap'); P.airCap = Math.max(P.airCap, Math.abs(P.vx)); P.vy = Math.min(P.vy, -260); fxPaper(f.n0, f.n1, f.facing, 3); }   // he lets go, and he keeps his speed
+    if (f.s0 === 3) {                                       // he lets go
+      var was = Duo.cur;
+      foeSound(f, 'w05.snap'); anglerHis(f); if (f.s0 === 3) anglerFree(f); if (Duo.on) duoUse(was);
+      fxPaper(f.n0, f.n1, f.facing, 3);
+    }
     if (f.s0 !== 5) anglerRest(f, how === 'stomp' ? 0.6 : 0.8);
   },
   anim: function (f) {

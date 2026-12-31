@@ -61,6 +61,8 @@ function openingAwning(f, k) {
 }
 function openingCork(f) { return f.y + f.h - (f.s0 === 10 ? 62 : f.s0 === 8 || f.s0 === 11 ? 92 : 106); }
 
+// A paw comes down at q, on whoever is there.
+function openingSlap(f, q) { if (P.x < q + OP_PAW - 6 && P.x + P.w > q - OP_PAW + 6 && P.y + P.h > Op.floor - 58) playerHurt(f.num.paw, w2Mid(P) >= q ? 1 : -1); }
 function stepOpening(f, dt) {
   var n = f.num, px = w2Mid(P), mid = w2Mid(f), i, t, want = OP_FLOAT, drift = 0, side = px >= mid ? 1 : -1;
   if (f.t0 > 0) f.t0 -= dt;
@@ -88,7 +90,7 @@ function stepOpening(f, dt) {
     for (i = 0; i < 2; i++) {
       var q = i ? f.n1 : f.n0;
       if (was < 1 && f.v1 >= 1) { fxCloud(q - 24, Op.floor, -1, 3); fxCloud(q + 24, Op.floor, 1, 3); fxChips(q, Op.floor - 4, 3, W2.stoneL); }
-      if (f.t0 > n.stuck - OP_STRIKE - 0.1 && f.v1 > 0.6 && P.x < q + OP_PAW - 6 && P.x + P.w > q - OP_PAW + 6 && P.y + P.h > Op.floor - 58) playerHurt(n.paw, px >= q ? 1 : -1);
+      if (f.t0 > n.stuck - OP_STRIKE - 0.1 && f.v1 > 0.6) w2Each(openingSlap, f, q);
     }
     if (was < 1 && f.v1 >= 1) { feelShake(0.8); sfx('w02.slam', f.n0, Op.floor); }
     if (f.t0 < n.stuck - 0.5) w2OpPuff(f);
@@ -101,8 +103,10 @@ function stepOpening(f, dt) {
     if (f.s0 === 4) {
       if (f.vt > 0) f.vt -= dt; else { foeSound(f, 'w02.inhale'); f.vt = 0.72; }
       // The wind: along the street, harder and harder. He can outrun it, not stand in it.
-      var d = (px - mid) * f.facing;
-      if (d > 0 && d < TS * 20) moveEntity(P, -f.facing * Math.min(1, gone / 0.7) * (P.grounded ? n.pull : n.pull * 1.15) * dt, 0);
+      w2Each(function () {
+        var d = (w2Mid(P) - mid) * f.facing;
+        if (d > 0 && d < TS * 20) moveEntity(P, -f.facing * Math.min(1, gone / 0.7) * (P.grounded ? n.pull : n.pull * 1.15) * dt, 0);
+      });
       if (f.t0 <= 0) { openingTo(f, 5, 0); f.t2 = 0; }
     } else if (!foeTell(f, n.tell)) { openingTo(f, 6, 1.5); f.t2 = 0; }
   } else if (f.s0 === 6) {
@@ -129,7 +133,7 @@ function stepOpening(f, dt) {
     // Its speed towards its shadow. It does not move by this; whoever looks ahead reads it (tools/bots.js), as he reads the shadow.
     if (f.t0 > 0) { f.vx = (f.n1 - f.n0) / n.air; f.vy = (Op.floor - f.y - f.h) / Math.max(dt, f.t0); } else f.vx = f.vy = 0;
     if (f.t0 <= 0) {
-      var soft = openingSoft(f) || f.def.touch(f) > 0;    // on him, not on the stones
+      var soft = openingSoft(f) || w2Each(f.def.touch, f);    // on him, not on the stones
       f.t2++; feelShake(soft ? 0.35 : 0.9); foeSound(f, soft ? 'w02.boing' : 'w02.slam'); if (!soft) fxRing(w2Mid(f), Op.floor, 130, W2.creamL);
       for (i = 0; i < (soft ? 2 : 5); i++) { fxCloud(w2Mid(f) - 60 - i * 8, Op.floor, -1, 2); fxCloud(w2Mid(f) + 60 + i * 8, Op.floor, 1, 2); }
       for (i = 0; i < Things.n; i++) if (Things.a[i].kind === TH_WINDAWNING && !Things.a[i].s0) awnWhump(Things.a[i]);

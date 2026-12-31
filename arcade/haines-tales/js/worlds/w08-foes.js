@@ -137,11 +137,15 @@ function cabinetSeen(f) {
   return dx * P.facing > -6 && Math.abs(dx) < 16 * TS && Math.abs(P.y + P.h - f.y - f.h) < 9 * TS &&
     (Math.abs(dx) < TS * 2 || hasLineOfSight(P.x + P.w * 0.5, P.y + 16, w8Mid(f), f.y + 20));
 }
+function cabinetHits(f) {      // the drawer, on its way out
+  var x0 = f.facing > 0 ? w8Mid(f) : w8Mid(f) - 54, foot = f.y + f.h;
+  if (P.x < x0 + 54 && P.x + P.w > x0 && P.y < foot - 49 && P.y + P.h > foot - 74) playerHurt(f.num.hurt, f.facing);
+}
 function cabinetStep(f, dt) {
   var n = f.num, dx = P.x + P.w * 0.5 - w8Mid(f), far = Math.abs(dx), was = f.s0;
   f.vx = 0;
   if (f.s0 < 2) {
-    if (isLit(w8Mid(f), f.y + f.h * 0.4) || cabinetSeen(f) || !w8Near(f, n.range, 4)) f.s0 = 0;
+    if (isLit(w8Mid(f), f.y + f.h * 0.4) || w8Any(cabinetSeen, f) || !w8Near(f, n.range, 4)) f.s0 = 0;
     else {
       f.facing = dx >= 0 ? 1 : -1; f.s0 = 1;
       if (far < n.reach && Math.abs(P.y + P.h - f.y - f.h) < TS * 2) f.s0 = 2;
@@ -157,8 +161,7 @@ function cabinetStep(f, dt) {
     f.t0 -= dt;
     if (f.t0 > n.open - 0.14) {
       f.vx = f.facing * 190;
-      var x0 = f.facing > 0 ? w8Mid(f) : w8Mid(f) - 54, foot = f.y + f.h;
-      if (P.x < x0 + 54 && P.x + P.w > x0 && P.y < foot - 49 && P.y + P.h > foot - 74) playerHurt(n.hurt, f.facing);
+      w8Any(cabinetHits, f);
     }
     if (f.t0 <= 0) { f.s0 = 4; f.t0 = 0.35; foeSound(f, 'w08.creak'); }
   } else { f.t0 -= dt; if (f.t0 <= 0) f.s0 = 0; }
@@ -274,6 +277,7 @@ var FOE_SNUFFER = foeKind({
 // s0: 0 drifting, 1 folding itself, 2 the swoop, 3 unfolding, 4 crumpled: it flew into the light
 // s2 1 while it is solid. Only one of them swoops at a time, and never two within `gap` seconds.
 var GhostTurn = { t: 0, at: 0 };
+function ghostHits(f) { return aabbOverlap(P, f) && playerHurt(f.num.hurt, f.facing); }
 function ghostStep(f, dt) {
   var n = f.num, mx = w8Mid(f), my = f.y + f.h * 0.5, px = P.x + P.w * 0.5, py = P.y + P.h * 0.45, i, q, near;
   f.t2 = isLit(mx, my, true) ? 0.2 : f.t2 - dt;
@@ -307,7 +311,7 @@ function ghostStep(f, dt) {
     f.dropThrough = true; moveEntity(f, f.vx * dt, f.vy * dt); f.grounded = false;
     if (f.hitY === 1 && f.t0 > 0) f.t0 = 0;
     if (f.s2) { f.s0 = 4; f.t0 = n.open; f.vx *= 0.35; foeSound(f, 'w08.crumple'); fxPaper(mx, my, f.facing, 5); return; }
-    if (!f.n1 && aabbOverlap(P, f) && playerHurt(n.hurt, f.facing)) f.n1 = 1;
+    if (!f.n1 && w8Any(ghostHits, f)) f.n1 = 1;
     if (f.t1 <= 0 || f.hitX) { f.s0 = 3; f.t0 = n.rest; }
   } else if (f.s0 === 3) {
     f.vx *= 0.92; f.vy += (22 - f.vy) * dt * 4; f.dropThrough = false; moveEntity(f, f.vx * dt, f.vy * dt);
@@ -344,25 +348,53 @@ var FOE_PAPERGHOST = foeKind({
 // --- Echo --------------------------------------------------------------------
 // Where he has been, one entry a tick, kept only while an Echo is up. `cut` counts the times it broke off:
 // he died, or was put somewhere, and nobody can follow that.
+// Two carriers have a past each, and an Echo follows the one who woke it (f.who), whoever is nearer: Past is the one of whom it is about (echoOf).
 var PAST_N = 256;
-var Past = { n: 0, cut: 0, x: new Float32Array(PAST_N), y: new Float32Array(PAST_N), h: new Float32Array(PAST_N), f: new Int8Array(PAST_N),
-  fr: new Uint8Array(PAST_N), ax: new Int8Array(PAST_N), ay: new Int8Array(PAST_N), toss: new Uint8Array(PAST_N), clip: new Array(PAST_N), thrown: 0 };
+function pastMake() {
+  return { n: 0, cut: 0, x: new Float32Array(PAST_N), y: new Float32Array(PAST_N), h: new Float32Array(PAST_N), f: new Int8Array(PAST_N),
+    fr: new Uint8Array(PAST_N), ax: new Int8Array(PAST_N), ay: new Int8Array(PAST_N), toss: new Uint8Array(PAST_N), clip: new Array(PAST_N), thrown: 0, cd: 0 };
+}
+W8.past = [pastMake(), pastMake()];
+var Past = W8.past[0];
+function echoOf(f) { Past = W8.past[Duo.on ? f.who | 0 : 0]; }
 function pastKeep() {
   var i = Past.n & (PAST_N - 1), j = (Past.n - 1) & (PAST_N - 1);
   if (Past.n && (Math.abs(P.x - Past.x[j]) > TS * 3 || Math.abs(P.y - Past.y[j]) > TS * 4)) { Past.cut++; Past.n = 0; i = 0; }
   Past.x[i] = P.x; Past.y[i] = P.y; Past.h[i] = P.h; Past.f[i] = P.facing; Past.ax[i] = P.aimX; Past.ay[i] = P.aimY;
   Past.clip[i] = P.anim ? P.anim.clip : 'carrier.run'; Past.fr[i] = P.anim ? P.anim.frame : 0;
-  Past.toss[i] = P.thrown !== Past.thrown ? 1 : 0; Past.thrown = P.thrown;
+  Past.toss[i] = (Duo.on ? P.tossCd > Past.cd : P.thrown !== Past.thrown) ? 1 : 0; Past.thrown = P.thrown; Past.cd = P.tossCd;      // two count their letters together
   Past.n++;
 }
-function echoFirst(f) { for (var i = 0; i < Foes.n; i++) if (Foes.a[i].alive && Foes.a[i].kind === f.kind && Foes.a[i].s0 > 0) return Foes.a[i] === f; return true; }
+function echoFirst(f) { for (var i = 0; i < Foes.n; i++) if (Foes.a[i].alive && Foes.a[i].kind === f.kind && Foes.a[i].s0 > 0 && (!Duo.on || Foes.a[i].who === f.who)) return Foes.a[i] === f; return true; }
+// Jumping over it wakes it too: where doors wait for its feet, a puddle left asleep would lock him in.
+function echoWoken(f) {
+  if (!(w8Near(f, 2.6, 2) || (!P.grounded && P.y + P.h < f.y + f.h && w8Near(f, 2.6, 7)))) return false;
+  if (Duo.on) f.who = Duo.cur;
+  return true;
+}
+function echoMeets(f) { return P.knockT > 0 && aabbOverlap(P, f); }
+// Does he stand where it will be within its warning?
+function echoNears(f) {
+  for (var k = 2, i; k <= f.num.tell * 60; k += 4) {
+    i = (f.n0 + k) & (PAST_N - 1);
+    if (Past.x[i] < P.x + P.w && Past.x[i] + 28 > P.x && Past.y[i] < P.y + P.h && Past.y[i] + Past.h[i] > P.y) return true;
+  }
+  return false;
+}
 
 // s0: 0 a puddle of ink, 1 it rises (that is the wind-up), 2 on his heels, 3 splashed, 4 a puddle running after him
 // n0 where in the past it is, n1 the tick it is following, s2 Past.cut when it began, t1 a letter it is about to throw
 function echoStep(f, dt) {
+  if (!Duo.on) { echoOf(f); echoGoes(f, dt, false); return; }
+  var me = Duo.cur, gone = f.s0 > 0 && !duoIn(f.who);              // whom it followed is down: it has nobody
+  if (f.s0 > 0 && !gone) duoUse(f.who);
+  echoOf(f); echoGoes(f, dt, gone);
+  duoUse(duoStopped() ? Duo.rest : me);
+}
+function echoGoes(f, dt, gone) {
   var n = f.num, late = Math.round(n.late * 60), i, k, soon;
-  if (f.s0 > 0 && echoFirst(f)) pastKeep();
-  if (f.s0 > 0 && (f.s2 !== Past.cut || Math.abs(f.x - f.homeX) > (f.leash || n.leash * TS))) {
+  if (f.s0 > 0 && !gone && echoFirst(f)) pastKeep();
+  if (f.s0 > 0 && (gone || f.s2 !== Past.cut || Math.abs(f.x - f.homeX) > (f.leash || n.leash * TS))) {
     // He is gone, or too far from home. It soaks into the floor, and is where it was put.
     if (f.s0 === 2) fxChips(w8Mid(f), f.y + f.h - 8, 8, '#2c1c38');
     f.s0 = 0; f.x = f.px = f.homeX; f.y = f.py = f.homeY; f.h = 80; f.t0 = 0.5;
@@ -370,8 +402,7 @@ function echoStep(f, dt) {
   if (f.t2 > 0) f.t2 -= dt;
   if (f.s0 === 0) {
     if (f.t0 > 0) f.t0 -= dt;
-    // Jumping over it wakes it too: where doors wait for its feet, a puddle left asleep would lock him in.
-    else if (w8Near(f, 2.6, 2) || (!P.grounded && P.y + P.h < f.y + f.h && w8Near(f, 2.6, 7))) { if (echoFirst(f)) { Past.n = 0; Past.thrown = P.thrown; } f.s0 = 1; f.s2 = Past.cut; f.n1 = 0; foeSound(f, 'w08.ink'); }
+    else if (echoWoken(f) || w8Any(echoWoken, f)) { echoOf(f); if (Duo.on) duoUse(f.who); if (echoFirst(f)) { Past.n = 0; Past.thrown = P.thrown; } f.s0 = 1; f.s2 = Past.cut; f.n1 = 0; foeSound(f, 'w08.ink'); }
     return;
   }
   if (f.s0 === 1) {
@@ -394,12 +425,9 @@ function echoStep(f, dt) {
   if (f.s0 === 4) { if (!foeTell(f, n.tell)) { f.s0 = 2; f.t2 = 0.8; } return; }
 
   // The touch: it burst on him.
-  if (P.knockT > 0 && aabbOverlap(P, f)) { echoSplash(f); return; }
+  if (w8Any(echoMeets, f)) { echoSplash(f); return; }
   // What is coming? His own last second and a half says so exactly: if where he stands now is on it, warn.
-  for (soon = false, k = 2; k <= n.tell * 60 && !soon; k += 4) {
-    i = (f.n0 + k) & (PAST_N - 1);
-    soon = Past.x[i] < P.x + P.w && Past.x[i] + 28 > P.x && Past.y[i] < P.y + P.h && Past.y[i] + Past.h[i] > P.y;
-  }
+  soon = w8Any(echoNears, f);
   i = (f.n0 + Math.round(n.tell * 60)) & (PAST_N - 1);
   if (n.throws && f.t2 <= 0 && f.t1 <= 0 && Past.toss[i]) { f.t1 = n.tell; f.v0 = Past.ax[i]; f.v1 = Past.ay[i]; }
   if (soon || f.t1 > 0) { if (!(f.vs && f.tellT <= 0) && !foeTell(f, n.tell)) f.vs = 1; } else f.vs = 0;
@@ -440,6 +468,7 @@ var FOE_ECHO = foeKind({
   dead: function (f) { f.dieT = 0.02; echoSplash(f); lightFlare(w8Mid(f), f.y + 40, TS * 5, 0.5); },
   anim: function () { return 'carrier.idle'; },
   paint: function (f, cx, cy) {
+    echoOf(f);
     var up = f.s0 === 1 || f.s0 === 4 ? foeTelling(f) : f.s0 === 2 ? 1 : 0, i = f.s0 === 1 ? (Past.n - 1) & (PAST_N - 1) : f.n0;
     if (up < 1) echoPuddle(f, cx, cy, f.s0 === 3 ? 1 : 0.4 + up * 0.6);
     if (up <= 0) return true;
@@ -457,7 +486,7 @@ var FOE_ECHO = foeKind({
     return true;
   },
   shine: function (f) { if (f.s0) w8Rub(w8Mid(f), f.y + f.h * 0.5, 84, f.s0 === 2 ? 0.7 : 0.45); else w8Rub(w8Mid(f), f.y + f.h, 46, 0.4); },
-  eyes: function (f, cx, cy) { if (f.s0 === 2 && /idle|run|walk/i.test(Past.clip[f.n0] || '')) w8Eyes(w8Mid(f) - cx + f.facing * 7, f.y - cy + (f.h < 60 ? 10 : 15), 4, '#d8e4ff', 4); }
+  eyes: function (f, cx, cy) { echoOf(f); if (f.s0 === 2 && /idle|run|walk/i.test(Past.clip[f.n0] || '')) w8Eyes(w8Mid(f) - cx + f.facing * 7, f.y - cy + (f.h < 60 ? 10 : 15), 4, '#d8e4ff', 4); }
 });
 
 // --- The archive's mailbox bot -----------------------------------------------

@@ -76,6 +76,7 @@ function scrTime(s) {                                 // hours and minutes, for 
   var m = Math.floor(s / 60), h = Math.floor(m / 60);
   return h ? h + ' H ' + (m % 60) + ' MIN' : m + ' MIN';
 }
+function scrWho(d) { return d.name2 ? d.name + ' & ' + d.name2 : d.name; }
 function scrWhere(d) {
   var i = campaignIndex(d.at.level), R = campaignRoute();
   if (i < 0 && d.finished) return 'ALL DELIVERED';
@@ -103,19 +104,29 @@ Screens.title = {
 Screens.menu = {
   open: function () {
     var n = saveLatest(), it = [], p = n >= 0 ? savePeek(n) : null;
-    this.slot = n; this.in = 0;
+    this.slot = n; this.in = 0; this.two = null;
+    if (Duo.on) {                                              // the two of them, with places of their own
+      if (p) it.push({ k: 'continue', t: 'CONTINUE', s: scrWhere(p.d) });
+      it.push({ k: 'new', t: 'NEW GAME' }, { k: 'load', t: 'LOAD' }, { k: 'one', t: 'ONE PLAYER' });
+      this.list = uiList(it, 'continue'); return;
+    }
     if (p) it.push({ k: 'continue', t: 'CONTINUE', s: scrWhere(p.d) });
-    it.push({ k: 'new', t: 'NEW GAME' }, { k: 'load', t: 'LOAD' }, { k: 'options', t: 'OPTIONS' });
+    it.push({ k: 'new', t: 'NEW GAME' }, this.two = { k: 'join', t: 'TWO PLAYERS' }, { k: 'load', t: 'LOAD' }, { k: 'options', t: 'OPTIONS' });
+    this.pads();
     this.list = uiList(it, 'continue');
   },
+  // Two pads, or one and the keyboard. A browser shows a pad only once a button on it was pressed.
+  pads: function () { if (this.two) { this.two.off = !duoReady();  } },
   step: function () {
     this.in++;
+    this.pads();
     var k = uiListStep(this.list);
+    if (Duo.on && (k === 'back' || k === 'one')) { sfx('menu'); duoStop(); this.open(); return; }
     if (k === 'back') return;                                  // there is nothing behind the title
     if (k === 'continue') { sfx('start'); flowContinue(this.slot); }
     else if (k === 'new') {
       sfx('menu');
-      if (saveFreeSlot() >= 0) flowOpen('name', saveFreeSlot()); else flowOpen('slots', 'new');
+      if (saveFreeSlot() >= 0) flowOpen(Duo.on ? 'names' : 'name', saveFreeSlot()); else flowOpen('slots', 'new');
     } else if (k) { sfx('menu'); flowOpen(k === 'load' ? 'slots' : k); }
   },
   draw: function (c) {
@@ -124,6 +135,7 @@ Screens.menu = {
     var k = Math.min(1, this.in / 8), slide = Math.round((1 - k) * (1 - k) * 60);
     uiPanel(c, x, y + slide, w, h);
     uiListDraw(c, this.list, x + 8, y + slide + 8, w - 16, lh, 3);
+    if (this.two && this.two.off && !Touch.on && !Save.blocked) uiTextS(c, 'TWO PLAYERS? PLUG IN A CONTROLLER AND PRESS A BUTTON ON IT', view.w / 2, view.h - 6, 2, UI_C.gold, 'center');
     if (Save.blocked) uiTextS(c, 'THIS BROWSER KEEPS NO SAVES. COPY YOURS AS TEXT BEFORE YOU GO.', view.w / 2, view.h - 6, 2, UI_C.gold, 'center');
   }
 };
@@ -157,7 +169,7 @@ Screens.slots = {
     var n = +k.slice(1), p = this.p[n];
     sfx('menu');
     if (Save.undo[n]) { saveUndo(n); this.read(k); return; }
-    if (p.state === 'empty') { flowOpen('name', n); return; }
+    if (p.state === 'empty') { flowOpen(Duo.on ? 'names' : 'name', n); return; }
     flowOpen('slotbox', { n: n, p: p, mode: this.mode, done: function () { self.read(k); } });
   },
   draw: function (c) {
@@ -183,7 +195,7 @@ Screens.slots = {
       else {
         var q = scrCount(p.d), at = campaignRoute()[Math.max(0, campaignIndex(p.d.at.level))];
         scrStamp(c, rx + 22, y + 14, sw, 62, p.d.finished && campaignIndex(p.d.at.level) < 0 ? 9 : at.w, q.done > 0);
-        uiText(c, p.d.name, tx, y + 40, 4, ink);
+        uiText(c, scrWho(p.d), tx, y + 40, uiSize(scrWho(p.d), 4, w - 350), ink);
         var note = p.state === 'copy' ? 'DAMAGED. THIS IS THE COPY BEFORE.' : scrWhere(p.d);
         uiText(c, note, tx, y + 74, Math.min(S, uiSize(note, S, w - 350)), p.state === 'copy' ? UI_C.red : UI_C.rust);
         uiText(c, q.done + '/' + q.all + ' LEVELS', rx - 38, y + 34, S, ink, 'right');
@@ -211,9 +223,9 @@ Screens.slotbox = {
     else if (k === 'copy') uiTextBox('Your save, as text', saveToText(a.p.d), 'Copy', uiCopy);
     else {
       var over = k === 'over';
-      flowOpen('ask', { t: (over ? 'START OVER ON ' : 'ERASE ') + (a.p.d ? a.p.d.name : 'IT') + '?', yes: over ? 'START OVER' : 'ERASE', no: 'KEEP IT', fn: function () {
+      flowOpen('ask', { t: (over ? 'START OVER ON ' : 'ERASE ') + (a.p.d ? scrWho(a.p.d) : 'IT') + '?', yes: over ? 'START OVER' : 'ERASE', no: 'KEEP IT', fn: function () {
         flowBack(); flowBack();
-        if (over) { flowOpen('name', a.n); return; }
+        if (over) { flowOpen(Duo.on ? 'names' : 'name', a.n); return; }
         saveErase(a.n); a.done();
       } });
     }
@@ -383,7 +395,7 @@ Screens.pause = {
     uiListDraw(c, this.list, x + 10, y + 78, w - 20, lh, 3);
     if (kept) drawPowersKept(c, view.w / 2, y + h - 64);
     // The buttons, in the words of the hand he is using. A phone has them written on it.
-    if (!Touch.on) uiTextS(c, inputName('move').toUpperCase() + '  MOVE     ' + inputName('jump').toUpperCase() + '  JUMP     ' + inputName('toss').toUpperCase() + '  THROW     ' + inputName('drink').toUpperCase() + '  SPECIAL',
+    if (!Touch.on) uiTextS(c, inputName('move').toUpperCase() + '  MOVE    ' + inputName('jump').toUpperCase() + '  JUMP     ' + inputName('toss').toUpperCase() + '  THROW     ' + inputName('run').toUpperCase() + '  RUN     ' + inputName('drink').toUpperCase() + '  SPECIAL',
       view.w / 2, view.h - 12, 2 + (Opt.big ? 1 : 0), UI_C.dim, 'center');
   }
 };

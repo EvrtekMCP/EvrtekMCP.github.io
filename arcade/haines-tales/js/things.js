@@ -128,6 +128,7 @@ function thingsReset() {
   for (i = 0; i < Things.a.length; i++) Things.a[i].gone = Things.a[i].held = false;
   World.slipX = World.slipY = 0;             // a level that goes round (js/worlds/w06-things.js) has moved its backdrop
   if (typeof P !== 'undefined') P.ride = null;
+  if (Duo.on) Duo.a[0].P.ride = Duo.a[1].P.ride = null;
   if (typeof LINE_FALL !== 'undefined') LINE_FALL.length = 0;      // no washing of the level before still on its way down (js/worlds/w01-things.js)
   if (World.t) for (i = 0; i < World.t.length; i++) if (World.t[i] === SHUT) World.t[i] = EMPTY;
   for (i = 0; i < World.things.length && Things.n < THING_MAX; i++) {
@@ -159,7 +160,7 @@ function thingsReset() {
 // the level's, so its kind says when it is over by setting t.gone, and the slot is used again. Null when the pool is full.
 function thingSpawn(kind, x, y, w, spec) {
   var def = ThingKinds[kind], t = null, i, k, o = spec || {};
-  for (i = 0; i < Things.n && !t; i++) if (Things.a[i].gone && P.ride !== Things.a[i]) t = Things.a[i];
+  for (i = 0; i < Things.n && !t; i++) if (Things.a[i].gone && P.ride !== Things.a[i] && !(Duo.on && Duo.a[1 - Duo.cur].P.ride === Things.a[i])) t = Things.a[i];
   if (!t) { if (Things.n >= THING_MAX) return null; t = Things.a[Things.n++]; }
   t.kind = kind; t.def = def; t.spec = o; t.gone = false; t.held = false;
   t.x = t.px = t.homeX = x; t.y = t.py = t.homeY = y; t.w = w || def.w * TS; t.h = def.h * TS;
@@ -185,6 +186,7 @@ function thingSolid(tx, ty, on) {
 // Is he, or anything alive, in this rectangle? What a closing door asks.
 function thingClear(x, y, w, h) {
   if (P.x < x + w && P.x + P.w > x && P.y < y + h && P.y + P.h > y) return false;
+  if (Duo.on) { var q = Duo.a[1 - Duo.cur]; if (q.up && q.P.x < x + w && q.P.x + q.P.w > x && q.P.y < y + h && q.P.y + q.P.h > y) return false; }
   for (var i = 0; i < Foes.n; i++) {
     var f = Foes.a[i];
     if (f.alive && f.x < x + w && f.x + f.w > x && f.y < y + h && f.y + f.h > y) return false;
@@ -199,21 +201,24 @@ function thingClear(x, y, w, h) {
 function thingsStep(dt, now) {
   Things.now = now; Things.beltK = 1;
   if (!Things.n) return;
-  var i, t, d;
+  var i, t, d, both = false;
   var slow = powerSlow(), sdt = dt * slow;             // the Slow Clock (powers.js)
   for (i = 0; i < Things.n; i++) {
     t = Things.a[i];
     t.px = t.x; t.py = t.y;
     if (t.gone) continue;
-    t.rider = P.ride === t;
+    if (Duo.on) both = duoForThing(t); else t.rider = P.ride === t;
     if ((t.x > Near.r || t.x + t.w < Near.l) && t.def.surface) continue;
     if (t.def.step && !t.held) t.def.step(t, sdt);
+    if (both) duoThrown(t);
   }
   surfsGather(dt, slow);
   for (i = 0; i < Things.n; i++) {
     t = Things.a[i];
+    if (Duo.on) { if (t.def.zone && !t.gone) duoZones(t, t.def, sdt); continue; }
     if (P.x < t.x + t.w && P.x + P.w > t.x && P.y < t.y + t.h && P.y + P.h > t.y && !t.gone && (d = t.def).zone) d.zone(t, sdt);
   }
+  if (Duo.on) duoRest();
 }
 
 // `slow`: a speed the kind names is slowed like everything else; a measured one already is.
@@ -226,6 +231,7 @@ function surfsGather(dt, slow) {
     s.px0 = s.x0; s.py0 = s.y0; s.px1 = s.x1; s.py1 = s.y1;
     s.vx = s.vy = NaN;                       // NaN: the kind did not say, so it is measured
     s.bounce = 0; s.grip = 1; s.push = 0; s.rush = 0; s.oneway = true; s.hold = false;
+    if (Duo.on) duoForThing(t);
     s.on = !!t.def.surface(t, s);
     if (!s.on) continue;
     var dx = (s.x0 + s.x1 - s.px0 - s.px1) * 0.5, dy = (s.y0 + s.y1 - s.py0 - s.py1) * 0.5;
@@ -314,7 +320,7 @@ function surfaceBelow(x, y, reach) {
 // Jump pressed a moment ago and not spent yet.
 function surfaceJumpWaiting() { return btnBuffered(Input.jump, Things.now, TUNE.jumpBuffer); }
 
-function surfaceHolds(e) { return !!e.ride && e.ride.sf.on && e.ride.sf.hold; }
+function surfaceHolds(e) { var h = !!e.ride && e.ride.sf.on && e.ride.sf.hold; return typeof h === 'function' ? h(e) : h; }      // a function: two on it, each asked for himself
 
 // The speed of what he is standing on, sideways, a belt's push included.
 function surfaceVx(s) {
@@ -1175,7 +1181,7 @@ var TH_SWITCH = thingKind({
   signal: function (t, on) { t.on = on; t.t0 = 0; },
   step: function (t, dt) {
     if (t.t1 > 0) t.t1 -= dt;
-    t.n1 = t.n0; t.n0 = P.fxTossAnim;
+    t.n1 = t.n0; t.n0 = Duo.on ? Math.max(0, P.fxTossAnim) : P.fxTossAnim;      // of two, the nearer one changes: an old throw is not a new one
     if (t.on && t.t0 > 0) {
       var was = t.t0;
       t.t0 -= dt;
@@ -1379,11 +1385,14 @@ var TH_CRUMBLE = thingKind({
     t.t0 += dt;
     if (t.s0 === 1) {
       if (((t.t0 * 60) | 0) % 7 === 0) puff(t.x + 6 + ((t.t0 * 977) % 1) * (t.w - 12), t.y + 16, 0, 40, 1, '#c9b79a');
-      if (t.t0 < t.num.wait) return;
+      // One that never comes back is no way for the second of two carriers: for them it holds a little longer, for the one at his heels, and
+      // comes back after all, two seconds later.
+      if (t.t0 < t.num.wait + (Duo.on && !t.num.back ? 0.6 : 0)) return;
       t.s0 = 2; t.t0 = 0;
       for (var i = 0; i < t.w; i += TS) puff(t.x + i + 16, t.y + 10, 0, 30, 3, '#c9b79a');
     } else if (t.s0 === 2) {
-      if (!t.num.back || t.t0 < t.num.back) return;
+      if (!t.num.back && !Duo.on || t.t0 < (t.num.back || 2)) return;
+      if (Duo.on && !thingClear(t.x, t.y, t.w, TS)) return;
       if (P.x < t.x + t.w && P.x + P.w > t.x && P.y < t.y + TS && P.y + P.h > t.y) return;       // not through him
       t.s0 = 3; t.t0 = 0;
     } else if (t.t0 > 0.25) t.s0 = 0;

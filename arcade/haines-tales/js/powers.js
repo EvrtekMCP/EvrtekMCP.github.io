@@ -168,7 +168,7 @@ function hpCells() {
 }
 function packMax() { return powerHas('satchel') ? Math.max(TUNE.nadeMax | 0, powerNum('satchel').packs) : TUNE.nadeMax | 0; }
 function powerLight() { return powerHas('nightlamp') ? powerNum('nightlamp').light : 1; }
-function powerSlow() { return Powers.slow; }
+function powerSlow() { return Duo.on ? Math.min(Duo.a[0].Powers.slow, Duo.a[1].Powers.slow) : Powers.slow; }
 
 function lettersLeft() {
   var n = 0;
@@ -386,7 +386,7 @@ function mailRate() { return Powers.mail ? PowerById[Powers.mail].num.rate : 1; 
 function mailReady() {
   if (Powers.mail !== 'returnpost') return true;
   var n = 0;
-  for (var i = 0; i < Toss.n; i++) if (Toss.a[i].k === 'returnpost') n++;
+  for (var i = 0; i < Toss.n; i++) if (Toss.a[i].k === 'returnpost' && (!Duo.on || Toss.a[i].own === Duo.cur)) n++;
   return n + mailTier() <= mailTier() * 2;
 }
 
@@ -698,7 +698,7 @@ function drawPowersBack(cx, cy, alpha) {
         q = PowerTrail.a[(PowerTrail.i - i * 3 + 24) % 12];
         if (PowerTrail.n < i * 3 || !q.clip) continue;
         bx.globalAlpha = 0.38 - i * 0.09;
-        sprDraw(bx, q.clip, q.frame, q.x - cx, q.y - cy, q.face < 0);
+        sprDraw(bx, q.clip, q.frame, q.x - cx, q.y - cy, q.face < 0, P.pal);
       }
     bx.globalAlpha = old;
   }

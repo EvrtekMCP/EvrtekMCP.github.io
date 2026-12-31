@@ -126,6 +126,7 @@ function saveObj(v) { return (v && typeof v === 'object' && !(v instanceof Array
 function saveTidy(d) {
   d.v = Math.max(SAVE_VERSION, d.v | 0);
   d.name = saveName(d.name);
+  if (d.name2 !== undefined) d.name2 = d.name2 ? saveName(d.name2) : '';      // the second carrier's, in a game of two
   d.made = saveNum(d.made, 0, 0, 1e15);
   d.last = saveNum(d.last, d.made, 0, 1e15);
   d.time = saveNum(d.time, 0, 0, 1e9);

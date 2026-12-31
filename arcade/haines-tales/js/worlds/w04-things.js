@@ -117,6 +117,36 @@ function w4Awake(t) {
   if (Math.abs(P.x + P.w * 0.5 - t.homeX - t.w * 0.5) < t.num.wake * TS + t.w * 0.5 && Math.abs(P.y + P.h * 0.5 - t.homeY - t.h * 0.5) < TS * 16 && P.hp > 0) t.s2 = true;
   return t.s2;
 }
+// WITH TWO CARRIERS (js/duo.js): fn once for each of them who is there, as P; afterwards P is again who he was. Alone it is one call.
+function w4Each(fn, a, b, c) {
+  if (!Duo.on) { fn(a, b, c); return; }
+  var was = Duo.cur, k;
+  for (k = 0; k < 2; k++) if (duoIn(k)) { duoUse(k); fn(a, b, c); }
+  duoUse(was);
+}
+// Something of an enemy's has come down on somebody: is one of them in this box, whom `can` allows? He is P from here on, whoever it was
+// meant for (the caller puts P back when he is through with him).
+function w4One(box, can) {
+  if (!Duo.on) return can() && aabbOverlap(P, box);
+  var was = Duo.cur, i, k;
+  for (i = 0; i < 2; i++) {
+    k = i ? 1 - was : was;
+    if (!duoIn(k)) continue;
+    duoUse(k); if (can() && aabbOverlap(P, box)) return true;
+  }
+  duoUse(was);
+  return false;
+}
+// A ride that waits for him: is everybody on it who is coming? One on the other one's shoulders counts; else duoAll (js/duo.js) says how
+// long it waits, and whoever is on it next has the same four seconds.
+function w4Full(t, dt) {
+  if (!Duo.on) return true;
+  if (!t.rider) { t.duoT = 0; return false; }
+  var a = Duo.a[0].P, b = Duo.a[1].P;
+  return (duoIn(0) && duoIn(1) && (a.ride === t ? b.mateT : a.mateT) > 0) || duoAll(t, dt);
+}
+// What a thing remembers of a man (its glue holds him, his letter was the first for a while) it remembers of each of the two.
+function w4Man(t) { if (!t.two) t.two = [t.def.man(), t.def.man()]; return t.two[Duo.cur]; }
 function w4On(x) { return typeof Cam === 'undefined' || (x > Cam.x - TS * 2 && x < Cam.x + view.w + TS * 2); }
 
 // --- press -------------------------------------------------------------------
@@ -145,6 +175,7 @@ var TH_PRESS = thingKind({
   },
   signal: function (t, on) { t.on = on; },
   step: function (t, dt) {
+    if (Duo.on && !t.s2 && t.num.wake > 0 && t.num.wake < 1 && !w4Full(t, dt)) return;      // a lift that stands and waits for him waits for both of them
     if ((!t.on && t.s0 !== 2) || !w4Awake(t)) return;
     var was = t.s0;
     t.t0 += dt; pressPut(t);
@@ -159,11 +190,12 @@ var TH_PRESS = thingKind({
   zone: function (t, dt) {
     if (P.ride === t || (P.y + P.h <= t.y + 18 && P.vy >= 0)) return;
     var l = P.x + P.w - t.x, r = t.x + t.w - P.x, b = t.y + t.h - P.y, dir = l < r ? -1 : 1;
+    if (Duo.on && !pressRoom(t, dir) && pressRoom(t, -dir)) dir = -dir;      // the lift stands against a wall: whoever waits under it comes out on the open side
     if (t.s0 === 2 && t.num.hurt > 0 && P.y + P.h > t.y + t.h * 0.5) playerHurt(t.num.hurt, dir);
     if (t.s0 !== 2 && b < 16 && P.vy <= 0) { moveY(P, b); P.vy = 0; return; }
     if (P.vx * dir < 0) P.vx = 0;
     var vx = P.vx;
-    moveX(P, dir * Math.min(l < r ? l : r, 10)); P.vx = vx;
+    moveX(P, dir * Math.min(dir < 0 ? l : r, 10)); P.vx = vx;
   },
   drawBack: function (t, cx, cy) {
     var x = Math.round(t.homeX - cx), y = Math.round(t.homeY + t.h + t.num.drop * TS - cy);
@@ -201,6 +233,8 @@ var TH_PRESS = thingKind({
   }
 });
 
+// Is there room for him beside it on that side?
+function pressRoom(t, dir) { return !blockedBox(dir < 0 ? t.x - P.w - 1 : t.x + t.w + 1, P.y, P.w, P.h - 2); }
 function pressRise(t) { return Math.min(t.num.every - 1.7, 0.35 + t.num.drop * TS / 110); }
 function pressPut(t) {
   var T = t.num.every, d = t.num.drop * TS, c = t.t0 % T;
@@ -234,6 +268,7 @@ function pressCrush(t) {
 // --- hook --------------------------------------------------------------------
 // A steel hook with a foot strap on a rail. It catches him in mid-air, waits for
 // nobody else, carries him along and lets go when he jumps, with all its speed.
+// With two there is room for both, side by side: at its start it waits a little for the other one, if he is near.
 //   s0 0 empty, 1 carrying, 2 going home.  v0 px along the rail.  n0 its speed.
 var W4_CHAIN = { hung: ['#98a8b4', '#262c38'] };
 var TH_HOOK = thingKind({
@@ -256,7 +291,7 @@ var TH_HOOK = thingKind({
       if (t.s1 === 0) t.s1 = 1;
       if (t.t0 > 0) t.t0 -= dt;
       else if (t.on) { want = V * t.s1; if ((t.s1 > 0 && t.v0 >= t.v2) || (t.s1 < 0 && t.v0 <= 0)) { t.s1 = -t.s1; t.t0 = 0.7; want = 0; } }
-    } else if (t.s0 === 1) want = t.on ? V : 0;
+    } else if (t.s0 === 1) want = t.on && (t.v0 > 0 || w4Full(t, dt)) ? V : 0;
     else if (t.s0 === 2) { if (t.t0 > 0) t.t0 -= dt; else want = -V * 0.8; }
     t.n0 = approach(t.n0, want, (want ? 900 : 1600) * dt);
     t.v0 += t.n0 * dt;
@@ -267,6 +302,7 @@ var TH_HOOK = thingKind({
   },
   surface: function (t, s) { s.x0 = t.x + 10; s.x1 = t.x + t.w - 10; s.y0 = s.y1 = t.y + t.h; return t.t1 <= 0 || P.ride === t; },
   zone: function (t) {
+    if (P.ride === t && Duo.on) { hookSide(t); return; }
     if (P.ride === t) { var want = t.x + t.w * 0.5 - P.w * 0.5; if (Math.abs(want - P.x) > 0.4 && !blockedBox(want, P.y, P.w, P.h)) P.x = want; return; }
     if (t.t1 > 0 || P.grounded || P.knockT > 0 || P.dropThrough || P.hp <= 0) return;
     var foot = t.y + t.h, mid = P.x + P.w * 0.5, feet = P.y + P.h;
@@ -274,7 +310,7 @@ var TH_HOOK = thingKind({
     var nx = t.x + t.w * 0.5 - P.w * 0.5, ny = foot - P.h;
     if (blockedBox(nx, ny, P.w, P.h)) return;
     P.x = nx; P.y = ny; P.vx = 0; P.vy = 0; P.grounded = true; P.airCap = 0; P.airJumps = TUNE.airJumps | 0;
-    P.ride = t; t.rider = true; t.s0 = 1; t.t2 = 0.25;
+    P.ride = t; t.rider = true; t.s0 = 1; t.t2 = 0.25; if (Duo.on) t.duoT = 0;
     if (typeof btnConsume === 'function' && surfaceJumpWaiting()) btnConsume(Input.jump);
     thingSfx(t, 'w04.hook'); puff(t.x + t.w * 0.5, foot - 60, 0, -60, 4, '#fff0c0');
   },
@@ -310,6 +346,15 @@ function hookPaint(mid, y, foot, sw, turn, hot) {
     // the strap, two bands of canvas, and the bar his boots go on
     for (k = 0; k < 46; k += 2) { var w = 4 + Math.round(k * 0.26), o = Math.round(sw * k / 46); thR(W4_LINE, mid - w - 3 + o, y + 44 + k, 6, 2); thR(W4_LINE, mid + w - 3 + o, y + 44 + k, 6, 2); thR(W4_PAP[3], mid - w - 1 + o, y + 44 + k, 2, 2); thR(W4_PAP[2], mid + w - 1 + o, y + 44 + k, 2, 2); }
     w4Box(mid - 22 + sw, foot, 44, 8, hot ? '#fff0c0' : W4_WARN[1], W4_WARN[0], W4_WARN[2]);
+}
+// Two on it: one hangs left of the middle, the other right, as they came, and nobody's legs carry him off the bar.
+function hookSide(t) {
+  var q = Duo.a[1 - Duo.cur].P, both = q.ride === t, right = P.x > q.x || (P.x === q.x && Duo.cur > 0);
+  var want = approach(P.x, t.x + t.w * 0.5 - P.w * 0.5 + (both ? (right ? 15 : -15) : 0), 4);
+  P.vx = 0; want -= P.x;
+  if (blockedBox(P.x + want, P.y, P.w, P.h)) return;
+  P.x += want;
+  if (!both && q.mateT > 0) duoShove(Duo.a[1 - Duo.cur], want);        // and whoever stands on his head stays there
 }
 function hookPut(t) { var k = t.v2 ? t.v0 / t.v2 : 0; t.x = t.homeX + t.num.dx * TS * k; t.y = t.homeY + t.num.dy * TS * k; }
 
@@ -400,13 +445,15 @@ var TH_LEVER = thingKind({
   id: 'lever', name: 'Belt lever', w: 1, h: 2, stretch: '', link: 1,
   tip: 'A round target on a post. A letter or a blast turns round every belt with its link number, and its arrow shows the way they run now.',
   props: { secs: { def: 0, min: 0, max: 60, step: 0.5, name: 'Turns back after (s, 0 is never)' }, keep: { def: 0, min: 0, max: 1, step: 1, name: 'Stays turned (0 or 1)' } },
-  reset: function (t) { t.num.flip = 1; t.s1 = leverWay(t); t.n0 = t.n1 = 0; },
+  reset: function (t) { t.num.flip = 1; t.s1 = leverWay(t); t.n0 = t.n1 = 0; if (t.two) t.two = null; },
+  man: function () { return { s2: 0, t2: 0, n0: 0, n1: 0 }; },          // what t's own four are for one man alone
   signal: function (t, on) { t.on = on; t.t0 = 0; },
   step: function (t, dt) {
-    t.t2 += dt; if (P.fxTossAnim > t.n0) { t.s2 = t.t2 > 0.7 ? 1 : 0; t.t2 = 0; }
+    if (Duo.on) w4Each(leverMan, t, dt);
+    else { t.t2 += dt; if (P.fxTossAnim > t.n0) { t.s2 = t.t2 > 0.7 ? 1 : 0; t.t2 = 0; } }
     ThingKinds[TH_SWITCH].step(t, dt); t.s1 = leverWay(t); t.v2 = approach(t.v2, t.s1, dt * 9);
   },
-  zone: function (t) { if (t.n0 > t.n1 && leverFirm(t)) leverHit(t); },
+  zone: function (t) { var m = Duo.on ? w4Man(t) : t; if (m.n0 > m.n1 && leverFirm(t)) leverHit(t); },
   mail: function (t, m) { if (m.y > t.y + 46 || !leverFirm(t)) return false; var hot = t.t1 > 0; leverHit(t); if (!hot || !World.arena || !World.arena.sealed) t.t1 = 0.6; fxSpark(m.x, m.y, -1, 5); return true; },
   blast: function (t) { leverHit(t); },
   draw: function (t, cx, cy) {
@@ -431,13 +478,15 @@ var TH_LEVER = thingKind({
     if (t.on && t.num.secs > 0 && t.t0 > 0) { thR(W4_LINE, mid - 16, y + 46, 32, 6); thR('#80c878', mid - 14, y + 48, Math.ceil(14 * Math.min(1, t.t0 / t.num.secs)) * 2, 2); }
   }
 });
+// Whose letter was that? Each has his own hand and his own pause.
+function leverMan(t, dt) { var m = w4Man(t); m.t2 += dt; if (P.fxTossAnim > m.n0) { m.s2 = m.t2 > 0.7 ? 1 : 0; m.t2 = 0; } m.n1 = m.n0; m.n0 = P.fxTossAnim; }
 // Turned once, it stays turned, where the level asks for it (keep): nobody undoes his own good letter.
 function leverHit(t) { if (!t.num.keep || !t.on) switchHit(t); }
 // On the road a stream of letters is one letter: whoever holds the button down does not turn it back again.
 // In the Sorter's room, with the lever in his arms: one letter turns it, a stream of them does not. Else whoever stands there with the button
 // down spins the belt until a striped parcel falls into the mouth by itself.
 function leverFirm(t) {
-  return t.s2 || !World.arena || !World.arena.sealed || P.x >= t.x + t.w || P.x + P.w <= t.x || P.y >= t.y + t.h || P.y + P.h <= t.y;
+  return (Duo.on ? w4Man(t) : t).s2 || !World.arena || !World.arena.sealed || P.x >= t.x + t.w || P.x + P.w <= t.x || P.y >= t.y + t.h || P.y + P.h <= t.y;
 }
 // A big parcel that comes to rest before a lever hides the one thing he has to hit: it goes at once.
 function leverUnder(b) {
@@ -665,22 +714,19 @@ var TH_STRIP = thingKind({
   id: 'strip', name: 'Tape strip', w: 6, h: 1, stretch: 'x',
   tip: 'A strip of sticky tape in the air. He can run along the top; touching it from below or from the side holds him for 0.6 s.',
   props: { secs: { def: 0, min: 0, max: 60, step: 0.5, name: 'Lasts (s, 0 is for good)' } },
-  reset: function (t) { t.h = 10; t.v0 = t.w; t.v1 = 1; t.t0 = t.num.secs; },
-  respawn: function (t) { t.s0 = 0; t.t1 = 0; },
+  reset: function (t) { t.h = 10; t.v0 = t.w; t.v1 = 1; t.t0 = t.num.secs; if (t.two) t.two = null; },
+  respawn: function (t) { t.s0 = 0; t.t1 = 0; if (t.two) t.two = null; },
+  man: function () { return { s0: 0, t1: 0, t2: 0, n0: 0, n1: 0 }; },   // what t's own five are for one man alone
   step: function (t, dt) {
-    if (t.t1 > 0) t.t1 -= dt;
-    if (t.s0) {
-      t.t2 -= dt;
-      if (t.t2 <= 0 || P.hp <= 0 || Math.abs(P.x - t.n0) > TS * 1.5 || Math.abs(P.y - t.n1) > TS * 1.5) { t.s0 = 0; t.t1 = 1.3; P.knockT = 0; }
-      else { P.x = t.n0; P.y = t.n1; P.vx = P.vy = 0; P.knockT = 0.05; P.airJumps = TUNE.airJumps | 0; }
-    }
+    if (Duo.on) { t.s0 = 0; w4Each(stripMan, t, dt); } else stripHold(t, dt);
     if (t.num.secs > 0) { t.t0 -= dt; if (t.t0 <= 0 && !t.s0) { t.gone = true; puff(t.x + t.w * 0.5, t.y, 0, 40, 5, W4_PAP[2]); } }
   },
   surface: function (t, s) { s.x0 = t.x; s.x1 = t.x + t.w; s.y0 = s.y1 = t.y; s.vx = 0; return t.w > 8; },
   zone: function (t) {
-    if (t.s0 || t.t1 > 0 || P.ride === t || P.knockT > 0 || P.ryeT > 0 || P.invulnT > 0) return;
+    var m = Duo.on ? w4Man(t) : t;
+    if (m.s0 || m.t1 > 0 || P.ride === t || P.knockT > 0 || P.ryeT > 0 || P.invulnT > 0) return;
     if (P.y + P.h <= t.y + 16 && P.vy >= 0) return;                       // coming down on the top of it
-    t.s0 = 1; t.t2 = 0.6; t.n0 = P.x; t.n1 = P.y; t.s1++;
+    t.s0 = m.s0 = 1; m.t2 = 0.6; m.n0 = P.x; m.n1 = P.y; t.s1++;
     playerUnride();
     P.vx = P.vy = 0; P.knockT = 0.05;
     thingSfx(t, 'w04.stuck'); fxPaper(P.x + P.w * 0.5, t.y, 0, 3);
@@ -689,32 +735,47 @@ var TH_STRIP = thingKind({
     var x = Math.round(t.x - cx), y = Math.round(t.y - cy), w = Math.round(t.w), i, end = t.num.secs > 0 && t.t0 < 0.7;
     if (end && (Math.floor(t.t0 * 18) & 1)) return;
     for (i = 0; i < w; i += 4) {
-      var n = Math.min(4, w - i), sag = Math.round(Math.sin(i / w * Math.PI) * (P.ride === t ? 2 : 0)) * 1, sticky = (i >> 2) % 4 === 0;
+      var n = Math.min(4, w - i), sag = Math.round(Math.sin(i / w * Math.PI) * ((Duo.on ? t.rider : P.ride === t) ? 2 : 0)) * 1, sticky = (i >> 2) % 4 === 0;
       thR(W4_LINE, x + i, y - 2 + sag, n, 12); thR(W4_PAP[2], x + i, y + sag, n, 6); thR('#fff0cc', x + i, y + sag, n, 2);
       thR(W4_PAP[1], x + i, y + 6 + sag, n, 2); if (sticky) thR('#fff6dc', x + i, y + 8 + sag, n, 4 + ((i >> 4) & 1) * 2);   // the glue hangs from it
     }
   }
 });
 
+// m: who remembers it. The strip itself, or with two of them what it knows of this one.
+function stripHold(m, dt) {
+  if (m.t1 > 0) m.t1 -= dt;
+  if (!m.s0) return;
+  m.t2 -= dt;
+  if (m.t2 <= 0 || P.hp <= 0 || Math.abs(P.x - m.n0) > TS * 1.5 || Math.abs(P.y - m.n1) > TS * 1.5) { m.s0 = 0; m.t1 = 1.3; P.knockT = 0; }
+  else { P.x = m.n0; P.y = m.n1; P.vx = P.vy = 0; P.knockT = 0.05; P.airJumps = TUNE.airJumps | 0; }
+}
+function stripMan(t, dt) { var m = w4Man(t); stripHold(m, dt); if (m.s0) t.s0 = 1; }
+
 // --- label: he is a parcel now -----------------------------------------------------
 // While it is on him the belts take him for a parcel and run twice as fast.
-//   s0 0 lying there, 1 on him, 2 gone for now
+//   s0 0 lying there, 1 on him, 2 gone for now. n0 which of two carriers it is on: it is his belt that runs faster, not the other one's.
 var TH_LABEL = thingKind({
   id: 'label', name: 'Loose label', w: 1, h: 1, stretch: '',
   tip: 'A big sticky label. Touch it and for some seconds every belt runs twice as fast under him. It is there again a few seconds later.',
   props: { secs: { def: 4, min: 1, max: 20, step: 0.5, name: 'Sticks for (s)' } },
   respawn: function (t) { if (t.s0 === 1) labelOff(t); },
+  pick: function (t) { return t.s0 === 1 ? t.n0 : duoNear(t.x + t.w * 0.5, t.y + t.h * 0.5); },
   step: function (t, dt) {
     t.t1 += dt;
+    if (t.s0 === 1 && Duo.on && !duoIn(t.n0)) labelOff(t);
     if (t.s0 === 1) {
       t.t0 -= dt;
-      Things.beltK = 2;
+      if (!Duo.on) Things.beltK = 2;
       t.x = P.x + P.w * 0.5 - 16 - P.facing * 13; t.y = P.y + P.h * 0.32;
       if (P.ride && P.ride.kind === TH_BELT && (t.t1 * 60 | 0) % 5 === 0) puff(P.x + P.w * 0.5, P.y + P.h - 4, 0, -30, 1, '#fff6dc');
       if (t.t0 <= 0) labelOff(t);
     } else if (t.s0 === 2) { t.t0 -= dt; if (t.t0 <= 0) { t.s0 = 0; thingPut(t, t.tx * TS, t.ty * TS); } }
   },
-  zone: function (t) { if (t.s0 === 0) labelOn(t); },
+  zone: function (t) {
+    if (t.s0 === 0) labelOn(t);
+    else if (Duo.on && t.s0 === 1 && t.n0 === Duo.cur && P.ride && P.ride.kind === TH_BELT) P.ride.sf.push = P.ride.v1 * 2 * powerSlow();
+  },
   draw: function (t, cx, cy) {
     if (t.s0 === 2 || (t.s0 === 1 && t.t0 < 1 && (Math.floor(t.t0 * 12) & 1))) return;
     var x = Math.round(t.x - cx) - 2, y = Math.round(t.y - cy) + (t.s0 ? 0 : Math.round(Math.sin(t.t1 * 3) * 2)), w = 36, h = 30, f = t.s0 ? (Math.floor(t.t1 * 14) & 1) * 2 : 0;
@@ -724,7 +785,8 @@ var TH_LABEL = thingKind({
   }
 });
 function labelOn(t) {
-  for (var i = 0; i < Things.n; i++) { var o = Things.a[i]; if (o !== t && o.kind === TH_LABEL && o.s0 === 1 && !o.gone) labelOff(o); }
+  for (var i = 0; i < Things.n; i++) { var o = Things.a[i]; if (o !== t && o.kind === TH_LABEL && o.s0 === 1 && !o.gone && (!Duo.on || o.n0 === Duo.cur)) labelOff(o); }
+  if (Duo.on) t.n0 = Duo.cur;
   t.s0 = 1; t.t0 = t.num.secs; Things.beltK = 2;
   sfx('w04.label', P.x, P.y); fxPaper(P.x + P.w * 0.5, P.y + P.h * 0.4, 0, 5);
 }

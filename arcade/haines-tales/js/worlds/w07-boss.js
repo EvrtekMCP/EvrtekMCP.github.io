@@ -144,7 +144,7 @@ function cockStep(f, dt) {
       break;
     case WC_AIM:
       // One eye shut, head right back. The spot is chosen with a third of it to go.
-      if (f.t1 <= dt) f.b0 = P.x;
+      if (f.t1 <= dt) { f.b0 = P.x; if (Duo.on) { f.stood0 = Duo.a[0].P.x; f.stood1 = Duo.a[1].P.x; } }
       if (w7Told(f) < cockLock(f) || f.t1 <= dt) { f.facing = px < mid ? -1 : 1; f.v1 = px; }
       if (!foeTell(f, cockTell(f))) { f.v0 = mid; f.v1 = f.v1 - f.facing * WC_BEAK; f.a0 = f.alt; f.fly = 0.34 + f.alt / 1100; f.bit = false; cockGo(f, WC_LUNGE, f.fly); foeSound(f, 'w07.dive'); }
       break;
@@ -183,16 +183,22 @@ function cockStep(f, dt) {
       if (!foeTell(f, f.num.tell)) { cockGo(f, WC_STORM, 1.45); foeSound(f, 'w07.crow'); feelShake(0.4); var m = shotFire(mid, f.floor - 200, 0, 0, 0, WC_MARK); if (m) m.owner = f; }
       break;
     case WC_STORM:
-      if (f.vt > 0) f.vt -= dt; else { f.vt = 0.1; foeSound(f, 'w07.crackle'); k = cockHighest(f); fxSpark(k ? px : mid + f.facing * 49, k ? P.y : f.floor - WC_COMB, 0, 3, '#fffbd0'); }
+      if (f.vt > 0) f.vt -= dt; else { f.vt = 0.1; foeSound(f, 'w07.crackle'); k = cockHighest(f); var tall = cockTallest(); fxSpark(k ? tall.x + tall.w * 0.5 : mid + f.facing * 49, k ? tall.y : f.floor - WC_COMB, 0, 3, '#fffbd0'); }
       if (f.t0 <= 0) cockStrike(f);
       break;
   }
 }
 
-function cockHighest(f) { return P.y < f.floor - f.alt - WC_COMB; }        // true: it is the carrier
+function cockHighest(f) { return cockTallest().y < f.floor - f.alt - WC_COMB; }        // true: it is the carrier
+// Which carrier: of two, the one whose head is higher.
+function cockTallest() {
+  if (!Duo.on || !duoAny()) return P;
+  return Duo.a[!duoIn(1) || (duoIn(0) && Duo.a[0].P.y <= Duo.a[1].P.y) ? 0 : 1].P;
+}
 
 function cockStrike(f) {
-  var him = cockHighest(f), mid = cockMid(f);
+  var him = cockHighest(f), mid = cockMid(f), who = cockTallest();
+  if (Duo.on) duoUse(Duo.a[0].P === who ? 0 : 1);             // it is he who is struck, whoever the cock was after
   Shots.n = 0;
   var s = shotFire(him ? P.x + P.w * 0.5 : mid + f.facing * 49, him ? P.y : f.floor - WC_COMB + 14, 0, 0, 0, WC_BOLT);
   if (s) s.seed = f.age;
@@ -206,10 +212,11 @@ function cockStrike(f) {
 
 // The beak, on its way down and as it goes in. A beak that found a carrier who never moved is not in the roof: it
 // is out again at once (num.graze), or standing there to be hit would be the best trade in the fight. Who ran and was caught still gets his chance.
-function cockBeak(f) {
+function cockBeak(f) { w7Each(cockPeck, f); }
+function cockPeck(f) {
   var x = cockMid(f) + f.facing * WC_BEAK, y = f.floor - f.alt;
   var back = f.facing > 0 ? 84 : 36, fore = f.facing > 0 ? 36 : 84;      // the whole head comes down, not only the point of it
-  if (P.x + P.w > x - back && P.x < x + fore && P.y + P.h > y - 84 && P.y < y + 8) { var hp = P.hp, stood = Math.abs(P.x - f.b0) < TS * 2; playerHurt(f.num.peck, f.facing); if (P.hp < hp && stood) f.bit = true; }
+  if (P.x + P.w > x - back && P.x < x + fore && P.y + P.h > y - 84 && P.y < y + 8) { var hp = P.hp, stood = Math.abs(P.x - (!Duo.on ? f.b0 : Duo.cur ? f.stood1 : f.stood0)) < TS * 2; playerHurt(f.num.peck, f.facing); if (P.hp < hp && stood) f.bit = true; }
 }
 
 // Every letter that reaches him. Beak in the roof: the comb takes it and the
@@ -346,7 +353,7 @@ function cockBolt(s, cx, cy) {
 // roof, so he can see it is him, and do something about it.
 function cockMark(s, cx, cy) {
   var f = s.owner; if (!f || f.s0 !== WC_STORM) { s.life = 0; return; }
-  var him = cockHighest(f), x = Math.round((him ? P.x + P.w * 0.5 : cockMid(f) + f.facing * 49) - cx), y = Math.round((him ? P.y : f.floor - WC_COMB) - cy) - 6;
+  var him = cockHighest(f), who = cockTallest(), x = Math.round((him ? who.x + who.w * 0.5 : cockMid(f) + f.facing * 49) - cx), y = Math.round((him ? who.y : f.floor - WC_COMB) - cy) - 6;
   var k = Math.floor(s.age * 20), i, near = 1 - f.t0 / 1.45;
   bx.fillStyle = 'rgba(255,251,208,' + (0.10 + 0.22 * near) + ')'; bx.fillRect(x - 3 - 9 * near, 0, 6 + 18 * near, y);
   bx.strokeStyle = k & 1 ? '#fffbd0' : '#f6e27a'; bx.lineWidth = 2;

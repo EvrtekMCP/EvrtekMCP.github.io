@@ -17,9 +17,12 @@
 //   s0  0 driving, 1 winding up, 2 doing it, 3 boiled over (open), 4 between phases
 //   s2  the attack: 0 wave, 1 snowball, 2 rolling balls, 3 leap, 4 cut in from ahead, 5 from behind
 //   n0  1 in the far lane: not to be touched.   n1 how many attacks this phase
-//   n2  1 ahead of a man with his back to the gate
+//   n2  1 ahead of a man with his back to the gate, 2 between two men who are far apart
 //   come  1 while he makes his entrance. Until the gate falls nobody sees him: then the horn, and he comes over the carrier's head
 //   v0  the spot a leap comes down on.  v1 how far off the snow he is, px.  t2 how he leans
+//
+// TWO CARRIERS: he is behind the LAST of them, or in front of the FIRST, so that nobody is driven over on the way (kingHim: he is P in the
+// step). The snowball and the leap go to one of them and then to the other (kingAim). The wave, the balls and the strip are for whoever is there.
 
 if (typeof sfxAdd === 'function') {
   sfxAdd('w06.horn', [0.50, 0.60, 1], function (t, B) { tone('sawtooth', 147, 143, 0.52, 0.20, t, B); tone('square', 185, 180, 0.52, 0.10, t, B); tone('sawtooth', 110, 108, 0.52, 0.12, t, B); });
@@ -57,16 +60,18 @@ var FOE_PLOUGHKING = foeKind({
   untouchable: function (f) { return f.n0 === 1; },
   moved: function (f, dx, dy) { if (f.s0 === 2 && f.s2 === 3) { f.v0 += dx; f.s3x += dx; } for (var i = 0; i < KingSnow.n; i++) { KingSnow.a[i].x += dx; KingSnow.a[i].y += dy; } },
   step: function (f, dt) {
+    if (Duo.on) { parcelRun(); kingHim(f); }
     var n = f.num, him = P.x + P.w * 0.5, x = f.x + f.w * 0.5, off = x - him, goal;
     if (f.s0 === 0) {                                                   // --- driving
-      f.n2 = kingTight(f, him) ? 1 : 0; goal = kingPlace(f) * TS;
+      var wide = f.n2 === 2; f.n2 = kingTight(f, Duo.on ? kingEnd(-1).x + P.w * 0.5 : him) ? 1 : 0; if (Duo.on && !f.n2 && kingWide(wide)) f.n2 = 2; goal = kingPlace(f) * TS;
       f.facing = (f.phase === 1 || f.n2) && off > 0 ? -1 : 1;
       // Past him only by the far lane.
       f.n0 = f.phase === 2 && !f.n2 || (f.phase === 1 || f.n2 ? off < TS * 6 : off > -TS * 5.6) ? 1 : 0;
+      if (Duo.on && kingBeside(x)) f.n0 = 1;
       kingDrive(f, goal, off, dt);
       f.t0 -= dt;
       if (Math.abs(P.vx) < 130) f.t1 += dt; else f.t1 = 0;
-      if (f.t0 <= 0 && Math.abs(goal - off) < TS * 2.6 && (f.phase === 2 || f.n0 === 0)) { f.s2 = kingPick(f); f.n1++; f.s0 = 1; f.t1 = 0; f.vt = 0; }
+      if (f.t0 <= 0 && Math.abs(goal - off) < TS * 2.6 && (f.phase === 2 || f.n0 === 0)) { f.s2 = kingPick(f); if (Duo.on && (f.s2 === 1 || f.s2 === 3)) kingTurn(f, x); f.n1++; f.s0 = 1; f.t1 = 0; f.vt = 0; }
     } else if (f.s0 === 1) {                                            // --- winding up
       kingDrive(f, kingPlace(f) * TS, off, dt);
       f.vt -= dt; if (f.vt <= 0) { f.vt = 0.28; foeSound(f, 'w06.engine'); }
@@ -81,7 +86,7 @@ var FOE_PLOUGHKING = foeKind({
           f.v1 = 0; f.vx = 0; sfx('w06.burst', f.x, f.y); feelShake(1);
           for (var i = -3; i <= 3; i++) { fxCloud(f.v0 + i * 34, kingGround(f.v0 + i * 34, f.y + f.h) - 4, i < 0 ? -1 : 1, 3, '#ffffff'); fxChips(f.v0 + i * 30, f.y + f.h - 8, 2, '#a8cce8'); }
           var here = kingGround(f.v0, f.y + f.h), l = kingGround(f.v0 - TS * 7, f.y + f.h), r = kingGround(f.v0 + TS * 7, f.y + f.h);
-          kingOpen(f, here > Math.min(l, r) + TS * 1.4 && here > Math.max(l, r) - TS * 1.5 && kingInDitch(f.v0) ? n.stuck : f.n2 ? n.door : n.open);
+          kingOpen(f, here > Math.min(l, r) + TS * 1.4 && here > Math.max(l, r) - TS * 1.5 && kingInDitch(f.v0) ? n.stuck : f.n2 === 1 ? n.door : n.open);
         }
       } else if (f.s2 >= 4) {                                           // cutting in
         f.n0 = 0;
@@ -93,7 +98,7 @@ var FOE_PLOUGHKING = foeKind({
         kingDrive(f, kingPlace(f) * TS, off, dt);
         if (f.s2 === 0 && f.n1 > 1 && !f.v0 && f.t0 > 0.45) { f.v0 = 1; kingAct(f, him); }      // the first wave comes alone, after that they come in pairs
         if (f.s2 === 2 && f.v0 < 3 && f.t0 > f.v0 * 0.7) { f.v0++; kingRoll(f); }
-        if (f.t0 > (f.s2 === 2 ? 1.95 : 0.55)) kingOpen(f, f.n2 ? n.door : n.open);      // at the door it hardly pays: he must come down the hill
+        if (f.t0 > (f.s2 === 2 ? 1.95 : 0.55)) kingOpen(f, f.n2 === 1 ? n.door : n.open);      // at the door it hardly pays: he must come down the hill
       }
     } else if (f.s0 === 3) {                                            // --- boiled over
       f.vx = approach(f.vx, 0, 1700 * dt); f.x += f.vx * dt; f.t0 -= dt; f.safeT = 0.05;
@@ -129,7 +134,7 @@ var FOE_PLOUGHKING = foeKind({
     // the way down to the road is a run home and not the whole piste once more, empty.
     for (var i = 0; i < Things.n; i++) {
       var r = Things.a[i];
-      if (r.kind === TH_ROUND && P.x > r.x - (r.num.back + 22) * TS && P.x < r.x - (r.num.back - 23) * TS) { playerUnride(); roundShift(r.num.back * TS, r.num.up * TS); }
+      if (r.kind === TH_ROUND && kingEnd(-1).x > r.x - (r.num.back + 22) * TS && kingEnd(1).x < r.x - (r.num.back - 23) * TS) { if (Duo.on) duoEach(playerUnride); else playerUnride(); roundShift(r.num.back * TS, r.num.up * TS); }
     }
     f.n0 = 0; f.s3x = f.x + f.w * 0.5; f.n3y = f.y + f.h; f.v0 = 260; f.v1 = -520; f.t2 = 0; f.t0 = 999;
   },
@@ -155,6 +160,25 @@ var FOE_PLOUGHKING = foeKind({
     thR(W6.ink, mx - 34, y - 8, 76, 18); thR('#f8b440', mx - 32, y - 6, 72, 14); thR(W6.ink, mx + d * w * 0.5 - 12, foot - 120, 30, 120); thR('#848ca0', mx + d * w * 0.5 - 9, foot - 117, 24, 110);
   }
 });
+
+// The last of them (-1) or the first (1). Alone he is both.
+function kingEnd(d) {
+  if (!Duo.on || !duoIn(0) || !duoIn(1)) return P;
+  var a = Duo.a[0].P, b = Duo.a[1].P;
+  return (a.x - b.x) * d >= 0 ? a : b;
+}
+// Which of the two is P now: where he wants to be says it. At the door he turns before the last one, if the first is far enough on to leave him room.
+function kingHim(f) {
+  if (!duoIn(0) || !duoIn(1)) return;
+  var a = kingEnd(-1), b = kingEnd(1), ahead = f.s0 === 4 || kingPlace(f) > 0 && !(f.n2 && b.x - a.x >= TS * 16);
+  duoUse((ahead ? b : a) === Duo.a[0].P ? 0 : 1);
+}
+// So far apart that behind the last one is out of the picture: there nobody sees him wind up. He comes between them (n2 is 2).
+function kingWide(is) { return kingEnd(1).x - kingEnd(-1).x > TS * (is ? 16 : 22); }
+function kingBeside(x) { for (var k = 0; k < 2; k++) if (duoIn(k) && Math.abs(Duo.a[k].P.x + P.w * 0.5 - x) < TS * 5.6) return true; return false; }
+// The next ball or leap is for the other one, unless he is nowhere near, or this one has been standing about.
+var KingAim = 0;
+function kingTurn(f, x) { KingAim = f.t1 <= 0.5 && duoIn(1 - KingAim) && Math.abs(Duo.a[1 - KingAim].P.x - x) < TS * 28 ? 1 - KingAim : Duo.cur; }
 
 // Where he wants to be, tiles from him.
 function kingPlace(f) {
@@ -182,9 +206,10 @@ function kingDrive(f, goal, off, dt) {
   if (f.age % 6 === 0 && Math.abs(f.vx) > 80) { var b = f.x + f.w * (f.facing > 0 ? 0.04 : 0.96); fxCloud(b, f.y + f.h - 4, -f.facing, 1, '#ffffff'); fxDust(b, f.y + f.h, -f.facing, 1, '#cfe6f5'); }
 }
 function kingOpen(f, secs) { f.s0 = 3; f.t0 = secs; f.n0 = 0; f.v1 = 0; f.v0 = 0; sfx('w06.boil', f.x + f.w * 0.5, f.y); }
-function kingInDitch(x) { var y = kingGround(x, P.y); return kingGround(x - TS * 9, y) < y - TS * 1.4 && kingGround(x + TS * 9, y) < y - TS * 1.4; }
+function kingInDitch(x) { var y = kingGround(x, Duo.on ? kingEnd(1).y : P.y); return kingGround(x - TS * 9, y) < y - TS * 1.4 && kingGround(x + TS * 9, y) < y - TS * 1.4; }
 
 function kingAct(f, him) {
+  if (Duo.on && (f.s2 === 1 || f.s2 === 3) && duoIn(KingAim)) { duoUse(KingAim); him = P.x + P.w * 0.5; }
   var nose = f.x + f.w * 0.5 + f.facing * f.w * 0.52, foot = f.y + f.h;
   if (f.s2 === 0) { kingSnow(0, nose, kingGround(nose, foot), Math.max(480, P.vx + f.num.wave), 3.2); sfx('w06.wave', nose, foot); feelShake(0.3); }
   else if (f.s2 === 1) {
@@ -242,13 +267,18 @@ function kingSnowStep(f, dt) {
       if (b) { b.owner = f; shotSendBack(b); }
       gone = true;
     }
-    if (!gone && P.invulnT <= 0 && P.ryeT <= 0 && P.x < s.x + hw && P.x + P.w > s.x - hw && P.y + P.h > s.y - hh + 6 && P.y < s.y) {
-      playerHurt(s.k ? 18 : 25, s.vx > P.vx ? 1 : -1); w6Puff(s.x, s.y - 20, 5, 0); gone = true;
-      if (P.hp <= 0 || !f.s1) return;                                    // dying there emptied the arena
+    if (!gone && w6Either(kingSnowHits, s, hw, hh)) {
+      gone = true;
+      if ((Duo.on ? duoStopped() : P.hp <= 0) || !f.s1) return;          // dying there emptied the arena
     }
-    if (s.k === 0 && s.x > P.x + TS * 11) gone = true;
+    if (s.k === 0 && s.x > kingEnd(1).x + TS * 11) gone = true;
     if (gone || s.life <= 0) { if (!gone || s.k) w6Puff(s.x, s.y - 16, 3, 0); if (i < KingSnow.n) { kingSnowGone(i); i--; } }
   }
+}
+function kingSnowHits(s, hw, hh) {
+  if (P.invulnT > 0 || P.ryeT > 0 || P.x >= s.x + hw || P.x + P.w <= s.x - hw || P.y + P.h <= s.y - hh + 6 || P.y >= s.y) return false;
+  playerHurt(s.k ? 18 : 25, s.vx > P.vx ? 1 : -1); w6Puff(s.x, s.y - 20, 5, 0);
+  return true;
 }
 var KING_ROLLED = { dmg: 12, r: 17, life: 2, back: true, backDmg: 2, thru: true, draw: function (s, cx, cy) { kingBall(s.x - cx, s.y - cy, 17, s.spin); } };
 

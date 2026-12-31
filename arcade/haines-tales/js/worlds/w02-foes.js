@@ -97,7 +97,7 @@ function stepWinder(f, dt) {
   // The crank itself, going round in front of him.
   if ((f.s0 === 1 && f.tellT < f.tellDur * 0.7) || f.s0 === 4) {
     var cx = w2Mid(f) + f.facing * 26, cy = f.y + f.h * 0.62;
-    if (P.x < cx + 12 && P.x + P.w > cx - 12 && P.y < cy + 16 && P.y + P.h > cy - 16) playerHurt(f.def.touch, f.facing);
+    w2Each(function () { if (P.x < cx + 12 && P.x + P.w > cx - 12 && P.y < cy + 16 && P.y + P.h > cy - 16) playerHurt(f.def.touch, f.facing); });
   }
   foeGravity(f, dt, TUNE.dogGravity);
 }
@@ -233,6 +233,12 @@ function pigeonFlock(x, y, dirX) {
     if (d < 6.5 && Math.abs(f.y - y) < TS * 4) pigeonStart(f, 0.02 + d * 0.06);
   }
 }
+// His feet: coming down near it, or running right past.
+function pigeonHears(f, n) {
+  var px = w2Mid(P), far = Math.abs(px - w2Mid(f));
+  if (!P.grounded || Math.abs(P.y + P.h - f.y - f.h) >= TS * 4) return;
+  if (!P.wasGrounded && far < n.hear * TS || far < n.shy * TS && Math.abs(P.vx) > 60) pigeonFlock(px, f.y, 0);
+}
 function pigeonSlot(f) { var s = ((f.homeX / TS | 0) % 5 + 5) % 5; return (s - 2) * f.num.spread; }
 function pigeonHang(f) {
   // Where he stands NOW. It comes down there, wherever he has got to by then.
@@ -256,10 +262,7 @@ function stepPigeon(f, dt) {
       if (!f.grounded && f.vy > 150) pigeonFlock(w2Mid(f), f.y, 0);       // what it sat on is gone
     }
     if (f.s0 === 4) { f.t0 -= dt; if (f.t0 <= 0) f.s0 = 0; }
-    else if (P.grounded && Math.abs(P.y + P.h - f.y - f.h) < TS * 4) {
-      if (!P.wasGrounded && Math.abs(px - w2Mid(f)) < n.hear * TS) pigeonFlock(px, f.y, 0);
-      else if (Math.abs(px - w2Mid(f)) < n.shy * TS && Math.abs(P.vx) > 60) pigeonFlock(px, f.y, 0);
-    }
+    else w2Each(pigeonHears, f, n);
     if (f.vt > 0) f.vt -= dt; else if (Math.abs(px - w2Mid(f)) < TS * 10) { foeSound(f, 'w02.coo'); f.vt = 2.2 + (f.homeX / TS % 7) * 0.31; }
     if (f.t2 > 0) {
       f.t2 -= dt;
@@ -347,7 +350,7 @@ function stepMarshal(f, dt) {
   } else if (f.s0 === 2) {
     f.vx = 0; f.t0 -= dt;
     var feet = f.y + f.h, top = f.n0 ? feet - 152 : feet - 32, bot = f.n0 ? feet - 53 : feet - 10;
-    if (P.x < w2Mid(f) + MARSHAL_HALF && P.x + P.w > w2Mid(f) - MARSHAL_HALF && P.y < bot && P.y + P.h > top && playerHurt(n.rope, gap >= 0 ? 1 : -1)) foeSound(f, 'w02.trip');
+    w2Each(function () { if (P.x < w2Mid(f) + MARSHAL_HALF && P.x + P.w > w2Mid(f) - MARSHAL_HALF && P.y < bot && P.y + P.h > top && playerHurt(n.rope, w2Mid(P) >= w2Mid(f) ? 1 : -1)) foeSound(f, 'w02.trip'); });
     if (f.t0 <= 0) {
       f.n0 = f.n0 ? 0 : 1;                               // the other one next time, always
       if (f.n1 > 0) { f.n1--; f.s0 = 1; } else marshalPack(f, n.rest);
@@ -432,6 +435,9 @@ function snatcherDrop(f) {
   itemSpawn(w2Mid(f) - ITEM_BOX * 0.5, f.y + f.h - ITEM_BOX - 6, f.n0 - 1, true);
   f.n0 = 0; foeSound(f, 'w02.drop'); fxStar(w2Mid(f), f.y, 5);
 }
+// Whoever is in his way: he takes it from the first one, and either of them can catch him.
+function snatcherGrab(f) { if (f.s0 !== 2 || !aabbOverlap(P, f)) return false; snatcherTake(f); return true; }
+function snatcherCaught(f) { if (!f.alive || P.knockT > 0 || !aabbOverlap(P, f)) return false; snatcherDrop(f); foeBeaten(f, P.vx >= 0 ? 1 : -1); return true; }
 function stepSnatcher(f, dt) {
   var n = f.num;
   if (f.t1 > 0) f.t1 -= dt;
@@ -446,8 +452,7 @@ function stepSnatcher(f, dt) {
   } else if (f.s0 === 2) {
     f.t0 -= dt; f.vx = f.facing * n.dash;
     if (f.age % 4 === 0) fxDust(w2Mid(f), f.y + f.h, -f.facing, 1);
-    if (aabbOverlap(P, f)) snatcherTake(f);
-    else if (f.t0 <= 0 || f.hitX || (f.grounded && w2Edge(f, f.facing, 10))) { f.s0 = 3; f.t0 = n.rest; }
+    if (!w2Each(snatcherGrab, f) && (f.t0 <= 0 || f.hitX || (f.grounded && w2Edge(f, f.facing, 10)))) { f.s0 = 3; f.t0 = n.rest; }
   } else if (f.s0 === 3) {
     f.vx *= 0.92; f.t0 -= dt; w2Pant(f);
     if (f.age % 5 === 0 && Math.abs(f.vx) > 60) fxCloud(w2Mid(f), f.y + f.h, f.facing, 1);
@@ -462,7 +467,7 @@ function stepSnatcher(f, dt) {
     }
     if (f.t2 > 0) f.t2 -= dt;
     if (f.n0 && f.age % 5 === 0) fxStar(w2Mid(f) - f.facing * 12, f.y, 1);
-    if (f.t1 <= 0 && P.knockT <= 0 && aabbOverlap(P, f)) { snatcherDrop(f); foeBeaten(f, P.vx >= 0 ? 1 : -1); return; }   // caught
+    if (f.t1 <= 0 && w2Each(snatcherCaught, f)) return;
     if (f.t0 <= 0) { f.alive = false; f.dieT = 0; puff(w2Mid(f), f.y + f.h * 0.5, 0, -60, 10, W2.creamL); foeSound(f, 'w02.hehe'); return; }
   }
   foeGravity(f, dt, TUNE.dogGravity);

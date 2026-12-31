@@ -167,9 +167,23 @@ function flowOverDraw(c, kept) {
 // --- what he is carrying ---------------------------------------------------------
 // Lane powers: add a thing he keeps from level to level to both of these.
 
-function gearTake() { return powersGearTake({ tier: P.mailTier | 0, express: P.pwExpress ? 1 : 0, packs: P.grenades | 0 }); }
-function gearBare(g) { g = g || {}; return { tier: 1, express: 0, packs: g.packs | 0, mail: '', bubble: 0, lunch: g.lunch }; }
+function gearTake() {
+  if (!Duo.on) return gearTakeOne();
+  duoUse(1); var two = gearTakeOne(); duoUse(0); var g = gearTakeOne(); duoRest(); g.two = two;
+  return g;
+}
+function gearTakeOne() { return powersGearTake({ tier: P.mailTier | 0, express: P.pwExpress ? 1 : 0, packs: P.grenades | 0 }); }
+function gearBare(g) {
+  g = g || {};
+  var b = { tier: 1, express: 0, packs: g.packs | 0, mail: '', bubble: 0, lunch: g.lunch };
+  if (g.two) b.two = gearBare(g.two);
+  return b;
+}
 function gearGive(g) {
+  if (!Duo.on) { gearGiveOne(g); return; }
+  duoUse(1); gearGiveOne(g && g.two); duoUse(0); gearGiveOne(g); duoRest();
+}
+function gearGiveOne(g) {
   g = g || {};
   P.mailTier = Math.max(1, Math.min(MAIL_TIER_MAX, g.tier | 0 || 1));
   P.pwExpress = !!g.express;
@@ -230,7 +244,7 @@ function flowResume(ck) {
   for (var n in FLOW_TALLY) Tally[n] = t[n] || 0;
   P.deaths = t.deaths || 0; P.hits = t.hits || 0; P.score = t.score || 0;
   flowNoTruck();
-  playerRespawn(false); playerRefill(); gearGive(Flow.gear);
+  playerRespawn(false); playerRefill(); if (Duo.on) duoBack(); gearGive(Flow.gear);
   P.invulnT = 0;
 }
 var FLOW_TALLY = { kills: 0, items: 0, blocks: 0, secrets: 0, dealt: 0, taken: 0, elapsed: 0 };
@@ -253,8 +267,9 @@ function flowContinue(n) {
   else flowPlay(id, 'story', true);
   return true;
 }
-function flowNewGame(n, name) {
+function flowNewGame(n, name, name2) {
   saveNew(n, name);
+  if (name2) { Save.d.name2 = saveName(name2); saveWrite(); }
   Flow.stop = 0;
   var id = campaignRoute()[0].id;
   flowWipe(function () { flowBase('card', { i: 0, then: function () { flowPlay(id, 'story', false); } }); });
@@ -266,7 +281,7 @@ function flowCardDue(i) {
 }
 // `on`: the stop he walks on to by himself, for one who comes from a level he has just finished.
 function flowMap(on) { flowWipe(function () { if (on) Flow.stop = campaignIndex(LevelCur.id); flowBase('map', on ? { walk: on } : undefined); }); }
-function flowTitle() { flowWipe(function () { saveClose(); titleAgain(); flowBase('title'); flowOpen('menu'); flowMusic('title'); }); }
+function flowTitle() { flowWipe(function () { saveClose(); duoStop(); titleAgain(); flowBase('title'); flowOpen('menu'); flowMusic('title'); }); }
 
 // --- in a level --------------------------------------------------------------------
 
@@ -286,7 +301,7 @@ function flowRestart() {
   if (Flow.mode === 'free') { tallyRestart(); return; }
   if (Flow.mode === 'story') { Save.d.at.check = null; Save.d.gear = Flow.firstGear || {}; saveTouch(); }
   var id = LevelCur.id;
-  flowWipe(function () { flowEnter(id, Flow.mode, false); flowNoTruck(); playerRespawn(false); P.invulnT = 0; });
+  flowWipe(function () { flowEnter(id, Flow.mode, false); flowNoTruck(); playerRespawn(false); P.invulnT = 0; if (Duo.on) duoBack(); });
 }
 
 // He is down. playerDie() asks here first, and in a free level is told to carry
@@ -336,6 +351,7 @@ function flowUp() {
   Shots.n = 0; tossClear(); nadeClear();
   P.ryeT = 0; P.fxHurt = P.fxLand = 0;
   animPlay(P.anim, 'carrier.idle', true);
+  if (Duo.on) duoBack();
 }
 
 // A flag went up (items.js). i is its place in the level's list; `home`: it is the one he starts at, and that is no news.
@@ -364,7 +380,7 @@ function flowTallied(reason) {
   if (Flow.mode === 'story' && won) {
     Flow.beat = saveLevelDone(LevelCur.id, tallyGrade(), Tally.elapsed, P.score);
     Save.d.gear = gearTake();
-    delete Save.d.gear.lunch;                        // tomorrow there is a new lunch in the box
+    delete Save.d.gear.lunch; if (Save.d.gear.two) delete Save.d.gear.two.lunch;                        // tomorrow there is a new lunch in the box
     var nx = R[i + 1];
     Flow.next = nx ? nx.id : '';
     Save.d.at.level = Flow.next; Save.d.at.check = null;
