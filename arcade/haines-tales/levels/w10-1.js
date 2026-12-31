@@ -748,6 +748,7 @@ registerLevel({
     {"tx":496,"ty":32,"kind":"gummy"},
     {"tx":179,"ty":47,"kind":"bag"},
     {"tx":336,"ty":48,"kind":"rye"},
+    {"tx":337,"ty":48,"kind":"thick"},
     {"tx":34,"ty":50,"kind":"coffee"},
     {"tx":199,"ty":50,"kind":"rye"},
     {"tx":154,"ty":52,"kind":"thick"}

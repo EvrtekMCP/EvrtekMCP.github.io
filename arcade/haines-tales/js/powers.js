@@ -7,7 +7,7 @@
 //   lasts: 'time'   for `secs` seconds; its chip on the bar runs down.
 //                   (Bubble Wrap has no clock: it lasts until something hits it.)
 //   lasts: 'mail'   what his letters ARE. One at a time, until he finds another
-//                   or a big hit takes it.
+//                   or a hit takes it.
 //
 // ONE QUESTION, asked by everything:   powerHas('coffee')
 //
@@ -57,8 +57,8 @@ powerKind({ id: 'gloves', name: 'GRIP GLOVES', lasts: 'save', col: '#48b070', sf
   tip: 'For good: on a wall he hangs still for a moment before he starts to slide.' });
 powerKind({ id: 'soles', name: 'WINTER SOLES', lasts: 'save', col: '#7090b0', sfx: 'getKeep', say: 'BETTER GRIP ON ICE', num: { grip: 0.5 },
   tip: 'For good: ice is half as slippery.' });
-powerKind({ id: 'button', name: 'BUTTON FLAP', lasts: 'save', col: '#3c78d0', sfx: 'getKeep', say: 'YOUR MAIL STAYS PUT',
-  tip: 'For good: a big hit no longer costs a step of mail or the kind of mail he throws.' });
+powerKind({ id: 'button', name: 'BUTTON FLAP', lasts: 'save', col: '#3c78d0', sfx: 'getKeep', say: 'ONE HIT, NOTHING LOST',
+  tip: 'For good: the first hit after every flag costs him none of his mail.' });
 powerKind({ id: 'nightlamp', name: 'NIGHT LAMP', lasts: 'save', col: '#f0c040', sfx: 'getKeep', say: 'MORE LIGHT', num: { light: 1.7 },
   tip: 'For good: a bigger light round him in dark places.' });
 powerKind({ id: 'map', name: 'ROUTE MAP', lasts: 'save', col: '#c8a468', sfx: 'getKeep', say: 'HOW MANY LETTERS ARE LEFT', num: { near: 22 },

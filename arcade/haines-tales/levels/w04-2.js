@@ -361,7 +361,9 @@ registerLevel({
     {"tx":339,"ty":39,"kind":"letter"},
     {"tx":371,"ty":40,"kind":"bubble"},
     {"tx":466,"ty":58,"kind":"coffee"},
-    {"tx":645,"ty":29,"kind":"letter"}
+    {"tx":645,"ty":29,"kind":"letter"},
+    {"tx":441,"ty":51,"kind":"thick"},
+    {"tx":570,"ty":51,"kind":"thick"}
   ],
   "foes":     [
     {"kind":"box","tx":44,"ty":54,"face":-1,"v":"works"},

@@ -50,7 +50,10 @@ function exNext(f) { f.n0++; exDo(f, EX_IDLE); }
 function exFrontOf(f, x) { return x - f.w; }                    // f.x when its front is at x
 
 var FOE_EXPRESS = foeKind({
-  id: 'express', name: 'THE MIDNIGHT EXPRESS', w: 6.2, h: 7, boss: true, phases: 3, phaseGap: 0, touch: function (f) { return f.s0 === EX_CHANGE && f.s2 === 1 ? 0 : 25; }, score: 6000, col: '#c9973f',
+  id: 'express', name: 'THE MIDNIGHT EXPRESS',
+  // The roofs behind the next fight are about to go: what he lets fall lies on the one it begins on.
+  rewardAt: function (f) { var a = exCars(), c = a[exFirst(f.phase, a.length)]; return c ? c.homeX + Math.min(c.w * 0.5, TS * 6) : P.x; },
+  w: 6.2, h: 7, boss: true, phases: 3, phaseGap: 0, touch: function (f) { return f.s0 === EX_CHANGE && f.s2 === 1 ? 0 : 25; }, score: 6000, col: '#c9973f',
   flies: true, heavy: true, stomp: 'hurt',
   hp: function (f) { return [17, 18, 19][f.phase || 0]; },
   num: { tell: 1.0, bite: 5, open: 1.9, idle: 0.55, jet: 470, low: 12, coalDmg: 22, back: 4, far: 30 },

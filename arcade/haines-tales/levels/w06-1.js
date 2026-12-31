@@ -1532,7 +1532,9 @@ registerLevel({
   ],
   "drops":    [
     {"tx":389,"ty":44,"kind":"gummy"},
-    {"tx":493,"ty":53,"kind":"package"}
+    {"tx":493,"ty":53,"kind":"package"},
+    {"tx":494,"ty":53,"kind":"thick"},
+    {"tx":754,"ty":95,"kind":"thick"}
   ],
   "items":    [
     {"tx":41,"ty":22,"kind":"package"},

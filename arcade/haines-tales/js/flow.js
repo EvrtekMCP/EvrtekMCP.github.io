@@ -168,6 +168,7 @@ function flowOverDraw(c, kept) {
 // Lane powers: add a thing he keeps from level to level to both of these.
 
 function gearTake() { return powersGearTake({ tier: P.mailTier | 0, express: P.pwExpress ? 1 : 0, packs: P.grenades | 0 }); }
+function gearBare(g) { g = g || {}; return { tier: 1, express: 0, packs: g.packs | 0, mail: '', bubble: 0, lunch: g.lunch }; }
 function gearGive(g) {
   g = g || {};
   P.mailTier = Math.max(1, Math.min(MAIL_TIER_MAX, g.tier | 0 || 1));
@@ -326,7 +327,12 @@ function flowUp() {
   P.crouch = false; P.h = standHeight();
   if (Flow.mode === 'score') P.checkX = P.checkY = -1;
   playerRespawn(false); playerRefill();
-  if (Flow.mode === 'story') gearGive(Flow.gear);
+  if (Flow.mode === 'story') {
+    // Back at the flag he has his packages and his lunch, and no power-up at all (Evrtek, 2026-12-31). The save says so too, or
+    // leaving and pressing CONTINUE would give them back.
+    Flow.gear = gearBare(Flow.gear); gearGive(Flow.gear);
+    if (Save.d.at.check) { Save.d.at.check.gear = Flow.gear; saveTouch(); }
+  }
   Shots.n = 0; tossClear(); nadeClear();
   P.ryeT = 0; P.fxHurt = P.fxLand = 0;
   animPlay(P.anim, 'carrier.idle', true);

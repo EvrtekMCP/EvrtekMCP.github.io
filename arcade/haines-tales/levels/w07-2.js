@@ -455,6 +455,7 @@ registerLevel({
   ],
   "drops":    [
     {"tx":186,"ty":43,"kind":"chain"},
+    {"tx":420,"ty":47,"kind":"thick"},
     {"tx":20,"ty":53,"kind":"express"}
   ],
   "items":    [

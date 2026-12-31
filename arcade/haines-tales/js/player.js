@@ -47,6 +47,7 @@ var P = {
   mailTier: 1, pwExpress: false, ryeT: 0,
   checkX: -1, checkY: -1, checkI: -1, onHat: -1,
   gotItem: 0, gotItemT: 0,
+  flapped: false,            // the Button Flap has caught a hit since the last flag
   impact: 0, landT: 0, kickT: 0, drinkT: 0,     // for the picture only: how hard he came down, and which pose is still showing
   floating: false,                              // the umbrella is holding him up (powers.js)
   anim: null, fxTossAnim: 0, fxStomp: 0, tossReplay: false,
@@ -110,7 +111,7 @@ function playerSpawn() {
   P.knockT = P.invulnT = 0; P.cut = true; P.sliding = false;
   P.safeX = P.x; P.safeY = P.y;
   P.state = 'air';
-  P.ryeT = 0; P.gotItemT = 0;
+  P.ryeT = 0; P.gotItemT = 0; P.flapped = false;
   powersReset();
   playerRefill();
   tossClear();
@@ -152,8 +153,9 @@ function playerHurt(amount, pushDir) {
   P.cut = true;
   P.hits++;
   P.fxHurt = 1;
-  // One big hit costs you what you were carrying. Two cells' worth is
-  // deliberately a lot: you lose a power-up to a mistake, not to a graze.
+  // A HIT COSTS ONE THING (Evrtek, 2026-12-31: "I think I want it at 12 so that almost any hit will set you back a little bit").
+  // It was 50, and nothing in the whole game hits that hard. One thing at a time, as the thief takes them: Express, then the
+  // kind of mail, then a step of mail. Two shots in a row are two mistakes; one is never a wipe.
   //
   // THE MAIL TIER COMES DOWN BY ONE, not to nothing (Evrtek, 2026-09-23).
   // Under the old boolean a single hit at triple mail took you back to a bare
@@ -161,18 +163,27 @@ function playerHurt(amount, pushDir) {
   // second and turned two pickups into one mistake. A step down is a cost you
   // can feel and still fight with; a wipe is a punishment you stop risking.
   // It never goes below 1 — tier 1 is the weapon, not a power-up.
-  // The kind of mail goes with the step, and the Button Flap keeps both.
-  var flap = powerHas('button');
-  if (amount >= TUNE.pwLoseAt && (((P.mailTier > 1 || Powers.mail) && !flap) || P.pwExpress ||
-      (TUNE.pwLoseGrenades && P.grenades > 0))) {
-    if (!flap) { P.mailTier = Math.max(1, P.mailTier - 1); Powers.mail = ''; }
-    P.pwExpress = false;
-    if (TUNE.pwLoseGrenades) P.grenades = 0;
-    puff(P.x + P.w * 0.5, P.y + P.h * 0.4, 0, -220, 14, PAL.itemGlow);
-  }
+  if (amount >= TUNE.pwLoseAt) playerDropOne();
   powerLunch();
   if (P.hp <= 0) playerDie();
   return true;
+}
+
+function playerDropOne() {
+  if (TUNE.pwLoseGrenades) P.grenades = 0;
+  if (!P.pwExpress && !Powers.mail && P.mailTier <= 1) return;
+  var x = P.x + P.w * 0.5, y = P.y + P.h * 0.4;
+  // The Button Flap holds once, and is done up again at every flag: held for good, it would take the whole rule away from world 2 on.
+  if (powerHas('button') && !P.flapped) {
+    P.flapped = true;
+    fxRing(x, y, TS * 2, PowerById.button.col); fxStar(x, y, 6, '#c8dcff'); sfx('lidBlock', x, y);
+    return;
+  }
+  if (P.pwExpress) P.pwExpress = false;
+  else if (Powers.mail) Powers.mail = '';
+  else P.mailTier--;
+  puff(x, y, 0, -220, 14, PAL.itemGlow);
+  fxPaper(x, y, -P.facing, 8);
 }
 
 // ONE death, however it happened. Everything a death costs lives here, so a
@@ -234,7 +245,7 @@ function playerRespawn(footingOnly) {
   P.knockT = 0; P.invulnT = footingOnly ? TUNE.invuln * 0.5 : Math.max(TUNE.invuln * 0.5, BACK_SAFE);
   P.airJumps = TUNE.airJumps | 0;
   playerUnride(); P.runCap = 0; P.airX = 0;
-  if (!footingOnly) { thingsRespawn(); powersRespawn(); }
+  if (!footingOnly) { thingsRespawn(); powersRespawn(); itemsReturn(); P.flapped = false; }
   foesRespawned();
   // Or the camera pans a hundred and seventy tiles back to the start, which is
   // a long time to watch. Guarded because the headless checkers load the
@@ -325,7 +336,7 @@ function tossSpawn(spread) {
 }
 
 // THREE TIERS OF THE ENVELOPE WEAPON. One letter, two, or three. THICK raises
-// the tier; a big hit lowers it by one; it never leaves 1..MAIL_TIER_MAX.
+// the tier; a hit of pwLoseAt lowers it by one; it never leaves 1..MAIL_TIER_MAX.
 //
 //   1  single    one letter straight down the aim line.
 //   2  double    two, fanned ±thickSpread either side of it. Nothing goes down

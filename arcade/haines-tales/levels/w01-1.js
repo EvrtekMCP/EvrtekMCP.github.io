@@ -504,7 +504,8 @@ registerLevel({
     {"tx":661,"ty":23,"kind":"gummy"},
     {"tx":326,"ty":24,"kind":"package"},
     {"tx":301,"ty":23,"kind":"gummy"},
-    {"tx":503,"ty":23,"kind":"bag"}
+    {"tx":503,"ty":23,"kind":"bag"},
+    {"tx":205,"ty":27,"kind":"thick"}
   ],
   "foes":     [
     {"kind":"dog","tx":58,"ty":30,"face":-1},

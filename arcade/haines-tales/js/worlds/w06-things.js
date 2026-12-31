@@ -525,6 +525,7 @@ function roundShift(dx, dy) {
   for (i = 0; i < Shots.n; i++) move(Shots.a[i]);
   for (i = 0; i < Toss.n; i++) move(Toss.a[i]);
   for (i = 0; i < Nade.n; i++) move(Nade.a[i]);
+  for (i = 0; i < Items.n; i++) if (Items.a[i].reward) { a = Items.a[i]; move(a); a.homeY += dy; a.fromX += dx; a.fromY += dy; a.toX += dx; }      // what the boss let go comes round with him
   if (typeof Parts !== 'undefined') for (i = 0; i < Parts.n; i++) move(Parts.a[i]);
   if (typeof Cam !== 'undefined') { Cam.x += dx; Cam.prevX += dx; Cam.ext += dx; Cam.y += dy; Cam.prevY += dy; Cam.gy += dy; }
   World.slipX = (World.slipX || 0) - dx; World.slipY = (World.slipY || 0) - dy;

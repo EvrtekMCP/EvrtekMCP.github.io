@@ -29,13 +29,14 @@ var ITEM_MAX = 56;
 // at the old TS=16 it reproduces the original 14 exactly.
 var ITEM_BOX = TS * 0.875;
 
-var Items = { n: 0, a: [] };
+var Items = { n: 0, a: [], back: [] };      // back: where this level's mail was put, for whoever comes back without any (itemsReturn)
 (function () {
   for (var i = 0; i < ITEM_MAX; i++)
-    Items.a.push({ x: 0, y: 0, w: ITEM_BOX, h: ITEM_BOX, kind: 0, homeY: 0, bob: 0, n: 0, born: 0, vy: 0, settled: true });
+    Items.a.push({ x: 0, y: 0, w: ITEM_BOX, h: ITEM_BOX, kind: 0, homeY: 0, bob: 0, n: 0, born: 0, vy: 0, settled: true,
+                   hx: -1, hy: -1, paid: false, flyT: 0, fromX: 0, fromY: 0, toX: 0, reward: false });
 })();
 
-function itemsClear() { Items.n = 0; }
+function itemsClear() { Items.n = 0; Items.back.length = 0; }
 
 // `fall` is for an item that has just come out of a block: it pops upward and
 // then settles into its hover, so it reads as having been inside the block.
@@ -45,7 +46,7 @@ function itemSpawn(px, py, kind, fall) {
   it.x = px; it.y = py;
   it.w = ITEM_BOX; it.h = ITEM_BOX;
   it.kind = kind; it.n = 0;
-  it.homeY = py;
+  it.homeY = py; it.hx = it.hy = -1; it.paid = it.reward = false; it.flyT = 0;
   it.bob = Math.random() * 6.283;
   it.settled = !fall;
   it.vy = fall ? -140 * (TS / 16) : 0;   // world px/s; pairs with the 900 in itemsStep
@@ -59,7 +60,64 @@ function itemsReset() {
     var s = World.items[i];
     var it = itemSpawn(s.tx * TS + (TS - ITEM_BOX) * 0.5, s.ty * TS, s.kind, false);   // centre the box in its tile
     if (it && s.kind === IT_LETTER) it.n = letters++;
+    if (it && itemMail(s.kind)) { it.hx = s.tx; it.hy = s.ty; Items.back.push({ tx: s.tx, ty: s.ty, kind: s.kind, block: -1 }); }
   }
+  for (var k in World.drops) if (itemMail(World.drops[k])) Items.back.push({ tx: k % World.w, ty: Math.floor(k / World.w), kind: World.drops[k], block: +k });
+}
+
+// What a death takes from him: a step of mail, Express, a kind of mail.
+function itemMail(kind) { var d = PowerKinds[kind]; return kind === IT_THICK || kind === IT_EXPRESS || !!d && d.lasts === 'mail'; }
+
+// HE COMES BACK WITH NOTHING, AND THE LEVEL HAS IT AGAIN (Evrtek, 2026-12-31: "the death and respawn at a checkpoint should put you
+// back to no power-ups. As long as we make sure that between every checkpoint and the end of a level, there's still an opportunity
+// to get back up to a triple shot"). Mail he took hangs where he found it; a crate he broke stays broken, and what was in it is
+// there to see. No points and no tally for it the second time.
+function itemsReturn() {
+  for (var i = 0; i < Items.back.length; i++) {
+    var b = Items.back[i], there = b.block >= 0 && World.drops[b.block] !== undefined;
+    for (var j = 0; j < Items.n && !there; j++) there = Items.a[j].hx === b.tx && Items.a[j].hy === b.ty;
+    if (there) continue;
+    var it = itemSpawn(b.tx * TS + (TS - ITEM_BOX) * 0.5, b.ty * TS, b.kind, false);
+    if (it) { it.hx = b.tx; it.hy = b.ty; it.paid = true; }
+  }
+}
+
+// A REWARD IN THE MIDDLE OF A FIGHT: it flies in an arc from the boss to the ground near him, and can be taken once it is down.
+// It goes a few tiles on towards the boss, or on ahead of him if he runs, where there is footing about as high as his own (tiles,
+// carriages, slopes): a boss may hang over water, and nothing is a reward that nobody can reach. A boss whose floor goes with the
+// change says himself where (def.rewardAt).
+var ITEM_FLY = 0.8;
+function itemFooting(x, near) {
+  var tx = Math.floor(x / TS), top = 1e9, r, i, s;
+  for (r = Math.max(2, Math.floor(near / TS) - 3); r <= near / TS + 4; r++) {
+    var t = tileAt(tx, r);
+    if (t === EMPTY) continue;
+    if ((t === SOLID || t === ONEWAY) && tileAt(tx, r - 1) === EMPTY && tileAt(tx, r - 2) === EMPTY) top = r * TS;
+    break;
+  }
+  for (i = 0; i < Surf.n; i++) {
+    s = Surf.a[i].sf;
+    if (!s.on || x < s.x0 || x > s.x1) continue;
+    var y = surfTop(s, x, 0);
+    if (Math.abs(y - near) < TS * 4 && y < top) top = y;
+  }
+  return top;
+}
+function itemReward(f, kind) {
+  var x = f.x + f.w * 0.5, y = f.y + f.h * 0.4, feet = P.footY, a = World.arena, best = 1e9, i;
+  var run = Math.abs(P.vx) > TS * 6, dir = (run ? P.vx > 0 : x > P.x) ? 1 : -1, at = P.x + P.w * 0.5 + (run ? P.vx * ITEM_FLY : 0);
+  if (f.def.rewardAt) at = f.def.rewardAt(f);
+  var go = at;
+  for (i = 0; i < 9 && best === 1e9; i++) {
+    var q = at + dir * TS * (f.def.rewardAt ? 0 : 4 - i);
+    if (a && q < (a.gateTx + 2) * TS) continue;
+    best = itemFooting(q, feet); go = q;
+  }
+  if (best === 1e9) { best = feet; go = P.x + P.w * 0.5; }
+  var it = itemSpawn(x - ITEM_BOX * 0.5, y, kind, false);
+  if (!it) return;
+  it.fromX = it.x; it.fromY = y; it.toX = go - ITEM_BOX * 0.5; it.homeY = best - TS * 1.6; it.flyT = ITEM_FLY; it.settled = false; it.reward = true;
+  sfx('blockBreak', x, y);
 }
 
 function itemKill(i) {
@@ -70,7 +128,7 @@ function itemKill(i) {
 
 // What each one actually does. One switch, so the list in the dossier and the
 // list in the code cannot drift apart.
-function itemApply(kind) {
+function itemApply(kind, again) {
   switch (kind) {
     // THICK is a STEP UP, not a switch: single -> double -> triple, and the
     // third one you find is not wasted so much as capped. See tossVolley().
@@ -95,8 +153,10 @@ function itemApply(kind) {
   }
   // EVERY pickup comes through here — placed, out of a block, off a drone —
   // so one increment catches all three.
-  if (typeof Tally !== 'undefined') Tally.items++;
-  P.score += TUNE.scoreItem | 0;
+  if (!again) {
+    if (typeof Tally !== 'undefined') Tally.items++;
+    P.score += TUNE.scoreItem | 0;
+  }
   sfx(ITEM_SFX[kind] || 'itemGet');
   P.gotItem = kind;          // the HUD flashes this for a moment
   P.gotItemT = PowerKinds[kind] && Powers.momentT > POWER_MOMENT ? Powers.momentT : 1.4;
@@ -106,6 +166,14 @@ function itemsStep(dt, now) {
   for (var i = 0; i < Items.n; i++) {
     var it = Items.a[i];
     if (it.x > Near.r || it.x + it.w < Near.l) { it.bob += TUNE.itemBobRate * dt; continue; }
+    if (it.flyT > 0) {
+      it.flyT = Math.max(0, it.flyT - dt);
+      var u = 1 - it.flyT / ITEM_FLY;
+      it.x = it.fromX + (it.toX - it.fromX) * u;
+      it.y = it.fromY + (it.homeY - it.fromY) * u - Math.sin(u * Math.PI) * TS * 3;
+      if (it.flyT === 0) { it.y = it.homeY; it.settled = true; fxStar(it.x + it.w * 0.5, it.y + it.h * 0.5, 6, PAL.itemGlow); }
+      continue;
+    }
     if (!it.settled) {
       it.vy += 900 * (TS / 16) * dt;   // world px/s^2; pairs with the launch speed in itemSpawn
       it.y += it.vy * dt;
@@ -117,7 +185,7 @@ function itemsStep(dt, now) {
     powerPulls(it, dt);
     if (aabbOverlap(P, it)) {
       puff(it.x + it.w * 0.5, it.y + it.h * 0.5, 0, -50 * (TS / 16), 8, PAL.itemGlow);
-      itemApply(it.kind);
+      itemApply(it.kind, it.paid);
       if (it.kind === IT_LETTER && typeof flowLetter === 'function') flowLetter(it.n);
       itemKill(i); i--;
     }
@@ -180,7 +248,7 @@ function checkStep(dt) {
     var home = checkHome(c);
     if (home) c.flag = 1;
     if (aabbOverlap(P, c)) {
-      c.hit = true;
+      c.hit = true; P.flapped = false;
       // THE LATEST IN THE LEVEL'S LIST WINS. Walking back to raise a flag you
       // skipped must not move your respawn behind one you have already reached.
       // By list and not by how far right it is, so a level can climb or double back.

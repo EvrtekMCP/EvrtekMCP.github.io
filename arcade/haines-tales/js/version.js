@@ -17,7 +17,7 @@ var GAME_PROMPT = 'PLAYER 1 - START';
 var GAME_PROMPT_TOUCH = 'TOUCH TO START';
 var GAME_MAKER = 'REIMERTEK STUDIOS';   // every game ships under the studio's name (Evrtek, 2026-10-28)
 
-var GAME_VERSION = '0.22.0';
+var GAME_VERSION = '0.23.0';
 
 // Deliberately generic, for the same reason.
 var SAVE_KEY_TUNE = 'mailrun.tune.v1';
@@ -25,4 +25,4 @@ var SAVE_KEY_TUNE = 'mailrun.tune.v1';
 // Bumped whenever a DEFAULT changes in a way a stale save must not override.
 // Without this, a tune saved before a ruling quietly reinstates what the ruling
 // removed — enemy respawn came back from the dead exactly that way.
-var TUNE_VERSION = 10;  // 8: bossBombEvery 1.0 -> 0.5, bossP2Throw, bossBoxEvery; 9: nadeImpact, nadeRadius 128, nadeDamage 10 (2026-09-22); 10: tier3Spread 0.2 — the envelope weapon has three tiers (2026-09-23)
+var TUNE_VERSION = 11;  // 11: pwLoseAt 50 -> 12 (2026-12-31); 8: bossBombEvery 1.0 -> 0.5, bossP2Throw, bossBoxEvery; 9: nadeImpact, nadeRadius 128, nadeDamage 10 (2026-09-22); 10: tier3Spread 0.2 — the envelope weapon has three tiers (2026-09-23)

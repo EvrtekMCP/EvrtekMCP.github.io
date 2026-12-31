@@ -330,6 +330,9 @@ function foePhaseUp(f) {
   if (f.gapT > 0) Shots.n = 0;
   if (f.def.phaseUp) f.def.phaseUp(f);
   sfx('bossPhase');
+  // THE FIRST TIME HE CHANGES HIS MIND HE LETS SOMETHING GO, and only then (Evrtek, 2026-12-31: "have it happen only after the first
+  // phase change on any given boss"). He keeps his phase when somebody goes down and comes back, so it is once in a fight.
+  if (f.phase === 1) itemReward(f, IT_THICK);
   feelHit(1, f.x + f.w * 0.5, f.y + f.h * 0.4); feelFlash('#ffffff', 0.35);
   puff(f.x + f.w * 0.5, f.y + f.h * 0.5, 0, -240, 20, PAL.itemGlow);
 }

@@ -603,7 +603,8 @@ function blockHit(tx, ty, dmg) {
     // more line the evidence is gone: the delete below is why the denominator
     // has to be snapshotted at build time rather than counted at the end.
     if (typeof Tally !== 'undefined') Tally.secrets++;
-    itemSpawn(tx * TS + TS / 16, ty * TS + TS / 16, drop, true);
+    var it = itemSpawn(tx * TS + TS / 16, ty * TS + TS / 16, drop, true);
+    if (it && itemMail(drop)) { it.hx = tx; it.hy = ty; }
     delete World.drops[i];
   }
   return true;
