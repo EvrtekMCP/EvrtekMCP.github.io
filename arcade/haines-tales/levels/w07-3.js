@@ -534,7 +534,6 @@ registerLevel({
   "drops":    [
     {"tx":370,"ty":17,"kind":"thick"},
     {"tx":501,"ty":30,"kind":"thick"},
-    {"tx":502,"ty":30,"kind":"thick"},
     {"tx":274,"ty":35,"kind":"gummy"},
     {"tx":394,"ty":38,"kind":"bag"},
     {"tx":109,"ty":54,"kind":"registered"},

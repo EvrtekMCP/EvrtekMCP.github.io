@@ -369,7 +369,6 @@ registerLevel({
     {"tx":455,"ty":40,"kind":"thick"},
     {"tx":455,"ty":41,"kind":"package"},
     {"tx":620,"ty":49,"kind":"thick"},
-    {"tx":621,"ty":49,"kind":"thick"},
     {"tx":177,"ty":54,"kind":"package"}
   ],
   "items":    [

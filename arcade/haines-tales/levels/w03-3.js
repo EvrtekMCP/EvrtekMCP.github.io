@@ -149,8 +149,7 @@ registerLevel({
     {"tx":175,"ty":20,"kind":"thick"},
     {"tx":34,"ty":21,"kind":"thick"},
     {"tx":423,"ty":21,"kind":"thick"},
-    {"tx":585,"ty":25,"kind":"thick"},
-    {"tx":586,"ty":25,"kind":"thick"}
+    {"tx":585,"ty":25,"kind":"thick"}
   ],
   "items":    [
     {"tx":47,"ty":19,"kind":"letter"},

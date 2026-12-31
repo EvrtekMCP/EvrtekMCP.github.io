@@ -1070,8 +1070,7 @@ registerLevel({
   "drops":    [
     {"tx":437,"ty":43,"kind":"thick"},
     {"tx":437,"ty":44,"kind":"package"},
-    {"tx":722,"ty":77,"kind":"thick"},
-    {"tx":723,"ty":77,"kind":"thick"}
+    {"tx":722,"ty":77,"kind":"thick"}
   ],
   "items":    [
     {"tx":49,"ty":24,"kind":"letter"},
@@ -1085,7 +1084,6 @@ registerLevel({
     {"tx":358,"ty":38,"kind":"package"},
     {"tx":422,"ty":43,"kind":"express"},
     {"tx":526,"ty":50,"kind":"package"},
-    {"tx":723,"ty":72,"kind":"thick"},
     {"tx":142,"ty":19,"kind":"thick"}
   ],
   "foes":     [
