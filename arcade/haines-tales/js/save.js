@@ -138,6 +138,7 @@ function saveTidy(d) {
     r.time = saveNum(r.time, 0, 0, 1e7);
     r.score = saveNum(r.score, 0, 0, 1e9);
     r.letters = saveNum(r.letters, 0, 0, 255) | 0;
+    r.stamps = saveNum(r.stamps, 0, 0, 1023) | 0;                // which of the ten stamps (js/stamps.js)
   }
   d.powers = saveObj(d.powers);
   d.cards = saveObj(d.cards);
@@ -283,7 +284,7 @@ function saveUnB64(s) {
 
 function saveLevel(id) {
   if (!Save.d) return null;
-  return Save.d.levels[id] || (Save.d.levels[id] = { done: 0, rank: '', time: 0, score: 0, letters: 0 });
+  return Save.d.levels[id] || (Save.d.levels[id] = { done: 0, rank: '', time: 0, score: 0, letters: 0, stamps: 0 });
 }
 function saveLevelIsDone(id) { return !!(Save.d && Save.d.levels[id] && Save.d.levels[id].done); }
 

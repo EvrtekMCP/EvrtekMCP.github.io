@@ -568,6 +568,10 @@ Screens.map = {
     var of = campaignLetters(r.id);
     for (k = of - 1; k >= 0; k--) { x -= 28; uiPip(c, x, line - 21, 4, saveLetterHas(r.id, k)); x -= 6; }
     if (of) x -= 14;
+    if (stampsOf(r.id)) {                                                       // and how many of its stamps he has
+      k = saveBits(d && d.stamps) + '/' + stampsOf(r.id); uiText(c, k, x, line, S, UI_C.paper, 'right'); x -= uiTextW(k, S) + 32;
+      c.drawImage(stampArt(1), x + 2, line - 21, 24, 24); x -= 12;
+    }
     if (inner < 800) S = 2;                                                      // on a narrow screen the name of the level comes before the rank
     if (done) {
       uiText(c, tallyClock(d.time), x, line, S, UI_C.paper, 'right'); x -= uiTextW(tallyClock(d.time), S) + 18;

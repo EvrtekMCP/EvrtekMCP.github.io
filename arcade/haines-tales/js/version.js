@@ -17,7 +17,7 @@ var GAME_PROMPT = 'PLAYER 1 - START';
 var GAME_PROMPT_TOUCH = 'TOUCH TO START';
 var GAME_MAKER = 'REIMERTEK STUDIOS';   // every game ships under the studio's name (Evrtek, 2026-10-28)
 
-var GAME_VERSION = '0.25.0';
+var GAME_VERSION = '0.26.0';
 
 // Deliberately generic, for the same reason.
 var SAVE_KEY_TUNE = 'mailrun.tune.v1';

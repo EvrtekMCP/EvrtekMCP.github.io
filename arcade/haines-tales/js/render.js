@@ -2338,6 +2338,7 @@ function renderWorld(alpha) {
   drawLedgePosts(cx, cy);
   drawThings(cx, cy, alpha, true);
   drawTiles(cx, cy);
+  drawStampRooms(cx, cy);
   drawGate(cx, cy);
   drawScenery(cx, cy);
   drawTrees(cx, cy);
@@ -2351,6 +2352,7 @@ function renderWorld(alpha) {
   if (!late) drawTruck(cx, cy);
   drawThings(cx, cy, alpha);
   drawItems(cx, cy);
+  drawStamps(cx, cy);
   if (Duo.on) duoEach(drawDecoy, cx, cy); else drawDecoy(cx, cy);
   drawFoes(cx, cy);
   if (late) drawTruck(cx, cy);
@@ -2368,6 +2370,7 @@ function renderWorld(alpha) {
   drawWeather(cx, cy);
   drawThingsOver(cx, cy);
   drawFeel(cx, cy);
+  drawStampPop(cx, cy);
   drawBossBars();
   drawBossTag();
   return { cx: cx, cy: cy };

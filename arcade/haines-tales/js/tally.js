@@ -98,7 +98,8 @@ function tallyActive() { return Tally.open; }
 function tallyRows() {
   var pct = function (a, b) { return b > 0 ? Math.round(Math.min(1, a / b) * 100) : 0; };
   var cap = function (a, b) { return Math.min(a, b); };
-  return [
+  var all = typeof Stamps !== 'undefined' ? Stamps.a.length : 0;
+  return (all ? [{ k: 'STAMPS', v: stampsHad(LevelCur.id), m: all }] : []).concat([
     { k: 'ENEMIES BEATEN', v: cap(Tally.kills, Tally.maxKills), m: Tally.maxKills },
     { k: 'SECRETS FOUND', v: cap(Tally.secrets, Tally.maxSecrets), m: Tally.maxSecrets },
     { k: 'MAIL COLLECTED', v: cap(Tally.items, Tally.maxItems), m: Tally.maxItems },
@@ -111,7 +112,7 @@ function tallyRows() {
     // the sum of everything above rather than another measurement of it, so it
     // arrives whole, below the rule, at the size that says so.
     { k: 'SCORE', v: P.score, m: -1, still: true, big: true }
-  ];
+  ]);
 }
 
 // A grade, from the things the player chose to do rather than the things that
@@ -162,12 +163,12 @@ function tallyClock(secs) {
 // it happens to meet. At 60 Hz that is 300 frames, and the budget is spent:
 //
 //   panel arrives                     14
-//   8 counting rows at 28 each       224     label in, then the number counts
+//   9 counting rows at 25 each       225     label in, then the number counts
 //   the score, whole, no count        16
 //   the grade                         18
 //   the button                        10
 //                                    ---
-//                                     282 frames = 4.70 s
+//                                     283 frames = 4.72 s
 //
 // A row takes the same time whether it is counting to 9 or to 553 — the number
 // steps faster, the rhythm does not change. A duration that scaled with the
@@ -175,9 +176,9 @@ function tallyClock(secs) {
 // opposite of what it deserves.
 var TALLY_IN = 14;          // panel arrives
 var TALLY_LBL = 6;          // label lands, before its number starts moving
-var TALLY_CNT = 20;         // the count itself
+var TALLY_CNT = 17;         // the count itself
 var TALLY_GAP = 2;          // a beat before the next row
-var TALLY_ROW = TALLY_LBL + TALLY_CNT + TALLY_GAP;     // 28
+var TALLY_ROW = TALLY_LBL + TALLY_CNT + TALLY_GAP;     // 25
 var TALLY_STILL = 16;       // a row that does not count (the score)
 var TALLY_GRADE = 18;
 var TALLY_TICK = 2;         // a tick every other frame while a row counts

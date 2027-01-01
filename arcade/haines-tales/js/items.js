@@ -55,6 +55,7 @@ function itemSpawn(px, py, kind, fall) {
 
 function itemsReset() {
   itemsClear();
+  if (typeof stampsReset === 'function') stampsReset();
   var letters = 0;
   for (var i = 0; i < World.items.length; i++) {
     var s = World.items[i];
@@ -163,6 +164,7 @@ function itemApply(kind, again) {
 }
 
 function itemsStep(dt, now) {
+  if (typeof stampsStep === 'function') stampsStep(dt);
   for (var i = 0; i < Items.n; i++) {
     var it = Items.a[i];
     if (it.x > Near.r || it.x + it.w < Near.l) { it.bob += TUNE.itemBobRate * dt; continue; }
