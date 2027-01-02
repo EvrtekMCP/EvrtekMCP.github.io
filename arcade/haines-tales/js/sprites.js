@@ -482,6 +482,29 @@ function sprDrawAnim(ctx, a, dx, dy, flip, pal) {
 // ---------------------------------------------------------------------------
 
 var SPRITE_MANIFEST = [
+  // --- his later moves (Exchange brief 035, 2027-01-01; tools/moves.js). Same fifteen colours as carrier.png.
+  { sheet: 'carrier-moves.png', clip: 'carrier.crouchThrow', w: 128, h: 136, frames: 4, fps: 18, loop: false, row: 0,
+    note: 'Down on one knee, and he throws from there.' },
+  { sheet: 'carrier-moves.png', clip: 'carrier.airThrow', w: 128, h: 136, frames: 4, fps: 18, loop: false, row: 1,
+    note: 'In the air, straight ahead.' },
+  { sheet: 'carrier-moves.png', clip: 'carrier.airThrowUp', w: 128, h: 136, frames: 4, fps: 18, loop: false, row: 2,
+    note: 'In the air, up.' },
+  { sheet: 'carrier-moves.png', clip: 'carrier.airThrowDown', w: 128, h: 136, frames: 4, fps: 18, loop: false, row: 3,
+    note: 'In the air, down.' },
+  { sheet: 'carrier-moves.png', clip: 'carrier.poundUp', w: 128, h: 136, frames: 4, fps: 25, loop: false, row: 4,
+    note: 'The satchel slam: off his shoulder, over his head.' },
+  { sheet: 'carrier-moves.png', clip: 'carrier.pound', w: 128, h: 136, frames: 2, fps: 12, row: 5,
+    note: 'On top of the satchel, on the way down.' },
+  { sheet: 'carrier-moves.png', clip: 'carrier.poundHit', w: 128, h: 136, frames: 4, fps: 12, loop: false, row: 6,
+    note: 'Flat, back up, and over his shoulder again.' },
+  { sheet: 'carrier-moves.png', clip: 'carrier.turn', w: 128, h: 136, frames: 4, fps: 18, loop: false, row: 7,
+    note: 'Heels in, round, and off the other way. Mirrored: he faces the new way at once.' },
+  { sheet: 'carrier-moves.png', clip: 'carrier.sprint', w: 128, h: 136, frames: 8, fps: 16, row: 8,
+    note: 'The run.' },
+  { sheet: 'carrier-moves.png', clip: 'carrier.stride', w: 128, h: 136, frames: 8, fps: 12, row: 9,
+    note: 'The walk.' },
+  { sheet: 'carrier-moves.png', clip: 'carrier.runThrow', w: 128, h: 136, frames: 8, fps: 18, loop: false, row: 10,
+    note: 'The run with the throw in it, played from its second frame.' },
   // --- the carrier ---------------------------------------------------------
   { sheet: 'carrier.png', clip: 'carrier.idle', w: 96, h: 112, frames: 4, fps: 6, row: 0,
     note: 'Standing, breathing, bag settling. He should look like he is between deliveries, not at attention.' },

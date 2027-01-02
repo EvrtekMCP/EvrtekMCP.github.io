@@ -47,6 +47,98 @@ function w5Float(f, dt, draft) {
 // How fast a clip has to run for its first `n` frames to last exactly `secs`.
 function w5Rate(clip, n, secs) { var c = SPR.clips[clip]; return c && c.fps ? n / c.fps / secs : 1; }
 
+// --- what they throw ---------------------------------------------------------------
+// The engine's fire from a distance (js/enemy.js). Low: the crab's shell, jump it. High: the barrel's stave, lie down. Lobs: the eel's
+// boot and the angler's fish, be somewhere else than the mark. A letter stops none of them.
+
+// A picture in letters, two pixels each, turned `q` quarters round its middle.
+function w5Map(rows, pal, x, y, q, flip) {
+  var h = rows.length, w = rows[0].length, W = q & 1 ? h : w, H = q & 1 ? w : h, i, j, c, a, b;
+  for (j = 0; j < h; j++) for (i = 0; i < w; i++) {
+    c = pal[rows[j].charAt(flip ? w - 1 - i : i)]; if (!c) continue;
+    a = q === 1 ? h - 1 - j : q === 2 ? w - 1 - i : q === 3 ? j : i; b = q === 1 ? i : q === 2 ? h - 1 - j : q === 3 ? w - 1 - i : j;
+    thR(c, x - W + a * 2, y - H + b * 2, 2, 2);
+  }
+}
+// Three streaks behind it, so one sees which way it goes.
+function w5Streak(s, x, y, c) {
+  var v = Math.max(1, Math.sqrt(s.vx * s.vx + s.vy * s.vy)), ux = s.vx / v, uy = s.vy / v;
+  for (var i = 0; i < 3; i++) { var q = 18 + i * 9 + (s.age * 60 + i * 4) % 6; bx.globalAlpha = 0.7 - i * 0.2; thR(c, Math.round(x - ux * q) - 3, Math.round(y - uy * q + (i - 1) * 5) - 1, 7 - i, 3); }
+  bx.globalAlpha = 1;
+}
+// The ground at x, from `up` px over y to `down` under it: tiles, planks, and whatever moves. -1: none.
+function w5Under(x, y, up, down) {
+  var s = surfaceBelow(x, y - up, up + down), tx = Math.floor(x / TS), ty = Math.ceil((y - up) / TS), v;
+  for (; ty * TS <= y + down; ty++) { v = tileAt(tx, ty); if ((isBlocking(v) || v === ONEWAY) && !isBlocking(tileAt(tx, ty - 1))) { v = ty * TS; return s >= 0 && s < v ? s : v; } }
+  return s;
+}
+// Where a lob at x comes down. Swimming or on top of somebody, that is where he is.
+function w5Ground(x) { var feet = P.y + P.h, y = P.medium || P.onHat >= 0 ? -1 : w5Under(x, feet, TS * 2.5, TS * 8); return y >= 0 ? y : feet; }
+
+var W5_INK = '#141826';
+var W5_CLAM = ['....kkkkk....', '..kkwpwpwkk..', '.kwpwwpwwpwk.', 'kwpwwwpwwwpwk', 'kwpwwwpwwwpwk', 'kpwpwwpwwpwpk', '.kpwpwpwpwpk.', '..kopwpwpok..', '...kopopok...', '..kdkoookdk..', '..kddoooddk..', '...kkkkkkk...'];
+var W5_CLAMC = { k: W5_INK, w: '#ffe0b8', p: '#e09058', o: '#b5532f', d: '#843c20' };
+var W5_SHELL = { dmg: 10, r: 10, life: 2.2, draw: function (s, cx, cy) {      // a scallop, rolling on its edge
+  var x = Math.round(s.x - cx), y = Math.round(s.y - cy), q = Math.floor(s.age * 10) & 3;
+  w5Streak(s, x, y + 5, '#e9efe6'); w5Map(W5_CLAM, W5_CLAMC, x, y, s.vx > 0 ? q : 3 - q, false);
+} };
+var W5_STAVE = ['.kkkkkkkkkkk..', 'kHHHHHHHHHHkk.', 'kHwSwwwwwSwwHk', 'kwwSwwlwwSwwwk', 'klwSwwwwwSwlLk', 'kLLLLLLLLLLkk.', '.kkkkkkkkkkk..'], W5_STAVEC = { k: W5_INK, H: '#f4e8c0', w: '#dcc090', l: '#b08858', L: '#90694c', S: '#788088' };      // the pale wood it is painted in
+var W5_PLANK = { dmg: 10, r: 9, life: 2.2, draw: function (s, cx, cy) {
+  var x = Math.round(s.x - cx), y = Math.round(s.y - cy);
+  w5Streak(s, x, y, '#f4e8c0'); w5Map(W5_STAVE, W5_STAVEC, x, y, Math.floor(s.age * 11) & 3, s.vx < 0);
+} };
+var W5_BOOTM = ['.kkkkkk....', '.kGGGGk....', '.kgbbbk....', '.kgbbbk....', '.kgbsbk....', '.kgbbbkkk..', '.kgbsbbbbk.', '.kgbbbbbbbk', '.kddddddddk', '.kyyyyyyyyk', '.kkkkkkkkkk'],
+  W5_BOOTC = { k: W5_INK, G: '#6cb8a8', g: '#a8784c', b: '#7a4e30', s: '#e9efe6', d: '#4c2c1c', y: '#d9c08a' };
+var W5_BOOT = { dmg: 10, r: 11, g: 1000, life: 1.2, floor: true, draw: function (s, cx, cy) {
+  fireMark(s, cx, cy);
+  var x = Math.round(s.x - cx), y = Math.round(s.y - cy), i, q;
+  for (i = 0; i < 4; i++) { q = (s.age * 1.6 + i * 0.25) % 1; thR(i & 1 ? '#9fe8ff' : '#e9efe6', Math.round(x - s.vx * q * 0.14 + (i - 2) * 5), Math.round(y - s.vy * q * 0.1 + q * 16), 3, 4); }      // it is full of water
+  w5Map(W5_BOOTM, W5_BOOTC, x, y, Math.floor(s.age * 8) & 3, s.vx < 0);
+}, land: function (s) { sfx('w05.bonk', s.x, s.y); fxDust(s.x, s.y + 8, 1, 3, '#9fe8ff'); fxDust(s.x, s.y + 8, -1, 3, '#9fe8ff'); } };
+var W5_FISHM = ['.....kkkkk....', 'kk..ktttttkk..', 'ktkkttttttttk.', '.kttttttttWkk.', '.ktsssssssWWsk', 'ktkksssssssook', 'kk..ksssssskk.', '.....kkkkkk...'],
+  W5_FISHC = { k: W5_INK, t: '#3f8fb0', s: '#d8ecec', W: '#ffffff', o: '#d85c4c' };
+var W5_FISH = { dmg: 10, r: 11, g: 1000, life: 1.25, floor: true, draw: function (s, cx, cy) {
+  fireMark(s, cx, cy);
+  var x = Math.round(s.x - cx), y = Math.round(s.y - cy);
+  w5Streak(s, x, y, '#9fe8ff'); w5Map(W5_FISHM, W5_FISHC, x, y, Math.floor(s.age * 7) & 3, s.vx < 0);
+}, land: function (s) { sfx('w05.bonk', s.x, s.y); fxDust(s.x, s.y + 8, 1, 3, '#d8ecec'); fxDust(s.x, s.y + 8, -1, 3, '#d8ecec'); } };
+// Is it in the picture `secs` from now, if he goes on as he is going? One he has left behind him does not throw after him from outside.
+function w5Stays(f, secs) {
+  if (typeof Cam === 'undefined' || !view.eh) return true;
+  var x = f.x + f.w * 0.5 - Cam.x - P.vx * secs, y = f.y + f.h * 0.5 - Cam.y; return x > 12 && x < view.w - 12 && y > 0 && y < view.h;
+}
+function w5Closing(f) { return Math.max(0, P.vx * -w5Side(f)); }
+// What flies flat is only begun if he still has a quarter of a second to see it in the air when it is let go, however fast he is coming.
+function w5Fair(f, v) { var c = w5Closing(f); return w5Dx(f) - c * f.def.fire.tell > (v + c) * 0.25 && w5Stays(f, f.def.fire.tell); }
+// And looked at again when it is let go: he may have started to run meanwhile. Then it thinks better of it, and soon tries again.
+function w5Now(f, v) { var c = w5Closing(f); if (w5Dx(f) > Math.max(TS * 3.5, (v + c) * 0.22) && w5Stays(f, 0)) return true; f.fireT = 1.2; return false; }
+// A lob from (x, y), or with `dry` only the question: is the way free, so that it comes down on its mark and not on a roof over it? It is not
+// let go at somebody who is about to run or jump right over it: on its way up it has no mark.
+function w5Lob(f, x, y, secs, k, o, dry) {
+  var c = w5Closing(f), tx = fireLead(secs, k), ty = w5Ground(tx), i, t, n = 24, vx = (tx - x) / secs, vy = (ty - o.r - y) / secs - 0.5 * o.g * secs, qx, qy, s;
+  if (w5Dx(f) - (dry ? c * f.def.fire.tell : 0) < TS * 3 + c * 0.2 || !w5Stays(f, dry ? f.def.fire.tell : 0)) { if (!dry) f.fireT = 1.2; return false; }
+  for (i = 0; i < n; i++) {
+    t = secs * i / n; qx = x + vx * t; qy = y + (vy + 0.5 * o.g * t) * t;
+    if (qy < ty - o.r - 6 && isBlocking(tileAt(Math.floor(qx / TS), Math.floor(qy / TS)))) break;
+    if (vy + o.g * t > 0) { s = surfaceBelow(qx, qy - 14, 14 + o.r); if (s >= 0 && s < ty - 10) break; }
+  }
+  if (i < n) { if (!dry) f.fireT = 1.2; return false; }
+  if (!dry) fireLob(x, y, tx, ty, secs, o);
+  return true;
+}
+// From another level they come in an arc, with a mark where they fall.
+function w5Arc(o) { var d = o.draw; return { dmg: o.dmg, r: o.r, g: 1000, life: 1.25, floor: true, draw: function (s, cx, cy) { fireMark(s, cx, cy); d(s, cx, cy); }, land: function (s) { sfx('w05.wood', s.x, s.y); fxDust(s.x, s.y + 8, 1, 3); fxDust(s.x, s.y + 8, -1, 3); } }; }
+var W5_SHELLUP = w5Arc(W5_SHELL), W5_PLANKUP = w5Arc(W5_PLANK);
+// Is the ground he is over, or what he stands on, on its level? A step of one tile is enough that lying down or a jump no longer fits.
+function w5Even(f) { return Math.abs(w5Ground(P.x + P.w * 0.5) - f.y - f.h) < TS * 0.7; }
+function w5FlatMay(f, v, arc) { return w5Fair(f, v) && (w5Even(f) || w5Lob(f, f.x + f.w * 0.5 + w5Side(f) * 10, f.y - 4, 1.2, 0.4, arc, true)); }
+// Along the ground or at the height of his head, `up` px over its feet; `arc` if he is not on its level. Not if he has come right up to it meanwhile.
+function w5Flat(f, up, speed, o, name, arc) {
+  if (!w5Even(f)) { if (w5Lob(f, f.x + f.w * 0.5 + f.facing * 10, f.y - 4, 1.2, 0.4, arc)) foeSound(f, name); return; }
+  if (!w5Now(f, speed)) return;
+  fireFlat(f.x + f.w * 0.5 + f.facing * 18, f.y + f.h - up, f.facing, speed, o); foeSound(f, name);
+}
+
 // --- BUCKET CRAB -----------------------------------------------------------------
 // s0: 0 out for a walk, 1 the claw goes up, 2 snip, 3 stretched out and stuck, 4 on its back
 // v0 which way it walks
@@ -57,6 +149,11 @@ var FOE_CRAB = foeKind({
   id: 'crab', name: 'BUCKET CRAB', w: 1.6, h: 1.2, hp: 3, score: 150, heavy: true, stun: 0, col: '#b5532f',
   num: { speed: 58, tell: 0.82, snip: 460, reach: 4.2, rest: 0.95, flip: 2 },
   touch: function (f) { return f.s0 === 4 ? 0 : 15; },
+  // It picks a shell off the quay and sends it along the ground.
+  fire: { see: 15, near: 5, high: 6.5, every: 3.4, tell: 0.6,
+    ok: function (f) { return f.s0 === 0 && f.grounded && w5FlatMay(f, 245, W5_SHELLUP); },
+    go: function (f) { w5Flat(f, 13, 245, W5_SHELL, 'w05.snip', W5_SHELLUP); } },
+  over: function (f, cx, cy) { var k = foeFiring(f); if (k) w5Map(W5_CLAM, W5_CLAMC, Math.round(f.x - cx + f.w * 0.5 + f.facing * 34), Math.round(f.y - cy + f.h - 12 - 24 * Math.min(1, k * 2)), 0, false); },
   revive: function (f) { f.v0 = f.faceHome; },
   step: function (f, dt) {
     var n = f.num, seen = w5Seen(f, dt, 9), leash = f.leash || TS * 4, mid = f.x - f.homeX;
@@ -97,6 +194,7 @@ var FOE_CRAB = foeKind({
     if (f.s0 === 1) { f.rate = w5Rate('crab.snip', 2, f.num.tell); return 'crab.snip'; }
     if (f.s0 === 2 || f.s0 === 3) { f.rate = 3; return 'crab.snip'; }
     if (f.hurtT > 0) return 'crab.hurt';
+    if (foeFiring(f)) { f.rate = w5Rate('crab.snip', 2, f.def.fire.tell); return 'crab.snip'; }
     f.rate = Math.max(0.4, Math.abs(f.vx) / 40);
     return 'crab.move';
   },
@@ -131,6 +229,12 @@ var FOE_BARREL = foeKind({
   id: 'barrel', name: 'LEAKING BARREL', w: 1.4, h: 1.5, hp: 3, score: 120, stun: 1.1, col: '#90694c',
   num: { speed: 175, tell: 0.82, roll: 440, far: 9.5, rest: 1.05, oil: 5, reach: 6 },
   touch: function (f) { return f.s0 === 5 ? 0 : 15; },
+  // One of its own staves comes loose and flies off, at the height of his head.
+  fire: { see: 15, near: 6.6, high: 7.5, every: 3.6, tell: 0.6,
+    ok: function (f) { return f.s0 < 2 && f.grounded && w5FlatMay(f, 255, W5_PLANKUP); },
+    go: function (f) { w5Flat(f, 68, 255, W5_PLANK, 'w05.wood', W5_PLANKUP); } },
+  // The stave, lying in the air over its head. (Never upright, as on the sheet: held still, that is a rude finger.)
+  over: function (f, cx, cy) { var k = foeFiring(f); if (k > 0.15) w5Map(W5_STAVE, W5_STAVEC, Math.round(f.x - cx + f.w * 0.5), Math.round(f.y - cy + f.h - 48 - 20 * Math.min(1, (k - 0.15) * 2.5)), (Math.floor(k * 9) & 1) * 2, f.facing < 0); },
   step: function (f, dt) {
     var n = f.num, seen = w5Seen(f, dt, 10), leash = f.leash || TS * 13;
     if (w5Float(f, dt, 24)) { f.s0 = 5; if (f.hitX) f.vx = -f.hitX * 46; f.vx *= 0.985; if (Math.abs(f.homeX - f.x) > TS * 3) f.vx += (f.homeX > f.x ? 40 : -40) * dt; return; }
@@ -174,6 +278,7 @@ var FOE_BARREL = foeKind({
     return 'barrel.move';
   },
   paint: function (f, cx, cy) {
+    if (foeFiring(f)) return sprDraw(bx, 'barrel.move', 0, Math.round(f.x - cx + f.w * 0.5) + ((f.age >> 1) & 1) * 2 - 1, Math.round(f.y - cy + f.h), f.facing < 0, f.def.pal);      // it shakes one loose
     if (!f.alive || (f.s0 !== 2 && f.s0 !== 3)) return false;
     var c = SPR.clips['barrel.roll'], x = Math.round(f.x - cx + f.w * 0.5), y = Math.round(f.y - cy + f.h);
     if (!c) return false;
@@ -222,11 +327,20 @@ function eelBite(f, m) {
   }
 }
 
+function eelBoot(f, dry) { var m = eelMouth(f); return w5Lob(f, m.x + m.dx * 20, m.y + m.dy * 20, 1.15, 0.4, W5_BOOT, dry); }
 var FOE_EEL = foeKind({
   id: 'eel', name: 'PIPE EEL', w: 1, h: 0.9, hp: 3, score: 180, flies: true, heavy: true, stun: 0, col: '#2c6e6b',
   num: { wait: 1.1, tell: 0.92, speed: 1000, far: 5, hold: 0.18, rest: 1.05, back: 260, reach: 8 },
   touch: function (f) { return f.s0 === 0 || f.s0 === 1 || f.s0 === 5 ? 0 : 15; },
   vars: { up: { name: 'PIPE EEL, UPWARD' } },
+  // Somebody's boot was in the pipe. It coughs it up.
+  fire: { see: 15, near: 6, high: 7, every: 3.6, tell: 0.6,
+    ok: function (f) { return f.s0 === 0 && (eelUp(f) || (P.x + P.w * 0.5 - f.x) * f.faceHome > 0) && eelBoot(f, true); },
+    go: function (f) {
+      if (!eelBoot(f)) return;
+      var m = eelMouth(f); foeSound(f, 'w05.spill');
+      puff(m.x + m.dx * 20, m.y + m.dy * 20, m.dx * 60, -90, 4, '#9fe8ff');
+    } },
   revive: function (f) { f.n0 = 10; f.t0 = f.num.wait; eelBox(f); },
   step: function (f, dt) {
     var n = f.num, m = eelMouth(f), up = eelUp(f), seen = w5Seen(f, dt, n.reach + 1);
@@ -309,6 +423,8 @@ function eelPaint(f, cx, cy) {
       bx.restore();
     } else thR(skin, Math.round(x) - 4, Math.round(y) - 10, 28, 20);
   }
+  var fk = f.alive ? foeFiring(f) : 0;
+  if (fk > 0.3) { q = 10 + 14 * Math.min(1, (fk - 0.3) * 2); w5Map(W5_BOOTM, W5_BOOTC, Math.round(m.x - cx + m.dx * q) + ((f.age >> 1) & 1), Math.round(m.y - cy + m.dy * q), up ? 2 : m.dx > 0 ? 3 : 1, m.dx < 0); }      // the boot, heel first
   // The pipe, in front of whatever is in it.
   var hot = f.s0 === 1 && ((f.age >> 2) & 1);
   if (sprDraw(bx, 'w05.fpipe', (up ? 0 : 2) + (hot ? 1 : 0), Math.round(m.x - cx), Math.round(m.y - cy), !up && m.dx < 0)) return true;
@@ -411,10 +527,16 @@ function anglerHis(f) {
 function anglerFree(f) {                       // he keeps his speed
   P.airCap = Math.max(P.airCap, Math.abs(P.vx)); P.vy = Math.min(P.vy, -260);
 }
+function anglerFish(f, dry) { return w5Lob(f, f.x + f.w * 0.5 + w5Side(f) * 20, f.y - 6, 1.2, 0.4, W5_FISH, dry); }
 var FOE_ANGLER = foeKind({
   id: 'angler', name: 'ANGLER', w: 1.8, h: 2.2, hp: 5, score: 250, heavy: true, stun: 0.9, wake: 1100, col: '#f8b440',
   num: { wait: 0.7, tell: 1.02, air: 0.62, g: 1300, reel: 560, rest: 1.05, reach: 9.5, dmg: 15 },
   revive: function (f) { f.t0 = f.num.wait; },
+  // Too far for the hook, he gets what was on it: too small, back with it.
+  fire: { see: 15, near: 10, high: 7, every: 3.4, tell: 0.6,
+    ok: function (f) { return f.s0 === 0 && anglerFish(f, true); },
+    go: function (f) { if (anglerFish(f)) foeSound(f, 'w05.cast'); } },
+  over: function (f, cx, cy) { if (foeFiring(f)) w5Map(W5_FISHM, W5_FISHC, Math.round(f.x - cx + f.w * 0.5 - f.facing * 30), Math.round(f.y - cy + 8) + ((f.age >> 2) & 1) * 2, (f.age >> 3) & 1 ? 1 : 3, false); },
   step: function (f, dt) {
     anglerHis(f);
     var n = f.num, seen = w5Seen(f, dt, n.reach), px = P.x + P.w * 0.5, py = P.y + P.h * 0.45, tip, i, d;
@@ -471,6 +593,7 @@ var FOE_ANGLER = foeKind({
     if (f.s0 === 2) return 'angler.cast';
     if (f.s0 === 3 || f.s0 === 4) return 'angler.cast';
     if (f.stunT > 0 || f.hurtT > 0) return 'angler.hurt';
+    if (foeFiring(f)) { f.rate = w5Rate('angler.cast', 2, f.def.fire.tell); return 'angler.cast'; }
     f.rate = f.s0 === 5 ? 0.35 : 0.7;
     return 'angler.move';
   },

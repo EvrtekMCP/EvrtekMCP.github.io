@@ -473,7 +473,13 @@ registerLevel({
     {"kind":"balloonist","tx":591,"ty":61,"face":-1},
     {"kind":"balloonist","tx":598,"ty":60,"face":-1},
     {"kind":"goose","tx":629,"ty":58,"face":-1,"leash":16},
-    {"kind":"overnight","tx":650,"ty":63,"face":1}
+    {"kind":"overnight","tx":650,"ty":63,"face":1},
+    {"kind":"magnet","tx":126,"ty":26,"face":-1},
+    {"kind":"balloonist","tx":167,"ty":26,"face":-1},
+    {"kind":"balloonist","tx":325,"ty":31,"face":-1},
+    {"kind":"drone","tx":350,"ty":27,"face":-1,"v":"storm","leash":5},
+    {"kind":"balloonist","tx":525,"ty":59,"face":-1},
+    {"kind":"magnet","tx":623,"ty":60,"face":-1,"leash":2}
   ],
   "things":   [
     {"kind":"hulk","tx":29,"ty":26,"w":12,"h":3,"deep":8},

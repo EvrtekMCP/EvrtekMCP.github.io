@@ -31,6 +31,108 @@ function w9Each(fn, f, dt) {
   duoUse(was);
 }
 
+// --- From further off (js/enemy.js, "Fire from a distance") ------------------------------------------------------------
+//   balloonist   a paper plane that swoops to the height of his head     lie down
+//   rival        his roll of parcel tape, along the ground               jump it
+//   goose        an egg, with a mark where it comes down                 do not be there
+//   storm drone  a ball of lightning, straight at where he was           walk on
+//   magnet       a big iron nut off its own face, the same way           walk on
+// None of them cares about a letter. World 10 uses the helpers too.
+// Is there time to see it come? `v`: how fast it flies, `tell`: the wind-up still ahead. At a run he is on top of whoever throws before the arm
+// is up, so the wind-up starts while he is far off or not at all.
+function w9Time(f, v, tell) {
+  var dx = f.x + f.w * 0.5 - P.x - P.w * 0.5, d = dx > 0 ? 1 : -1, run = Math.max(0, P.vx * d);
+  return Math.abs(dx) - tell * Math.max(0, run - Math.max(0, f.vx * d)) >= Math.max(TS * 3.5, (v + run) * (tell ? 0.24 : 0.2));
+}
+// And at the end of it: still in the picture, and not on top of him. Otherwise it keeps its shot, and tries again soon.
+function w9Go(f, v) {
+  var x = f.x + f.w * 0.5, y = f.y + f.h * 0.5;
+  if (w9Time(f, v, 0) && !(typeof Cam !== 'undefined' && view.eh && (x < Cam.x || x > Cam.x + view.w || y < Cam.y || y > Cam.y + view.h))) return true;
+  f.fireT = 0.5; return false;
+}
+// What there is to stand on at x, near the height he last stood at; -1 for nothing, or a wall.
+function w9Foot(x) {
+  var y = P.footY - TS * 2.2, s = surfaceBelow(x, y, TS * 6), r, v, top;
+  for (r = 0; r < 7; r++) {
+    v = tileAt(Math.floor(x / TS), Math.floor(y / TS) + r);
+    top = (Math.floor(y / TS) + r) * TS;
+    if (v === ONEWAY && top < P.footY - TS * 1.2) continue;                 // a shelf over his head is not what he stands on
+    if (isBlocking(v) || v === ONEWAY) { if (!r) return -1; return s >= 0 && s < top ? s : top; }
+  }
+  return s;
+}
+// A lob to where he is going, or to where he is if there is no ground to come down on. With none there either it waits.
+function w9Lob(f, x, y, secs, k, o) {
+  var to = fireLead(secs, k), g = w9Foot(to);
+  if (g < 0) { to = P.x + P.w * 0.5; g = w9Foot(to); }
+  if (g < 0) { f.fireT = 0.5; return null; }
+  var s = fireLob(x, y, to, g, secs, o);
+  if (s && tileAt(Math.floor(to / TS), Math.floor((g + 2) / TS)) === ONEWAY) s.life = secs + 0.02;      // a shot goes through a thin ledge: it ends on the mark all the same
+  return s;
+}
+// How far something can roll from x that way before the ground ends, px.
+function w9Roll(x, feet, dir, most) { for (var d = 16; d < most; d += 16) if (!rivalFooting(x + dir * d, feet, 6)) return d - 16; return most; }
+function w9Rolls(f, dir) { return f.grounded && Math.abs(P.footY - f.y - f.h) < 12 && w9Roll(f.x + f.w * 0.5, f.y + f.h, dir, TS * 18) >= Math.abs(P.x + P.w * 0.5 - f.x - f.w * 0.5) + TS; }
+// Small pictures out of letters, one letter two pixels, kept as a canvas.
+function w9Bits(key, rows, pal) {
+  return w9Art(key, rows[0].length * 2, rows.length * 2, function (g) { for (var y = 0; y < rows.length; y++) for (var x = 0; x < rows[y].length; x++) if (pal[rows[y][x]]) { g.fillStyle = pal[rows[y][x]]; g.fillRect(x * 2, y * 2, 2, 2); } });
+}
+function w9Turned(c, x, y, a, flip) { if (!c) return; bx.save(); bx.translate(Math.round(x), Math.round(y)); if (flip) bx.scale(-1, 1); bx.rotate(a); bx.drawImage(c, -(c.width >> 1), -(c.height >> 1)); bx.restore(); }
+// What it is about to throw, in its hand while it winds up.
+var W9_HAND = { x: 0, y: 0, vx: 0, vy: 0, age: 0, spin: 0, r: 0, sent: true };
+function w9Hand(f, o, dx, dy, cx, cy) {
+  if (!foeFiring(f)) return;
+  var h = W9_HAND; h.x = f.x + f.w * 0.5 + f.facing * dx; h.y = f.y + dy + (foeFiring(f) > 0.6 ? (f.age >> 1 & 1) * 2 : 0); h.vx = f.facing; h.r = o.r; h.age = f.age / 60;
+  o.draw(h, cx, cy);
+}
+var W9_PLANE = { dmg: 11, r: 10, life: 3, thru: false, draw: function (s, cx, cy) {
+  var c = w9Bits('plane', [
+    'KKK.................', 'KWWKKK..............', 'KRWWWWKKK...........', '.KRWWWWWWKKKK.......', '.KBWWWWWWWWWWKKKK...', '..KKKKKKKKKKKKWWWKK.', '..KRCCBCCRCCBCKWWWWK', '...KCCCCCCCKKKKKKKK.', '...KBCCCKKKK........', '....KRCKK...........', '....KKK.............'],
+    { K: W9.ink, W: '#fffaf0', C: W9.cloud[1], R: W9.red[2], B: W9.sky[0] }), x = s.x - cx, y = s.y - cy, v = Math.abs(s.vx) || 1, i;
+  if (!s.sent) for (i = 1; i < 5; i++) { bx.globalAlpha = 0.75 - i * 0.15; thR('#ffffff', Math.round(x - s.vx * 0.022 * i) - 12 * (s.vx > 0 ? 1 : -1) - 4, Math.round(y - (s.vy - s.g * 0.011 * i) * 0.022 * i), 8, 2); }
+  bx.globalAlpha = 1;
+  w9Turned(c, x, y, Math.atan2(s.vy, v), s.vx < 0);
+} };
+// It comes down, or up, to just over where his back is when he lies flat, levels out there, and is gone upwards again.
+function w9Plane(f) {
+  if (!w9Go(f, 290)) return;
+  var x = f.x + f.w * 0.5 + f.facing * 26, y = f.y + f.h * 0.72, dx = P.x + P.w * 0.5 - x, dy = P.footY - crouchHeight() - 8 - W9_PLANE.r - y;
+  var secs = Math.max(0.85, Math.abs(dx) / 290, Math.abs(dy) / 270), s = fireFlat(x, y, 1, dx / secs, W9_PLANE);
+  if (s) { s.vy = 2 * dy / secs; s.g = -s.vy / secs; }
+  foeSound(f, 'w09.rope');
+}
+var W9_TAPE = { dmg: 11, r: 12, life: 2.2, draw: function (s, cx, cy) {
+  var c = w9Art('tape', 28, 28, function (g) { w9Ball(g, 14, 14, 14, W9.ink); w9Ball(g, 14, 14, 12, W9.wood[2]); w9Ball(g, 13, 12, 9, W9.wood[3]); w9Ball(g, 14, 14, 7, W9.ink); w9Ball(g, 14, 14, 5, W9.cloud[2]); w9Ball(g, 14, 14, 3, W9.ink); g.fillStyle = W9.red[2]; g.fillRect(12, 2, 5, 5); g.fillRect(12, 22, 5, 4); });
+  var x = Math.round(s.x - cx), y = Math.round(s.y - cy), d = s.vx > 0 ? 1 : -1, l = s.sent ? 0 : Math.min(70, Math.round(s.age * 260));
+  if (l) { thR(W9.ink, d > 0 ? x - l : x, y + 8, l, 6); thR(W9.wood[3], d > 0 ? x - l + 2 : x, y + 10, l - 2, 2); }      // what has come off it lies behind it
+  w9Turned(c, x, y, s.sent ? 0 : d * s.age * 15);
+} };
+var W9_EGG = { dmg: 11, r: 11, g: 560, life: 4, floor: true, draw: function (s, cx, cy) {
+  fireMark(s, cx, cy);
+  var c = w9Art('egg', 24, 30, function (g) { w9Ball(g, 12, 18, 12, W9.ink); g.save(); g.translate(12, 13); g.scale(0.8, 1); w9Ball(g, 0, 0, 13, W9.ink); g.restore(); w9Ball(g, 12, 18, 10, W9.cloud[1]); g.save(); g.translate(12, 13); g.scale(0.76, 1); w9Ball(g, 0, 0, 11, W9.cloud[2]); g.restore(); w9Ball(g, 11, 16, 8, W9.cloud[2]); g.fillStyle = '#ffffff'; g.fillRect(8, 7, 4, 6); g.fillStyle = W9.coral[1]; g.fillRect(14, 12, 2, 2); g.fillRect(8, 18, 4, 2); g.fillRect(14, 22, 2, 2); g.fillRect(16, 17, 2, 2); });
+  w9Turned(c, s.x - cx, s.y - cy, s.sent ? 0 : s.age * 8);
+}, land: function (s) { foeSplat(s.x, s.y + s.r); } };
+function foeSplat(x, y) { fxChips(x, y - 4, 5, '#fffaf0'); fxDust(x, y, 1, 4, '#f8b440'); fxDust(x, y, -1, 4, '#f8b440'); sfx('w10.slap', x, y); }
+var W9_BOLT = { dmg: 11, r: 11, life: 2.4, draw: function (s, cx, cy) {
+  var x = Math.round(s.x - cx), y = Math.round(s.y - cy), k = Math.floor(s.age * 20) & 3, i;
+  var c = w9Art('bolt' + k, 36, 36, function (g) {
+    for (var p = 0; p < 2; p++) { g.strokeStyle = p ? '#c8ecf0' : W9.ink; g.lineWidth = p ? 3 : 7; for (var j = 0; j < 5; j++) { var a = j * 1.2566 + k * 0.7, b = a + (j & 1 ? 0.5 : -0.5); g.beginPath(); g.moveTo(18, 18); g.lineTo(18 + Math.cos(b) * 11, 18 + Math.sin(b) * 11); g.lineTo(18 + Math.cos(a) * 15, 18 + Math.sin(a) * 15); g.stroke(); } }
+    w9Ball(g, 18, 18, 11, W9.ink); w9Ball(g, 18, 18, 9, W9.sky[1]); w9Ball(g, 17, 17, 7, W9.sky[2]); w9Ball(g, 17, 16, 4, '#ffffff');
+  });
+  if (!s.sent) for (i = 1; i < 4; i++) { bx.globalAlpha = 0.6 - i * 0.14; thR(i & 1 ? '#ffffff' : W9.sky[2], Math.round(x - s.vx * 0.03 * i) - 4, Math.round(y - s.vy * 0.03 * i) - 4 + (k & 1) * 4, 8 - i, 8 - i); }
+  bx.globalAlpha = 1;
+  if (c) bx.drawImage(c, x - 18, y - 18);
+} };
+
+// Not one that falls: its own pull would bend that back to it.
+var W9_NUT = { dmg: 11, r: 11, life: 2.4, draw: function (s, cx, cy) {
+  var c = w9Bits('w9nut', [
+    '....KKKKKK....', '...KWWWWLLK...', '..KWLLLLLLMK..', '..KLLLLLLLMK..', '.KWLLKKKKLLMK.', '.KLLKOOOOKLMK.', 'KWLLKO..OKLLMK', 'KLLLKO..OKLMMK', '.KLLKOOOOKMMK.', '.KLLLKKKKLMMK.', '..KLLLLLMMMK..', '..KLLLMMMMRK..', '...KMMMMRRK...', '....KKKKKK....'],
+    { K: W9.ink, W: '#ffffff', L: '#c9d2da', M: '#9cacbc', O: '#5b6878', R: W9.wood[2] }), x = s.x - cx, y = s.y - cy, i;
+  if (!s.sent) for (i = 1; i < 4; i++) { bx.globalAlpha = 0.6 - i * 0.14; thR(i & 1 ? '#ffffff' : '#7ec3e6', Math.round(x - s.vx * 0.035 * i) - 4, Math.round(y - s.vy * 0.035 * i) - 4, 9 - i, 9 - i); }
+  bx.globalAlpha = 1; w9Turned(c, x, y, s.sent ? 0 : Math.floor(s.age * 20) * 0.5236);
+}, land: function (s) { sfx('w09.clink', s.x, s.y); fxSpark(s.x, s.y, 0, 4, '#c8ecf0'); } };
+
 if (typeof sfxAdd === 'function') {
   sfxAdd('w09.rope', [0.1, 0.2, 1], function (t, B) { tone('triangle', 520, 240, 0.08, 0.16, t, B); hiss('bandpass', 900, 400, 3, 0.10, 0.12, t, B); });
   sfxAdd('w09.sand', [0.08, 0.2, 1], function (t, B) { hiss('lowpass', 700, 160, 0.8, 0.16, 0.36, t, B); tone('sine', 120, 60, 0.10, 0.28, t, B); });
@@ -59,6 +161,8 @@ var W9_BAG = { dmg: 14, r: 12, g: 900, life: 4, back: true, backDmg: 3, draw: fu
 var FOE_BALLOONIST = foeKind({
   id: 'balloonist', name: 'BALLAST BALLOONIST', w: 1.6, h: 2.6, hp: 3, touch: 12, score: 120, flies: true, col: '#f2a477',
   num: { tell: 0.85, rest: 1.05, rise: 1.4, bags: 3, drift: 45 },
+  // Further off he folds one of the letters. With his bags gone it is all he has, and he goes on with it.
+  fire: { see: 15, near: 6, high: 11, every: 2.8, tell: 0.6, sight: true, ok: function (f) { return (f.s0 === 0 && f.t2 <= 0 || f.s0 === 3) && w9Time(f, 290, 0.6); }, go: w9Plane },
   revive: function (f) { f.v0 = f.homeY; },
   step: function (f, dt) {
     var dx = P.x + P.w * 0.5 - f.x - f.w * 0.5, i, s, q, below = P.y + P.h > f.y + f.h - 4;
@@ -94,9 +198,11 @@ var FOE_BALLOONIST = foeKind({
   anim: function (f) {
     if (foeOuch(f)) return 'balloonist.hurt';
     if (f.s0 === 1) return w9Pose(f, 'balloonist.drop', foeTelling(f) * 2);
+    if (foeFiring(f)) return w9Pose(f, 'balloonist.drop', foeFiring(f) * 2);
     if (f.s0 === 2) return w9Pose(f, 'balloonist.drop', 2 + (1 - f.t0 / f.num.rest) * 3);
     return f.s0 === 3 && f.t1 % 2.4 < 0.7 ? w9Pose(f, 'balloonist.drop', 4) : 'balloonist.move';
-  }
+  },
+  over: function (f, cx, cy) { w9Hand(f, W9_PLANE, 26, f.h * 0.72, cx, cy); }
 });
 
 // --- Tube Rider ---------------------------------------------------------------
@@ -229,6 +335,10 @@ function magnetString(f) {
 var FOE_MAGNET = foeKind({
   id: 'magnet', name: 'MAGNET CRANE', w: 1.8, h: 2, hp: 4, touch: 12, score: 150, flies: true, heavy: true, col: '#c9d2da',
   num: { tell: 0.95, pull: 2, rest: 1.15, wait: 1.1, reach: 7.5, force: 170, bend: 5200, drift: 55 },
+  // Out of reach of its pull, it lets one go.
+  fire: { see: 15, near: 9, high: 9, every: 2.8, tell: 0.6, sight: true, ok: function (f) { return f.s0 === 0 && P.y > f.y && w9Time(f, 290, 0.6); }, go: function (f) {
+    if (w9Go(f, 290) && fireAim(f.x + f.w * 0.5, f.y + f.h + 6, 290, W9_NUT)) foeSound(f, 'w09.clink');
+  } },
   revive: function (f) { f.t0 = 0.5; },
   step: function (f, dt) {
     var dx = P.x + P.w * 0.5 - f.x - f.w * 0.5, dy = P.y + P.h * 0.5 - f.y - f.h * 0.8, i, k = f.s0 === 0 ? 0.55 : f.s0 === 3 ? 0 : 1;
@@ -267,7 +377,7 @@ var FOE_MAGNET = foeKind({
     return 'eat';
   },
   anim: function (f) {
-    return foeOuch(f) ? 'magnet.hurt' : f.s0 === 1 ? w9Pose(f, 'magnet.pull', foeTelling(f) * 2) : f.s0 === 2 ? w9Pose(f, 'magnet.pull', 2 + (f.age >> 3 & 1))
+    return foeOuch(f) ? 'magnet.hurt' : foeFiring(f) ? w9Pose(f, 'magnet.pull', foeFiring(f) * 2) : f.s0 === 1 ? w9Pose(f, 'magnet.pull', foeTelling(f) * 2) : f.s0 === 2 ? w9Pose(f, 'magnet.pull', 2 + (f.age >> 3 & 1))
       : f.s0 === 3 ? w9Pose(f, 'magnet.pull', 4) : 'magnet.move';
   },
   under: function (f, cx, cy) {
@@ -284,6 +394,7 @@ var FOE_MAGNET = foeKind({
     bx.globalAlpha = 1;
   },
   over: function (f, cx, cy) {
+    w9Hand(f, W9_NUT, 0, f.h + 6, cx, cy);
     for (var i = 0; i < f.n1 && f.alive; i++) {
       var x = Math.round(f.x + f.w * 0.5 - cx) + (i % 3 - 1) * 13 - 6, y = Math.round(f.y + f.h - cy) - 12 + (i > 2 ? 9 : 0);
       thR(W9.ink, x - 1, y - 1, 14, 10); thR(W9.cloud[3], x, y, 12, 8); thR(W9.cloud[1], x, y + 6, 12, 2); thR(W9.red[2], x + 8, y + 1, 3, 3);
@@ -350,6 +461,10 @@ var FOE_GOOSE = foeKind({
   // With the wind behind them: they honk from further off, wait for him at the edge, and going out they are faster than he can run.
   // Coming home they are the old geese.
   vars: { tailwind: { name: 'GOOSE FORMATION', num: { near: 24, out: 470, hold: 8.5 }, pal: { '#f7ead0': '#fcd8a8' } } },
+  // The leader and one of the others lay as they come across. Not with him on their backs, and not the ones he has to ride out.
+  fire: { see: 13, near: 4.5, high: 9, every: 3.4, tell: 0.6, hold: false, ok: function (f) {
+    var L = f.lead || f; return L.s0 === 2 && f.s0 !== 9 && (!f.lead || f.s1 === 2) && !(L.num.out && !(L.n0 & 1)) && P.onHat < 0 && f.age - f.t2 > 24;
+  }, go: function (f) { if (P.onHat < 0 && w9Go(f, 0) && w9Lob(f, f.x + f.w * 0.5 - f.facing * 14, f.y + f.h + 4, 1.05, 0.5, W9_EGG)) foeSound(f, 'w09.honk'); } },
   score: function (f) { return f.lead ? 25 : 150; },
   // Riding one, he is one of them: the others do him nothing. Nor do they while they sit there waiting to set off, or fly away
   // from him with the wind behind them.
@@ -403,9 +518,10 @@ var FOE_GOOSE = foeKind({
     var k = foeTelling(f);
     if (k) return w9Pose(f, 'goose.attack', k < 0.5 ? 0 : 1);
     var L = f.lead || f;
-    if (L.s0 === 2) f.rate = 1.5;
+    if (L.s0 === 2) f.rate = foeFiring(f) ? 3 : 1.5;
     return 'goose.move';
-  }
+  },
+  over: function (f, cx, cy) { w9Hand(f, W9_EGG, -14, f.h - 2 + foeFiring(f) * 10, cx, cy); }      // here it comes
 });
 
 // --- Rival Courier --------------------------------------------------------------
@@ -434,6 +550,15 @@ var FOE_RIVAL = foeKind({
     double: { name: 'RIVAL COURIER', num: { back: 2 } },                         // a low one and a high one
     burner: { name: 'RIVAL COURIER', num: { burn: 1 }, pal: { '#d2453f': '#5c90cc' } }   // his jets burst the clouds he runs over
   },
+  // While he waits for him, or between two parcels, and only off firm ground: the tape he packs them with.
+  fire: { see: 13, near: 5, high: 4, every: 3.2, tell: 0.6, hold: false, ok: function (f) {
+    return f.s0 < 2 && !f.n0 && (f.x + f.w * 0.5 - P.x - P.w * 0.5) * f.faceHome > 0 && w9Time(f, 270, 0.6) && w9Rolls(f, -f.faceHome);
+  }, go: function (f) {
+    var d = -f.faceHome, x = f.x + f.w * 0.5 + d * 22, feet = f.y + f.h, s;
+    if (f.s0 > 1 || !f.grounded || !w9Go(f, 270)) { f.fireT = 0.5; return; }
+    s = fireFlat(x, feet - 14, d, 270, W9_TAPE); if (s) s.life = Math.min(W9_TAPE.life, w9Roll(x, feet, d, TS * 20) / 270);
+    foeSound(f, 'w09.rope'); f.t0 = Math.max(f.t0, 0.9);
+  } },
   revive: function (f) {
     // What he had taken goes back to where it lay, or a second try would find nothing.
     if (f.loot && f.loot.length && (f.lootAt === P.deaths - 1 || Duo.on && f.lootAt === P.deaths - 2)) for (var i = 0; i < f.loot.length; i++) itemSpawn(f.loot[i].x, f.loot[i].y, f.loot[i].kind, false);
@@ -468,8 +593,8 @@ var FOE_RIVAL = foeKind({
     if (f.n0 && f.hitX === 0) v = Math.min(v, 270);                               // his jets are slower than his legs, and slower than a goose
     if (f.hurtT > 0) v *= 0.4;
     f.vx = approach(f.vx, face * v, (f.grounded ? 1900 : 1300) * dt);
-    f.facing = f.s0 === 2 ? -face : face;
-    if (f.s0 === 1 && f.t0 <= 0 && ahead > TS * 2 && ahead < TS * 12 && Math.abs(P.y - f.y) < TS * 7) f.s0 = 2;
+    f.facing = f.s0 === 2 || foeFiring(f) ? -face : face;
+    if (f.s0 === 1 && f.t0 <= 0 && !foeFiring(f) && ahead > TS * 2 && ahead < TS * 12 && Math.abs(P.y - f.y) < TS * 7) f.s0 = 2;
     if (f.s0 === 2 && !foeTell(f, f.num.tell)) {
       var d = Math.max(TS * 3, Math.min(TS * 11, ahead)), fly = 0.75;
       for (i = 0; i < f.num.back; i++) {
@@ -501,6 +626,7 @@ var FOE_RIVAL = foeKind({
   anim: function (f) {
     if (foeOuch(f)) return 'rival.hurt';
     if (f.s0 === 2) return w9Pose(f, 'rival.throw', foeTelling(f) * 2);
+    if (foeFiring(f)) return w9Pose(f, 'rival.throw', foeFiring(f) * 2);
     if (f.s0 === 3) return f.t0 > f.num.rest * 0.55 ? w9Pose(f, 'rival.throw', f.t0 > f.num.rest * 0.8 ? 2 : 3) : (f.rate = 0.6, 'rival.move');
     if (f.s0 === 0) return w9Pose(f, 'rival.throw', 3);
     if (f.s0 === 4) return f.t1 < 0.9 ? w9Pose(f, 'rival.throw', 1) : 'rival.move';
@@ -523,6 +649,7 @@ var FOE_RIVAL = foeKind({
   },
   over: function (f, cx, cy) {                                                      // what he has of yours, in a net on his back
     var n = f.loot ? f.loot.length : 0;
+    w9Hand(f, W9_TAPE, 24, f.h * 0.55, cx, cy);
     for (var i = 0; i < n && f.alive; i++) { var x = Math.round(f.x + f.w * 0.5 - cx - f.facing * (22 + (i & 1) * 9)) - 6, y = Math.round(f.y - cy) + 22 - (i >> 1) * 11; thR(W9.ink, x - 1, y - 1, 14, 12); thR(W9.coral[2], x, y, 12, 10); thR(W9.red[2], x + 5, y, 2, 10); }
   }
 });
@@ -539,7 +666,13 @@ var W9_SPARK = { dmg: 10, r: 9, life: 0.9, g: 0, draw: function (s, cx, cy) {
   var x = Math.round(s.x - cx), y = Math.round(s.y - cy), k = Math.floor(s.age * 24) & 1;
   thR('#3c5498', x - 10, y - 4, 20, 8); thR('#7ec3e6', x - 8, y - 8 + k * 4, 6, 12); thR('#c8ecf0', x - 2, y - 6 - k * 4, 5, 14); thR('#ffffff', x + 3, y - 8 + k * 5, 4, 10);
 } };
-w9Variant(FOE_DRONE, 'storm', { name: 'STORM DRONE', hp: 4, pal: { '#6a7686': '#4a5a9c', '#8d9bab': '#5c90cc' }, step: function (f, dt) {
+w9Variant(FOE_DRONE, 'storm', { name: 'STORM DRONE', hp: 4, pal: { '#6a7686': '#4a5a9c', '#8d9bab': '#5c90cc' },
+  fire: { see: 15, near: 4.5, high: 9, every: 3, tell: 0.6, sight: true, ok: function (f) { return f.s0 === 0 && P.y > f.y && w9Time(f, 290, 0.6); }, go: function (f) {
+    if (w9Go(f, 290) && fireAim(f.x + f.w * 0.5, f.y + f.h + 8, 290, W9_BOLT)) foeSound(f, 'w09.clink');
+  } },
+  anim: function (f) { return foeFiring(f) && !foeOuch(f) ? 'drone.lock' : FOE_DEFS[FOE_DRONE].anim(f); },
+  over: function (f, cx, cy) { w9Hand(f, W9_BOLT, 0, f.h + 8, cx, cy); },
+  step: function (f, dt) {
   var was = f.s0;
   stepDrone(f, dt);
   if (was === 1 && f.s0 === 2 && f.y + f.h > f.homeY + f.h + TS) {

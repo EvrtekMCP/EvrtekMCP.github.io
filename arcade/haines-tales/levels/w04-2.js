@@ -376,7 +376,14 @@ registerLevel({
     {"kind":"grabber","tx":410,"ty":45,"face":1,"leash":12},
     {"kind":"taper","tx":543,"ty":54,"face":-1,"leash":3},
     {"kind":"stamper","tx":600,"ty":60,"face":-1,"leash":7},
-    {"kind":"taper","tx":742,"ty":33,"face":-1,"leash":2}
+    {"kind":"taper","tx":742,"ty":33,"face":-1,"leash":2},
+    {"kind":"stamper","tx":61,"ty":54,"face":-1,"leash":4},
+    {"kind":"labeller","tx":145,"ty":46,"face":-1,"leash":3},
+    {"kind":"stamper","tx":342,"ty":48,"face":-1,"leash":3},
+    {"kind":"labeller","tx":371,"ty":46,"face":-1,"leash":2},
+    {"kind":"labeller","tx":557,"ty":48,"face":-1,"leash":3},
+    {"kind":"stamper","tx":686,"ty":33,"face":-1,"leash":4},
+    {"kind":"labeller","tx":772,"ty":28,"face":-1,"leash":3}
   ],
   "things":   [
     {"kind":"belt","tx":15,"ty":54,"w":15,"speed":-120},

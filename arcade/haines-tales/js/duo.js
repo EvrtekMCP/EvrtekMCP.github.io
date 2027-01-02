@@ -264,6 +264,7 @@ function duoStand(top, low) {
     q.trodT = SQUASH; P.tramT = DUO_TRAM; sfx('stomp', P.x, P.y + P.h); fxCloud(P.x + P.w * 0.5, P.y + P.h, 1, 1); fxCloud(P.x + P.w * 0.5, P.y + P.h, -1, 1);
     P.fxStomp = 1;
   }
+  P.pound = 0;
   if (q.vy < -200) {                                       // he jumps up under the other one's boots, and throws him
     P.vy = q.vy * 1.18; P.grounded = false; P.cut = true; P.airJumps = TUNE.airJumps | 0; q.vy *= 0.8;
   } else {
@@ -323,6 +324,7 @@ function duoDown() {
   P.hp = 0; P.deaths++;
   sfx('die');
   playerStripRun(); playerUnride();
+  P.pound = P.poundT = 0;
   P.vx = -P.facing * 150; P.vy = -430; P.grounded = false; P.invulnT = 0; P.knockT = 0; P.crouch = false;
   if (P.lost || P.y > World.py) s.fall = 1;
   if (!P.anim) P.anim = animMake();
@@ -458,6 +460,7 @@ function duoFresh(x, feet) {
   var s = Duo.a[Duo.cur];
   playerUnride();
   P.crouch = false; P.h = standHeight(); P.x = P.prevX = P.safeX = x; P.y = P.prevY = P.safeY = feet - P.h;
+  P.pound = P.poundT = 0;
   P.vx = P.vy = 0; P.runCap = 0; P.airX = 0; P.knockT = P.wallLockT = P.wallCoyoteT = 0; P.onWall = false; P.onHat = -1; P.mateT = P.tramT = P.trodT = 0; P.runOn = false;
   P.airJumps = TUNE.airJumps | 0; P.cut = true; P.coyoteT = 0; P.footY = feet; P.lost = false; P.flapped = false; P.ryeT = 0;
   P.fxHurt = P.fxLand = P.fxJump = P.fxWall = P.fxToss = P.fxStomp = 0; P.fxTossAnim = 0;

@@ -632,7 +632,12 @@ registerLevel({
     {"kind":"tuberider","tx":473,"ty":46,"face":-1},
     {"kind":"balloonist","tx":512,"ty":43,"face":-1},
     {"kind":"balloonist","tx":520,"ty":43,"face":-1},
-    {"kind":"balloonist","tx":528,"ty":43,"face":-1}
+    {"kind":"balloonist","tx":528,"ty":43,"face":-1},
+    {"kind":"drone","tx":65,"ty":92,"face":-1,"v":"storm"},
+    {"kind":"drone","tx":238,"ty":65,"face":-1,"v":"storm","leash":2},
+    {"kind":"magnet","tx":375,"ty":51,"face":-1,"leash":2},
+    {"kind":"balloonist","tx":658,"ty":16,"face":-1},
+    {"kind":"drone","tx":682,"ty":15,"face":-1,"v":"storm"}
   ],
   "things":   [
     {"kind":"tube","tx":17,"ty":108,"dir":4,"pipe":1},

@@ -270,7 +270,7 @@ Screens.join = {
     if (this.who(kind, index) >= 0) return;
     var k = !this.dev[0] ? 0 : !this.dev[1] ? 1 : -1;
     if (k < 0) return;
-    this.dev[k] = { kind: kind, index: index, name: name }; this.pop[k] = 14; sfx('getSatchel');
+    this.dev[k] = { kind: kind, index: index, name: name }; this.pop[k] = 14; sfx('itemGet');
     if (this.dev[0] && this.dev[1]) this.go = 1;                       // both there: on they go, nothing more to press
   },
   no: function (kind, index) {
@@ -361,7 +361,7 @@ Screens.names = {
     var p = this.p[k];
     if (p.done) { p.done = false; this.go = 0; sfx('menu'); } else if (p.s) { p.s = p.s.slice(0, -1); sfx('menu'); } else this.leave();
   },
-  ok: function (k) { var p = this.p[k]; if (p.done) return; p.done = true; p.pop = 14; sfx('getSatchel'); },
+  ok: function (k) { var p = this.p[k]; if (p.done) return; p.done = true; p.pop = 14; sfx('itemGet'); },
   pick: function (k) { var p = this.p[k]; if (p.done) return; if (p.sel === 28) this.ok(k); else if (p.sel === 27) { if (p.s) this.rub(k); } else this.put(k, NAME_KEYS.charAt(p.sel)); },
   move: function (k, x, y) {
     var p = this.p[k], n = p.sel;

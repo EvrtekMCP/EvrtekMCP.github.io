@@ -47,6 +47,59 @@ function w10Returned(s, cx, cy) {
   w10Letter(x, y, Math.sin(s.age * 14) * 0.16, s.sent ? '#ffffff' : ((s.age * 12) & 1) ? W10.goldL : W10.red);
 }
 
+// --- From further off (js/enemy.js, "Fire from a distance"; the helpers are in w09-foes.js) ---------------------------
+//   mirror clerk  his ball of rubber bands, along the floor        jump it
+//   triplicate    a star folded from its own carbon, head high      lie down
+//   back-dater    the cuckoo out of his clock, head high            lie down
+//   foreman       his stapler, with a mark where it comes down      do not be there
+//   brass panda   a ball of waste paper, the same way               do not be there
+// None of them cares about a letter.
+function w10Level(f) { return f.grounded && Math.abs(P.footY - f.y - f.h) < 12; }      // the floor he stood on last is this one
+function w10Head(f) { return f.y + f.h - crouchHeight() - 18; }                          // ten px of shot, eight of air, and then his back when he lies flat
+var W10_BANDS = { dmg: 12, r: 12, life: 2.4, draw: function (s, cx, cy) {
+  var c = w9Art('w10bands', 28, 28, function (g) {
+    w9Ball(g, 14, 14, 14, W10.line); w9Ball(g, 14, 14, 12, '#f8d060'); g.save(); g.beginPath(); g.arc(14, 14, 12, 0, 6.2832); g.clip();
+    var q = [['#e84838', -0.5, 4], ['#60d098', 0.9, 8], ['#7cc8f8', 2.2, 5], [W10.redL, 1.6, -3], ['#fcfaf0', 0.2, -7]], i;
+    for (i = 0; i < 5; i++) { g.save(); g.translate(14, 14); g.rotate(q[i][1]); g.fillStyle = W10.line; g.fillRect(-16, q[i][2] + 2, 32, 1); g.fillStyle = q[i][0]; g.fillRect(-16, q[i][2] - 2, 32, 4); g.restore(); }
+    g.restore();
+  }), x = s.x - cx, y = s.y - cy, d = s.vx > 0 ? 1 : -1, i;
+  if (!s.sent) for (i = 0; i < 3; i++) thR(i & 1 ? '#fcfaf0' : W10.marbleD, Math.round(x) - d * (20 + i * 9) - 4, Math.round(y) + 4 - i * 7, 9 - i * 2, 2);
+  w9Turned(c, x, y, s.sent ? 0 : d * s.age * 15);
+  thR('#fcfaf0', Math.round(x) - 6, Math.round(y) - 9, 6, 2);                  // the light stays where it is
+} };
+var W10_STAR = { dmg: 12, r: 10, life: 2.4, draw: function (s, cx, cy) {
+  var c = w9Bits('w10star', [
+    'KKKKK.........', 'KBBBWK....KKKK', '.KBBWWK..KWWWK', '..KBWWWKKWWBBK', '...KWWWWWWBBK.', '....KWWKKWBK..', '....KWKRRKWK..', '...KWKRRKWK...', '..KBWWKKWWK...', '.KBBWWWWWWWK..', 'KBBWWKKWWWBK..', 'KWWWK..KWWBBK.', 'KKKK....KWBBBK', '.........KKKKK'],
+    { K: W10.line, W: '#fcfaf0', B: '#4058a0', R: W10.red }), x = s.x - cx, y = s.y - cy, i;
+  if (!s.sent) for (i = 1; i < 4; i++) { bx.globalAlpha = 0.6 - i * 0.14; thR('#a8c0f0', Math.round(x - s.vx * 0.03 * i) - 8, Math.round(y) - 8 + i * 4, 16, 3); }
+  bx.globalAlpha = 1; w9Turned(c, x, y, Math.floor(s.age * 24) * 0.7854 * (s.sent ? 0 : 1));
+} };
+var W10_CUCKOO = { dmg: 12, r: 10, life: 2.4, draw: function (s, cx, cy) {
+  var up = Math.floor(s.age * 12) & 1, x = Math.round(s.x - cx), y = Math.round(s.y - cy), d = s.vx > 0 ? 1 : -1;
+  var c = w9Bits('w10cuckoo' + up, up ? [
+    '....KKK.........', '...KLLLK.KKKK...', '...KLTTLKTTTTK..', 'KKK.KLTTKTWKTKKK', 'KTTKKKLTKTWKTOOO', 'KRTTTTTKTTTTKKKK', '.KRTTTTTTTTK....', '..KKTWWWWWTK....', '....KWWWWKK.....', '.....KKKK.......'
+  ] : [
+    '................', '.........KKKK...', '........KTTTTK..', 'KKK....KKTWKTKKK', 'KTTKKKKTTTWKTOOO', 'KRTTTLLTTTTTKKKK', '.KRTTLTLTTTK....', '..KKKTLTLTTK....', '...KLTTLKKK.....', '...KKKKK........'],
+    { K: W10.line, T: '#f8c850', L: W10.redL, R: W10.red, W: '#fcfaf0', O: W10.red });
+  if (!s.sent) { thR(W10.goldD, x - d * 30, y - 2, 12, 2); thR(W10.goldL, x - d * 38, y + 4, 12, 2); }
+  w9Turned(c, x, y, 0, d < 0);
+} };
+var W10_STAPLER = { dmg: 12, r: 11, g: 620, life: 4, floor: true, draw: function (s, cx, cy) {
+  fireMark(s, cx, cy);
+  var shut = Math.floor(s.age * 9) & 1, c = w9Bits('w10stapler' + shut, shut ? [
+    '................', '................', '.KKKKKKKKKKK....', 'KLLLLLLLLLLLKK..', 'KRRRRRRRRRRRRRK.', 'KRDDDDDDDDDDDDDK', 'KSSSSSSSSSSSSSSK', 'KKKKKKKKKKKKKKKK', 'KGGGGGGGGGGGGGGK', 'KKKKKKKKKKKKKKKK'
+  ] : [
+    '........KKKKK...', '.....KKKLLLLLKK.', '..KKKLLLRRRRRRRK', '.KLLLRRRRRDDDDDK', 'KLRRRRDDDDSSSSSK', 'KRRDDSSSSSKKKKK.', 'KDSSKKKKKK......', 'KKKKKKKKKKKKKKKK', 'KGGGGGGGGGGGGGGK', 'KKKKKKKKKKKKKKKK'],
+    { K: W10.line, L: W10.redL, R: W10.red, D: W10.redD, S: '#c8d0e0', G: '#5b5f73' });
+  w9Turned(c, s.x - cx, s.y - cy, s.sent ? 0 : Math.sin(s.age * 7) * 0.5, s.vx < 0);
+}, land: function (s) { fxChips(s.x, s.y, 6, '#c8d0e0'); fxDust(s.x, s.y + 10, 1, 3); fxDust(s.x, s.y + 10, -1, 3); sfx('w10.slap', s.x, s.y); } };
+var W10_WASTE = { dmg: 11, r: 11, g: 560, life: 4, floor: true, draw: function (s, cx, cy) {
+  fireMark(s, cx, cy);
+  w9Turned(w9Bits('w10waste', [
+    '....KKKKK.....', '..KKWWWCWKK...', '.KWWWCWWWCWK..', '.KWCCWWWCWWWK.', 'KWWWWCWRRWWCK.', 'KCWWWWRRWRWWWK', 'KWCWCWWRRWCWWK', 'KWWCWWRWRRWCWK', 'KWCWWWWWWWWCCK', '.KWWCWWCWWCWK.', '.KCWWCCWWCWDK.', '..KDCWWWDDDK..', '...KKDDDKKK...', '.....KKK......'],
+    { K: W10.line, W: '#fcfaf0', C: '#c8c4c0', D: W10.marbleD, R: W10.red }), s.x - cx, s.y - cy, s.sent ? 0 : Math.floor(s.age * 12) * 0.7854);
+}, land: function (s) { fxPaper(s.x, s.y, 0, 5); sfx('paperTear', s.x, s.y); } };
+
 // --- Mirror Clerk ----------------------------------------------------------------
 // s0 0 on his round with the mirror up, 1 drawing back to push, 2 the push, 3 writing it down (open)
 // n1 letters in the glass, v0 until the next comes out, v1 how high, n0 how often this one has been back and forth
@@ -60,6 +113,12 @@ function clerkCatch(f, y) {
 function clerkWrite(f, secs) { f.s0 = 3; f.t0 = secs; f.t1 = 0; f.vx = 0; }
 var FOE_MIRRORCLERK = foeKind({
   id: 'mirrorclerk', name: 'MIRROR CLERK', w: 1.4, h: 2.4, hp: 4, touch: 12, score: 200, col: '#a4a4b4', heavy: true, stun: 1.0,
+  fire: { see: 15, near: 5, high: 4, every: 2.8, tell: 0.6, ok: function (f) { return f.s0 === 0 && !f.n1 && w9Time(f, 300, 0.6) && w9Rolls(f, w10Dx(f) > 0 ? 1 : -1); }, go: function (f) {
+    var x = f.x + f.w * 0.5 + f.facing * 30, foot = f.y + f.h, s;
+    if (!w9Go(f, 300)) return;
+    s = fireFlat(x, foot - 14, f.facing, 300, W10_BANDS); if (s) s.life = Math.min(W10_BANDS.life, w9Roll(x, foot, f.facing, TS * 22) / 300);
+    foeSound(f, 'w10.shove');
+  } },
   num: { speed: 58, see: 13, up: 3.0, write: 1.3, glass: 0.45, back: 600, reach: 3.6, tell: 0.8, push: 430, turn: 0.5 },
   step: function (f, dt) {
     var n = f.num, dx = w10Dx(f), side = dx >= 0 ? 1 : -1, near = w10Near(f, n.see);
@@ -111,7 +170,7 @@ var FOE_MIRRORCLERK = foeKind({
     if (f.s0 === 3) return f.hurtT > 0 ? w10Hold(f, 'mirrorclerk.write', 0, 5) : w10Hold(f, 'mirrorclerk.write', f.t0 < 0.14 ? 4 : (f.age / 7 | 0) % 4, 5);
     if (f.hurtT > 0) return 'mirrorclerk.hurt';
     if (f.s0 === 1) return w10Hold(f, 'mirrorclerk.move', 1, 6);
-    if (f.s0 === 2) return w10Hold(f, 'mirrorclerk.move', 4, 6);
+    if (f.s0 === 2 || foeFiring(f)) return w10Hold(f, 'mirrorclerk.move', 4, 6);
     if (Math.abs(f.vx) < 5) return w10Hold(f, 'mirrorclerk.move', 2, 6);
     f.rate = 0.7; return 'mirrorclerk.move';
   },
@@ -122,6 +181,7 @@ var FOE_MIRRORCLERK = foeKind({
     return false;
   },
   over: function (f, cx, cy) {
+    w9Hand(f, W10_BANDS, 30, f.h - 14, cx, cy);
     if (f.s0 === 3 || f.stunT > 0) return;
     var x = f.facing * 13, foot = 0, i, a = f.s0 === 1 ? -f.facing * 0.26 * Math.min(1, foeTelling(f) * 2.5) : f.s0 === 2 ? f.facing * 0.2 : 0;
     bx.save(); bx.translate(Math.round(f.x + f.w * 0.5 - cx) - (f.s0 === 1 ? f.facing * 10 * Math.min(1, foeTelling(f) * 2) : 0), Math.round(f.y + f.h - cy)); bx.rotate(a);      // the glass leans with him
@@ -157,7 +217,11 @@ function formSplit(f) {
 var FOE_TRIPLICATE = foeKind({
   id: 'triplicate', name: 'TRIPLICATE FORM', w: 1.2, h: 1.75, hp: 4, touch: 12, score: 150, col: '#e8e2d2',
   num: { speed: 84, see: 13, reach: 5.2, tell: 0.8, leap: 330, up: 430, rest: 0.95, split: 0.8, copy: 0 },
-  vars: { copy: { name: 'COPY', hp: 1, score: 10, num: { copy: 1 } }, memo: { name: 'MEMO', hp: 1, score: 40, num: { copy: 1 } } },
+  vars: { copy: { name: 'COPY', hp: 1, score: 10, num: { copy: 1 }, fire: null }, memo: { name: 'MEMO', hp: 1, score: 40, num: { copy: 1 }, fire: null } },
+  // While it is three it throws nothing: that would say which one is real.
+  fire: { see: 15, near: 6.5, high: 4, every: 2.7, tell: 0.6, sight: true, ok: function (f) { return f.s0 === 0 && !f.s2 && w9Time(f, 310, 0.6) && w10Level(f) && !formCopies(f); }, go: function (f) {
+    if (w9Go(f, 310) && fireFlat(f.x + f.w * 0.5 + f.facing * 24, w10Head(f), f.facing, 310, W10_STAR)) foeSound(f, 'w10.flap');
+  } },
   step: function (f, dt) {
     var n = f.num, dx = w10Dx(f), side = dx >= 0 ? 1 : -1, lead = formLead(f), i, o;
     if (lead && !lead.alive) { formFold(f); return; }
@@ -200,7 +264,7 @@ var FOE_TRIPLICATE = foeKind({
   anim: function (f) {
     if (f.stunT > 0 || f.hurtT > 0) return 'triplicate.hurt';
     if (f.s0 === 4) return w10Hold(f, 'triplicate.copy', Math.min(3, Math.floor(foeTelling(f) * 4)), 5);
-    if (f.s0 === 1) return w10Hold(f, 'triplicate.move', 0, 6);
+    if (f.s0 === 1 || foeFiring(f)) return w10Hold(f, 'triplicate.move', 0, 6);
     if (f.s0 === 2) return w10Hold(f, 'triplicate.move', 4, 6);
     if (f.s0 === 3) return 'triplicate.hurt';
     if (Math.abs(f.vx) < 5) return w10Hold(f, 'triplicate.move', 1, 6);
@@ -210,6 +274,7 @@ var FOE_TRIPLICATE = foeKind({
     var k, b = !f.num.copy && f.alive && f.age % 78 < 14 && f.s0 !== 4 && formCopies(f) > 0, ok;
     if (b && ((f.age % 78) >> 2 & 1) === 0) bx.globalAlpha = 0.3;       // THE BLINK: only the real one
     if (f.s0 === 1) { k = Math.min(1, foeTelling(f) * 3); ok = w10Lean(f, cx, cy, -f.facing * 0.12 * k, 1 + 0.22 * k, 1 - 0.38 * k, (f.age >> 1 & 1) * 2 - 1, 0); }
+    else if (foeFiring(f)) ok = w10Lean(f, cx, cy, -f.facing * 0.2 * Math.min(1, foeFiring(f) * 2), 1, 1.06, 0, 0);
     else if (f.s0 === 2) ok = w10Lean(f, cx, cy, f.facing * (0.5 + f.t0 * 0.8), 0.96, 1.04, 0, -6);
     else if (f.s0 === 3 && f.stunT <= 0 && f.alive) { k = f.t0 < 0.2 ? f.t0 * 5 : 1; ok = w10Lean(f, cx, cy, f.facing * 1.35 * k, 1, 1, -f.facing * f.h * 0.42 * k, -11 * k); }
     else ok = sprDrawAnim(bx, f.anim, Math.round(f.x - cx) + f.w * 0.5, Math.round(f.y - cy) + f.h, f.facing < 0, f.def.pal);
@@ -217,6 +282,7 @@ var FOE_TRIPLICATE = foeKind({
     return ok;
   },
   over: function (f, cx, cy) {                            // and its paper-clip shines while it does
+    w9Hand(f, W10_STAR, 24, f.h - crouchHeight() - 18, cx, cy);
     if (f.num.copy || f.age % 78 >= 16 || f.s0 === 4 || !formCopies(f)) return;
     var x = Math.round(f.x + f.w * 0.5 - cx), y = Math.round(f.y - cy) - 8, r = 4 + Math.round(Math.sin(f.age % 78 / 16 * Math.PI) * 9);
     thR(W10.goldL, x - r, y - 1, r * 2, 3); thR(W10.goldL, x - 1, y - r, 3, r * 2); thR('#ffffff', x - 2, y - 2, 5, 5);
@@ -325,6 +391,10 @@ var DATER_EVERY = 3.6;
 var FOE_BACKDATER = foeKind({
   id: 'backdater', name: 'BACK-DATER', w: 1.8, h: 1.65, hp: 5, touch: 8, score: 250, col: '#c9a24a', heavy: true, stun: 1.1,
   num: { speed: 26, see: 13, every: DATER_EVERY, tell: 1.0, rest: 1.3, ring: 8.5 },
+  // Not when the ring is as good as due.
+  fire: { see: 15, near: 5.5, high: 4, every: 2.9, tell: 0.6, sight: true, ok: function (f) { return f.s0 === 0 && f.t0 > 0.6 && w9Time(f, 300, 0.6) && w10Level(f); }, go: function (f) {
+    if (w9Go(f, 300) && fireFlat(f.x + f.w * 0.5 + f.facing * 26, w10Head(f), f.facing, 300, W10_CUCKOO)) foeSound(f, 'w10.sprong');
+  } },
   revive: function (f) { f.t0 = 1.2; },
   step: function (f, dt) {
     var n = f.num, dx = w10Dx(f), near = w10Near(f, n.see, 7, 5);
@@ -375,6 +445,11 @@ var FOE_BACKDATER = foeKind({
     return false;
   },
   over: function (f, cx, cy) {                            // how far it will reach, before it does
+    if (foeFiring(f)) {                                   // in and out of its little door, on a spring
+      var k0 = foeFiring(f), out = k0 > 0.75 ? 26 : 8 + Math.abs(Math.sin(k0 * 9)) * 12, sx = Math.round(f.x + f.w * 0.5 - cx), sy = Math.round(f.y + f.h - crouchHeight() - 18 - cy), j;
+      for (j = 0; j < out; j += 4) thR(j & 4 ? W10.goldL : W10.goldD, sx + f.facing * j - 2, sy - (j & 4 ? 4 : 0), 3, 8);
+      w9Hand(f, W10_CUCKOO, out, f.h - crouchHeight() - 18, cx, cy);
+    }
     if (f.s0 !== 1) return;
     var x = f.x + f.w * 0.5 - cx, y = f.y + f.h * 0.5 - cy, k = foeTelling(f), r = f.num.ring * TS, i, a;
     for (i = 0; i < 24; i++) { a = i * Math.PI / 12 - f.age * 0.03; bx.globalAlpha = 0.35 + 0.5 * k; thR(i & 1 ? W10.goldL : '#7cc8f8', Math.round(x + Math.cos(a) * r) - 3, Math.round(y + Math.sin(a) * r) - 3, 6, 6); }
@@ -393,6 +468,10 @@ var FOE_BACKDATER = foeKind({
 var FOE_FOREMAN = foeKind({
   id: 'foreman', name: 'FOREMAN', w: 1.9, h: 2.5, hp: 8, touch: 18, score: 300, col: '#8c5040', heavy: true, stun: 0.8,
   num: { speed: 46, see: 12, tell: 1.1, every: 7, blow: 0.9, reach: 3.1, hurt: 20, rest: 1.15, daze: 1.7, hurry: 6, more: 2 },
+  // What he has in his belt: to somebody still out of hearing, and between two rings of the bell.
+  fire: { see: 15, near: 5, high: 6, every: 3, tell: 0.6, ok: function (f) { return f.s0 === 0 && f.grounded && (f.t1 > 0.8 || Math.abs(w10Dx(f)) > f.num.see * TS); }, go: function (f) {
+    if (w9Go(f, 0) && w9Lob(f, f.x + f.w * 0.5 + f.facing * 22, f.y + f.h * 0.3, 1, 0.6, W10_STAPLER)) foeSound(f, 'w10.shove');
+  } },
   revive: function (f) { f.t1 = 0.5; },
   step: function (f, dt) {
     var n = f.num, dx = w10Dx(f), side = dx >= 0 ? 1 : -1, near = w10Near(f, n.see, 6, 4);
@@ -439,6 +518,7 @@ var FOE_FOREMAN = foeKind({
     if (f.s0 === 2) return w10Hold(f, 'foreman.bell', f.age >> 2 & 1 ? 1 : 2, 5);
     if (f.s0 === 3) return w10Hold(f, 'foreman.bell', foeTelling(f) < 0.3 ? 3 : 1, 5);
     if (f.s0 === 4) return w10Hold(f, 'foreman.bell', 4, 5);
+    if (foeFiring(f)) return w10Hold(f, 'foreman.bell', 3, 5);
     if (f.hurtT > 0) return 'foreman.hurt';
     if (f.s0 === 5) return w10Hold(f, 'foreman.hurt', f.age >> 4 & 1, 2);
     if (Math.abs(f.vx) < 5) return w10Hold(f, 'foreman.move', 1, 6);
@@ -449,10 +529,12 @@ var FOE_FOREMAN = foeKind({
     if (f.s0 === 1) return w10Lean(f, cx, cy, 0, 1 - 0.04 * k, 1 + 0.07 * k, k > 0.6 ? (f.age >> 1 & 1) * 2 : 0, 0);
     if (f.s0 === 3) return w10Lean(f, cx, cy, -f.facing * 0.34 * Math.min(1, k * 2.2), 1, 1, -f.facing * 6 * k + (k > 0.6 ? (f.age >> 1 & 1) * 2 : 0), 0);
     if (f.s0 === 4) return w10Lean(f, cx, cy, f.facing * 0.42, 1.06, 0.94, f.facing * 14, 0);
+    if (foeFiring(f)) return w10Lean(f, cx, cy, -f.facing * 0.22 * Math.min(1, foeFiring(f) * 2), 1, 1, 0, 0);
     if (f.s0 === 5 && f.stunT <= 0 && f.alive) return w10Lean(f, cx, cy, f.facing * 0.1, 1.03, 0.94 + Math.sin(f.age * 0.18) * 0.03, 0, 0);
     return false;
   },
   over: function (f, cx, cy) {                            // the sound of it, going out over everybody
+    w9Hand(f, W10_STAPLER, 22, f.h * 0.3, cx, cy);
     if (f.s0 !== 2 && !(f.s0 === 1 && foeTelling(f) > 0.3)) return;
     var x = f.x + f.w * 0.5 + f.facing * 20 - cx, y = f.y - 4 - cy, i, r, m = f.s0 === 2 ? 3 : 1;
     bx.strokeStyle = W10.goldL; bx.lineWidth = 3;
@@ -509,6 +591,11 @@ function foremanDoor(f, dt) {
 // His lid is polished: what it stops, it sends back. From behind he is the panda he always was.
 var PANDA_MAIL = { dmg: 10, r: 11, life: 1.6, back: true, backDmg: 2, draw: w10Returned };
 foeVariant(FOE_PANDA, 'brass', {
+  // Over the top of his lid, out of the basket.
+  fire: { see: 15, near: 5, high: 6, every: 3.3, tell: 0.6, ok: function (f) { return f.s0 === 1 && f.grounded && !(f.n1 > 0); }, go: function (f) {
+    if (w9Go(f, 0) && w9Lob(f, f.x + f.w * 0.5, f.y - 14, 1.05, 0.5, W10_WASTE)) foeSound(f, 'w10.flap');
+  } },
+  anim: function (f) { return foeFiring(f) && !foeOuch(f) ? w10Hold(f, 'panda.patrol', 2, 6) : FOE_DEFS[FOE_PANDA].anim(f); },
   name: 'BRASS PANDA', pal: { '#79838f': '#b08838', '#aab6c6': '#e8b848' }, col: '#c9a24a', hp: function () { return TUNE.pandaHp + 1; },
   step: function (f, dt) {
     stepPanda(f, dt);
@@ -521,7 +608,7 @@ foeVariant(FOE_PANDA, 'brass', {
     if (how === 'mail') { f.shield = s; if (!(f.n1 > 0)) { f.n1 = 0.4; f.v1 = Math.min(f.y + f.h * 0.7, FoeAt.y); } }     // brass does not wear out
     return 'block';
   },
-  over: function (f, cx, cy) { if (f.n1 > 0) w10Letter(f.x + f.w * 0.5 + f.facing * 22 - cx, f.v1 - cy, 0.1, f.age & 4 ? W10.goldL : W10.red, 0.8); }
+  over: function (f, cx, cy) { w9Hand(f, W10_WASTE, 0, -14, cx, cy); if (f.n1 > 0) w10Letter(f.x + f.w * 0.5 + f.facing * 22 - cx, f.v1 - cy, 0.1, f.age & 4 ? W10.goldL : W10.red, 0.8); }
 });
 
 if (typeof sfxAdd === 'function') {

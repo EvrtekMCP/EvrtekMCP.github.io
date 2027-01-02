@@ -27,6 +27,8 @@ var TUNE_SPEC = [
   // ---- Air ----------------------------------------------------------------
   { g: 'Air', k: 'airAccel', l: 'Air acceleration', v: 2000, min: 0, max: 24000, s: 50, u: 'px/s²',
     d: 'Steering authority in the air. Zero commits you to the arc you jumped with.' },
+  { g: 'Air', k: 'airTurn', l: 'Turning round in the air', v: 3200, min: 0, max: 24000, s: 50, u: 'px/s²',
+    d: 'Against the way he is flying. Top speed in the air stays what it was, so no gap gets shorter.' },
   { g: 'Air', k: 'airFriction', l: 'Air friction', v: 600, min: 0, max: 24000, s: 50, u: 'px/s²',
     d: 'Drag with no input held while airborne.' },
 
@@ -47,7 +49,18 @@ var TUNE_SPEC = [
 
   // ---- Double jump --------------------------------------------------------
   { g: 'Double jump', k: 'airJumps', l: 'Air jumps', v: 1, min: 0, max: 3, s: 1, u: '' },
+  { g: 'Satchel slam', k: 'poundOn', l: 'Down and throw after a double jump', v: 1, min: 0, max: 1, s: 1, u: '', t: 'bool',
+    d: 'A fresh press on throw with down held, his double jump spent. From a first jump, or with throw held on, he throws downwards as ever.' },
+  { g: 'Satchel slam', k: 'poundHang', l: 'Swing before it drops', v: 0.16, min: 0, max: 0.5, s: 0.01, u: 's' },
+  { g: 'Satchel slam', k: 'poundSpeed', l: 'Speed', v: 1100, min: 400, max: 1600, s: 10, u: 'px/s' },
+  { g: 'Satchel slam', k: 'poundDamage', l: 'Damage', v: 2, min: 0, max: 10, s: 1, u: '' },
+  { g: 'Satchel slam', k: 'poundReach', l: 'Shock to either side', v: 2, min: 0, max: 6, s: 0.25, u: 'tiles' },
+  { g: 'Satchel slam', k: 'poundDrill', l: 'Boxes deep', v: 4, min: 0, max: 12, s: 1, u: '' },
   { g: 'Double jump', k: 'airJumpVel', l: 'Air jump strength', v: 660, min: 160, max: 1240, s: 1, u: 'px/s' },
+  { g: 'Jump', k: 'jumpLeast', l: 'A tap counts at least as', v: 0.05, min: 0, max: 0.3, s: 0.01, u: 's',
+    d: 'Let go sooner, and he still rises as if it had been held this long.' },
+  { g: 'Double jump', k: 'airJumpLeast', l: 'A tap counts at least as', v: 0.13, min: 0, max: 0.3, s: 0.01, u: 's',
+    d: 'The second jump is mostly a quick stab, and it cost him half its height.' },
   { g: 'Double jump', k: 'airJumpZero', l: 'Cancel fall first', v: 1, min: 0, max: 1, s: 1, u: '', t: 'bool',
     d: 'On: the second jump wipes your downward speed before it fires, so it is the same height whenever you use it. Off: it adds to whatever you were doing.' },
 
@@ -87,8 +100,10 @@ var TUNE_SPEC = [
   { g: 'Throw', k: 'tossSpeed', l: 'Throw speed', v: 680, min: 160, max: 1520, s: 10, u: 'px/s' },
   { g: 'Throw', k: 'tossGravity', l: 'Throw drop', v: 380, min: 0, max: 2800, s: 10, u: 'px/s²',
     d: 'Zero flies flat like Contra. Higher arcs it like something actually thrown — but the further it drops, the less the 45 degree lock means.' },
-  { g: 'Throw', k: 'tossCooldown', l: 'Rate of fire', v: 0.28, min: 0.04, max: 0.7, s: 0.01, u: 's',
+  { g: 'Throw', k: 'tossCooldown', l: 'Rate of fire', v: 0.233, min: 0.04, max: 0.7, s: 0.01, u: 's',
     d: 'Hold the button to keep throwing at this rate. It was 0.16 until 2026-09-20, which is FASTER than the 0.222 s throw animation — so a held button re-fired before the arm had come back and the pose froze on its last frame. Two numbers describing one action, disagreeing.' },
+  { g: 'Throw', k: 'tossBuffer', l: 'A press waits for the arm', v: 0.3, min: 0.05, max: 0.5, s: 0.01, u: 's',
+    d: 'Pressed while his arm is still coming back, the next throw goes as soon as it can. Under the rate of fire, quick taps get lost.' },
   { g: 'Throw', k: 'tossAnimGate', l: 'Finish the throw first', v: 1, min: 0, max: 1, s: 1, u: '', t: 'bool',
     d: 'On: a held button cannot fire again until the throw animation has played out, so every letter gets its own visible throw however long you lean on the button. Off: only the cooldown above gates it, and a short cooldown spams letters out of a frozen pose.' },
   { g: 'Throw', k: 'tossLife', l: 'Lifetime', v: 1.8, min: 0.3, max: 4, s: 0.1, u: 's' },
@@ -267,7 +282,7 @@ var TUNE_SPEC = [
     d: 'On: dying puts you at the checkpoint, or at the start of the level if you have not reached one. Off: it puts you back on the last ground you stood on, which is where you died — so a death cost a life and nothing else, and Evrtek noticed on 2026-09-20 that he was respawning in place.' },
   { g: 'Level', k: 'pitCostsLife', l: 'A pit costs a life', v: 1, min: 0, max: 1, s: 1, u: '', t: 'bool',
     d: 'On: falling into a bottomless gap is a death like any other — a life, the power-ups, and wherever the setting above sends you. Off: it is free. It was free, and it was not counted as a death either, which made the three gaps in level 1 the safest places in it.' },
-  { g: 'Level', k: 'blockHp', l: 'Hits to break a block', v: 3, min: 1, max: 6, s: 1, u: '',
+  { g: 'Level', k: 'blockHp', l: 'Hits to break a block', v: 1, min: 1, max: 6, s: 1, u: '',
     d: 'And it looks more broken with each one, so you always know how close it is.' },
   { g: 'Level', k: 'scoreItem', l: 'Points: an item', v: 50, min: 0, max: 2000, s: 10, u: '' },
   { g: 'Level', k: 'scoreDog', l: 'Points: an enemy', v: 200, min: 0, max: 5000, s: 10, u: '' },

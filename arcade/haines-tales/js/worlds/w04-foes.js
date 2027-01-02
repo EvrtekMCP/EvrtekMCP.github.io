@@ -8,6 +8,8 @@
 //   LABELLER  sticks a label on him: belts run double.     Answer: dodge it, or use it.
 //   STACK     falls on him, four tiles long.               Answer: cut it shorter, or climb what fell.
 //
+// From further off they throw things as well: see "What they throw".
+//
 // Every wind-up goes through foeTell. A kind attacks only when he has been close
 // for a while (f.t2), so nothing happens to somebody who has just come into view.
 // ---------------------------------------------------------------------------
@@ -59,14 +61,122 @@ function w4Free(f, dir, leash) {
   return w4Footing(x, f.y + f.h, TS * 0.6) && !blockedBox(f.x + dir * 6, f.y, f.w, f.h - 4);
 }
 
+// --- What they throw (js/enemy.js "Fire from a distance") ------------------------
+//   STAMPER    a pot of ink, rolled along the floor, and every third one in an arc.  Answer: jump it; not where the mark is.
+//   GRABBER    a sack of mail, from up on its rail.   Answer: the same.
+//   TAPER      a whole roll of tape along the floor.  Answer: jump it.
+//   STACK      a parcel off its top, at head height.  Answer: lie down; or make it a shorter stack first.
+//   LABELLER   a label, straight at where he is running to.  Answer: stop, or jump.
+// Low things are 15 px over the floor in the middle and 28 at the top, high ones from 56 to 79: he is 80 tall, and 48 lying down.
+// What flies level is only thrown when there is time to see it come (w4Room), and on the same floor or in a jump over it.
+var W4_LOW = 15, W4_HIGH = 68;
+function w4Far(f, tiles) { return Math.abs(P.x + P.w * 0.5 - f.x - f.w * 0.5) > tiles * TS; }
+// Something level at v px/s, let go in secs: if he runs on, is there still time to see it leave and answer? Asked before the wind-up, and again at the end of it.
+function w4Room(f, secs, v) {
+  var dx = P.x + P.w * 0.5 - f.x - f.w * 0.5, c = dx * P.vx < 0 ? Math.abs(P.vx) : 0, d = Math.abs(dx) - c * secs;
+  return d > TS * 4 && (d - 30) / (v + c) > 0.2;
+}
+// For what runs along the floor: is there floor, but for a small gap, and can he jump, all the way from here to there? Not in a low passage.
+function w4Head(f) {
+  var feet = f.y + f.h, a = Math.min(P.x, f.x), b = Math.max(P.x + P.w, f.x + f.w), x, n = 0;
+  for (x = a; x < b; x += TS) {
+    if (blockedBox(x, feet - 124, 2, 40)) return false;
+    n = w4Footing(x, feet - 2, TS * 3) ? 0 : n + 1; if (n > 3) return false;
+  }
+  for (n = 0; n < Things.n; n++) { var t = Things.a[n]; if (t.kind === TH_PRESS && !t.gone && P.x + P.w > t.x - TS * 3 && P.x < t.x + t.w + TS * 3) return false; }      // he has a press over him to think of
+  return true;
+}
+// What an arc comes down on at x, also when he is in a jump; over a gap, the nearest edge on his side of it.
+var W4_AT = { x: 0, y: 0 };
+function w4Under(x) {
+  var px = P.x + P.w * 0.5, feet = P.y + P.h, k, q, y;
+  for (k = 0; k < 9; k++) { q = x + (px - x) * k / 8; y = w4Floor(q, feet - 6); if (y >= 0 && y < feet + TS * 12) { W4_AT.x = q; W4_AT.y = y; return W4_AT; } }
+  W4_AT.x = px; W4_AT.y = feet; return W4_AT;
+}
+function w4Level(f) { return Math.abs((P.grounded ? P.y + P.h : P.footY) - f.y - f.h) < 20; }
+// Little rectangles [colour, x, y, w, h, ...] round a middle, turned by q quarters.
+function w4Spun(x, y, q, a) {
+  for (var i = 0; i < a.length; i += 5) {
+    var l = a[i + 1], t = a[i + 2], w = a[i + 3], h = a[i + 4]; q &= 3;
+    if (q === 0) thR(a[i], x + l, y + t, w, h); else if (q === 1) thR(a[i], x - t - h, y + l, h, w);
+    else if (q === 2) thR(a[i], x - l - w, y - t - h, w, h); else thR(a[i], x + t, y - l - w, h, w);
+  }
+}
+function w4Disc(x, y, r, c) { for (var d = -r; d < r; d += 2) { var w = Math.round(Math.sqrt(r * r - (d + 1) * (d + 1))); thR(c, x - w, y + d, w * 2, 2); } }
+// The thing in its hand while it winds up: what will come, and from where.
+var W4_HELD = { x: 0, y: 0, vx: 1, vy: 0, age: 0, held: true, sent: false, red: false };
+function w4Held(draw, x, y, dir, cx, cy) { var h = W4_HELD; h.x = x; h.y = y; h.vx = dir; draw(h, cx, cy); }
+
+// The ink pot: a square bottle with a cork in it, turning over, and its drops behind it. The office one's is red.
+var W4_POT = [W4_LINE, -11, -7, 22, 19, W4_LINE, -6, -14, 12, 8, '#a07848', -4, -12, 8, 5, '#cda36a', -4, -12, 8, 2, 'A', -9, -5, 18, 15, 'B', -9, -5, 18, 3, 'C', -9, 7, 18, 3, '#fff6dc', -6, 0, 12, 6, 'A', -4, 2, 8, 2, '#f4e8ff', -8, -4, 3, 2];
+function w4PotIn(a, b, c) { return W4_POT.map(function (v) { return v === 'A' ? a : v === 'B' ? b : v === 'C' ? c : v; }); }
+var W4_POTS = [w4PotIn('#6e35a8', '#a868e0', '#42206c'), w4PotIn('#b03030', '#e8705c', '#6c1c24')];
+function w4PotDraw(s, cx, cy) {
+  if (!s.held) fireMark(s, cx, cy);
+  var red = s.held ? s.red : s.o.red, x = Math.round(s.x - cx), y = Math.round(s.y - cy), i, c = red ? '#e8705c' : '#a868e0';
+  if (!s.held) for (i = 1; i < 4; i++) { var dx = Math.round(x - s.vx * 0.03 * i), dy = Math.round(y - s.vy * 0.03 * i) + (i & 1) * 5; thR(W4_LINE, dx - 5 + i, dy - 5 + i, 10 - i * 2, 11 - i * 2); thR(c, dx - 3 + i, dy - 3 + i, 6 - i * 2 || 1, 7 - i * 2); }
+  w4Spun(x, y, s.held ? 0 : Math.floor(s.age * 9), W4_POTS[red ? 1 : 0]);
+}
+function w4PotLand(s) { var c = s.o.red ? '#e8705c' : '#a868e0'; sfx('w04.ink', s.x, s.y); fxDust(s.x, s.y + s.r, -1, 5, c); fxDust(s.x, s.y + s.r, 1, 5, c); }
+var W4_POT_O = { dmg: 11, r: 11, g: 900, life: 3, floor: true, draw: w4PotDraw, land: w4PotLand }, W4_POTRED_O = { dmg: 11, r: 11, g: 900, life: 3, floor: true, red: true, draw: w4PotDraw, land: w4PotLand };
+
+// The same pot on its side, rolling, with the ink running out behind it.
+function w4PotRoll(s, cx, cy) {
+  var red = s.o.red, x = Math.round(s.x - cx), y = Math.round(s.y - cy), d = s.vx < 0 ? -1 : 1, n = Math.min(66, Math.round(s.age * 220)), q = Math.floor(s.age * 13);
+  thR(W4_LINE, d > 0 ? x - n : x, y + 7, n, 6); thR(red ? '#b03030' : '#6e35a8', d > 0 ? x - n : x, y + 9, n, 4); thR(red ? '#e8705c' : '#a868e0', d > 0 ? x - (n >> 1) : x, y + 9, n >> 1, 2);
+  w4Spun(x, y, d > 0 ? q : -q, W4_POTS[red ? 1 : 0]);
+}
+var W4_POTROLL_O = { dmg: 11, r: 11, life: 2.4, draw: w4PotRoll }, W4_POTROLLRED_O = { dmg: 11, r: 11, life: 2.4, red: true, draw: w4PotRoll };
+
+// A sack of mail, tied at the neck, two letters sticking out.
+var W4_SACK = ['#16141c', -6, -18, 7, 9, '#16141c', 0, -16, 8, 7, '#ffffff', -4, -16, 4, 7, '#d0e4e0', 2, -14, 4, 5,
+  W4_LINE, -6, -12, 12, 8, W4_LINE, -9, -6, 18, 5, W4_LINE, -12, -2, 24, 15, W4_LINE, -14, 2, 28, 9, W4_LINE, -10, 12, 20, 3,
+  '#cda36a', -4, -10, 8, 4, '#e05c48', -5, -7, 10, 3, '#cda36a', -7, -4, 14, 3, '#cda36a', -10, -1, 20, 13, '#cda36a', -12, 3, 24, 7,
+  '#f0d0a0', -7, -4, 9, 2, '#f0d0a0', -10, -1, 6, 3, '#f0d0a0', -12, 3, 3, 4, '#a07848', 7, 1, 3, 11, '#a07848', 10, 4, 2, 6, '#a07848', -9, 10, 18, 2, '#a07848', -1, -3, 2, 5,
+  '#3a4350', -6, 3, 11, 7, '#98a8b4', -5, 4, 9, 5, '#3a4350', -3, 5, 5, 1];
+function w4SackDraw(s, cx, cy) { if (!s.held) fireMark(s, cx, cy); w4Spun(Math.round(s.x - cx), Math.round(s.y - cy), s.held ? 0 : Math.floor(s.age * 6), W4_SACK); }
+function w4SackLand(s) { sfx('w04.box', s.x, s.y); fxPaper(s.x, s.y, 0, 5); fxDust(s.x, s.y + s.r, -1, 3, '#e8d0b0'); fxDust(s.x, s.y + s.r, 1, 3, '#e8d0b0'); }
+var W4_SACK_O = { dmg: 12, r: 13, g: 700, life: 3, floor: true, draw: w4SackDraw, land: w4SackLand };
+
+// A roll of tape on its edge, its loose end whipping round and a strip of it left on the floor for a moment.
+function w4RollDraw(s, cx, cy) {
+  var x = Math.round(s.x - cx), y = Math.round(s.y - cy), d = s.vx < 0 ? -1 : 1, n = s.held ? 0 : Math.min(60, Math.round(s.age * 200)), q = s.held ? 0 : Math.floor(s.age * 15);
+  if (n) { thR(W4_LINE, d > 0 ? x - n : x, y + 7, n, 6); thR('#f0d0a0', d > 0 ? x - n : x, y + 9, n, 2); }
+  w4Disc(x, y, 13, W4_LINE); w4Disc(x, y, 11, W4_PAP[2]); thR(W4_PAP[3], x - 6, y - 11, 12, 2); thR(W4_PAP[3], x - 9, y - 8, 5, 3); thR(W4_PAP[1], x - 7, y + 8, 14, 2);
+  w4Spun(x, y, d > 0 ? q : -q, [W4_PAP[1], -1, -10, 2, 4, W4_PAP[1], -1, 6, 2, 4, W4_LINE, 8, -12, 8, 7, '#f5e4c0', 9, -10, 5, 3]);
+  w4Disc(x, y, 6, W4_LINE); w4Disc(x, y, 4, '#e05c48'); thR('#fcb868', x - 2, y - 4, 4, 2);
+}
+var W4_ROLL_O = { dmg: 11, r: 12, life: 2.4, draw: w4RollDraw };
+
+// A small parcel, flat out, with the wind behind it.
+function w4ParcelDraw(s, cx, cy) {
+  var x = Math.round(s.x - cx), y = Math.round(s.y - cy), d = s.vx < 0 ? -1 : 1, up = !s.held && Math.floor(s.age * 9) & 1, w = up ? 22 : 30, h = up ? 26 : 22;
+  if (!s.held) for (var i = 0; i < 3; i++) thR(i & 1 ? W4_PAP[3] : '#fff6dc', x - d * (27 + (i & 1) * 6) - 8, y - 8 + i * 7, 16 - (i & 1) * 4, 2);
+  w4Parcel(x - (w >> 1), y - (h >> 1), w, h, 0, 1);
+}
+var W4_BOX_O = { dmg: 12, r: 11, life: 2.4, draw: w4ParcelDraw };
+
+// A label, spinning like a playing card: white, an orange edge, one corner curling up.
+var W4_TAG = [W4_LINE, -11, -11, 22, 22, '#e07b2c', -9, -9, 18, 18, '#ffffff', -7, -7, 14, 14, '#98a8b4', -5, -4, 10, 2, '#98a8b4', -5, 0, 8, 2, '#98a8b4', -5, 4, 6, 1, '#fcb868', 4, 4, 5, 5, W4_LINE, 7, 7, 4, 4];
+var W4_TAGD = [W4_LINE, -3, -14, 6, 28, W4_LINE, -8, -10, 16, 20, W4_LINE, -11, -7, 22, 14, W4_LINE, -14, -3, 28, 6, '#e07b2c', -2, -12, 4, 24, '#e07b2c', -6, -8, 12, 16, '#e07b2c', -9, -5, 18, 10, '#e07b2c', -12, -2, 24, 4, '#ffffff', -2, -9, 4, 18, '#ffffff', -5, -6, 10, 12, '#ffffff', -8, -2, 16, 4, '#98a8b4', -3, -3, 7, 2, '#98a8b4', -3, 1, 5, 2];
+function w4TagDraw(s, cx, cy) {
+  var x = Math.round(s.x - cx), y = Math.round(s.y - cy), k = s.held ? 0 : Math.floor(s.age * 18), i;
+  if (!s.held) for (i = 3; i > 0; i--) { bx.globalAlpha = 0.5 - i * 0.12; thR('#ffffff', Math.round(x - s.vx * 0.028 * i) - 7 + i, Math.round(y - s.vy * 0.028 * i) - 7 + i, 14 - i * 2, 14 - i * 2); }
+  bx.globalAlpha = 1;
+  w4Spun(x, y, k >> 1, k & 1 ? W4_TAGD : W4_TAG);
+}
+var W4_TAG_O = { dmg: 10, r: 9, life: 2.2, draw: w4TagDraw };
+
 // --- Stamper -----------------------------------------------------------------
 // s0 0 hopping, 1 winding up, 2 going up, 3 hanging, 4 coming down, 5 flat (open)
 // n0 hops since the last one, n1 where it is going
+// Somebody comes running and it has a pot ready: no hop now, it throws from both feet.
+function w4Waits(f) { var dx = P.x + P.w * 0.5 - f.x - f.w * 0.5; return f.fireT <= 0 && dx * P.vx < 0 && Math.abs(P.vx) > 200 && Math.abs(dx) > TS * 13 && Math.abs(dx) < TS * 20; }
 function stepStamper(f, dt) {
   var ready = w4Near(f, dt, 9, 6), N = f.num, k;
   if (f.s0 === 0) {
     if (f.grounded) {
-      f.vx = 0; f.t0 -= dt;
+      f.vx = 0; if (!w4Waits(f)) f.t0 -= dt;
       if (f.t0 <= 0) {
         if (ready && f.n0 >= N.hops) { f.s0 = 1; f.n0 = 0; f.facing = w4Dir(f); }
         else {
@@ -138,6 +248,21 @@ var FOE_STAMPER = foeKind({
   // The office sort: grey, red ink, one hop, and it stamps where he is GOING.
   vars: { office: { name: 'OFFICE STAMPER', hp: 5, pal: { '#cda36a': '#98a8b4', '#6e35a8': '#b03030' }, num: { hops: 1, tell: 0.8, lead: 0.4, rest: 0.9, speed: 120 } } },
   revive: function (f) { f.t0 = 0.4; },
+  // Out of reach of its own jump it uses what it has: the ink.
+  fire: { see: 15, near: 7, high: 7, every: 2.8, tell: 0.65,
+    ok: function (f) {
+      if (f.s0 !== 0 || !f.grounded) return false;
+      f.s2 = w4Level(f) && (f.fireN + 1 + Math.round(f.homeX / TS)) % 3 > 0 && hasLineOfSight(f.x + f.w * 0.5, f.y + f.h * 0.5, P.x + P.w * 0.5, P.y + P.h * 0.5) && w4Head(f) ? 1 : 0;      // rolled or lobbed: chosen now, and he sees it held low or high
+      return !f.s2 || w4Room(f, 0.65, 250);
+    },
+    go: function (f) {
+      if (!f.s2 && !w4Far(f, 5)) return;                            // he is jumping over it by now, and the pot would go up with him
+      var red = f.v === 'office', to;
+      if (f.s2) { if (!w4Room(f, 0, 250)) return; fireFlat(f.x + f.w * 0.5 + f.facing * 30, f.y + f.h - 13, f.facing, 250, red ? W4_POTROLLRED_O : W4_POTROLL_O); fxDust(f.x + f.w * 0.5 + f.facing * 24, f.y + f.h, f.facing, 3, red ? '#e8705c' : '#a868e0'); }
+      else { to = w4Under(fireLead(1.15, 0.8)); fireLob(f.x + f.w * 0.5 + f.facing * 14, f.y - 6, to.x, to.y, 1.15, red ? W4_POTRED_O : W4_POT_O); }
+      foeSound(f, 'w04.boing');
+    } },
+  over: function (f, cx, cy) { if (foeFiring(f)) { W4_HELD.red = f.v === 'office'; if (f.s2) w4Held(w4PotDraw, f.x + f.w * 0.5 + f.facing * 30, f.y + f.h - 13, f.facing, cx, cy); else w4Held(w4PotDraw, f.x + f.w * 0.5, f.y + (foeFiring(f) < 0.75 ? 4 : -6), f.facing, cx, cy); } },
   step: stepStamper,
   hit: function (f, how) {
     if (how === 'stomp') {                                 // its own spring throws him, and the wind-up is gone
@@ -151,6 +276,7 @@ var FOE_STAMPER = foeKind({
   },
   anim: function (f) {
     if (foeOuch(f) && (f.s0 === 0 || f.stunT > 0)) return 'stamper.hurt';
+    if (foeFiring(f)) return w4Pose(f, 'stamper.slam', foeFiring(f) < 0.75 ? 0.25 : 0);
     if (f.s0 === 1) return w4Pose(f, 'stamper.slam', foeTelling(f) < 0.3 ? 0 : 0.25);
     if (f.s0 === 2) return w4Pose(f, 'stamper.slam', 0.45);
     if (f.s0 === 3 || f.s0 === 4) return w4Pose(f, 'stamper.slam', 0.65);
@@ -243,12 +369,19 @@ var FOE_GRABBER = foeKind({
   id: 'grabber', name: 'SORTER ARM', w: 1.4, h: 1.4, hp: 3, touch: 0, score: 200, flies: true, heavy: true, col: '#e07b2c',
   num: { speed: 260, tell: 0.9, stuck: 0.9, rest: 0.9, rail: 8 },
   step: grabberStep,
+  // He is not under its rail: it throws down what it has just picked up.
+  fire: { see: 14, near: 5, high: 13, every: 2.8, tell: 0.7,
+    ok: function (f) { return f.s0 === 0 && f.t0 <= 0 && Math.abs(f.y - f.homeY) < 6 && P.y > f.y; },
+    go: function (f) { if (!w4Far(f, 3)) return; var to = w4Under(fireLead(1.2, f.fireN & 1 ? 1 : 0.5));      // the first right in front of who runs on, the next one behind that: he sees its mark, and brakes
+      fireLob(f.x + f.w * 0.5, f.y + f.h + 6, to.x, to.y, 1.2, W4_SACK_O); foeSound(f, 'w04.drop'); } },
+  over: function (f, cx, cy) { if (foeFiring(f)) w4Held(w4SackDraw, f.x + f.w * 0.5, f.y + f.h + 8, f.facing, cx, cy); },
   hit: function (f, how) {
     if (how === 'mail' && f.s0 === 1) { f.s0 = 6; f.t0 = 1.2; }                 // straight in the lens: it forgets what it was doing
     if (how === 'stomp') { if (f.s0 === 2 || f.s0 === 1) { f.s0 = 3; f.t0 = 0.9; } foeSound(f, 'spring'); }
   },
   anim: function (f) {
     if (f.s0 === 6 || foeOuch(f)) return 'grabber.hurt';
+    if (foeFiring(f)) return w4Pose(f, 'grabber.grab', 0.2);
     if (f.s0 === 1) return w4Pose(f, 'grabber.grab', foeTelling(f) < 0.22 ? 0.02 : 0.2);
     if (f.s0 === 2) return w4Pose(f, 'grabber.grab', 0.36);
     if (f.s0 === 3) return w4Pose(f, 'grabber.grab', 0.52);
@@ -361,12 +494,21 @@ var FOE_TAPER = foeKind({
   id: 'taper', name: 'TAPE SPINNER', w: 1.4, h: 1.4, hp: 3, touch: 15, score: 200, col: '#cda36a',
   num: { speed: 70, tell: 0.85, zip: 0.95, len: 9, hold: 3, fast: 560, rest: 0.9, wait: 0.8 },
   revive: function (f) { f.t0 = 0.5; },
+  // Further off than its strip reaches, the whole roll.
+  fire: { see: 15, near: 8, high: 5, every: 2.8, tell: 0.6, sight: true,
+    ok: function (f) { return f.s0 === 0 && f.grounded && w4Level(f) && w4Head(f) && w4Room(f, 0.6, 265); },
+    go: function (f) {
+      if (!w4Room(f, 0, 265)) return;
+      fireFlat(f.x + f.w * 0.5 + f.facing * 26, f.y + f.h - W4_LOW, f.facing, 265, W4_ROLL_O); foeSound(f, 'w04.tape'); fxDust(f.x + f.w * 0.5 + f.facing * 20, f.y + f.h, f.facing, 3, '#f0d0a0');
+    } },
+  over: function (f, cx, cy) { if (foeFiring(f)) w4Held(w4RollDraw, f.x + f.w * 0.5 + f.facing * 28, f.y + f.h - W4_LOW, f.facing, cx, cy); },
   step: stepTaper,
   hit: function (f, how) {
     if (how === 'stomp' && f.s0 <= 1) { f.s0 = 7; f.t0 = 1.7; foeSound(f, 'w04.stuck'); }   // tangled in its own tape
     if (how === 'mail' && f.s0 === 4) { f.s0 = 3; f.t0 = 1; }                                // a letter in the teeth: no zip
   },
   anim: function (f) {
+    if (foeFiring(f)) return w4Pose(f, 'taper.spit', foeFiring(f) < 0.3 ? 0.02 : 0.25);
     if (f.s0 === 1) return w4Pose(f, 'taper.spit', foeTelling(f) < 0.25 ? 0.02 : 0.25);
     if (f.s0 === 2) return w4Pose(f, 'taper.spit', 0.45);
     if (f.s0 === 5 || f.s0 === 6) return w4Pose(f, 'taper.spit', 0.9);
@@ -426,16 +568,29 @@ function stepLabeller(f, dt) {
     else { f.s0 = 4; f.t0 = 1.2; }
   }
 }
+// Where he will be if he runs on: whoever does, runs into it. Stop, or jump.
+function labellerThrow(f) {
+  var x = f.x + f.w * 0.5 + f.facing * 22, y = f.y + f.h * 0.7, dy = P.y + P.h * 0.45 - y, dx = P.x + P.w * 0.5 - x, d, i, to = 0;
+  for (i = 0; i < 4; i++) { d = Math.sqrt((dx + to) * (dx + to) + dy * dy) || 1; to = fireLead(d / 285, 1) - P.x - P.w * 0.5; }
+  if ((dx + to) * f.facing < 30) to = 30 * f.facing - dx;              // never backwards, under itself
+  d = Math.max(1, Math.sqrt((dx + to) * (dx + to) + dy * dy)); shotFire(x, y, (dx + to) / d * 285, dy / d * 285, 0, W4_TAG_O);
+}
 var FOE_LABELLER = foeKind({
   id: 'labeller', name: 'LABELLER', w: 1.3, h: 1.3, hp: 2, touch: 0, score: 200, flies: true, col: '#f0d0a0',
   num: { speed: 150, tell: 0.85, dive: 600, stuck: 1, label: 4, wait: 1.1, patch: 6 },
   step: labellerStep,
+  // Too far off to come and stick it on by hand.
+  fire: { see: 14, near: 6.5, high: 10, every: 3.2, tell: 0.65, sight: true,
+    ok: function (f) { return f.s0 === 0 && Math.abs(f.y - f.homeY) < 16; },
+    go: function (f) { if (w4Far(f, 3)) { labellerThrow(f); foeSound(f, 'w04.label'); } } },
+  over: function (f, cx, cy) { if (foeFiring(f)) w4Held(w4TagDraw, f.x + f.w * 0.5 + f.facing * 26, f.y + f.h * 0.7, f.facing, cx, cy); },
   hit: function (f, how) {
     if (how === 'mail' && f.s0 === 1) { f.s0 = 5; f.t0 = 2; foeSound(f, 'w04.label'); }            // its own sticker across the eyes
     if (how === 'stomp') { if (f.s0 <= 2) f.s0 = 4; f.t0 = Math.max(f.t0, 0.8); }
   },
   anim: function (f) {
     if (f.s0 === 5 || foeOuch(f)) return 'labeller.hurt';
+    if (foeFiring(f)) return w4Pose(f, 'labeller.stick', foeFiring(f) < 0.3 ? 0.02 : 0.25);
     if (f.s0 === 1) return w4Pose(f, 'labeller.stick', foeTelling(f) < 0.2 ? 0.02 : 0.25);
     if (f.s0 === 2) return w4Pose(f, 'labeller.stick', 0.45);
     if (f.s0 === 3) return w4Pose(f, 'labeller.stick', 0.65);
@@ -521,12 +676,18 @@ var FOE_STACK = foeKind({
   size: function (f) { f.w = TS * 1.4; f.h = stackTall(4); },
   revive: function (f) { f.n0 = f.hp; f.t0 = 0.4; },
   step: stepStack,
+  // The parcel under its chin. With only one or two left it keeps them, and they would not fly at his head anyway.
+  fire: { see: 15, near: 6, high: 5, every: 3, tell: 0.6, sight: true,
+    ok: function (f) { return f.s0 === 0 && f.grounded && f.hp > 2 && w4Level(f) && w4Room(f, 0.6, 265); },
+    go: function (f) { if (w4Room(f, 0, 265) && f.hp > 2) { fireFlat(f.x + f.w * 0.5 + f.facing * 34, f.y + f.h - W4_HIGH, f.facing, 265, W4_BOX_O); foeSound(f, 'w04.box'); } } },
+  over: function (f, cx, cy) { var k = foeFiring(f); if (k) w4Held(w4ParcelDraw, f.x + f.w * 0.5 + f.facing * (12 + 20 * k), f.y + f.h - W4_HIGH, f.facing, cx, cy); },
   hit: function (f, how, dirX, amount) {
     if (how === 'stomp') { if (f.s0 === 0) f.s0 = 1; return; }                      // that is all it needed
     if (f.s0 === 2) return 'eat';
     if (f.s0 >= 3) f.hp = Math.min(f.hp, amount);                                   // only the boots are left
   },
   anim: function (f) {
+    if (foeFiring(f)) return w4Pose(f, 'stack.topple', 0.02);
     if (f.s0 === 1) return w4Pose(f, 'stack.topple', foeTelling(f) < 0.3 ? 0.02 : 0.25);
     if (f.s0 >= 2) return w4Pose(f, 'stack.topple', 0.9);
     return foeOuch(f) ? 'stack.hurt' : 'stack.move';

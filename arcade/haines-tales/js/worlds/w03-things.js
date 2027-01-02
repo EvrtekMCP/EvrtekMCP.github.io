@@ -443,8 +443,10 @@ function coachDraw(t, x, y) {
 // Its box is the stretch of train the tunnel sweeps: the bottom edge of the box is the ROOF HE RUNS ON. Lamps along it go
 // red and a row of hanging ropes comes by (railways really hung those up, to warn the men on the roofs); then the tunnel
 // itself, from the right, its brick edge two tiles above the roof. Lying flat he fits. The clock only runs while he is there.
+// Both come in from outside the picture and go out of it on the other side (Evrtek, 01-01: "they need to start off screen"),
+// whatever the window. It is the same brick past the end of its stretch (TUN_PAST tiles), for whoever can lie down there.
 //   s0 0 quiet, 1 the lamp is red, 2 the tunnel is over the train; t0 its clock; n0 the mouth (world px); n1 which sweep this is
-//   s1 s2 the columns whose ceiling is shut right now, so he cannot stand up in there
+//   s1 s2 the columns whose ceiling is shut right now, so he cannot stand up in there; v0 the ropes (world px), 0 for none
 var TUN_GAP = 2;                                        // tiles of room above the roof
 var TH_TUNNEL = thingKind({
   id: 'tunnel', name: 'Tunnel', w: 40, h: 7, stretch: 'xy', far: true,
@@ -457,24 +459,27 @@ var TH_TUNNEL = thingKind({
     hurt: { def: 15, min: 0, max: 50, step: 5, name: 'Hurts' }
   },
   reset: function (t) { t.t0 = Math.max(0, t.num.every - 0.8); },
-  respawn: function (t) { tunnelShut(t, 0, 0); t.s0 = 0; t.t0 = Math.max(0, t.num.every - 0.8); },
+  respawn: function (t) { tunnelShut(t, 0, 0); t.s0 = 0; t.v0 = 0; t.t0 = Math.max(0, t.num.every - 0.8); },
   step: function (t, dt) {
     var mid = P.x + P.w * 0.5, here = mid > t.x - TS * 3 && mid < t.x + t.w + TS * 3, back = mid;
     if (Duo.on) { here = tunnelTwo(t); mid = W3_TWO.r; back = W3_TWO.l; }
     t.t1 += dt;
+    if (t.v0) { t.v0 -= t.num.speed * 1.25 * dt; if (t.v0 + 110 < tunnelEdge(-1, back)) t.v0 = 0; }
     if (t.s0 === 0) {
-      if (!here) { tunnelShut(t, 0, 0); return; }
+      if (!here || tunnelLive(t) !== t) { tunnelShut(t, 0, 0); return; }
       t.t0 += dt;
       if (t.t0 >= t.num.every) { t.s0 = 1; t.t0 = 0; t.n1++; thingSfx(t, 'w03.lamp'); sfx('w03.whistle', mid, P.y); }
     } else if (t.s0 === 1) {
+      if (t.t0 <= t.num.warn * 0.35 && t.t0 + dt > t.num.warn * 0.35) t.v0 = tunnelEdge(1, mid);
       t.t0 += dt;
       if (((t.t0 * 60) | 0) % 24 === 12) sfx('w03.lamp', mid, P.y);
-      if (t.t0 >= t.num.warn) { t.s0 = 2; t.t0 = 0; t.n0 = Math.min(t.x + t.w, mid + TS * 19); sfx('w03.tunnel', mid, P.y); }
+      if (t.t0 >= t.num.warn) { t.s0 = 2; t.t0 = 0; t.n0 = tunnelEdge(1, mid); sfx('w03.tunnel', mid, P.y); }
     } else {
       t.n0 -= t.num.speed * dt;
       var end = t.n0 + t.num.long * t.num.speed;
-      tunnelOver(t, Math.max(t.x, t.n0), Math.min(t.x + t.w, end));
-      if (end < Math.max(t.x, back - TS * 22)) { t.s0 = 0; t.t0 = 0; tunnelShut(t, 0, 0); }
+      tunnelSpan(t);
+      tunnelOver(t, Math.max(TUN_SPAN.a - TUN_PAST * TS, t.n0), Math.min(TUN_SPAN.b + TUN_PAST * TS, end));
+      if (end < tunnelEdge(-1, back)) { t.s0 = 0; t.t0 = 0; tunnelShut(t, 0, 0); }
     }
   },
   drawBack: tunnelBack,
@@ -487,6 +492,27 @@ var TH_TUNNEL = thingKind({
   }
 });
 
+// Just outside the picture, where it comes from (1) and where it goes (-1). Without a picture (the checks): as far from him as that is.
+function tunnelEdge(d, mid) {
+  var x = mid + d * TS * (d > 0 ? 19 : 22);
+  if (typeof Cam === 'undefined' || !view.eh) return x;
+  return d > 0 ? Math.max(x, Cam.x + view.w + TS * 2) : Math.min(x, Cam.x - TS * 2);
+}
+// Stretches of one roof, end to end, are one tunnel: whichever set off goes through them all, and the others wait.
+var TUN_SPAN = { a: 0, b: 0 }, TUN_PAST = 14;
+function tunnelNext(t, o) { return o.kind === TH_TUNNEL && !o.gone && Math.abs(o.y + o.h - t.y - t.h) < 2 && o.x <= TUN_SPAN.b + TS * 4 && o.x + o.w >= TUN_SPAN.a - TS * 4; }
+function tunnelSpan(t) {
+  TUN_SPAN.a = t.x; TUN_SPAN.b = t.x + t.w;
+  for (var more = true, i, o; more;) for (more = false, i = 0; i < Things.n; i++) {
+    o = Things.a[i];
+    if (tunnelNext(t, o) && (o.x < TUN_SPAN.a || o.x + o.w > TUN_SPAN.b)) { TUN_SPAN.a = Math.min(TUN_SPAN.a, o.x); TUN_SPAN.b = Math.max(TUN_SPAN.b, o.x + o.w); more = true; }
+  }
+}
+function tunnelLive(t) {
+  tunnelSpan(t);
+  for (var i = 0, o; i < Things.n; i++) { o = Things.a[i]; if (o !== t && o.kind === TH_TUNNEL && o.s0 && tunnelNext(t, o)) return o; }
+  return t;
+}
 // With two: is one of them at it, and who is furthest on and furthest back. It comes from outside the picture, however much of it there is.
 var W3_TWO = { l: 0, r: 0 };
 function tunnelTwo(t) {
@@ -501,7 +527,8 @@ function tunnelTwo(t) {
   W3_TWO.l = l; W3_TWO.r = r; return here;
 }
 function tunnelHim(t, a, b) {
-  var floor = t.y + t.h, low = floor - TUN_GAP * TS;
+  var floor = t.y + t.h, low = floor - TUN_GAP * TS, mid = P.x + P.w * 0.5;
+  if ((mid < TUN_SPAN.a || mid > TUN_SPAN.b) && P.y + P.h < floor - TS * 3) return;      // up on something higher, next door: that is not this roof
   if (b > a && P.x + P.w > a && P.x < b && P.y < low - 2 && P.y + P.h > t.y && P.y + P.h < floor + 8) {
     // Too tall: it takes his cap, and he is flat now whether he meant to be or not.
     if (playerHurt(t.num.hurt, -1)) { feelHit(0.5, P.x + P.w * 0.5, low); fxChips(P.x + P.w * 0.5, low, 5, W3.maroonL); sfx('w03.crash', P.x, P.y); }
@@ -515,7 +542,7 @@ function tunnelOver(t, a, b) {
   w03Each(tunnelHim, t, a, b);
   for (i = 0; i < Foes.n; i++) {                       // it asks everybody the same question
     f = Foes.a[i];
-    if (!f.alive || f.def.boss || f.def.ducks || f.x + f.w <= a || f.x >= b || f.y >= low - 2 || f.y + f.h > floor + 8 || f.y + f.h < t.y) continue;
+    if (!f.alive || f.def.boss || f.def.ducks || f.x + f.w <= TUN_SPAN.a || f.x >= TUN_SPAN.b || f.x + f.w <= a || f.x >= b || f.y >= low - 2 || f.y + f.h > floor + 8 || f.y + f.h < t.y) continue;
     if (f.tunnelN === t.n1) continue;
     f.tunnelN = t.n1;
     foeHurt(f, 1, -1, 'tunnel'); f.stunT = Math.max(f.stunT, 1.2); f.tellT = 0;
@@ -538,13 +565,12 @@ function tunnelShut(t, c0, c1) {
 }
 // Inside there is no country: a wall going by, its ribs and lamps smeared by the speed. Behind the train, so he and the carriages stand out against it.
 function tunnelBack(t, cx, cy) {
-  if (t.s0 === 1 && t.t0 > t.num.warn * 0.35) {          // the ropes hang from an arm, and the arm from a post beside the track
-    var px = tunnelRopes(t, cx) + 76, py = Math.round(t.y + t.h - cy) - TUN_GAP * TS - 98, ph = Math.round(t.y + t.h - cy) + TS * 5 - RAIL_UP - py;
+  if (t.v0) {                                            // the ropes hang from an arm, and the arm from a post beside the track
+    var px = Math.round(t.v0 - cx) + 76, py = Math.round(t.y + t.h - cy) - TUN_GAP * TS - 98, ph = Math.round(t.y + t.h - cy) + TS * 5 - RAIL_UP - py;
     thR(W3.ink, px, py, 12, ph); thR(W3.woodD, px + 2, py + 2, 8, ph - 4); thR(W3.woodL, px + 2, py + 2, 2, ph - 4);
-    return;
   }
   if (t.s0 !== 2) return;
-  var end = t.n0 + t.num.long * t.num.speed, a = Math.max(-40, Math.round(Math.max(t.x, t.n0) - cx)), b = Math.min(view.w + 40, Math.round(Math.min(t.x + t.w, end) - cx)), roll = Math.round(t.n0 - cx), x, y;
+  var end = t.n0 + t.num.long * t.num.speed, a = Math.max(-40, Math.round(t.n0 - cx)), b = Math.min(view.w + 40, Math.round(end - cx)), roll = Math.round(t.n0 - cx), x, y;
   if (b <= a) return;
   var foot = Math.min(view.h, Math.round(t.y + t.h - cy) + TS * 5 - RAIL_UP + 6);      // the wall stands beside the track: under the rails the ground goes on
   thR('#1a1322', a, 0, b - a, foot);
@@ -554,11 +580,6 @@ function tunnelBack(t, cx, cy) {
   bx.save(); bx.beginPath(); bx.rect(a, 0, b - a, foot); bx.clip();
   for (x = roll + 110; x < b; x += 260) if (x > a) { bx.globalAlpha = 0.16; w03Puff(x, y, 40, '#f0a840'); bx.globalAlpha = 1; thR('#6c4418', x - 34, y - 2, 60, 4); thR('#f0a840', x - 16, y - 3, 30, 6); thR(W3.lampL, x - 6, y - 3, 14, 6); }
   bx.restore();
-}
-function tunnelRopes(t, cx) {
-  var from = P.x;
-  if (Duo.on) { tunnelTwo(t); from = W3_TWO.r; }
-  return Math.round(Math.min(t.x + t.w, from + TS * 19) - cx - Math.max(0, t.t0 - t.num.warn * 0.35) * t.num.speed * 1.25);
 }
 // The brick over the opening: half an arch at either end, their outer edges at a and b, and a flat crown between them, all of it cut from the one sheet
 // (its brick is 154 wide, the first 24 columns of the arch are as good as level, and rows 7 to 26 are plain wall). Nothing hangs past the tunnel's end.
@@ -588,14 +609,14 @@ function tunnelRoof(t, x) {
   return isBlocking(tileAt(Math.floor(x / TS), Math.floor((row + 4) / TS))) ? row : null;
 }
 function tunnelDraw(t, cx, cy) {
-  var floor = Math.round(t.y + t.h - cy), low = floor - TUN_GAP * TS, i, x, red = t.s0 === 1 ? Math.floor(t.t0 * 6) % 2 === 0 : t.s0 === 2;
+  var floor = Math.round(t.y + t.h - cy), low = floor - TUN_GAP * TS, i, x, on = tunnelLive(t), red = on.s0 === 1 ? Math.floor(on.t0 * 6) % 2 === 0 : on.s0 === 2;
   var n = Math.max(1, Math.round(t.w / (TS * 11))), every = t.w / n;
   for (i = 0; i < n; i++) {
     x = Math.round(t.x + every * (i + 0.5));
     floor = tunnelRoof(t, x);                             // each lamp stands on the roof it was put on and goes where that goes; over a gap there is none
     if (floor === null) continue;
     x = Math.round(x + tunnelRoof.by - cx); floor = Math.round(floor - cy);
-    if (x < -40 || x > view.w + 40 || (t.s0 === 2 && x + cx > t.n0 && x + cx < t.n0 + t.num.long * t.num.speed)) continue;     // the tunnel has it
+    if (x < -40 || x > view.w + 40 || (on.s0 === 2 && x + cx > on.n0 && x + cx < on.n0 + on.num.long * on.num.speed)) continue;     // the tunnel has it
     if (red) { bx.globalAlpha = 0.22; w03Puff(x, floor - 58, 34, '#ff5038'); bx.globalAlpha = 0.3; w03Puff(x, floor - 58, 22, '#ff7a50'); bx.globalAlpha = 1; }
     if (w03Spr('w03.warninglamp', red ? 1 : 0, x - 20, floor - 72)) continue;
     thR(W3.ink, x - 3, floor - 50, 6, 50); thR(W3.mid, x - 1, floor - 48, 2, 48); thR(W3.ink, x - 8, floor - 6, 16, 6); thR(W3.iron, x - 6, floor - 4, 12, 4);
@@ -603,16 +624,13 @@ function tunnelDraw(t, cx, cy) {
     thR(W3.ink, x - 7, floor - 74, 14, 5); thR(W3.brass, x - 5, floor - 73, 10, 2);
   }
   floor = Math.round(t.y + t.h - cy);
-  if (t.s0 === 1) {                                     // the ropes: harmless, and exactly as low as what follows them
-    var rx = tunnelRopes(t, cx);
-    if (t.t0 > t.num.warn * 0.35) {
-      thR(W3.ink, rx - 4, low - 90, 92, 8); thR(W3.woodL, rx - 2, low - 88, 88, 3);
-      for (i = 0; i < 6; i++) { thR(W3.ink, rx + 4 + i * 15, low - 84, 4, 84); thR(W3.cream, rx + 5 + i * 15, low - 84, 2, 82); thR(W3.maroonL, rx + 3 + i * 15, low - 8, 6, 8); }
-    }
-    return;
+  if (t.v0) {                                           // the ropes: harmless, and exactly as low as what follows them
+    var rx = Math.round(t.v0 - cx);
+    thR(W3.ink, rx - 4, low - 90, 92, 8); thR(W3.woodL, rx - 2, low - 88, 88, 3);
+    for (i = 0; i < 6; i++) { thR(W3.ink, rx + 4 + i * 15, low - 84, 4, 84); thR(W3.cream, rx + 5 + i * 15, low - 84, 2, 82); thR(W3.maroonL, rx + 3 + i * 15, low - 8, 6, 8); }
   }
   if (t.s0 !== 2) return;
-  var a = Math.round(Math.max(t.x, t.n0) - cx), b = Math.round(Math.min(t.x + t.w, t.n0 + t.num.long * t.num.speed) - cx);
+  var a = Math.round(t.n0 - cx), b = Math.round(t.n0 + t.num.long * t.num.speed - cx);
   var a0 = Math.max(-40, a), b0 = Math.min(view.w + 40, b), roll = Math.round(t.n0 - cx);
   if (b0 <= a0) return;
   bx.globalAlpha = 0.22; thR(W3.ink, a0, low, b0 - a0, Math.min(view.h, floor + TS * 5 - RAIL_UP + 6) - low); bx.globalAlpha = 1;
@@ -628,9 +646,9 @@ function tunnelDraw(t, cx, cy) {
   thR(W3.ink, a0, low - 4, b0 - a0, 4); thR('#b88858', a0, low - 6, b0 - a0, 2);
   }
   if (!sprHas('w03.tunnelmouth')) { thR(W3.ink, b - 14, low - 60, 20, 60); for (r = low - 20; r > low - 60; r -= 18) { thR('#5c3430', b - 12, r, 16, 15); thR('#885040', b - 12, r, 16, 3); } }
-  if (sprHas('w03.tunnelmouth')) tunnelMouth(a, b, low - 34, t.n0 >= t.x);
+  if (sprHas('w03.tunnelmouth')) tunnelMouth(a, b, low - 34, true);
   for (x = roll + 90; x < b0; x += 260) if (x > a0) { w03Puff(x, low - 60, 9, W3.brassD); w03Puff(x, low - 60, 6, W3.lamp, W3.lampL); }
-  if (t.n0 >= t.x && !sprHas('w03.tunnelmouth')) {
+  if (!sprHas('w03.tunnelmouth')) {
     thR(W3.ink, a - 12, -4, 34, low + 8);
     for (r = low - 16; r > -20; r -= 18) { thR('#885040', a - 10, r, 30, 15); thR('#b88858', a - 10, r, 30, 3); thR('#5c3430', a - 10, r + 12, 30, 3); }
     thR(W3.cream, a - 10, low - 2, 30, 4);

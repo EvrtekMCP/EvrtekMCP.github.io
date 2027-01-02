@@ -20,7 +20,7 @@
 // printed on it, so the hand learns one layout and only the prompt changes.
 // ---------------------------------------------------------------------------
 
-var PAD_ON = 0.42, PAD_OFF = 0.30;   // stick: starts counting past the first, stops under the second
+var PAD_ON = 0.32, PAD_OFF = 0.22;   // stick: starts counting past the first, stops under the second
 var PAD_JUMP = [0], PAD_TOSS = [2], PAD_RUN = [5, 7], PAD_SPEC = [1, 3], PAD_START = 9;
 var PAD_REPEAT_FIRST = 0.38, PAD_REPEAT = 0.12;   // a held direction in a menu
 
@@ -73,15 +73,24 @@ function padFree(t) {
 }
 
 // The pad that is in use: the last one touched, or the only one there.
+// ONE PAD CAN BE THERE TWICE: a PlayStation pad through Steam or DS4Windows shows up as itself and as an Xbox one, and both are pressed at
+// once. Changing over in the middle of a press let go of the button and pressed it again, every 4 ms. So another pad only takes over
+// when this one has lain still for half a second.
 function padFind() {
   if (!navigator.getGamepads) return null;
-  var list = navigator.getGamepads(), first = null;
+  var list = navigator.getGamepads(), first = null, at = performance.now() / 1000;
   for (var i = 0; list && i < list.length; i++) {
     var g = list[i];
     if (!g || !g.connected || g.buttons.length < 4) continue;
     if (!first) first = g;
     if (i === Pad.index) first = g;
   }
+  // In use: a button down, or the stick on the move. A stick that only lies crooked (pedals, a wheel, a worn pad) is nobody playing.
+  if (first && first.index === Pad.index) {
+    var sx = first.axes[0] || 0, sy = first.axes[1] || 0;
+    if (padAny(first, PAD_EVERY) || Math.abs(sx - PadWatch.sx) + Math.abs(sy - PadWatch.sy) > 0.15) { PadWatch.busy = at; PadWatch.sx = sx; PadWatch.sy = sy; }
+  }
+  if (Pad.on && at - PadWatch.busy < 0.5) return first;
   for (i = 0; list && i < list.length; i++) {
     g = list[i];
     if (g && g.connected && g !== first && g.buttons.length >= 4 && padAny(g, [0, 1, 2, 3, 9])) return g;
@@ -92,7 +101,8 @@ function padFind() {
 // READ FAR MORE OFTEN THAN IT IS DRAWN (Evrtek, 2026-12-31: "The controllers seem to be losing inputs sometimes"). A pad has no events:
 // whatever is pressed and let go between two looks never happened. So padWatch looks every 4 ms, and each press carries its own time.
 // A screen that reads the pads itself takes them with padTake, which also has what came and went since it last looked.
-var PadWatch = { last: 0, latch: [], seen: false };
+var PadWatch = { last: 0, latch: [], seen: false, busy: -1, sx: 0, sy: 0 };
+var PAD_EVERY = [0, 1, 2, 3, 4, 5, 6, 7, 9, 12, 13, 14, 15];
 function padWatch() {
   if (!PadWatch.seen) return;
   var now = performance.now() / 1000, l = navigator.getGamepads(), i, b, m;
@@ -148,9 +158,13 @@ function padRead(gp, now, dt) {
     // Crossing over: let go, and count what is still down as already used, or
     // the press that chose "Continue" is also his first jump.
     padFree(now); Pad.menu = menu; Pad.navT = PAD_REPEAT_FIRST;
-    Pad.jump = false; Pad.held = j || t || s;
+    Pad.jump = false; Pad.held = true;
   }
-  if (Pad.held) { if (!(j || t || s)) Pad.held = false; j = t = s = false; }
+  // Each button for itself: throw held down through a card must not make the jump deaf.
+  if (Pad.held) {
+    Pad.held = (Pad.held === true ? 7 : Pad.held) & ((j ? 1 : 0) | (t ? 2 : 0) | (s ? 4 : 0));
+    if (Pad.held & 1) j = false; if (Pad.held & 2) t = false; if (Pad.held & 4) s = false;
+  }
 
   if (menu) {
     if (x !== Pad.x || y !== Pad.y) { Pad.navT = PAD_REPEAT_FIRST; padNav(x, y); }
@@ -191,6 +205,10 @@ function padRumble(power, secs) {
   var gp = navigator.getGamepads()[Pad.index], v = gp && gp.vibrationActuator;
   if (!v || !v.playEffect) return;
   power = Math.min(1, power) * TUNE.rumble;
+  // Every buzz is a message to the pad, and over Bluetooth it shares the air with the buttons: one at a time, unless it is a bigger one.
+  var at = performance.now() / 1000;
+  if (at < (Pad.buzz || 0) && power <= Pad.power * 1.3) return;
+  Pad.buzz = at + Math.max(0.1, secs); Pad.power = power;             // each his own
   try {
     var p = v.playEffect('dual-rumble', { duration: Math.round(secs * 1000), strongMagnitude: power * power, weakMagnitude: Math.min(1, power * 0.9) });
     if (p && p.catch) p.catch(function () {});

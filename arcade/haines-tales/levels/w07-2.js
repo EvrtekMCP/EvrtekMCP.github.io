@@ -497,7 +497,14 @@ registerLevel({
     {"kind":"hedge","tx":421,"ty":59,"face":-1},
     {"kind":"hedge","tx":434,"ty":59,"face":-1},
     {"kind":"kite","tx":481,"ty":50,"face":-1},
-    {"kind":"dog","tx":528,"ty":40,"face":-1}
+    {"kind":"dog","tx":528,"ty":40,"face":-1},
+    {"kind":"sheep","tx":132,"ty":58,"face":-1},
+    {"kind":"umbrella","tx":192,"ty":58,"face":-1,"leash":2},
+    {"kind":"sheep","tx":212,"ty":58,"face":-1},
+    {"kind":"sheep","tx":205,"ty":20,"face":-1},
+    {"kind":"umbrella","tx":219,"ty":20,"face":-1,"leash":2},
+    {"kind":"sheep","tx":230,"ty":20,"face":-1},
+    {"kind":"sheep","tx":533,"ty":40,"face":-1}
   ],
   "things":   [
     {"kind":"wind","tx":22,"ty":42,"w":30,"h":21,"dir":1,"blow":3,"calm":2,"meet":10},

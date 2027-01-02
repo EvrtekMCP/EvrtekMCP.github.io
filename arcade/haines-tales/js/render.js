@@ -1873,7 +1873,7 @@ function squashShape(t) {
   return 1 + Math.sin(k / 0.4 * Math.PI * 1.5) * (k / 0.4) * -0.1;
 }
 function drawFoe(f, cx, cy) {
-  var tell = foeTelling(f), white = foeWhite(f);
+  var tell = foeTelling(f) || foeFiring(f), white = foeWhite(f);
   var mx = f.x - cx + f.w * 0.5, foot = f.y - cy + f.h, shaped = false;
 
   if (f.def.under) f.def.under(f, cx, cy);              // a string, a shadow: behind it, and never lit up by a tell
@@ -1913,7 +1913,7 @@ function drawFoeCut(f, cx, cy, tell, white) {
   finally { bx = main; }
   if (tell) {
     // The beat quickens: slow enough to notice, then too fast to miss.
-    var left = f.tellT, beat = Math.sin((tell * tell * 9 + tell * 3) * f.tellDur * Math.PI * 2) > -0.2;
+    var left = f.fireW || f.tellT, beat = Math.sin((tell * tell * 9 + tell * 3) * (f.fireW ? f.def.fire.tell || 0.6 : f.tellDur) * Math.PI * 2) > -0.2;
     var rim = foeCutTint(tell > 0.8 ? '#ffffff' : beat ? '#ffcf3f' : '#d9482f'), o = beat || left < 0.15 ? 3 : 2;
     bx.drawImage(rim, x - o, y); bx.drawImage(rim, x + o, y); bx.drawImage(rim, x, y - o); bx.drawImage(rim, x, y + o);
     bx.drawImage(rim, x - 2, y - 2); bx.drawImage(rim, x + 2, y - 2); bx.drawImage(rim, x - 2, y + 2); bx.drawImage(rim, x + 2, y + 2);

@@ -573,7 +573,13 @@ registerLevel({
     {"kind":"vane","tx":452,"ty":31,"face":-1},
     {"kind":"drone","tx":456,"ty":27,"face":-1,"v":"storm"},
     {"kind":"umbrella","tx":499,"ty":31,"face":-1,"leash":2},
-    {"kind":"weathercock","tx":533,"ty":31,"face":-1}
+    {"kind":"weathercock","tx":533,"ty":31,"face":-1},
+    {"kind":"sheep","tx":86,"ty":62,"face":-1},
+    {"kind":"sheep","tx":102,"ty":62,"face":-1},
+    {"kind":"umbrella","tx":203,"ty":62,"face":-1,"leash":2},
+    {"kind":"sheep","tx":364,"ty":31,"face":-1},
+    {"kind":"sheep","tx":374,"ty":31,"face":-1},
+    {"kind":"umbrella","tx":382,"ty":31,"face":-1,"leash":2}
   ],
   "things":   [
     {"kind":"wind","tx":14,"ty":46,"w":54,"h":20,"dir":1,"blow":3,"calm":1.8,"meet":8},

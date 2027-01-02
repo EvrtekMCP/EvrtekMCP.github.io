@@ -51,6 +51,8 @@ var P = {
   impact: 0, landT: 0, kickT: 0, drinkT: 0,     // for the picture only: how hard he came down, and which pose is still showing
   floating: false,                              // the umbrella is holding him up (powers.js)
   anim: null, fxTossAnim: 0, fxStomp: 0, tossReplay: false,
+  turnT: 0, tossY: 0, kicked: false, leastT: 0,                                        // this much longer the jump counts as held
+  pound: 0, poundT: 0, poundN: 0,                   // the satchel slam: 0 no, 1 the swing, 2 on the way down; its clock; boxes gone through
   hits: 0, thrown: 0, deaths: 0, blasted: 0,
   state: 'air',
   // What he stands on when it is not a tile, and what it does to him (things.js).
@@ -108,7 +110,7 @@ function playerSpawn() {
   P.wallDir = P.lastWallDir = 0; P.wallCoyoteT = P.wallLockT = P.wallStickT = 0;
   P.onWall = false; P.tossCd = 0; P.tossReplay = false;
   P.aimX = 1; P.aimY = 0;
-  P.knockT = P.invulnT = 0; P.cut = true; P.sliding = false;
+  P.knockT = P.invulnT = 0; P.cut = true; P.sliding = false; P.pound = 0; P.poundT = 0;
   P.safeX = P.x; P.safeY = P.y;
   P.state = 'air';
   P.ryeT = 0; P.gotItemT = 0; P.flapped = false;
@@ -245,6 +247,7 @@ function playerRespawn(footingOnly) {
   P.safeX = P.x; P.safeY = P.y; P.footY = P.y + P.h; P.lost = false;
   P.prevX = P.x; P.prevY = P.y;
   P.vx = P.vy = 0;
+  P.pound = P.poundT = 0; P.kicked = false;
   P.knockT = 0; P.invulnT = footingOnly ? TUNE.invuln * 0.5 : Math.max(TUNE.invuln * 0.5, BACK_SAFE);
   P.airJumps = TUNE.airJumps | 0;
   playerUnride(); P.runCap = 0; P.airX = 0;
@@ -537,6 +540,7 @@ function playerMove(dt, now, alone) {
   if (P.gotItemT > 0) P.gotItemT -= dt;
   if (P.lateT > 0) { P.lateT -= dt; P.lateV -= TUNE.gravity * dt; }
 
+  if (P.knockT > 0) inputHold(dt);        // knocked about, he can do nothing: what he pressed waits for the end of it
   inputMerge();
   var ix = Input.x, iy = Input.y;
   // The truck sequence owns him completely; nothing he presses reaches the game.
@@ -552,7 +556,8 @@ function playerMove(dt, now, alone) {
   // Down plus jump drops through a stand-through platform; down alone crouches,
   // and a held direction does not cancel it, because crawling is the whole
   // point of a crouch tunnel.
-  P.dropThrough = iy > 0 && Input.jump.held || stageDrops();
+  poundAsk(iy, now);
+  P.dropThrough = iy > 0 && Input.jump.held && !P.pound || stageDrops();
   var wantCrouch = P.grounded && iy > 0 && !P.dropThrough;
 
   if (wantCrouch) P.crouch = true;
@@ -601,7 +606,7 @@ function playerMove(dt, now, alone) {
 
   // --- Horizontal --------------------------------------------------------
   var atApex = !P.grounded && Math.abs(P.vy) < TUNE.apexSpeed;
-  var canSteer = P.wallLockT <= 0 && P.knockT <= 0 && !stuckToWall;
+  var canSteer = P.wallLockT <= 0 && P.knockT <= 0 && !stuckToWall && !P.pound;
   var fast = powerRun();                  // coffee, or the umbrella holding him back; 1 without either
   // THE RUN (Evrtek, 2026-12-31): hold it and he goes faster. Begun in the air too, and once begun kept until he lands.
   P.runOn = P.grounded ? Input.run.held && !P.crouch : P.runOn || Input.run.held;
@@ -617,9 +622,10 @@ function playerMove(dt, now, alone) {
     var a;
     if (P.grounded) {
       var reversing = (P.vx !== 0) && ((P.vx > 0) !== (ix > 0));
+      if (reversing && !P.crouch && Math.abs(P.vx) > TUNE.maxRun * 0.5) P.turnT = 0.22;      // heels in, round, and off: the picture of it goes on a little longer
       a = (reversing ? TUNE.turnAccel : TUNE.groundAccel) * powerGrip(P.grip);
     } else {
-      a = TUNE.airAccel * (atApex ? TUNE.apexControl : 1);
+      a = (P.vx * ix < 0 ? Math.max(TUNE.airTurn, TUNE.airAccel) : TUNE.airAccel) * (atApex ? TUNE.apexControl : 1);
     }
     P.vx = approach(P.vx, target, a * dt);
   } else if (P.knockT <= 0 && P.wallLockT <= 0) {
@@ -634,11 +640,12 @@ function playerMove(dt, now, alone) {
   if (P.medium && !stageLocksInput() && P.knockT <= 0) P.medium.jump(now, iy);
   // One buffered press, resolved against ground, then wall, then air. Ground
   // wins when you are standing next to a wall, which is what a player means.
-  if (!stageLocksInput() && P.knockT <= 0 && !surfaceHolds(P) && btnBuffered(Input.jump, now, TUNE.jumpBuffer)) {
+  // Not during a slam: the press waits for the ground.
+  if (!stageLocksInput() && P.knockT <= 0 && !P.pound && !surfaceHolds(P) && btnBuffered(Input.jump, now, TUNE.jumpBuffer)) {
     if (P.grounded || P.coyoteT > 0) {
       if (!P.dropThrough || !playerOnPlank()) {
         P.vy = -TUNE.jumpVel * powerJump() * (P.tramT > 0 ? duoSpring() : 1);
-        P.grounded = false; P.coyoteT = 0; P.cut = false;
+        P.grounded = false; P.coyoteT = 0; P.cut = false; P.leastT = TUNE.jumpLeast;
         P.fxJump = 1;
         surfaceLeave(P, true);            // with the speed of whatever he was standing on
       }
@@ -655,29 +662,31 @@ function playerMove(dt, now, alone) {
       P.wallLockT = TUNE.wallLock;
       P.wallCoyoteT = 0; P.wallStickT = 0; P.onWall = false; P.cut = false;
       if (TUNE.wallRefresh) P.airJumps = TUNE.airJumps | 0;
-      P.fxWall = 1;
+      P.fxWall = 1; P.kicked = true;      // off a wall is a second jump too, for the slam: beside a stack of boxes it is the one he gets
       btnConsume(Input.jump);
     } else if (P.airJumps > 0 && !(Duo.on && duoAbove())) {
       if (TUNE.airJumpZero && P.vy > 0) P.vy = 0;
       P.vy = -TUNE.airJumpVel;
       P.airJumps--;
-      P.cut = false;
+      P.cut = false; P.leastT = TUNE.airJumpLeast;
+      if (ix * P.vx < 0 && P.wallLockT <= 0) P.vx *= 0.35;        // the other way: he goes there now, not in a while
       P.fxJump = 2;
       btnConsume(Input.jump);
     }
   }
 
   // Variable height: the whole of it is one multiply on release.
-  if (!Input.jump.held && P.vy < 0 && !P.cut) {
+  if (P.leastT > 0) P.leastT -= dt;
+  else if (!Input.jump.held && P.vy < 0 && !P.cut) {
     P.vy *= TUNE.jumpCut;
     P.cut = true;
   }
 
   // --- Throw --------------------------------------------------------------
-  // Held fires on a cooldown; a fresh press inside the buffer fires at once, so
-  // a quick tap never falls between two cooldown ticks and vanishes.
-  if (!stageLocksInput() && P.knockT <= 0 && P.tossCd <= 0 && mailReady() &&
-      (Input.toss.held || btnBuffered(Input.toss, now, 0.12))) {
+  // Held fires on a cooldown; a fresh press inside the buffer fires as soon as the arm is back. The buffer is as long as the cooldown
+  // (it was 0.12 s against 0.28, and a quick tap in between vanished: Evrtek, 01-01, "not every button press was being captured").
+  if (!stageLocksInput() && P.knockT <= 0 && P.tossCd <= 0 && !P.pound && mailReady() &&
+      (Input.toss.held || btnBuffered(Input.toss, now, TUNE.tossBuffer))) {
     btnConsume(Input.toss);
     tossVolley();
     var tr = tossRate(), ta = tossAnimSecs() / tr;
@@ -688,7 +697,7 @@ function playerMove(dt, now, alone) {
                                  : TUNE.tossCooldown / tr;
     P.tossCd /= mailRate();
     P.fxToss = 1;
-    P.fxTossAnim = ta;
+    P.fxTossAnim = ta; P.tossY = P.aimY;
     P.tossReplay = true;        // animPlay dedupes by name; this forces a restart
   }
 
@@ -706,12 +715,14 @@ function playerMove(dt, now, alone) {
   if (P.medium) P.medium.fall(dt, iy); else P.vy += g * dt;
 
   P.sliding = false;
-  if (!P.medium && !P.grounded && P.onWall && P.vy > 0) {
+  if (P.pound) poundFall(dt);
+  else if (!P.medium && !P.grounded && P.onWall && P.vy > 0) {
     P.sliding = true;
     if (!powerHang(dt) && P.vy > TUNE.wallSlide) P.vy = TUNE.wallSlide;
   }
-  if (P.vy > TUNE.maxFall) P.vy = TUNE.maxFall;
-  if (P.medium) P.floating = false; else powerFloat(dt);
+  if (P.vy > TUNE.maxFall && !P.pound) P.vy = TUNE.maxFall;
+  if (P.pound) P.floating = false;
+  else if (P.medium) P.floating = false; else powerFloat(dt);
 
   // --- Move and resolve --------------------------------------------------
   // THE AIR MOVES TOO. A wind carries him beside his own speed instead of
@@ -726,7 +737,9 @@ function playerMove(dt, now, alone) {
   // things it is moveEntity and nothing else.
   var landed = !P.inside && surfaceMove(P, dt);         // shut up in something, he goes where it puts him
   P.grounded = landed;
+  if (P.pound === 2) { if (landed) poundLand(); else if (P.vy <= 0 || P.medium || P.inside || P.ride) P.pound = 0; }
   if (landed) {
+    P.kicked = false;
     if (!P.wasGrounded) P.fxLand = 1;
     P.coyoteT = TUNE.coyote;
     P.airJumps = TUNE.airJumps | 0;
@@ -762,6 +775,59 @@ function playerMove(dt, now, alone) {
     : P.grounded ? 'ground' : P.sliding ? 'slide' : 'air';
 
   if (!(P.mateT > TUNE.coyote && P.vy >= 0)) playerAnim(dt);        // on the other one's head duoStand moves his legs
+}
+
+// --- The satchel slam (Evrtek, 01-01: "a ground pound within the system ... a double jump required") -----------------
+// In the air, his second jump spent, down held and a fresh press on throw ("press down and shoot"): he swings the full satchel over his head
+// and slams it into the ground. It goes through boxes, hurts what it lands on and shakes what stands beside that. From a first jump, or with
+// throw simply held on, down still throws downwards. Anything that throws him up, takes hold of him or hurts him ends it.
+function poundAsk(iy, now) {
+  // Slower than he falls: something took hold of him since (steam, a gust, a spring, the other one's jump).
+  if (P.pound && (P.knockT > 0 || P.grounded || P.medium || P.inside || stageLocksInput() || (P.pound === 2 && P.vy < TUNE.poundSpeed * 0.6))) P.pound = 0;
+  if (iy <= 0 || !TUNE.poundOn || P.pound || P.grounded || P.coyoteT > 0 || P.knockT > 0 || P.medium || P.inside || P.ride || (P.airJumps >= (TUNE.airJumps | 0) && !P.kicked) || stageLocksInput() || !btnBuffered(Input.toss, now, 0.12)) return;
+  btnConsume(Input.toss);
+  P.pound = 1; P.poundT = TUNE.poundHang; P.poundN = 0; P.vx *= 0.25; P.vy = -60; P.cut = true; P.onWall = false;
+  sfx('toss_heavy', P.x, P.y);
+}
+function poundFall(dt) {
+  P.sliding = false; P.vx = approach(P.vx, 0, 900 * dt);
+  if (P.pound === 1) {
+    P.poundT -= dt; P.vy = -60;
+    if (P.poundT > 0) return;
+    P.pound = 2;
+  }
+  P.vy = TUNE.poundSpeed;
+  // The boxes under him, row by row, before he gets there.
+  var feet = P.y + P.h, r0 = Math.floor(feet / TS), r1 = Math.floor((feet + P.vy * dt + 1) / TS), c0 = Math.floor((P.x + 2) / TS), c1 = Math.floor((P.x + P.w - 2) / TS), r, c, n;
+  for (r = r0; r <= r1 && P.poundN < TUNE.poundDrill; r++) {
+    for (n = 0, c = c0; c <= c1; c++) if (tileAt(c, r) === BREAK) { blockHit(c, r, 99); n++; }
+    // One more to either side, so a big stack is a way through and not a shaft.
+    if (n) { P.poundN++; if (tileAt(c0 - 1, r) === BREAK) blockHit(c0 - 1, r, 99); if (tileAt(c1 + 1, r) === BREAK) blockHit(c1 + 1, r, 99); }
+    for (c = c0; c <= c1; c++) if (isBlocking(tileAt(c, r))) return;       // something harder beside them: that is where it ends
+  }
+}
+// Down. dull: on somebody's head, and the floor is not shaken.
+function poundLand() {
+  var x = P.x + P.w * 0.5, y = P.y + P.h, r = TUNE.poundReach * TS, i, f, c, row = Math.floor((y + 2) / TS);
+  P.pound = 0; P.poundT = 0.34; P.vx = 0; P.landT = 0.2;
+  for (i = 0; i < Foes.n; i++) {                         // who stands on the same floor, close by
+    f = Foes.a[i];
+    if (!f.alive || foeUntouchable(f) || Math.abs(f.y + f.h - y) > TS * 0.9 || f.x > x + r || f.x + f.w < x - r) continue;
+    poundHurt(f, false);
+  }
+  for (i = 0; i < Things.n; i++) if (Things.a[i].kind === (typeof TH_CLOUD === 'undefined' ? -1 : TH_CLOUD) && P.ride === Things.a[i]) break;
+  if (i === Things.n) thingsBlast(x, y + 2, TS * 0.9);   // a switch, a lid, a lever under it; a cloud it only dents, or it would drop him
+  for (c = Math.floor((P.x + 2) / TS); c <= Math.floor((P.x + P.w - 2) / TS); c++) if (tileAt(c, row) === BREAK) blockHit(c, row, 99);
+  feelHit(0.5, x, y); fxRing(x, y - 4, r * 0.8, '#f0e8d8'); fxCloud(x - 12, y, -1, 4); fxCloud(x + 12, y, 1, 4); fxPaper(x, y - 10, 0, 7);
+  if (typeof feelShake === 'function') feelShake(0.45);
+  sfx('blast', x, y);
+}
+// A boss takes it the way he takes a letter: if his mouth is shut, it is shut. On everybody else it comes from above: no lid helps.
+function poundHurt(f, top) {
+  var dir = P.x + P.w * 0.5 < f.x + f.w * 0.5 ? 1 : -1;
+  FoeAt.x = P.x + P.w * 0.5; FoeAt.y = f.y;
+  foeHurt(f, TUNE.poundDamage | 0, f.def.boss ? dir : f.facing, f.def.boss ? 'mail' : 'blast');
+  if (!top && f.alive && !f.def.boss && f.def.stun !== 0) { f.stunT = Math.max(f.stunT, 0.8); if (!f.def.heavy && !f.def.flies) { f.vx = 0; f.vy = -260; f.grounded = false; } }
 }
 
 // NO HOLE IS DEEPER THAN THE DEEPEST ONE OF 1-1. There it is 22 tiles from the lip to the foot of the picture and ten more out of sight: a
@@ -804,7 +870,17 @@ function fallRow(i, n) { var a = FallRows[i]; for (var k = 0; k < n; k++) a[k] =
 // Which clip the carrier should be playing. One place, so the art and the state
 // machine cannot drift: every state the physics can be in has exactly one
 // answer here, and the renderer never has to guess.
+// The moves that came later: the old pose until the new one is painted and here. All of it is for the eye; no control waits for a picture.
+function poseOr(clip, other) { return typeof sprHas === 'function' && sprHas(clip) ? clip : other; }
+function poseThrow(air, pace) {
+  var up = P.tossY < 0, down = P.tossY > 0;             // the way it was thrown, whatever he holds by now
+  if (P.crouch) return poseOr('carrier.crouchThrow', 'carrier.throw');
+  if (air) return up ? poseOr('carrier.airThrowUp', 'carrier.throwUp') : down ? poseOr('carrier.airThrowDown', 'carrier.throwDown') : poseOr('carrier.airThrow', 'carrier.throw');
+  if (!up && !down && pace > 0.55) return poseOr('carrier.runThrow', 'carrier.throw');
+  return up ? 'carrier.throwUp' : down ? 'carrier.throwDown' : 'carrier.throw';
+}
 function playerAnim(dt) {
+  if (P.poundT > 0 && !P.pound) P.poundT -= dt;
   if (!P.anim) P.anim = animMake();
   var clip, pace = Math.abs(P.vx) / TUNE.maxRun;
   // On an enemy's head that is a floor, he is only told so after this runs.
@@ -816,6 +892,7 @@ function playerAnim(dt) {
   if (P.fxWall) P.kickT = 0.15;
   if (P.ryeT > TUNE.ryeTime - dt * 1.5) P.drinkT = 0.6;
   if (P.landT > 0) P.landT -= dt;
+  if (P.turnT > 0) P.turnT = air ? 0 : P.turnT - dt;
   if (P.kickT > 0) P.kickT -= dt;
   if (P.drinkT > 0) P.drinkT -= dt;
   if (P.knockT > 0) clip = 'carrier.hurt';
@@ -829,19 +906,21 @@ function playerAnim(dt) {
   // button showed a frozen throw pose for the entire descent and the slide was
   // never drawn at all. The letter still leaves — fxToss and the sound are the
   // tell — but what you SEE is what he is doing, which is sliding.
+  else if (P.pound) clip = poseOr(P.pound === 1 ? 'carrier.poundUp' : 'carrier.pound', P.pound === 1 ? 'carrier.doubleJump' : 'carrier.land');
+  else if (P.poundT > 0 && P.grounded && pace < 0.3) clip = poseOr('carrier.poundHit', 'carrier.land');
   else if (P.sliding) clip = 'carrier.wallSlide';
   else if (surfaceHolds(P)) clip = 'carrier.land';     // knees bent in the dip of an awning
   // On his hands and knees with no room to get up, he throws from there: the
   // standing throw would put his head through the ceiling.
-  else if (P.fxTossAnim > 0 && !(P.crouch && blockedBox(P.x, P.y + P.h - standHeight(), P.w, standHeight()))) clip = P.aimY < 0 ? 'carrier.throwUp'
-                                 : P.aimY > 0 ? 'carrier.throwDown' : 'carrier.throw';
+  else if (P.fxTossAnim > 0 && !(P.crouch && poseOr('carrier.crouchThrow', '') === '' && blockedBox(P.x, P.y + P.h - standHeight(), P.w, standHeight()))) clip = poseThrow(air, pace);
   else if (air && P.kickT > 0) clip = 'carrier.wallKick';
   else if (air) clip = P.vy < 0 ? (P.airJumps < (TUNE.airJumps | 0) ? 'carrier.doubleJump' : 'carrier.jump')
                                         : 'carrier.fall';
   else if (P.crouch) clip = Math.abs(P.vx) > TUNE.maxRun * 0.04 ? 'carrier.crawl' : 'carrier.crouch';
+  else if (P.turnT > 0 && poseOr('carrier.turn', '')) clip = 'carrier.turn';
   else if (P.landT > 0) clip = 'carrier.land';
-  else if (pace > 0.55) clip = 'carrier.run';
-  else if (pace > 0.04) clip = 'carrier.walk';
+  else if (pace > 0.55) clip = poseOr('carrier.sprint', 'carrier.run');
+  else if (pace > 0.04) clip = poseOr('carrier.stride', 'carrier.walk');
   else if (P.drinkT > 0) clip = 'carrier.drink';
   else if (Powers.cheerT > 0) clip = 'carrier.victory';     // something of his for good
   else clip = 'carrier.idle';
@@ -850,9 +929,11 @@ function playerAnim(dt) {
   // A throw RESTARTS on every throw. animPlay deliberately ignores a request
   // for the clip already playing — which is right for a run cycle and exactly
   // wrong for a one-shot fired twice in a row.
-  var isThrow = clip === 'carrier.throw' || clip === 'carrier.throwUp' || clip === 'carrier.throwDown';
-  animPlay(P.anim, clip, isThrow && P.tossReplay);
+  var isThrow = /hrow/.test(clip);
+  var again = isThrow && P.tossReplay, turned = P.anim.clip !== clip;
+  animPlay(P.anim, clip, again);
+  if (clip === 'carrier.runThrow' && (again || turned)) P.anim.t = 1.01 / 18;        // the arm is already back: the letter leaves now
   P.tossReplay = false;
   // Stepped at the express rate so the pose keeps pace with the rate of fire.
-  animStep(P.anim, isThrow ? dt * tossRate() : P.runOn && clip === 'carrier.run' ? dt * Math.max(1, pace) : dt);
+  animStep(P.anim, isThrow ? dt * tossRate() : P.runOn && (clip === 'carrier.run' || clip === 'carrier.sprint') ? dt * Math.max(1, pace) : dt);
 }

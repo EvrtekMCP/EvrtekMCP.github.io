@@ -473,7 +473,14 @@ registerLevel({
     {"kind":"echo","tx":349,"ty":26,"face":-1,"leash":60},
     {"kind":"paperghost","tx":430,"ty":32,"face":-1},
     {"kind":"box","tx":510,"ty":40,"face":-1,"v":"archive"},
-    {"kind":"deadletter","tx":552,"ty":40,"face":-1}
+    {"kind":"deadletter","tx":552,"ty":40,"face":-1},
+    {"kind":"cabinet","tx":55,"ty":40,"face":-1},
+    {"kind":"paperghost","tx":117,"ty":23,"face":-1},
+    {"kind":"cabinet","tx":174,"ty":36,"face":-1},
+    {"kind":"snuffer","tx":284,"ty":26,"face":-1,"leash":8},
+    {"kind":"cabinet","tx":315,"ty":26,"face":-1},
+    {"kind":"snuffer","tx":395,"ty":40,"face":-1,"leash":5},
+    {"kind":"cabinet","tx":424,"ty":40,"face":-1}
   ],
   "things":   [
     {"kind":"dark","tx":0,"ty":0,"deep":0.72,"self":5},

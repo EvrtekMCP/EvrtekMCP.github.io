@@ -7,6 +7,10 @@
 //   PAPER GHOST   solid only in lamplight.                   Where do I want to be when it comes?
 //   ECHO          does what he did, 1.5 s later.             Can I leave my own past behind?
 //
+// And from a distance (fire:, js/enemy.js): the snuffer putts a burning candle along the floor (jump), the statue shoots a file out of its top
+// drawer at the height of his head (lie down), the moth coughs up the lamp it has had (off the mark), the ghost folds a dart that swoops down and skims the floor (jump).
+// Each carries its own light, and lights its thrower while it winds up: no shot out of nowhere in the dark.
+//
 // Two fields only this world reads: `eyes(f, cx, cy)` is drawn on top of the dark, `shine(f)` rubs a little
 // of the dark away round it.
 
@@ -16,7 +20,9 @@ function w8Eyes(x, y, gap, col, h) {
   bx.fillStyle = col; bx.fillRect(x - gap - 2, y, 4, h || 4); bx.fillRect(x + gap - 2, y, 4, h || 4);
 }
 // Furniture and luggage that is an enemy has a little of the light a parcel has: in the dark he can see that something stands there.
-function w8Dusty(f) { if (f.s0 === 0) w8Rub(w8Mid(f), f.y + f.h * 0.5, Math.max(f.w, f.h) * 0.5 + 30, 0.5); }
+function w8Dusty(f) { w8Lit(f); if (f.s0 === 0) w8Rub(w8Mid(f), f.y + f.h * 0.5, Math.max(f.w, f.h) * 0.5 + 30, 0.5); }
+// The dark lifts off whoever makes ready to shoot, as it does for every other wind-up (w8Paint), and stays off a moment after.
+function w8Lit(f) { if (foeFiring(f) > 0 || (f.def.fire && w7Fired(f, 0.3))) w8Rub(w8Mid(f) + f.facing * 14, f.y + f.h * 0.5, Math.max(f.w, f.h) * 0.62 + 50, 0.92); }
 function w8Pose(f, cx, cy, clip, frame, alpha, dx, dy) {
   var old = bx.globalAlpha; bx.globalAlpha = old * (alpha === undefined ? 1 : alpha);
   var ok = sprDraw(bx, clip, frame, Math.round(f.x - cx) + f.w * 0.5 + (dx || 0), Math.round(f.y - cy) + f.h + (dy || 0), f.facing < 0, f.def.pal);
@@ -104,20 +110,38 @@ function mothStep(f, dt) {
     if (f.t0 <= 0 || f.hitX || f.hitY) { f.s0 = 2; f.t0 = n.rest; f.vx *= 0.3; f.vy = -60; }
   }
 }
+// Somebody's reading lamp, still burning. It did not agree with it.
+var MOTH_LAMP = { dmg: 11, r: 11, g: 1000, life: 4, floor: true, draw: function (s, cx, cy) {
+  fireMark(s, cx, cy);
+  var x = Math.round(s.x - cx), y = Math.round(s.y - cy), q = Math.floor(s.age * 9), i, n;
+  for (i = 3; i > 0 && !s.sent; i--) { n = 12 - i * 2; thR('#a83c1c', Math.round(x - s.vx * 0.04 * i) - (n >> 1) + (q + i) % 3 * 3 - 3, Math.round(y - s.vy * 0.04 * i) - (n >> 1), n, n); thR('#ffb040', Math.round(x - s.vx * 0.04 * i) - (n >> 1) + (q + i) % 3 * 3 - 1, Math.round(y - s.vy * 0.04 * i) - (n >> 1) + 2, n - 4, n - 4); }
+  w7PixAt(w7Pix('lamp8', [
+    '...KKKKKK...', '..KyYYYYoK..', '.KyYWWYYYoK.', '.KYWWWWYYoK.', 'KyYWWWYYYYoK', 'KyYYWWYYYOoK', 'KoYYYWYYOOoK', '.KoYYYYOOoK.', '..KoOOOOoK..', '..KKKKKKKK..', '..KBbBbBdK..', '..KKKKKKKK..', '...KbBbdK...', '....KKKK....'],
+    { K: '#1a1018', y: '#ffe08a', Y: '#ffd24a', W: '#fffbe0', O: '#f08a2c', o: '#c8541c', B: '#f0cc6c', b: '#c8984c', d: '#7c5028' }), q, x, y);
+}, land: function (s) { fxSpark(s.x, s.y, 0, 8, '#ffb040'); fxChips(s.x, s.y, 6, '#ffe08a'); sfx('w03.coal', s.x, s.y); } };
+function mothMouth(f) { return w8Mid(f) + f.facing * 24; }
 var FOE_MOTH = foeKind({
   id: 'moth', name: 'MOTH', w: 1.5, h: 1.2, hp: 2, score: 120, flies: true, col: '#c98b3c',
   touch: function (f) { return f.s0 === 4 ? 10 : 0; },
   num: { speed: 105, chase: 215, dash: 380, tell: 1, rest: 1.1, leash: 13, nose: 7 },
   revive: function (f) { f.t0 = 1.4; },
+  // On the wing, and also while it is after a letter: whoever only throws and runs is not let off.
+  fire: {
+    see: 15, every: 3, tell: 0.7, high: 15, hold: false,
+    ok: function (f) { return (f.s0 === 0 || f.s0 === 2) && P.y > f.y - TS; },
+    go: function (f) { if (w7Lob(f, mothMouth(f), f.y + f.h * 0.6, 1.25, f.fireN & 1 ? 0.35 : 0.8, MOTH_LAMP)) foeSound(f, 'w08.burp'); }
+  },
+  over: function (f, cx, cy) { w7Held(f, MOTH_LAMP, mothMouth(f) + f.facing * 6, f.y + f.h * 0.6, cx, cy); },
   step: mothStep,
   hit: function (f, how) { if (how === 'stomp') { f.t2 = 0; if (f.s0 === 1 || f.s0 === 3) f.s0 = 0; } },
   anim: function (f) {
     if (foeOuch(f)) return 'moth.hurt';
+    if (foeFiring(f) > 0) { f.facing = P.x + P.w * 0.5 >= w8Mid(f) ? 1 : -1; f.rate = 2; if (f.anim.done) f.anim.t = 0; return 'moth.munch'; }
     if (f.s0 === 1) { f.rate = f.num.tell > 0 ? 4 / 7 / f.num.tell * 1.9 : 1; if (f.anim.done) f.anim.t = 0; return 'moth.munch'; }
     f.rate = f.s0 === 2 ? 0.6 : f.s0 >= 3 || f.t2 > 0 ? 2 : 1.2;
     return 'moth.move';
   },
-  shine: function (f) { if (f.s0 === 2) w8Rub(w8Mid(f), f.y + f.h * 0.5, 92, 0.85); else w8Rub(w8Mid(f), f.y + f.h * 0.5, 50, 0.35); },
+  shine: function (f) { w8Lit(f); if (f.s0 === 2) w8Rub(w8Mid(f), f.y + f.h * 0.5, 92, 0.85); else w8Rub(w8Mid(f), f.y + f.h * 0.5, 50, 0.35); },
   // Full, its belly glows: that is the light it has eaten, and the moment to throw.
   eyes: function (f, cx, cy) {
     var x = w8Mid(f) - cx, y = f.y - cy;
@@ -141,6 +165,17 @@ function cabinetHits(f) {      // the drawer, on its way out
   var x0 = f.facing > 0 ? w8Mid(f) : w8Mid(f) - 54, foot = f.y + f.h;
   if (P.x < x0 + 54 && P.x + P.w > x0 && P.y < foot - 49 && P.y + P.h > foot - 74) playerHurt(f.num.hurt, f.facing);
 }
+// A file, flat, at the height of his head: the top drawer is up there. Over a man lying down there is a hand's breadth of air.
+var CABINET_HIGH = 67;
+var CABINET_FILE = { dmg: 12, r: 11, life: 2.2, draw: function (s, cx, cy) {
+  var x = Math.round(s.x - cx), y = Math.round(s.y - cy), d = s.vx > 0 ? 1 : -1, q = Math.floor(s.age * 10), i;
+  if (!s.sent) for (i = 1; i < 4; i++) { thR('#141e28', x - d * (18 + i * 11) - 5, y - 7 + (q + i * 2) % 3 * 5, 11, 7); thR(i & 1 ? '#f8f0d8' : '#a8c8d8', x - d * (18 + i * 11) - 4, y - 6 + (q + i * 2) % 3 * 5, 9, 5); }       // what falls out of it
+  w7PixAt(w7Pix('file8', [
+    '.KKKKKK.........', 'KMMMMMMKKKKKKKK.', 'KMWWWWWWWWWWWWWK', 'KwWwwWwwwWwwWWwK', 'KMMMMMMMMMMMMMMK', 'KMmRRRmmmmmmmmdK', 'KMmRWRmmmmmmmmdK', 'KMmRRRmmmmmmmddK', 'KmddddddddddddK.', '.KKKKKKKKKKKKK..'],
+    { K: '#141018', M: '#ffdc8c', m: '#e0aa54', d: '#a06c34', W: '#fffdf0', w: '#a8b8c0', R: '#c83c32' }), d > 0 ? 0 : 2, x, y + (q & 1));
+}, land: function (s) { fxPaper(s.x, s.y, s.vx > 0 ? -1 : 1, 5); sfx('w08.crumple', s.x, s.y); } };
+// Its drawer is out to shoot, and for a moment after: a letter goes in there like any other time.
+function cabinetOpen(f) { return f.s0 < 2 && (foeFiring(f) > 0.6 || w7Fired(f, 0.3)); }
 function cabinetStep(f, dt) {
   var n = f.num, dx = P.x + P.w * 0.5 - w8Mid(f), far = Math.abs(dx), was = f.s0;
   f.vx = 0;
@@ -180,12 +215,21 @@ function cabinetAhead(f) {
 var FOE_CABINET = foeKind({
   id: 'cabinet', name: 'FILING STATUE', w: 1.6, h: 3, hp: 3, touch: 0, score: 250, heavy: true, stomp: 'solid', brim: 2, col: '#6c4034',
   num: { speed: 92, reach: 50, tell: 0.85, open: 1.25, hurt: 16, range: 15 },
+  // Watched or not, in the light or not: to stand still it has to hold its feet, not its drawers.
+  fire: {
+    see: 15, every: 3, tell: 0.7, high: 2.5, sight: true,
+    ok: function (f) { return f.s0 < 2 && f.grounded; },
+    go: function (f) { if (!w7Firm(f, 280) || !w7Lets(f)) return; fireFlat(w8Mid(f) + f.facing * 34, f.y + f.h - CABINET_HIGH, f.facing, 280, CABINET_FILE); foeSound(f, 'w08.drawer'); fxPaper(w8Mid(f) + f.facing * 40, f.y + 34, f.facing, 2); }
+  },
   step: cabinetStep,
   // Shut, it is furniture: solid oak. Open, the letters go in where they hurt.
-  hit: function (f, how) { if (how === 'mail' && f.s0 !== 3) return 'block'; if (how === 'stomp') return 'block'; },
+  hit: function (f, how) { if (how === 'mail' && f.s0 !== 3 && !cabinetOpen(f)) return 'block'; if (how === 'stomp') return 'block'; },
   dead: function (f) { f.dieT = 0.02; drawersPut(f, w8Mid(f), f.y + f.h, f.facing); },
   anim: function (f) { return f.s0 === 1 ? 'cabinet.creep' : foeOuch(f) ? 'cabinet.hurt' : f.s0 ? 'cabinet.drawers' : 'cabinet.still'; },
   paint: function (f, cx, cy) {
+    var w = f.hurtT > 0 || f.stunT > 0 ? 0 : foeFiring(f);
+    if (w > 0) return w8Pose(f, cx, cy, 'cabinet.drawers', w > 0.6 ? 2 : 1, 1, Math.round(Math.sin(f.age * 1.3) * (1 + w * 2)));
+    if (f.s0 < 2 && f.hurtT <= 0 && w7Fired(f, 0.3)) return w8Pose(f, cx, cy, 'cabinet.drawers', 3);
     if (f.s0 === 2) { var k = foeTelling(f); return w8Pose(f, cx, cy, 'cabinet.drawers', k > 0.6 ? 1 : 0, 1, Math.round(Math.sin(f.age * 1.3) * (1 + k * 2))); }
     if (f.s0 === 3 && f.hurtT <= 0) return w8Pose(f, cx, cy, 'cabinet.drawers', f.t0 > f.num.open - 0.05 ? 1 : (f.age >> 3) & 1 ? 2 : 3);
     if (f.s0 === 4) return w8Pose(f, cx, cy, 'cabinet.drawers', f.t0 > 0.18 ? 1 : 4);
@@ -193,7 +237,7 @@ var FOE_CABINET = foeKind({
     return false;
   },
   shine: w8Dusty,
-  eyes: function (f, cx, cy) { if (f.s0 && f.stunT <= 0) w8Eyes(w8Mid(f) - cx + f.facing * 3, f.y - cy + 17, 8, f.s0 >= 2 ? '#fff0a8' : '#c98b3c', 3); },
+  eyes: function (f, cx, cy) { var w = foeFiring(f) > 0; if ((f.s0 || w) && f.stunT <= 0) w8Eyes(w8Mid(f) - cx + f.facing * 3, f.y - cy + 17, 8, f.s0 >= 2 || w ? '#fff0a8' : '#c98b3c', 3); },
   draw: function (f, cx, cy) {
     var x = Math.round(f.x - cx), y = Math.round(f.y - cy), i;
     for (i = 0; i < 3; i++) { thBox(x, y + i * 30, f.w, 32, '#6c4034', '#946044', '#48282c'); thR('#c8a450', x + f.w / 2 - 7, y + 14 + i * 30, 14, 4); }
@@ -204,7 +248,18 @@ var FOE_CABINET = foeKind({
 // --- Snuffer -----------------------------------------------------------------
 // s0: 0 on his round, 1 the pole goes up, 2 pleased with himself, 3 running, 4 cornered
 // s2 the lamp he is at, plus one. n0 one he could not reach, t2 for how long he has given it up.
+// What is left of a candle he put out, lit again, and his pole for a club.
+var SNUFFER_LOW = 13;
+var SNUFFER_CANDLE = { dmg: 11, r: 12, life: 2.4, draw: function (s, cx, cy) {
+  var x = Math.round(s.x - cx), y = Math.round(s.y - cy), d = s.vx > 0 ? 1 : -1, q = Math.floor(s.age * 14), i;
+  if (!s.sent) for (i = 1; i < 4; i++) { thR('#a83c1c', x - d * (6 + i * 9) - 4, y - 13 + (q + i) % 3 * 3, 10 - i * 2, 6); thR('#ffd24a', x - d * (6 + i * 9) - 3, y - 12 + (q + i) % 3 * 3, 8 - i * 2, 3); thR('#8c94a8', x - d * (8 + i * 10), y + 10, 6, 2); }
+  w7PixAt(w7Pix('candle' + (q & 1) + (d > 0 ? 'r' : 'l'), [
+    ['..oY..........', '...oYYo.......', '....oYWYo.....'], ['.....oY.......', '...oYYYo......', '.....YWWo.....']][q & 1].concat([
+    '.....oWWo.....', '......KK......', '...KKKKKKKK...', '...KWWWWWwK...', '...KWwWWWwK...', '...KWWWWwsK...', '...KWWWWwsK...', 'KKKKKKKKKKKKKK', 'KBYBBBBBBBBbdK', '.KKbbbbbbddKK.', '...KKKKKKKK...']).map(function (r) { return d > 0 ? r : r.split('').reverse().join(''); }),
+    { K: '#141018', o: '#f07828', Y: '#ffd24a', W: '#fffbe6', w: '#e4d4ac', s: '#b09468', B: '#e8c060', b: '#b88440', d: '#7c5028' }), 0, x, y - 1);
+}, land: function (s) { fxSpark(s.x, s.y, 0, 5, '#ffb040'); fxChips(s.x, s.y, 5, '#fffbe6'); sfx('w03.coal', s.x, s.y); } };
 function snufferStep(f, dt) {
+  w7Roll(f, SNUFFER_CANDLE, SNUFFER_LOW, dt);
   var n = f.num, dx = P.x + P.w * 0.5 - w8Mid(f), q, dir, lit = isLit(w8Mid(f), f.y + f.h * 0.4);
   f.vx = 0;
   if (f.t2 > 0) { f.t2 -= dt; if (f.t2 <= 0) f.n0 = 0; }
@@ -244,6 +299,13 @@ function snufferStep(f, dt) {
 var FOE_SNUFFER = foeKind({
   id: 'snuffer', name: 'SNUFFER', w: 1.1, h: 1.8, hp: 3, touch: 0, score: 200, stun: 1.2, col: '#4f6b66',
   num: { speed: 84, run: 235, tell: 0.85, rest: 1.1, shy: 6, leash: 18, pole: 7 },
+  fire: {
+    see: 15, every: 2.8, tell: 0.7, high: 3, sight: true,
+    ok: function (f) { return (f.s0 === 0 || f.s0 === 4) && f.grounded && w7Jumps(f); },          // on his round or in a corner, not with a lamp on his pole and not on the run
+    go: function (f) { if (!w7Jumps(f) || !w7Firm(f, 275) || !w7Lets(f)) return; fireFlat(w8Mid(f) + f.facing * 32, f.y + f.h - SNUFFER_LOW, f.facing, 275, SNUFFER_CANDLE); f.v1 = f.facing; foeSound(f, 'w08.heh'); }
+  },
+  over: function (f, cx, cy) { w7Held(f, SNUFFER_CANDLE, w8Mid(f) + f.facing * 32, f.y + f.h - SNUFFER_LOW, cx, cy); },
+  shine: w8Lit,
   step: snufferStep,
   hit: function (f) { if (f.s0 === 1) f.s0 = 0; },
   // Every flame he had under his cloak goes home.
@@ -259,6 +321,9 @@ var FOE_SNUFFER = foeKind({
   },
   paint: function (f, cx, cy) {
     if (foeOuch(f)) return false;
+    var w = foeFiring(f);                                   // back goes the club, and down it comes
+    if (w > 0) return w8Pose(f, cx, cy, 'snuffer.snuff', w < 0.25 ? 0 : 1, 1, w > 0.6 && (f.age >> 1) & 1 ? -f.facing : 0);
+    if (f.s0 === 0 && w7Fired(f, 0.25)) { var d = f.facing; f.facing = f.v1; w = w8Pose(f, cx, cy, 'snuffer.snuff', 2); f.facing = d; return w; }      // looking after it, though he is on his way again
     if (f.s0 === 1) return w8Pose(f, cx, cy, 'snuffer.snuff', foeTelling(f) < 0.2 ? 0 : 1);
     if (f.s0 === 2) return w8Pose(f, cx, cy, 'snuffer.snuff', f.t0 > f.num.rest - 0.12 ? 2 : f.t0 > 0.25 ? 3 : 4, 1, 0, f.t0 < 0.8 && (f.age >> 2) & 1 ? -1 : 0);
     if (f.s0 === 4) return w8Pose(f, cx, cy, 'snuffer.hurt', 1, 1, (f.age >> 1) & 1 ? 1 : -1);
@@ -278,7 +343,16 @@ var FOE_SNUFFER = foeKind({
 // s2 1 while it is solid. Only one of them swoops at a time, and never two within `gap` seconds.
 var GhostTurn = { t: 0, at: 0 };
 function ghostHits(f) { return aabbOverlap(P, f) && playerHurt(f.num.hurt, f.facing); }
+// Down from its sleeve, and then level, a hand over the floor.
+function ghostDarts(f, dt) {
+  for (var i = 0; i < Shots.n; i++) {
+    var s = Shots.a[i]; if (s.o !== GHOST_DART || s.owner !== f || s.sent) continue;
+    var g = w7Ground(s.x + (s.vx > 0 ? 14 : -14), s.y, 1, 12);
+    s.vy = g < 0 ? s.vy * 0.9 : Math.max(-320, Math.min(460, (g - GHOST_LOW - s.y) * 8));
+  }
+}
 function ghostStep(f, dt) {
+  ghostDarts(f, dt);
   var n = f.num, mx = w8Mid(f), my = f.y + f.h * 0.5, px = P.x + P.w * 0.5, py = P.y + P.h * 0.45, i, q, near;
   f.t2 = isLit(mx, my, true) ? 0.2 : f.t2 - dt;
   var was = f.s2; f.s2 = f.t2 > 0 ? 1 : 0;
@@ -321,10 +395,26 @@ function ghostStep(f, dt) {
     moveEntity(f, f.vx * dt, f.vy * dt); f.t0 -= dt; if (f.t0 <= 0) { f.s0 = 0; f.t0 = n.pause; }
   }
 }
+// A paper dart, off the end of its own sleeve. It leans the way it flies, column by column, so it stays in whole pixels.
+var GHOST_LOW = 17;
+var GHOST_DART = { dmg: 10, r: 9, life: 2.6, draw: function (s, cx, cy) {
+  var x = Math.round(s.x - cx), y = Math.round(s.y - cy), d = s.vx >= 0 ? 1 : -1, k = Math.max(-0.9, Math.min(0.9, s.vy / Math.max(60, Math.abs(s.vx)))), q = Math.floor(s.age * 12), i;
+  var c = w7Pix('dart8', [
+    'KKKKK.............', 'KWWWWKKKK.........', '.KwWWWWWWKKKK.....', '..KwWWWWWWWWWKKKK.', '...KddddddddddWWWK', '..KsssssssWWWKKKK.', '.KwwwwwwKKKKK.....', 'KwwwKKKKK.........', 'KKKK..............'],
+    { K: '#141e28', W: '#fffdf0', w: '#d8ccae', s: '#a08c6c', d: '#7c8ca0' })[0];
+  if (!s.sent) for (i = 1; i < 4; i++) thR(i & 1 ? '#a8c8d8' : '#f8f0d8', x - d * (18 + i * 11) - 4, Math.round(y - k * (18 + i * 11)) - 6 + (q + i) % 3 * 5, 9 - i, 2);
+  for (i = 0; i < 18; i++) bx.drawImage(c, i * 2, 0, 2, 18, x + d * (i * 2 - 18) - (d < 0 ? 2 : 0), y - 9 + Math.round(k * (i * 2 - 18)), 2, 18);
+}, land: function (s) { fxPaper(s.x, s.y, s.vx > 0 ? -1 : 1, 3); sfx('w08.crumple', s.x, s.y); } };
 var FOE_PAPERGHOST = foeKind({
   id: 'paperghost', name: 'PAPER GHOST', w: 1.4, h: 1.9, hp: 3, touch: 0, score: 250, flies: true, blastWakes: true, col: '#d8ccae',
   num: { speed: 88, keep: 5, range: 11, leash: 24, tell: 0.95, dash: 430, hurt: 14, rest: 1, open: 1.5, pause: 1, gap: 0.8 },
   revive: function (f) { f.t0 = 1.3; GhostTurn.at = -9; },
+  fire: {
+    see: 13, every: 3.6, tell: 0.75, high: 8, sight: true,
+    ok: function (f) { return f.s0 === 0 && !f.s2 && P.y - f.y < TS * 4.5 && w7Jumps(f); },         // solid, in the light, it has other worries; from high up the dart would not be down in time
+    go: function (f) { if (!w7Jumps(f) || !w7Firm(f, 270) || !w7Lets(f)) return; fireFlat(w8Mid(f) + f.facing * 24, f.y + f.h * 0.45, f.facing, 270, GHOST_DART); f.t0 = Math.max(f.t0, 0.9); foeSound(f, 'w08.flutter'); }     // and no swoop on the heels of it
+  },
+  over: function (f, cx, cy) { w7Held(f, GHOST_DART, w8Mid(f) + f.facing * 34, f.y + f.h * 0.45, cx, cy); },
   step: ghostStep,
   untouchable: function (f) { return !f.s2; },
   anim: function (f) { f.rate = 0.8; return foeOuch(f) || f.s0 === 4 ? 'paperghost.hurt' : f.s0 ? 'paperghost.swoop' : 'paperghost.move'; },
@@ -332,11 +422,12 @@ var FOE_PAPERGHOST = foeKind({
     var a = f.s2 ? 1 : 0.5 + 0.08 * Math.sin(f.age * 0.2), c = 'paperghost.swoop', fr;
     if (f.s0 === 4) return w8Pose(f, cx, cy, 'paperghost.hurt', 1, 1, 0, (f.age >> 2) & 1);
     if (f.hurtT > 0 || f.stunT > 0) return false;
+    if (foeFiring(f) > 0) return w8Pose(f, cx, cy, c, 0, Math.max(a, 0.85), (f.age >> 2) & 1);       // its arms come up, and it stays as it is: folded to a point it would be the swoop
     if (f.s0 === 0) return w8Pose(f, cx, cy, 'paperghost.move', f.anim ? f.anim.frame : 0, a);
     fr = f.s0 === 1 ? (foeTelling(f) < 0.5 ? 0 : 1) : f.s0 === 2 ? ((f.age >> 2) & 1 ? 2 : 3) : f.t0 > f.num.rest - 0.12 ? 1 : 4;
     return w8Pose(f, cx, cy, c, fr, f.s0 === 1 ? Math.max(a, 0.85) : a, f.s0 === 1 ? Math.round(Math.sin(f.age * 1.7) * foeTelling(f) * 2) : 0);
   },
-  shine: function (f) { w8Rub(w8Mid(f), f.y + f.h * 0.5, f.s0 === 2 ? 74 : 60, f.s0 ? 0.75 : 0.5); },
+  shine: function (f) { w8Lit(f); w8Rub(w8Mid(f), f.y + f.h * 0.5, f.s0 === 2 ? 74 : 60, f.s0 ? 0.75 : 0.5); },
   eyes: function (f, cx, cy) { if (!f.s2 && (f.s0 === 0 || f.s0 === 3)) w8Eyes(w8Mid(f) - cx + f.facing * 2, f.y - cy + 19, 5, '#a8c8d8', 5); },
   draw: function (f, cx, cy) {
     var x = Math.round(f.x - cx), y = Math.round(f.y - cy); bx.globalAlpha = f.s2 ? 1 : 0.5;

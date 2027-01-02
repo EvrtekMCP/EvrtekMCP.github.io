@@ -44,13 +44,14 @@ var FOE_NAME = [];   // the display names, by number; the editor's sidebar reads
 //   blastWakes a blast reaches it even while it is untouchable
 //   standDown  how a boss goes back to his mark when the player dies on him
 //   enter      once, when a boss's arena seals
+//   fire       what it does from further off, beside everything in step(): see FIRE FROM A DISTANCE
 //   sends      it rings the link number the level gives it (f.link, 0 for none) with thingSignal; the editor then shows the field
 var FOE_BASE = {
   id: '', name: '', w: 1, h: 1, size: null, hp: 3, touch: 15, score: null, flies: false, wake: 0,
   num: {}, vars: null, revive: null, step: null, anim: null, paint: null, under: null, draw: null, hit: null, untouchable: null,
   stomp: 'bounce', dead: null, boss: false, phases: 1, phaseUp: null,
   art: '', heavy: false, stun: null, ride: true, brim: 0, phaseGap: null, gentle: false, song: null, col: null, blastWakes: false,
-  standDown: null, enter: null, pal: null, v: null, sends: false
+  standDown: null, enter: null, pal: null, v: null, sends: false, fire: null
 };
 
 function foeMerge(base, over) {
@@ -135,6 +136,7 @@ var Foes = { n: 0, a: [] };
       gapT: 0,                       // a boss between phases
       tellT: 0, tellDur: 0, tellAge: -9,
       tunnelN: 0,                    // the last tunnel that has hit it (World 3): one knock a tunnel
+      fireT: 0, fireW: 0, fireN: 0,  // its fire from a distance: until the next, the wind-up that is running, how many so far
       barHp: 0,                      // the boss bar's slow end
       anim: null
     });
@@ -236,7 +238,7 @@ function foeScratch(f) {
   f.s0 = 0; f.s1 = 0; f.s2 = 0; f.t0 = 0; f.t1 = 0; f.t2 = 0;
   f.n0 = 0; f.n1 = 0; f.v0 = 0; f.v1 = 0;
   f.vt = 0; f.vs = 0; f.age = 0; f.dropThrough = false;
-  f.stunT = 0; f.squashT = 0; f.landT = 0; f.safeT = 0; f.holdT = 0; f.hurryT = 0; f.dieT = 0; f.gapT = 0; f.tellT = 0; f.tellDur = 0; f.tellAge = -9; f.rate = 1; f.tunnelN = 0;
+  f.stunT = 0; f.squashT = 0; f.landT = 0; f.safeT = 0; f.holdT = 0; f.hurryT = 0; f.dieT = 0; f.gapT = 0; f.tellT = 0; f.tellDur = 0; f.tellAge = -9; f.rate = 1; f.tunnelN = 0; f.fireW = 0; f.fireN = 0; f.fireT = f.def && f.def.fire ? (f.homeX / TS * 0.37 % 1) * 0.8 : 0;
   f.barHp = 0;
   f.ride = null; f.grip = 1; f.airCap = 0; f.surfT = 0; f.footDrop = 0;    // what it stands on (things.js)
 }
@@ -247,6 +249,7 @@ function foeScratch(f) {
 function foeSound(f, name) { sfx(name, f.x + f.w * 0.5, f.y + f.h * 0.5); }
 
 function foesReset() {
+  Fire.gap = 0;
   Foes.n = 0;
   Shots.n = 0;
   World.bossDone = false;
@@ -405,7 +408,7 @@ function shotFire(x, y, vx, vy, kind, opts) {
   s.dmg = o.dmg === undefined ? TUNE.shotDamage : o.dmg;
   s.r = o.r === undefined ? TS * 0.25 : o.r;
   s.g = o.g === undefined ? (s.kind === 1 ? TUNE.shotGravity : 0) : o.g;
-  s.o = o;
+  s.o = o; s.fired = false; s.toY = undefined;
   s.owner = o.owner || foeTurn;
   return s;
 }
@@ -452,6 +455,10 @@ function shotsStep(dt) {
       s.y += s.vy * dt / n;
       if (!s.o.thru && isBlocking(tileAt(Math.floor(s.x / TS), Math.floor(s.y / TS)))) { gone = true; landed = true; }
     }
+    if (!gone && !s.sent && s.o.floor && s.vy > 0) {       // a carriage, a raft: no tiles, and it comes down on it all the same
+      var deck = surfaceBelow(s.x, s.y - 14, 14 + s.r);
+      if (deck >= 0 && s.y + s.r >= deck) { s.y = deck - s.r; gone = landed = true; }
+    }
     if (landed && s.kind === 1) bossBombLanded(s);   // a bomb on the ground: every Nth is a bot
     if (landed && s.o.land) s.o.land(s);
     if (!gone && !s.sent && (Duo.on ? duoShot(s) : P.invulnT <= 0 && P.ryeT <= 0 &&
@@ -466,6 +473,86 @@ function shotsStep(dt) {
       puff(s.x, s.y, 0, -60, 3, PAL.mail);
       shotKill(i); i--;
     }
+  }
+}
+
+// --- Fire from a distance ---------------------------------------------------
+// From the third world on, running at everything and throwing is not enough (Evrtek, 01-01: "the ability to run and gun seems to be too
+// effective"). A kind says what it throws, and the engine sees to it that it stays fair: only from inside the picture, never point-blank,
+// always after a wind-up, not in a boss fight, not at somebody who has just been hit, and never more at once than FIRE_MOST allows, however
+// many of them are standing there.
+//
+//   fire: { see: 14, near: 4.5,         // tiles between them, across: no further and no nearer than this
+//           high: 6,                    // tiles between them, up or down, at most
+//           every: 3, tell: 0.6,        // seconds from one to the next, and of wind-up
+//           hold: false,                // it goes on with its step() while it winds up; left out, it stands still for it
+//           sight: true,                // only with nothing solid between them (for what flies straight; leave it out for a lob)
+//           ok: function (f) {},        // may it now? not with a mouth full, not asleep
+//           go: function (f) {} }       // let it go: fireLob, fireFlat, fireAim
+//
+// foeFiring(f) is foeTelling for this wind-up: a kind's anim and paint may pose by it. Its outline beats by itself.
+var Fire = { gap: 0 };
+var FIRE_MOST = [0, 1, 1, 2, 2, 3, 3, 3, 4, 4, 5], FIRE_GAP = [9, 2, 1.6, 1.1, 1, 0.9, 0.85, 0.8, 0.75, 0.7, 0.6];      // by world: in the air at once, and seconds between two of them
+function fireWorld() { var m = typeof LevelCur !== 'undefined' && LevelCur && /^w(\d\d)-/.exec(LevelCur.id || ''); return m ? Math.min(10, +m[1]) : 3; }
+function fireMay(f) {
+  var q = f.def.fire, dx = P.x + P.w * 0.5 - f.x - f.w * 0.5, dy = P.y + P.h - f.y - f.h, w, i, n = 0, x = f.x + f.w * 0.5, y = f.y + f.h * 0.5;
+  if (typeof stageLocksInput === 'function' && stageLocksInput()) Fire.gap = Math.max(Fire.gap, 1);      // still in the truck, or being fetched
+  if (Fire.gap > 0 || P.invulnT > 0 || P.knockT > 0 || f.hurtT > 0 || foeTelling(f) > 0) return false;
+  if (Math.abs(dx) > (q.see || 14) * TS || Math.abs(dx) < (q.near === undefined ? 4.5 : q.near) * TS || Math.abs(dy) > (q.high || 6) * TS) return false;
+  if (typeof Cam !== 'undefined' && view.eh && (x < Cam.x + 12 || x > Cam.x + view.w - 12 || y < Cam.y || y > Cam.y + view.h)) return false;
+  if (q.ok && !q.ok(f)) return false;
+  if (q.sight && !hasLineOfSight(x, f.y + f.h * 0.35, P.x + P.w * 0.5, P.y + P.h * 0.5)) return false;
+  w = fireWorld();
+  for (i = 0; i < Shots.n; i++) if (Shots.a[i].fired && !Shots.a[i].sent) n++;
+  for (i = 0; i < Foes.n; i++) { if (Foes.a[i].def.boss && Foes.a[i].alive && Foes.a[i].s1) return false; if (Foes.a[i].alive && Foes.a[i].fireW > 0) n++; }
+  return n < FIRE_MOST[w];
+}
+// Looked at again when the shot leaves: still in the picture, and not in his face, nor in his back from close by.
+function fireLets(f) {
+  var x = f.x + f.w * 0.5, y = f.y + f.h * 0.5, d = x - P.x - P.w * 0.5;
+  if (Math.abs(d) < TS * (d * P.facing < 0 && d * P.vx < 0 ? 5 : 2)) return false;
+  return !(typeof Cam !== 'undefined' && view.eh && (x < Cam.x || x > Cam.x + view.w || y < Cam.y || y > Cam.y + view.h));
+}
+// True while it winds up.
+function fireStep(f, dt) {
+  var q = f.def.fire;
+  if (f.fireW > 0) {
+    if (foeTelling(f) > 0) { f.fireW = 0; return false; }              // its own attack comes first
+    f.fireW -= FoeDt;
+    if (f.fireW > 0) { if (q.hold !== false) foeFace(f); return true; }
+    f.fireW = 0;
+    if (!fireLets(f)) { f.fireT = 0.5; return false; }                 // he has run past it, or right up to it: it keeps what it has
+    f.fireT = q.every || 3; f.fireN++;
+    for (var k = Shots.n, n = k, w = (q.go(f), Shots.n); n < w; n++) { Shots.a[n].fired = true; }
+    return false;
+  }
+  f.fireT -= dt;
+  if (f.fireT > 0 || !fireMay(f)) return false;
+  f.fireW = q.tell || 0.6; Fire.gap = FIRE_GAP[fireWorld()] + f.fireW; foeSound(f, 'foeTell');
+  return true;
+}
+function foeFiring(f) { return f.alive && f.fireW > 0 ? 1 - f.fireW / (f.def.fire.tell || 0.6) + 0.001 : 0; }
+
+// An arc that comes down where (toX, toY) is, in secs: he sees the mark on the ground and is not there any more. o.g: how steep.
+function fireLob(x, y, toX, toY, secs, o) {
+  var r = o.r === undefined ? TS * 0.25 : o.r, s = shotFire(x, y, (toX - x) / secs, (toY - r - y) / secs - 0.5 * (o.g || 0) * secs, 0, o);
+  if (s) { s.toX = toX; s.toY = toY; s.secs = secs; }
+  return s;
+}
+// Where he will be in secs if he runs on, k of the way (1: all of it), and the ground there or under him.
+function fireLead(secs, k) { return P.x + P.w * 0.5 + Math.max(-440, Math.min(440, P.vx)) * secs * k; }
+// Along the ground (he jumps) or at the height of his head (he lies down): dir -1 or 1.
+function fireFlat(x, y, dir, speed, o) { return shotFire(x, y, dir * speed, 0, 0, o); }
+// Straight at where he is now.
+function fireAim(x, y, speed, o) { var dx = P.x + P.w * 0.5 - x, dy = P.y + P.h * 0.45 - y, d = Math.max(1, Math.sqrt(dx * dx + dy * dy)); return shotFire(x, y, dx / d * speed, dy / d * speed, 0, o); }
+// The mark where a lob comes down, closing in. A shot's draw() calls it first.
+function fireMark(s, cx, cy) {
+  if (s.sent || s.toY === undefined || s.age > s.secs) return;
+  var x = Math.round(s.toX - cx), y = Math.round(s.toY - cy), r = Math.round(9 + 16 * (1 - s.age / s.secs)), i, d;
+  for (i = 0; i < 2; i++) {
+    d = i ? 1 : -1;
+    bx.fillStyle = '#15111c'; bx.fillRect(x + d * r - 8, y - 13, 16, 13);
+    bx.fillStyle = '#ffcf3f'; bx.fillRect(x + d * r - (i ? -2 : 6), y - 11, 4, 9); bx.fillRect(x + d * r - 6, y - 5, 12, 3);
   }
 }
 
@@ -1662,8 +1749,12 @@ function foeStep(f, dt) {
     if (f.stunT > 0) f.stunT -= dt;
     if (d.flies) { f.vx *= 0.85; f.vy *= 0.85; moveEntity(f, f.vx * dt, f.vy * dt); f.grounded = false; }
     else { if (f.grounded || d.boss) f.vx = 0; foeGravity(f, dt, TUNE.dogGravity); }
-  } else if (d.step) d.step(f, dt);
-  else foeGravity(f, dt, TUNE.dogGravity);
+    f.fireW = 0;
+  } else {
+    var aiming = d.fire !== null && fireStep(f, dt) && d.fire.hold !== false;
+    if (aiming && !d.flies) { f.vx = 0; foeGravity(f, dt, TUNE.dogGravity); }
+    else if (!aiming) { if (d.step) d.step(f, dt); else foeGravity(f, dt, TUNE.dogGravity); }
+  }
   foeTurn = null;
 
   if (f.y > World.py + TS * 7.5) {
@@ -1691,6 +1782,7 @@ function foeUntouchable(f) {
 }
 
 function foesStep(dt) {
+  Fire.gap -= dt;
   if (Duo.on) { duoFoes(dt); return; }
   var fdt = dt * powerSlow();
   FoeDt = fdt;
@@ -1740,6 +1832,7 @@ function foeSolidCheck() {
     if ((wasFeet <= top + 6 && feet >= top) || (rides && Math.abs(feet - top) < TS * 0.75)) {
       if (rides && f.x !== f.px) moveEntity(P, f.x - f.px, 0);
       if (was !== i && P.vy > 200) f.squashT = SQUASH;     // landed on: it gives a little
+      if (P.pound === 2) { P.pound = 0; if (!foeUntouchable(f)) poundHurt(f, true); feelHit(0.4, P.x + P.w * 0.5, top); sfx('blockHit', P.x, top); }
       P.y = top - P.h;
       P.vy = 0;
       P.grounded = true;
@@ -1763,6 +1856,8 @@ function foeBounceCheck() {
     if (!f.alive || P.x + P.w <= f.x + 2 || P.x >= f.x + f.w - 2) continue;
     if (feet < f.y || feet > f.y + f.h || wasFeet > f.py + f.h / 3 + 2) continue;
     if (f.def.stomp !== 'bounce' || foeUntouchable(f)) continue;
+    if (P.pound === 2) poundHurt(f, true);               // the satchel, not the boots (player.js)
+    P.pound = 0;
     foeBounce(f);
     return;
   }
